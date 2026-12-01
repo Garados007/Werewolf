@@ -151,6 +151,9 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             loadNextScene:
                 if (Phase.NextScene(this))
                 {
+                    // The scene start may have killed someone: disable them now (auto steps),
+                    // so neither the win check nor the next votings see them alive.
+                    RunAutoSteps();
                     // check win condition
                     if (new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
                     {
@@ -354,6 +357,31 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         // continue to the next active scene
         if (AutoFinishRounds)
             NextScene();
+    }
+
+    /// <summary>
+    /// Runs the auto steps at the top of the sequence stack, which don't have to wait for anyone,
+    /// and removes the finished sequences. Stops at the first normal step.
+    /// </summary>
+    private void RunAutoSteps()
+    {
+        var removed = false;
+        while (true)
+        {
+            Sequence? last;
+            lock (sequencesLock)
+                last = sequences.Count > 0 ? sequences[^1] : null;
+            if (last is null)
+                break;
+            last.ContinueAutoSteps(this);
+            if (last.Active)
+                break;
+            lock (sequencesLock)
+                _ = sequences.Remove(last);
+            removed = true;
+        }
+        if (removed)
+            SendEvent(new Events.SendSequences());
     }
 
     private int lastSequenceCounter;

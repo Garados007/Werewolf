@@ -23,21 +23,40 @@ public abstract class Sequence
                 return;
             }
             var auto = IsAutoStep(Step);
-            var previous = game.RunningAutoStep;
-            if (auto)
-                game.RunningAutoStep = this;
-            try
-            {
-                ExecuteStep(game, Step);
-            }
-            finally
-            {
-                game.RunningAutoStep = previous;
-            }
-            Next();
+            RunStep(game, auto);
             if (!auto)
                 return;
         }
+    }
+
+    /// <summary>
+    /// Executes the next steps as long as they are auto steps. Normal steps are not executed. If
+    /// the last step was an auto step the sequence ends.
+    /// </summary>
+    public void ContinueAutoSteps(GameRoom game)
+    {
+        while (Active && Step < MaxStep && IsAutoStep(Step))
+        {
+            RunStep(game, true);
+            if (Step >= MaxStep)
+                Stop();
+        }
+    }
+
+    private void RunStep(GameRoom game, bool auto)
+    {
+        var previous = game.RunningAutoStep;
+        if (auto)
+            game.RunningAutoStep = this;
+        try
+        {
+            ExecuteStep(game, Step);
+        }
+        finally
+        {
+            game.RunningAutoStep = previous;
+        }
+        Next();
     }
 
     /// <summary>
