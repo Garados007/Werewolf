@@ -130,8 +130,14 @@ internal sealed class Generator
             Options = { Options.Keys.Order() },
             Sequences =
             {
-                Sequences.Select(x =>
-                    (x.Key, new SequenceInfo { Steps = { x.Value.Steps.Select(y => y.Id.Text).Order() } })
+                // auto steps and sequences with only auto steps are never shown, they need no texts
+                Sequences
+                .Where(x => x.Value.Steps.Count == 0 || x.Value.Steps.Any(y => !y.IsAuto))
+                .Select(x =>
+                    (x.Key, new SequenceInfo
+                    {
+                        Steps = { x.Value.Steps.Where(y => !y.IsAuto).Select(y => y.Id.Text).Order() }
+                    })
                 )
                 .Order()
             },
@@ -1050,26 +1056,38 @@ internal sealed class Generator
     {
         output.WriteLine($"public override int MaxStep => {steps.Count};");
         output.WriteLine();
-        output.WriteLine($"public override void Continue(GameRoom game)");
+        output.WriteLine($"protected override void ExecuteStep(GameRoom game, int step)");
         output.WriteBlockBegin();
         if (steps.Count > 0)
         {
-            output.WriteLine("switch (Step)");
+            output.WriteLine("switch (step)");
             output.WriteBlockBegin();
             for (int i = 0; i < steps.Count; i++)
             {
                 output.WriteLine($"case {i}: Do{steps[i].Id.Text}(game); break;");
             }
-            output.WriteLine("default: Stop(); return;");
             output.WriteBlockEnd();
-            output.WriteLine("Next();");
-        }
-        else
-        {
-            output.WriteLine("Stop();");
         }
         output.WriteBlockEnd();
         output.WriteLine();
+
+        if (steps.Any(x => x.IsAuto))
+        {
+            output.WriteLine($"public override bool IsAutoStep(int step)");
+            output.Push();
+            output.WriteLine("=> step switch");
+            output.WriteBlockBegin();
+            for (int i = 0; i < steps.Count; i++)
+            {
+                if (steps[i].IsAuto)
+                    output.WriteLine($"{i} => true,");
+            }
+            output.WriteLine("_ => false,");
+            output.Pop();
+            output.WriteLine("};");
+            output.Pop();
+            output.WriteLine();
+        }
 
         output.WriteLine($"protected override string? GetName(int step)");
         output.Push();

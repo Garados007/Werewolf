@@ -225,6 +225,7 @@ internal sealed class File
             Source = ctx,
             SourceFile = Source,
             Id = GetId(ctx.name),
+            IsAuto = ctx.auto is not null,
             Code = Get(ctx.code),
         };
     }

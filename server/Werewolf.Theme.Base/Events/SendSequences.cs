@@ -13,11 +13,14 @@ public sealed class SendSequences : GameEvent
         writer.WriteStartArray("sequences");
         foreach (var sequence in game.Sequences)
         {
+            // auto steps and sequences with only auto steps are bookkeeping, not shown
+            if (sequence.IsHidden)
+                continue;
             writer.WriteStartObject();
             writer.WriteString("name", sequence.Name);
-            writer.WriteString("step-name", sequence.StepName);
-            writer.WriteNumber("step-index", sequence.Step);
-            writer.WriteNumber("step-max", sequence.MaxStep);
+            writer.WriteString("step-name", sequence.VisibleStepName);
+            writer.WriteNumber("step-index", sequence.VisibleStep);
+            writer.WriteNumber("step-max", sequence.VisibleMaxStep);
             sequence.WriteMeta(writer, game, user);
             writer.WriteEndObject(); // {}
         }

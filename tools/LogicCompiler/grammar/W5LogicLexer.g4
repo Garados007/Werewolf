@@ -20,6 +20,7 @@ KW_BEFORE: 'before';
 KW_FUNC: 'func';
 KW_TARGET: 'target';
 KW_STEP: 'step';
+KW_AUTO: 'auto';
 
 KW_SPAWN: 'spawn';
 KW_NOTIFY: 'notify';

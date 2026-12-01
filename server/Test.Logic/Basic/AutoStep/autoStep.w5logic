@@ -1,0 +1,29 @@
+mode Mode {
+    character { User }
+}
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+scene Scene {
+    phase Phase;
+}
+character User { }
+label First { target { character } }
+label Second { target { character } }
+label Third { target { character } }
+label Fourth { target { character } }
+// normal and auto steps mixed, ends with an auto step
+sequence Mixed {
+    step first { add($target, label First); }
+    auto step second { add($target, label Second); }
+    step third { add($target, label Third); }
+    auto step fourth { add($target, label Fourth); }
+}
+// only auto steps: hidden from the players
+sequence OnlyAuto {
+    auto step first { add($target, label First); }
+    auto step second { add($target, label Second); }
+}

@@ -546,7 +546,10 @@ internal sealed class Validator(Generator data, Output? docs)
         foreach (var (_, node) in sequences)
         {
             foreach (var step in node.Steps)
+            {
                 HandleCodeBlock(step, step.Code, context, Ast.ValueType.Void);
+                CheckAutoStep(step);
+            }
         }
     }
 
@@ -559,8 +562,28 @@ internal sealed class Validator(Generator data, Output? docs)
             foreach (var target in @event.Targets)
             {
                 foreach (var step in target.Steps)
+                {
                     HandleCodeBlock(step, step.Code, context, Ast.ValueType.Void);
+                    CheckAutoStep(step);
+                }
             }
+    }
+
+    /// <summary>
+    /// An auto step runs at once and is hidden from the players. It must not start anything that
+    /// waits for the players, otherwise the sequence would continue while a voting or another
+    /// sequence is still running.
+    /// </summary>
+    private static void CheckAutoStep(Step step)
+    {
+        if (!step.IsAuto)
+            return;
+        foreach (var node in ((IAstQueryable)step.Code)
+            .GetAll(x => x is VotingSpawnStatement or SequenceSpawnStatement))
+        {
+            var what = node is VotingSpawnStatement ? "voting" : "sequence";
+            Error.WriteError(node, $"auto step `{step.Id.Text}` must not spawn a {what}");
+        }
     }
 
     private static void HandleCodeBlock(Ast.ISourceNode source, CodeBlock code, Context context, Ast.Type expected)

@@ -344,6 +344,13 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         }
         AutoContinueSequence();
         SendEvent(new Events.SendSequences());
+        // The sequences may have changed the game (auto steps disable killed characters), so
+        // check again before entering the next scene.
+        if (new WinCondition().Check(this, out winner))
+        {
+            _ = StopGameAsync(winner);
+            return;
+        }
         // continue to the next active scene
         if (AutoFinishRounds)
             NextScene();
@@ -369,10 +376,29 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         });
     }
 
+    /// <summary>
+    /// The sequence whose auto step is executed right now, otherwise <c>null</c>.
+    /// </summary>
+    internal Sequence? RunningAutoStep { get; set; }
+
+    private void WarnIfInAutoStep(string what)
+    {
+        if (RunningAutoStep is not Sequence sequence)
+            return;
+        Serilog.Log.Warning(
+            "Game logic error: auto step {step} of sequence {sequence} started {what}",
+            sequence.Step, sequence.Name, what
+        );
+        SendEvent(new Events.ErrorMessage(
+            $"Game logic error: an auto step of sequence {sequence.Name} started {what}."
+        ));
+    }
+
     public void AddSequence(Sequence? sequence)
     {
         if (sequence is null)
             return;
+        WarnIfInAutoStep($"the sequence {sequence.Name}");
         lock (sequencesLock)
             sequences.Add(sequence);
         // Send after adding: the event used to be sent first and only contained the new sequence
@@ -383,6 +409,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     public void AddVoting(Voting voting)
     {
+        WarnIfInAutoStep($"the voting {voting.LanguageId}");
         // A voting without options or voters can never get a result. It would finish at once
         // and could respawn itself until the stack overflows (S-RUN-12). This is a bug in the
         // game logic: skip the voting and tell everyone.

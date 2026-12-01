@@ -449,6 +449,12 @@ internal sealed class Step : AstNode<W5LogicParser.StepContext>
 {
     public Id Id { get; set; } = new();
 
+    /// <summary>
+    /// An auto step (`auto step name { ... }`) does only bookkeeping: it runs without waiting for
+    /// the game master or the auto continue delay and is not shown to the players.
+    /// </summary>
+    public bool IsAuto { get; set; }
+
     public CodeBlock Code { get; set; } = new();
 
     [System.Text.Json.Serialization.JsonIgnore]
@@ -459,7 +465,12 @@ internal sealed class Step : AstNode<W5LogicParser.StepContext>
         return steps.GroupBy(x => x.Id.Text)
             .Select(x => new Step
             {
+                Source = x.First().Source,
+                SourceFile = x.First().SourceFile,
                 Id = { Text = x.Key },
+                // a merged step is only auto if every part is auto, otherwise it would hide a
+                // step that needs the players
+                IsAuto = x.All(y => y.IsAuto),
                 Code = CodeBlock.Combine(x.Select(x => x.Code))
             });
     }
