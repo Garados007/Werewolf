@@ -227,6 +227,21 @@ public class GameRestApi
         };
     }
 
+    private static HttpStringDataSource ErrorJson(string message)
+    {
+        using var s = new MemoryStream();
+        using (var w = new Utf8JsonWriter(s))
+        {
+            w.WriteStartObject();
+            w.WriteString("error", message);
+            w.WriteEndObject();
+        }
+        return new HttpStringDataSource(System.Text.Encoding.UTF8.GetString(s.ToArray()))
+        {
+            MimeType = MimeType.ApplicationJson,
+        };
+    }
+
     private async Task<HttpDataSource> LobbyCreate(string token, bool guest)
     {
         if (Program.MaintenanceMode)
@@ -259,6 +274,14 @@ public class GameRestApi
         var userToken = GameController.Current.GetUserToken(room, user);
 
         var joinToken = await GameController.Current.GetJoinTokenAsync(gid).CAF();
+        if (joinToken is null)
+        {
+            // Without a join token nobody else can find this lobby (and the UI cannot use the
+            // response). Drop the room again instead of leaking it.
+            GameController.Current.RemoveGame(gid);
+            Serilog.Log.Warning("Lobby creation failed: no join token from Pronto");
+            return ErrorJson("cannot create lobby: the lobby registry (Pronto) is not reachable");
+        }
 
         var s = new MemoryStream();
         var w = new Utf8JsonWriter(s);
