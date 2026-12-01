@@ -7,8 +7,7 @@ sequence HunterKill {
             spawn voting HunterKill with targets({$target});
         }
     }
-    step die {
-        enabled($target, false);
+    auto step die {
         notify character HunterKill({$target});
     }
 }

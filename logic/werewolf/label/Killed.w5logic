@@ -3,24 +3,20 @@ label Killed {
     target { character }
     func view { true }
     func attach_character {
-        let $handled = false;
+        // This is the only place where a killed character is disabled. Sequences run last in,
+        // first out: everything spawned after this runs first, while the character is still
+        // enabled and can vote.
+        spawn sequence KillCharacter($target);
         // inherit Major
         if has($target, label Major) {
-            let $handled = true;
             spawn sequence MajorInheritance($target);
         }
         // Hunter kill
         if $target == character Hunter {
-            let $handled = true;
             spawn sequence HunterKill($target);
         }
         if has($target, label ScapeGoatWasKilledByVillage) {
-            let $handled = true;
             spawn sequence ScapeGoatKill($target);
-        }
-        if !$handled {
-            // just disable him
-            enabled($target, false);
         }
         // let the lover also die
         for let $crush = labels($target) | filter($x, $x == label LovedCrush) {
@@ -41,5 +37,11 @@ label Killed {
             }
             notify character OldManAndIdiotKilled($idiots);
         }
+    }
+}
+// disables a killed character after all sequences of its death are done
+sequence KillCharacter {
+    auto step kill {
+        enabled($target, false);
     }
 }

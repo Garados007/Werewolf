@@ -262,9 +262,10 @@ public class ScapeGoatTest
             IsNull(voting.Vote(room, vill1, vill2));
             IsNull(voting.Vote(room, vill2, vill1));
             voting.FinishVoting(room);
-            // scape goat was not killed and there is no special phase
+            // the scape goat dies without a voting; it has no die step any more, so the game
+            // continues to the night at once
             room.Continue();
-            IsInstanceOfType<Scene_DailyVote>(room.Phase?.CurrentScene);
+            IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
             room.ExpectNoVoting<Voting_ScapeGoat>();
             IsFalse(goat.Enabled);
         }

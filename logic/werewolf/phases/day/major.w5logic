@@ -41,14 +41,14 @@ sequence MajorInheritance {
             spawn voting InheritMajor;
         }
     }
-    step die {
-        enabled($target, false);
+    auto step die {
         remove($target, label Major);
     }
 }
 voting InheritMajor {
     func voting_option {
-        @character | has_not(label Major)
+        // characters that die right now can't inherit
+        @character | has_not(label Major) | has_not(label Killed)
     }
     func can_vote {
         has($voter, label Major)

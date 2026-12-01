@@ -18,9 +18,6 @@ sequence ScapeGoatKill {
             spawn voting ScapeGoat with targets({$target});
         }
     }
-    step die {
-        enabled($target, false);
-    }
 }
 voting ScapeGoat {
     target multi_each;
