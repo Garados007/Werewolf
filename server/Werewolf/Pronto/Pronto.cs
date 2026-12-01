@@ -10,10 +10,36 @@ public class Pronto : IDisposable
 
     private readonly Timer timer;
 
+    /// <summary>
+    /// Timeout for a single request to the Pronto server. Requests are made synchronously from
+    /// the heartbeat timer and from game code (<see cref="SendUpdate"/>), so this has to be short.
+    /// </summary>
+    private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(10);
+
+    private readonly HttpClient? httpClient;
+
     public Pronto(ProntoConfig config)
     {
         BeginEdit();
         Config = config;
+        if (Uri.TryCreate(config.Url, UriKind.Absolute, out Uri? baseUri)
+            && (baseUri.Scheme == Uri.UriSchemeHttp || baseUri.Scheme == Uri.UriSchemeHttps))
+        {
+            httpClient = new HttpClient
+            {
+                BaseAddress = new Uri(baseUri.AbsoluteUri.TrimEnd('/') + "/"),
+                Timeout = RequestTimeout,
+            };
+            httpClient.DefaultRequestHeaders.Add("token", Config.Token);
+        }
+        else
+        {
+            Serilog.Log.Error(
+                "Pronto: invalid url {url} (absolute http or https url expected). " +
+                "The server will not register at Pronto and cannot create join tokens.",
+                config.Url
+            );
+        }
         server = new ProntoServer(this)
         {
             Developer = config.Developer,
@@ -24,7 +50,12 @@ public class Pronto : IDisposable
         dirty = false;
         EndEdit();
         timer = new Timer(
-            _ => SendUpdate(),
+            _ =>
+            {
+                // An exception in a timer callback terminates the process.
+                try { SendUpdate(); }
+                catch (Exception e) { Serilog.Log.Error(e, "Pronto: heartbeat failed"); }
+            },
             null,
             Config.KeepAliveInterval,
             Config.KeepAliveInterval
@@ -98,6 +129,12 @@ public class Pronto : IDisposable
             OnBeforeSendUpdate?.Invoke(this);
             UploadStatus().Wait();
         }
+        catch (Exception e)
+        {
+            // SendUpdate is called from the heartbeat timer and synchronously from game code.
+            // A failing status upload must never break either of them.
+            Serilog.Log.Error(e, "Pronto: cannot send status update");
+        }
         finally
         {
             dirty = false;
@@ -140,80 +177,101 @@ public class Pronto : IDisposable
 
     private async Task UploadStatus()
     {
-        using var hc = new System.Net.Http.HttpClient();
-        hc.DefaultRequestHeaders.Add("token", Config.Token);
+        if (httpClient is null)
+            return;
         JsonDocument json;
         try
         {
-            using var result = (
-                await hc.PostAsync(
-                    $"{Config.Url}/v1/update",
-                    new System.Net.Http.ByteArrayContent(WriteToJson())
-                    {
-                        Headers =
-                        {
-                            { "Content-Type", "application/json" }
-                        }
-                    }
-                ).CAF()
-            ).Content.ReadAsStream();
+            using var content = new ByteArrayContent(WriteToJson());
+            content.Headers.ContentType = new("application/json");
+            using var response = await httpClient.PostAsync("v1/update", content).CAF();
+            if (!response.IsSuccessStatusCode)
+            {
+                Serilog.Log.Warning(
+                    "Pronto: cannot upload server status, status code {code}",
+                    (int)response.StatusCode
+                );
+                return;
+            }
+            using var result = await response.Content.ReadAsStreamAsync().CAF();
             json = await JsonDocument.ParseAsync(result).CAF();
         }
-        catch (System.Net.WebException e)
+        catch (Exception e) when (IsRequestFailure(e))
         {
-            Serilog.Log.Error(e, "Cannot upload server status");
+            Serilog.Log.Warning(
+                "Pronto: cannot upload server status to {url}: {message}",
+                Config.Url, e.Message
+            );
             return;
         }
-        catch (System.Text.Json.JsonException e)
+        catch (JsonException e)
         {
-            Serilog.Log.Error(e, "Cannot upload server status");
+            Serilog.Log.Error(e, "Pronto: invalid response for server status upload");
             return;
         }
+        using var _ = json;
         var oldId = Id;
-        if (json.RootElement.TryGetProperty("id", out JsonElement idElement))
+        if (json.RootElement.ValueKind == JsonValueKind.Object
+            && json.RootElement.TryGetProperty("id", out JsonElement idElement)
+            && idElement.ValueKind == JsonValueKind.String)
             Id = idElement.GetString();
         if (oldId != Id)
             Serilog.Log.Information("Pronto: Server Id is {id}", Id);
     }
 
+    /// <summary>
+    /// Requests a new join token from Pronto. Returns null if Pronto is not configured,
+    /// unreachable or answers with an error.
+    /// </summary>
     public async Task<ProntoJoinToken?> CreateToken(string game, string lobby)
     {
-        using var hc = new System.Net.Http.HttpClient();
-        hc.DefaultRequestHeaders.Add("token", Config.Token);
+        if (httpClient is null)
+            return null;
 
         using var s = new MemoryStream();
-        using var w = new Utf8JsonWriter(s);
-        w.WriteStartObject();
-        w.WriteString("game", game);
-        w.WriteString("lobby", lobby);
-        w.WriteEndObject();
-        w.Flush();
-        s.Position = 0;
+        using (var w = new Utf8JsonWriter(s))
+        {
+            w.WriteStartObject();
+            w.WriteString("game", game);
+            w.WriteString("lobby", lobby);
+            w.WriteEndObject();
+        }
 
         JsonDocument json;
         try
         {
-            using var result = (
-                await hc.PostAsync(
-                    $"{Config.Url}/v1/token",
-                    new System.Net.Http.StreamContent(s)
-                    {
-                        Headers =
-                        {
-                            { "Content-Type", "application/json" }
-                        }
-                    }
-                ).CAF()
-            ).Content.ReadAsStream();
+            using var content = new ByteArrayContent(s.ToArray());
+            content.Headers.ContentType = new("application/json");
+            using var response = await httpClient.PostAsync("v1/token", content).CAF();
+            if (!response.IsSuccessStatusCode)
+            {
+                Serilog.Log.Warning(
+                    "Pronto: cannot fetch join token, status code {code}",
+                    (int)response.StatusCode
+                );
+                return null;
+            }
+            using var result = await response.Content.ReadAsStreamAsync().CAF();
             json = await JsonDocument.ParseAsync(result).CAF();
         }
-        catch (System.Net.WebException e)
+        catch (Exception e) when (IsRequestFailure(e))
         {
-            Serilog.Log.Error(e, "Cannot fetch token");
+            Serilog.Log.Warning(
+                "Pronto: cannot fetch join token from {url}: {message}",
+                Config.Url, e.Message
+            );
+            return null;
+        }
+        catch (JsonException e)
+        {
+            Serilog.Log.Error(e, "Pronto: invalid response for join token");
             return null;
         }
 
-        var token = json.RootElement.TryGetProperty("token", out JsonElement node)
+        using var _ = json;
+        var token = json.RootElement.ValueKind == JsonValueKind.Object
+            && json.RootElement.TryGetProperty("token", out JsonElement node)
+            && node.ValueKind == JsonValueKind.String
             ? node.GetString() : null;
         if (token is null)
             return null;
@@ -225,8 +283,18 @@ public class Pronto : IDisposable
         );
     }
 
+    /// <summary>
+    /// Exceptions that <see cref="HttpClient"/> throws if the Pronto server is unreachable,
+    /// too slow or the connection breaks.
+    /// </summary>
+    private static bool IsRequestFailure(Exception e)
+        => e is HttpRequestException
+            or TaskCanceledException // includes timeouts
+            or IOException;
+
     public void Dispose()
     {
         timer.Dispose();
+        httpClient?.Dispose();
     }
 }
