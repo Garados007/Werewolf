@@ -383,6 +383,25 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     public void AddVoting(Voting voting)
     {
+        // A voting without options or voters can never get a result. It would finish at once
+        // and could respawn itself until the stack overflows (S-RUN-12). This is a bug in the
+        // game logic: skip the voting and tell everyone.
+        var hasOptions = voting.Options.Any();
+        var hasVoters = voting.GetVoter(this).Any();
+        if (!hasOptions || !hasVoters)
+        {
+            Serilog.Log.Warning(
+                "Game logic error: voting {voting} ignored, it has no {missing} (round {round})",
+                voting.LanguageId,
+                hasOptions ? "voters" : "options",
+                ExecutionRound
+            );
+            SendEvent(new Events.ErrorMessage(
+                $"Game logic error: voting {voting.LanguageId} was skipped because it has no " +
+                (hasOptions ? "voters" : "options") + "."
+            ));
+            return;
+        }
         Votings.Add(voting);
         voting.Started = AutostartVotings;
         if (UseVotingTimeouts)

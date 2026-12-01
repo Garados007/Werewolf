@@ -30,6 +30,7 @@ type EventData
     | RemoveVotingVote String String String -- voting option voter
     | SubmitRoles RoleTemplates
     | Success
+    | ErrorMessage String
     | GetJoinToken LobbyJoinToken
     | OnlineNotification String Data.OnlineInfo
     | Maintenance (Maybe String) Posix
@@ -61,6 +62,9 @@ decodeEventData =
                     |> JD.field "roles"
                     |> JD.map SubmitRoles
                 "Success" -> JD.succeed Success
+                "ErrorMessage" ->
+                    JD.map ErrorMessage
+                    <| JD.field "error" JD.string
                 "SendGameData" ->
                     JD.map
                         SendGameData

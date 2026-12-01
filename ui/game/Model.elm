@@ -157,6 +157,14 @@ applyEventData event model =
             }
             []
         EventData.Success -> (model, [])
+        EventData.ErrorMessage error -> Tuple.pair
+            { model
+            | errors =
+                if List.member error model.errors
+                then model.errors
+                else model.errors ++ [ error ]
+            }
+            []
         EventData.SendGameData state -> Tuple.pair
             { model
             | state = Just state
