@@ -12,7 +12,24 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     public List<Event> Events { get; } = [];
 
-    public List<Sequence> Sequences { get; } = [];
+    // Sequences are changed by the game logic and read by event serialization, which runs on
+    // thread pool threads (one task per connection). Every access goes through this lock.
+    private readonly object sequencesLock = new();
+    private readonly List<Sequence> sequences = [];
+
+    /// <summary>
+    /// A snapshot of the active sequences (the last one is the current one). Safe to enumerate
+    /// from any thread. Use <see cref="AddSequence(Sequence?)"/> and <see cref="Continue(bool)"/>
+    /// to change them.
+    /// </summary>
+    public IReadOnlyList<Sequence> Sequences
+    {
+        get
+        {
+            lock (sequencesLock)
+                return [.. sequences];
+        }
+    }
 
     public ThreadsafeCollection<Voting> Votings { get; } = [];
 
@@ -180,7 +197,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     {
         Winner = null;
         ExecutionRound++;
-        Sequences.Clear();
+        lock (sequencesLock)
+            sequences.Clear();
         SendEvent(new Events.GameStart());
         // initialize all Character
         foreach (var character in EnabledCharacters)
@@ -299,13 +317,23 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             ClearVotings();
         }
         // check if we can continue active sequences
-        while (Sequences.Count > 0)
+        while (true)
         {
-            var last = Sequences[^1];
+            Sequence last;
+            lock (sequencesLock)
+            {
+                if (sequences.Count == 0)
+                    break;
+                last = sequences[^1];
+            }
+            // run the game logic outside the lock, it can add new sequences
             last.Continue(this);
             if (!last.Active)
             {
-                Sequences.RemoveAt(Sequences.Count - 1);
+                // Remove this sequence and not just the last element: the step above may have
+                // added a new sequence on top of it.
+                lock (sequencesLock)
+                    _ = sequences.Remove(last);
             }
             else
             {
@@ -327,8 +355,9 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         if (!AutoFinishRounds)
             return;
         var expectedCounter = Interlocked.Increment(ref lastSequenceCounter) + 1;
-        if (Sequences.Count == 0)
-            return;
+        lock (sequencesLock)
+            if (sequences.Count == 0)
+                return;
         var gameStep = ExecutionRound;
         _ = Task.Run(async () =>
         {
@@ -344,8 +373,11 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     {
         if (sequence is null)
             return;
+        lock (sequencesLock)
+            sequences.Add(sequence);
+        // Send after adding: the event used to be sent first and only contained the new sequence
+        // if it happened to be serialized after the Add.
         SendEvent(new Events.SendSequences());
-        Sequences.Add(sequence);
         AutoContinueSequence();
     }
 
