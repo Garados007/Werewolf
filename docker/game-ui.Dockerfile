@@ -6,11 +6,14 @@ COPY ./version.txt ./
 RUN echo "$(cat version.txt)-$(git rev-parse --short HEAD)" > version
 
 FROM ubuntu:latest as builder
+ARG ELM_VERSION=0.19.3
+ARG ELM_SHA256=d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
 RUN apt-get -qq update -y && \
     apt-get -qq upgrade -y && \
     apt-get install wget -y && \
-    wget -q https://github.com/elm/compiler/releases/download/0.19.1/binary-for-linux-64-bit.gz \
+    wget -q https://github.com/elm/compiler/releases/download/${ELM_VERSION}/elm-${ELM_VERSION}-linux-x64.gz \
         -O elm.gz && \
+    echo "${ELM_SHA256}  elm.gz" | sha256sum -c - && \
     gunzip elm.gz && \
     chmod +x elm && \
     mv elm /bin/
