@@ -155,11 +155,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
                     // so neither the win check nor the next votings see them alive.
                     RunAutoSteps();
                     // check win condition
-                    if (new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
-                    {
-                        _ = StopGameAsync(winner);
+                    if (TryFinishGame())
                         return;
-                    }
                     // start scene related stuff and finalize
                     if (!AutoFinishRounds || HasActiveContent)
                     {
@@ -307,11 +304,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     public void Continue(bool force = false)
     {
         // check win condition
-        if (new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
-        {
-            _ = StopGameAsync(winner);
+        if (TryFinishGame())
             return;
-        }
         // if we still have a voting, never skip to the next
         if (Phase is null || Votings.Count > 0)
         {
@@ -349,11 +343,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         SendEvent(new Events.SendSequences());
         // The sequences may have changed the game (auto steps disable killed characters), so
         // check again before entering the next scene.
-        if (new WinCondition().Check(this, out winner))
-        {
-            _ = StopGameAsync(winner);
+        if (TryFinishGame())
             return;
-        }
         // continue to the next active scene
         if (AutoFinishRounds)
             NextScene();
@@ -382,6 +373,22 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         }
         if (removed)
             SendEvent(new Events.SendSequences());
+    }
+
+    /// <summary>
+    /// Checks the win conditions and ends the game if one matches. Not while sequences are
+    /// pending: the characters they belong to may be dying and stay enabled until their
+    /// KillCharacter sequence ran, so they would be counted as alive (e.g. a dying Hunter as the
+    /// last survivor). The check after the sequences are done decides then.
+    /// </summary>
+    private bool TryFinishGame()
+    {
+        if (Sequences.Count > 0)
+            return false;
+        if (!new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
+            return false;
+        _ = StopGameAsync(winner);
+        return true;
     }
 
     private int lastSequenceCounter;

@@ -87,6 +87,76 @@ public class DeferredKillTest
         IsFalse(runner.HasCapturedEvents<ErrorMessage>());
     }
 
+    /// <summary>
+    /// The dying Hunter (mayor) is the last enabled character while his death sequences still
+    /// run. The win check must wait for them, otherwise he would win alone although everybody
+    /// dies.
+    /// </summary>
+    [TestMethod]
+    public async Task DyingCharacterDoesntWinAlone()
+    {
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .DefaultConfig()
+            .InitChars<Character_Hunter>(1)
+            .InitChars<Character_Witch>(1)
+            .InitChars<Character_Werewolf>(1);
+        var room = runner.GameRoom;
+        var hunter = room.GetCharacter<Character_Hunter>(0);
+        var witch = room.GetCharacter<Character_Witch>(0);
+        var wolf = room.GetCharacter<Character_Werewolf>(0);
+
+        // first night: the wolf attacks the witch, she heals herself
+        await room.StartGameAsync();
+        {
+            var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
+            IsNull(voting.Vote(room, wolf, witch));
+            voting.FinishVoting(room);
+        }
+        {
+            var voting = room.ExpectVoting<Voting_Witch_HealPotion>();
+            IsNull(voting.Vote(room, witch, witch));
+            voting.FinishVoting(room);
+        }
+        room.ExpectVoting<Voting_Witch_DeathPotion>().FinishVoting(room);
+
+        // the hunter becomes major, nobody dies at day
+        {
+            var voting = room.ExpectVoting<Voting_MajorSelection>();
+            foreach (var voter in new Character[] { hunter, witch, wolf })
+                IsNull(voting.Vote(room, voter, hunter));
+            voting.FinishVoting(room);
+        }
+        room.ExpectVoting<Voting_DailyVoting>().FinishVoting(room);
+
+        // second night: the wolf kills the hunter, the witch poisons herself
+        {
+            var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
+            IsNull(voting.Vote(room, wolf, hunter));
+            voting.FinishVoting(room);
+        }
+        {
+            var voting = room.ExpectVoting<Voting_Witch_DeathPotion>();
+            IsNull(voting.Vote(room, witch, witch));
+            voting.FinishVoting(room);
+        }
+
+        // the hunter shoots the wolf, now he is the last enabled character
+        room.Continue();
+        {
+            var voting = room.ExpectVoting<Voting_HunterKill>();
+            IsNull(voting.Vote(room, hunter, wolf));
+            voting.FinishVoting(room);
+        }
+        room.Continue();
+        room.Continue();
+
+        // everybody is dead, nobody wins
+        IsTrue(room.AllCharacters.All(x => !x.Enabled));
+        IsNull(room.Phase, "the game is over");
+        IsNotNull(room.Winner);
+        AreEqual(0, room.Winner.Value.winner.Length, "nobody wins");
+    }
+
     [TestMethod]
     public async Task NightVictimDiesWithoutWaiting()
     {
