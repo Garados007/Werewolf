@@ -13,23 +13,39 @@ namespace Test.Logic.Modes.Werewolf;
 public class VotingGuardTest
 {
     [TestMethod]
-    public async Task NobodyVotesForWerewolfVictim()
+    public async Task VotingWithoutOptionsIsSkipped()
     {
         var runner = new Runner<Mode_BasicWerewolf>()
             .DefaultConfig()
             .InitChars<Character_Villager>(3)
             .InitChars<Character_Werewolf>(1);
         var room = runner.GameRoom;
-        room.UseVotingTimeouts = false;
-
         await room.StartGameAsync();
-        var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
+        room.ClearVotings();
         runner.ClearEvents();
-        voting.FinishVoting(room); // what the timeout does when nobody voted
 
-        // the respawn of the voting has no options and is skipped
-        IsFalse(room.Votings.OfType<Voting_Werewolf_SelectTarget>().Any());
-        IsTrue(runner.HasCapturedEvents<ErrorMessage>());
+        room.AddVoting(new Voting_Werewolf_SelectTarget(room, choices: []));
+
+        room.ExpectNoVoting<Voting_Werewolf_SelectTarget>();
+        IsTrue(runner.HasCapturedEvents<ErrorMessage>(x => x.Message.Contains("no options")));
+    }
+
+    [TestMethod]
+    public async Task VotingWithoutVotersIsSkipped()
+    {
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .DefaultConfig()
+            .InitChars<Character_Villager>(3)
+            .InitChars<Character_Werewolf>(1);
+        var room = runner.GameRoom;
+        await room.StartGameAsync();
+        room.ClearVotings();
+        runner.ClearEvents();
+
+        room.AddVoting(new Voting_Werewolf_SelectTarget(room, eligable: []));
+
+        room.ExpectNoVoting<Voting_Werewolf_SelectTarget>();
+        IsTrue(runner.HasCapturedEvents<ErrorMessage>(x => x.Message.Contains("no voters")));
     }
 
     [TestMethod]

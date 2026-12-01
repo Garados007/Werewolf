@@ -27,4 +27,6 @@ voting HunterKill {
             add($char, label Killed);
         }
     }
+    // the hunter doesn't shoot
+    func empty { }
 }

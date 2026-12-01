@@ -30,11 +30,17 @@ voting ScapeGoat {
     func can_view {
         true
     }
-    func unanimous {
+    func choice {
         for let $char = $characters {
             add($char, label IsAllowedToVote);
         }
         add($game, label HasRestrictedVoteRights);
         notify character ScapegoatVoted($characters);
+    }
+    func empty {
+        // nobody may vote at the next day
+        add($game, label HasRestrictedVoteRights);
+        // nobody: an empty list (`{}` has no element type here)
+        notify character ScapegoatVoted(@character | filter($x, false));
     }
 }

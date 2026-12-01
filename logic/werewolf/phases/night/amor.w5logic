@@ -39,8 +39,10 @@ voting AmorSelection {
     func can_finish {
         length($characters) == 2
     }
-    func unanimous {
-        for let $first = $characters {
+    func choice {
+        // a timeout can end the voting with only one selected character: no lovers then
+        let $complete = length($characters) == 2;
+        for let $first = $characters | filter($x, $complete) {
             for let $second = $characters | filter($x, $x != $first) {
                 // add lovers
                 add($first, label LovedOne, amor=$target);
@@ -50,6 +52,10 @@ voting AmorSelection {
                 add($second, label LovedCrush, amor=$target, partner=$first);
             }
         }
+        remove($target, label AmorVoteRight);
+    }
+    func empty {
+        // no lovers in this game
         remove($target, label AmorVoteRight);
     }
 }

@@ -28,17 +28,20 @@ voting MajorSelection {
             notify character NewMajorVoted({$char});
         }
     }
-    func unanimous {
-        spawn voting MajorSelection with choices($choices);
-    }
+    // no major today, the voting is repeated at the next day
+    func empty { }
 }
 
 sequence MajorInheritance {
     step vote {
         // Cannot inherit major if the current major is a revealed Idiot. If so, the major is lost
         // and not inherited. At the next day we will have a new voting for a new major.
+        // Nobody can inherit it if everyone else dies right now as well.
+        let $candidates = @character | has_not(label Major) | has_not(label Killed);
         if has_not($target, label IdiotShowToVillage) {
-            spawn voting InheritMajor;
+            if any($candidates) {
+                spawn voting InheritMajor;
+            }
         }
     }
     auto step die {
@@ -60,7 +63,7 @@ voting InheritMajor {
             notify character NewMajorInherited({$char});
         }
     }
-    func unanimous {
-        spawn voting InheritMajor with choices($choices);
-    }
+    // the title is lost; MajorInheritance removes it from the old major, a new one is voted
+    // at the next day
+    func empty { }
 }

@@ -35,8 +35,11 @@ voting Werewolf_SelectTarget {
             cancel($voting)
         }
     }
-    func unanimous {
-        spawn voting Werewolf_SelectTarget with choices($choices);
+    func empty {
+        // no victim this night, but the night goes on: stop the girls as with a victim
+        for let $voting = @voting | filter($x, $x == voting GirlSpy) {
+            cancel($voting)
+        }
     }
 }
 label WerewolfSelectedTarget {

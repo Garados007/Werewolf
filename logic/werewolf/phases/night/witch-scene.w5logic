@@ -44,6 +44,8 @@ voting Witch_HealPotion {
             add($char, label HealPotionTarget);
         }
     }
+    // the potion is not used
+    func empty { }
 }
 voting Witch_DeathPotion {
     target each;
@@ -68,6 +70,8 @@ voting Witch_DeathPotion {
             add($char, label WitchSelectedTarget);
         }
     }
+    // the potion is not used
+    func empty { }
 }
 label WitchSelectedTarget {
     target { character }

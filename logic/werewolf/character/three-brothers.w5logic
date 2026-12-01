@@ -46,4 +46,7 @@ voting ThreeBrothers {
     func can_view {
         $viewer == character ThreeBrothers
     }
+    // only a discussion, the voting has no result
+    func choice { }
+    func empty { }
 }

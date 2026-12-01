@@ -29,7 +29,6 @@ voting BasicVoting {
             add($char, label TestLabel);
         }
     }
-    func unanimous {
-        spawn voting BasicVoting with choices($choices);
-    }
+    // a tie repeats the voting with the tied options (default `unanimous`)
+    func empty { }
 }

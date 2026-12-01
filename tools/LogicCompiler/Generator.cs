@@ -888,17 +888,25 @@ internal sealed class Generator
             output.WriteBlockEnd();
             output.WriteLine();
 
+            // multi_each: `func choice` gets all selected options
             output.WriteLine("protected override void Execute(GameRoom game, int id)");
             output.WriteBlockBegin();
             output.WriteLine("var option = options[id];");
             output.WriteLine("if (option is CharacterOption chOption)");
             output.Push();
-            output.WriteLine("ExecuteUnanimous(game, [option], [chOption.Character]);");
+            output.WriteLine("ExecuteChoice(game, [option], [chOption.Character]);");
             output.Pop();
             output.WriteLine("else");
             output.Push();
-            output.WriteLine("ExecuteUnanimous(game, [option], []);");
+            output.WriteLine("ExecuteChoice(game, [option], []);");
             output.Pop();
+            output.WriteBlockEnd();
+            output.WriteLine();
+            output.WriteLine("private void ExecuteChoice(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+            output.WriteBlockBegin();
+            func = voting.Get("choice");
+            if (func is not null)
+                Write(output, func.Code);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -935,6 +943,12 @@ internal sealed class Generator
         output.WriteLine(".Where(x => x.Users.Count > 0)");
         output.WriteLine(".ToList();");
         output.Pop();
+        output.WriteLine("if (options.Count == 0)");
+        output.WriteBlockBegin();
+        output.WriteLine("// nobody voted");
+        output.WriteLine("ExecuteEmpty(game);");
+        output.WriteLine("return;");
+        output.WriteBlockEnd();
         output.WriteLine("var characters = options");
         output.Push();
         output.WriteLine(".Where(x => x is CharacterOption)");
@@ -942,16 +956,49 @@ internal sealed class Generator
         output.WriteLine(".Select(x => x.Character)");
         output.WriteLine(".ToList();");
         output.Pop();
-        output.WriteLine("ExecuteUnanimous(game, options, characters);");
+        if (voting.Target is VotingTarget.MultiEach)
+            output.WriteLine("ExecuteChoice(game, options, characters);");
+        else output.WriteLine("ExecuteUnanimous(game, options, characters);");
         output.WriteBlockEnd();
         output.WriteLine();
-        output.WriteLine("private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+
+        output.WriteLine("private void ExecuteEmpty(GameRoom game)");
         output.WriteBlockBegin();
-        func = voting.Get("unanimous");
+        func = voting.Get("empty");
         if (func is not null)
             Write(output, func.Code);
         output.WriteBlockEnd();
         output.WriteLine();
+
+        if (voting.Target is not VotingTarget.MultiEach)
+        {
+            output.WriteLine("private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+            output.WriteBlockBegin();
+            func = voting.Get("unanimous");
+            if (func is not null)
+                Write(output, func.Code);
+            else
+            {
+                // default: vote again with only the tied options, same target, voters and viewers
+                output.WriteLine($"game.AddVoting(new Voting_{voting.Name.Text}(");
+                output.Push();
+                output.WriteLine("game,");
+                if (voting.Target is VotingTarget.Each)
+                    output.WriteLine("this.target,");
+                output.WriteLine("choices: choices,");
+                output.WriteLine("eligable: ToCharacters(game, eligable),");
+                output.WriteLine("viewer: ToCharacters(game, viewer)");
+                output.Pop();
+                output.WriteLine("));");
+            }
+            output.WriteBlockEnd();
+            output.WriteLine();
+            output.WriteLine("private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)");
+            output.Push();
+            output.WriteLine("=> ids?.Select(game.TryGetRole).OfType<Character>().ToList();");
+            output.Pop();
+            output.WriteLine();
+        }
 
         output.WriteBlockEnd();
         output.WriteLine();
