@@ -1,10 +1,11 @@
-FROM bitnami/git:latest as version
+FROM alpine:3.22 as version
+RUN apk add --no-cache git
 WORKDIR /src
 COPY ./.git ./.git
 COPY ./version.txt ./
 RUN echo "$(cat version.txt)+$(git rev-parse --short HEAD)" > version
 
-FROM bitnami/java:latest as grammar-builder
+FROM eclipse-temurin:21-jre as grammar-builder
 WORKDIR /src
 COPY ./tools/LogicCompiler/grammar ./
 COPY ./tools/LogicCompiler/antlr-4.13.1-complete.jar ./
