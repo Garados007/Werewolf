@@ -5,7 +5,17 @@ scene DailyVote {
     func run_on { true }
     func can_message { true }
     func start {
-        spawn voting DailyVoting;
+        // The scape goat may have allowed nobody to vote. Then this day has no daily vote; the
+        // restriction only lasts one day. (A voting without voters is skipped by the engine.)
+        let $restricted = has($game, label HasRestrictedVoteRights);
+        let $voters = @character
+            | has(label IsAllowedToVote)
+            | has_not(label IdiotShowToVillage);
+        if $restricted && empty($voters) {
+            remove($game, label HasRestrictedVoteRights);
+        } else {
+            spawn voting DailyVoting;
+        }
     }
 }
 label DailyVictim {
