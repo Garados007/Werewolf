@@ -61,11 +61,6 @@ public class GameWebSocketConnection : EventConnection
                 case Events.FetchRoles fetchRoles:
                     await Handle(fetchRoles).CAF();
                     break;
-                case Events.RequestGameData:
-                    await SendFrame(
-                        new Events.SendGameData(Game, UserEntry.User, UserFactory)
-                    ).CAF();
-                    break;
                 case Events.SetGameConfig setGameConfig:
                     await SendResult(
                         setGameConfig,

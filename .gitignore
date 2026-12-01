@@ -14,11 +14,12 @@ content/index.js
 elm-stuff
 TestResults
 node_modules
-content/report/**/*.html
 content/lang/**/*.json
+logic/info/
 !/content/lang/raw/index.schema.json
 # runtime stuff
 .litedb
 .env
+.env.local
 keyfile
 maintenance.key

@@ -1,6 +1,0 @@
-{
-  "dependencies": {
-    "bing-translate-api": "^2.2.1",
-    "user-agents": "^1.1.675"
-  }
-}
