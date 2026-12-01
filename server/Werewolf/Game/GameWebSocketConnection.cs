@@ -155,10 +155,9 @@ public class GameWebSocketConnection : EventConnection
     )
     {
         if (error is not null)
-            await SendFrame(new Events.ErrorMessage
+            await SendEvent(new Theme.Events.ErrorMessage(error)
             {
                 Tag = @event?.Tag,
-                Message = error,
             });
         else if (sendSuccess)
             await SendFrame(new Events.Success
