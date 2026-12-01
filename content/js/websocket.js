@@ -1,8 +1,11 @@
 // Port middleware for the vendored Elm module `WebSocket` (ui/vendor/websocket,
 // a copy of bburdette/websocket 1.0.3).
 //
-// Based on ui/js/websocket.js of Garados007/Tournament (commit 5fa6432). Werewolf
-// sends discrete game commands (votes, chat messages, ...) instead of the
+// Based on ui/js/websocket.js of Garados007/Tournament (commit 5fa6432), which is
+// GPL-3.0. Both projects have the same author, who relicenses this file under
+// the license of Werewolf (README.md, section "License").
+//
+// Werewolf sends discrete game commands (votes, chat messages, ...) instead of the
 // complete state, so this version differs from Tournament (marked "Werewolf:"):
 //   1. Messages are queued (FIFO) instead of coalesced to the latest one.
 //   2. Nothing is sent again after a reconnect. The server sends the complete
