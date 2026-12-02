@@ -368,4 +368,10 @@ async function main() {
   shutdown(stats.gameEnd !== null ? 0 : 1);
 }
 
-main().catch((e) => { console.error(ts(), "FATAL:", e.message); stats.errors.push(e.message); shutdown(1); });
+main().catch((e) => {
+  // fetch() only says "fetch failed"; the reason (reset, refused, ...) is in e.cause
+  const msg = e.cause ? `${e.message} (${e.cause.code ?? e.cause.message ?? e.cause})` : e.message;
+  console.error(ts(), "FATAL:", msg);
+  stats.errors.push(msg);
+  shutdown(1);
+});
