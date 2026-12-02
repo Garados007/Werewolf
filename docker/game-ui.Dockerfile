@@ -1,17 +1,19 @@
-FROM alpine:3.24 as version
+FROM alpine:3.24 AS version
 RUN apk add --no-cache git
 WORKDIR /src
 COPY ./.git ./.git
 COPY ./version.txt ./
 RUN echo "$(cat version.txt)-$(git rev-parse --short HEAD)" > version
 
-FROM ubuntu:latest as builder
+FROM ubuntu:24.04 AS builder
 ARG ELM_VERSION=0.19.3
 ARG ELM_SHA256=d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
+# The download from GitHub releases fails now and then; retry it and print errors (no -q).
 RUN apt-get -qq update -y && \
-    apt-get -qq upgrade -y && \
-    apt-get install wget -y && \
-    wget -q https://github.com/elm/compiler/releases/download/${ELM_VERSION}/elm-${ELM_VERSION}-linux-x64.gz \
+    apt-get -qq install -y --no-install-recommends ca-certificates wget && \
+    rm -rf /var/lib/apt/lists/* && \
+    wget -nv --tries=5 --waitretry=5 --retry-connrefused --retry-on-http-error=429,500,502,503,504 \
+        https://github.com/elm/compiler/releases/download/${ELM_VERSION}/elm-${ELM_VERSION}-linux-x64.gz \
         -O elm.gz && \
     echo "${ELM_SHA256}  elm.gz" | sha256sum -c - && \
     gunzip elm.gz && \
@@ -35,7 +37,7 @@ RUN chmod +x preprocess-elm.sh && \
     elm make --optimize --output=/content/index.js ui/game/Main.elm && \
     elm make --optimize --output=/content/special/translation.html ui/translation/Translation/Main.elm
 
-FROM node:latest as js-compressor
+FROM node:24-slim AS js-compressor
 RUN npm install uglify-js --global
 WORKDIR /content
 COPY --from=builder /content/index.js /content/source.js
@@ -46,7 +48,7 @@ RUN uglifyjs \
         --output index.js && \
     rm source.js
 
-FROM node:latest as css-compressor
+FROM node:24-slim AS css-compressor
 RUN npm install -g csso-cli && \
     npm install -g clean-css-cli
 WORKDIR /content
@@ -65,19 +67,19 @@ RUN mkdir -p bin && \
         -s file \
         -u css/usage.json
 
-FROM alpine:3.24 as vendor
+FROM alpine:3.24 AS vendor
 RUN apk add --no-cache git
 WORKDIR /src
 COPY . .
 RUN git submodule update --init --recursive
 
-FROM eclipse-temurin:24-jre as grammar-builder
+FROM eclipse-temurin:24-jre AS grammar-builder
 WORKDIR /src
 COPY ./tools/LogicCompiler/grammar ./
 COPY ./tools/LogicCompiler/antlr-4.13.1-complete.jar ./
 RUN java -jar antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 as logic-builder
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS logic-builder
 WORKDIR /src
 COPY ./Werewolf.sln ./Werewolf.sln
 # build tools
