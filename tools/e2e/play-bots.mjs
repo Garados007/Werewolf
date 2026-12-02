@@ -23,9 +23,6 @@
 //   --keep             do not disconnect when the game ends (Ctrl+C to stop)
 //   --quiet            only print summary lines
 //   --dump FILE        append every raw frame received by bot #1 to FILE (JSON lines)
-//   --leader-oauth JWT mode 1 only: bot #1 logs in with this OAuth token (guest=false) instead of as a
-//                      guest, so its stats are written to MongoDB. Needs DB_CONNECTION + OAUTH_USERINFO on
-//                      the server (a fake userinfo endpoint is fine; the server only reads "sub").
 //
 // The printed browser URLs use $WW_UI (default http://localhost:8000).
 //
@@ -50,7 +47,6 @@ const ROLES = opt("roles", null);
 const TIMEOUT = Number(opt("timeout", 300)) * 1000;
 const VOTE_DELAY = Number(opt("vote-delay", 800));
 const KEEP = opt("keep", false) === true;
-const LEADER_OAUTH = opt("leader-oauth", null);
 const QUIET = opt("quiet", false) === true;
 const DUMP = opt("dump", null); // file path: append every raw frame received by bot #1 (JSONL)
 
@@ -116,13 +112,6 @@ class Bot {
   get label() { return `[${this.name}${this.isLeader ? "*" : ""}]`; }
 
   async createGuest(api) {
-    if (this.oauthToken) {
-      this.guestToken = this.oauthToken; // used as "token" with guest=false below
-      const user = await postForm(`${api}/api/user?guest=false`, { token: this.guestToken });
-      if (!user?.id) throw new Error(`${this.label} OAuth login failed: ${JSON.stringify(user)}`);
-      this.userId = user.id;
-      return;
-    }
     this.guestToken = await postForm(`${api}/api/guest/create`, {
       name: this.name, image: randomAvatar(), language: "en",
     });
@@ -161,7 +150,8 @@ class Bot {
     if (DUMP && this.index === 0) appendFileSync(DUMP, raw + "\n");
     const type = msg.$type ?? "(none)";
     stats.types[type] = (stats.types[type] ?? 0) + 1;
-    this.handlers[type]?.call(this, msg);
+    // only the handlers defined below, never inherited properties like "constructor"
+    if (Object.hasOwn(this.handlers, type)) this.handlers[type].call(this, msg);
     const listener = listeners.get(type);
     if (listener) listener(this, msg);
   }
@@ -291,14 +281,13 @@ async function main() {
   }
 
   for (let i = 0; i < PLAYERS; i++) bots.push(new Bot(i, NAMES[i % NAMES.length] + (i >= NAMES.length ? i : "")));
-  if (LEADER_OAUTH && !JOIN) bots[0].oauthToken = LEADER_OAUTH;
   await Promise.all(bots.map((b) => b.createGuest(api)));
   log(`created ${bots.length} guests`);
 
   let joinCode = JOIN;
   if (!JOIN) {
     const leader = bots[0];
-    const created = await postForm(`${api}/api/lobby/create?guest=${leader.oauthToken ? "false" : "true"}`, { token: leader.guestToken });
+    const created = await postForm(`${api}/api/lobby/create?guest=true`, { token: leader.guestToken });
     if (!created) throw new Error("lobby/create returned null");
     leader.userToken = created.id;
     leader.isLeader = true;
