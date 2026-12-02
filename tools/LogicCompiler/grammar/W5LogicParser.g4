@@ -93,7 +93,7 @@ with:
 
 func: KW_FUNC name = ID code = codeBlock;
 
-step: KW_STEP name = ID code = codeBlock;
+step: auto = KW_AUTO? KW_STEP name = ID code = codeBlock;
 
 idList: CBO (names += ID (COMMA names += ID)*)? CBC;
 

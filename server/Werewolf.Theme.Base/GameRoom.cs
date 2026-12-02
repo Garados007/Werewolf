@@ -151,12 +151,12 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             loadNextScene:
                 if (Phase.NextScene(this))
                 {
+                    // The scene start may have killed someone: disable them now (auto steps),
+                    // so neither the win check nor the next votings see them alive.
+                    RunAutoSteps();
                     // check win condition
-                    if (new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
-                    {
-                        _ = StopGameAsync(winner);
+                    if (TryFinishGame())
                         return;
-                    }
                     // start scene related stuff and finalize
                     if (!AutoFinishRounds || HasActiveContent)
                     {
@@ -304,11 +304,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     public void Continue(bool force = false)
     {
         // check win condition
-        if (new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
-        {
-            _ = StopGameAsync(winner);
+        if (TryFinishGame())
             return;
-        }
         // if we still have a voting, never skip to the next
         if (Phase is null || Votings.Count > 0)
         {
@@ -344,9 +341,54 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         }
         AutoContinueSequence();
         SendEvent(new Events.SendSequences());
+        // The sequences may have changed the game (auto steps disable killed characters), so
+        // check again before entering the next scene.
+        if (TryFinishGame())
+            return;
         // continue to the next active scene
         if (AutoFinishRounds)
             NextScene();
+    }
+
+    /// <summary>
+    /// Runs the auto steps at the top of the sequence stack, which don't have to wait for anyone,
+    /// and removes the finished sequences. Stops at the first normal step.
+    /// </summary>
+    private void RunAutoSteps()
+    {
+        var removed = false;
+        while (true)
+        {
+            Sequence? last;
+            lock (sequencesLock)
+                last = sequences.Count > 0 ? sequences[^1] : null;
+            if (last is null)
+                break;
+            last.ContinueAutoSteps(this);
+            if (last.Active)
+                break;
+            lock (sequencesLock)
+                _ = sequences.Remove(last);
+            removed = true;
+        }
+        if (removed)
+            SendEvent(new Events.SendSequences());
+    }
+
+    /// <summary>
+    /// Checks the win conditions and ends the game if one matches. Not while sequences are
+    /// pending: the characters they belong to may be dying and stay enabled until their
+    /// KillCharacter sequence ran, so they would be counted as alive (e.g. a dying Hunter as the
+    /// last survivor). The check after the sequences are done decides then.
+    /// </summary>
+    private bool TryFinishGame()
+    {
+        if (Sequences.Count > 0)
+            return false;
+        if (!new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
+            return false;
+        _ = StopGameAsync(winner);
+        return true;
     }
 
     private int lastSequenceCounter;
@@ -369,10 +411,29 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         });
     }
 
+    /// <summary>
+    /// The sequence whose auto step is executed right now, otherwise <c>null</c>.
+    /// </summary>
+    internal Sequence? RunningAutoStep { get; set; }
+
+    private void WarnIfInAutoStep(string what)
+    {
+        if (RunningAutoStep is not Sequence sequence)
+            return;
+        Serilog.Log.Warning(
+            "Game logic error: auto step {step} of sequence {sequence} started {what}",
+            sequence.Step, sequence.Name, what
+        );
+        SendEvent(new Events.ErrorMessage(
+            $"Game logic error: an auto step of sequence {sequence.Name} started {what}."
+        ));
+    }
+
     public void AddSequence(Sequence? sequence)
     {
         if (sequence is null)
             return;
+        WarnIfInAutoStep($"the sequence {sequence.Name}");
         lock (sequencesLock)
             sequences.Add(sequence);
         // Send after adding: the event used to be sent first and only contained the new sequence
@@ -383,6 +444,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     public void AddVoting(Voting voting)
     {
+        WarnIfInAutoStep($"the voting {voting.LanguageId}");
         // A voting without options or voters can never get a result. It would finish at once
         // and could respawn itself until the stack overflows (S-RUN-12). This is a bug in the
         // game logic: skip the voting and tell everyone.

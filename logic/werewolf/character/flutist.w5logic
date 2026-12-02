@@ -66,6 +66,8 @@ voting FlutistSelection {
             add($char, label EnchantedByFlutist, flutist=$target)
         }
     }
+    // nobody gets enchanted this night
+    func empty { }
 }
 win FlutistWin {
     func has_one {

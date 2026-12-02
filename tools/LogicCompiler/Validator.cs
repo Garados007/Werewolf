@@ -325,50 +325,76 @@ internal sealed class Validator(Generator data, Output? docs)
             new Method(this, "choice", Ast.ValueType.Void | Ast.ValueType.Mutable)
                 .Doc(
                     """
-                    Will be executed if a single option got the majority of all voter. `$choice`
-                    contains the selected option. `$character` contains the selected character if
-                    the selected option is one.
+                    **Required.** Executed with the result of the voting.
 
-                    If multiple options have the majority, the function `unanimous` will be
-                    executed. If the voting was cancelled prematurely, neither `choice` nor
-                    `unanimous` will be executed.
+                    Without a target or with `target each`: executed if a single option got the
+                    most votes. `$choice` contains the selected option, `$character` the selected
+                    character if the option is one. If several options have the most votes,
+                    `func unanimous` is executed instead.
+
+                    With `target multi_each`: executed with all options the voter selected.
+                    `$choices` contains them (without the submit option), `$characters` the
+                    selected characters out of `$choices`. There is no `func unanimous`.
+
+                    If nobody voted, `func empty` is executed instead. If the voting was cancelled
+                    prematurely, no handler is executed.
 
                     If `target each` or `target multi_each` was set, `$target` will contain the
                     target character for this voting. Otherwise, is the variable `$target` not
                     available.
-
-                    If `target multi_each` was set, a finalized voting will always call the handler
-                    `func unanimous` and not this one.
                     """)
+                .Required()
                 .Add("$game", Ast.ValueType.Mode)
                 .Add("$this", Ast.ValueType.Voting)
                 .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
-                .Add("$character", Ast.ValueType.Character | Ast.ValueType.Optional)
-                .Add("$choice", Ast.ValueType.Option | Ast.ValueType.Character),
+                .Add<VotingNode>("$character", Ast.ValueType.Character | Ast.ValueType.Optional, x => x.Target is not VotingTarget.MultiEach)
+                .Add<VotingNode>("$choice", Ast.ValueType.Option | Ast.ValueType.Character, x => x.Target is not VotingTarget.MultiEach)
+                .Add<VotingNode>("$characters", Ast.ValueType.Character | Ast.ValueType.Collection, x => x.Target is VotingTarget.MultiEach)
+                .Add<VotingNode>("$choices", Ast.ValueType.Option | Ast.ValueType.Collection, x => x.Target is VotingTarget.MultiEach),
             new Method(this, "unanimous", Ast.ValueType.Void | Ast.ValueType.Mutable)
                 .Doc(
                     """
-                    Will be executed if multiple options got the majority of all voter. `$choices`
-                    contain all the selected options. `$characters` contain the selected characters
-                    out of `$choices`.
+                    Executed if several options got the most votes (a tie). `$choices` contains
+                    these options, `$characters` the characters out of `$choices`.
 
-                    If only one option has the majority, the function `unanimous` will be executed.
-                    If the voting was cancelled prematurely, neither `choice` nor `unanimous` will
-                    be executed.
+                    Optional. If not defined, the voting is repeated with only the tied options
+                    (and the same target, voters and viewers).
 
-                    If `target each` or `target multi_each` was set, `$target` will contain the
-                    target character for this voting. Otherwise, is the variable `$target` not
-                    available.
+                    Not allowed with `target multi_each`: `func choice` gets all results there.
 
-                    If `target multi_each` was set, a finalized voting will always call this handler
-                    and not `func choice`. The submit option wont be included in the resulting list.
+                    If `target each` was set, `$target` will contain the target character for this
+                    voting. Otherwise, is the variable `$target` not available.
                     """)
                 .Add("$game", Ast.ValueType.Mode)
                 .Add("$this", Ast.ValueType.Voting)
                 .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
                 .Add("$characters", Ast.ValueType.Character | Ast.ValueType.Collection)
                 .Add("$choices", Ast.ValueType.Option | Ast.ValueType.Collection),
+            new Method(this, "empty", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Doc(
+                    """
+                    **Required.** Executed if nobody voted, e.g. when the voting timed out or the
+                    voter of a `target multi_each` voting submitted without selecting anything.
+                    Defines the result of the voting in this case; an empty body (`func empty { }`)
+                    means that nothing happens.
+
+                    If `target each` or `target multi_each` was set, `$target` will contain the
+                    target character for this voting. Otherwise, is the variable `$target` not
+                    available.
+                    """)
+                .Required()
+                .Add("$game", Ast.ValueType.Mode)
+                .Add("$this", Ast.ValueType.Voting)
+                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach),
         ]);
+        foreach (var (_, voting) in data.Votings)
+        {
+            if (voting.Target is not VotingTarget.MultiEach)
+                continue;
+            foreach (var func in voting.Funcs.Where(x => x.Id.Text == "unanimous"))
+                Error.WriteError(func.Id,
+                    "`func unanimous` is not allowed with `target multi_each`; `func choice` gets all results");
+        }
         RestrictNames(data.Wins, [
             new Method(this, "check", Ast.ValueType.Bool)
                 .Doc(
@@ -546,7 +572,10 @@ internal sealed class Validator(Generator data, Output? docs)
         foreach (var (_, node) in sequences)
         {
             foreach (var step in node.Steps)
+            {
                 HandleCodeBlock(step, step.Code, context, Ast.ValueType.Void);
+                CheckAutoStep(step);
+            }
         }
     }
 
@@ -559,8 +588,28 @@ internal sealed class Validator(Generator data, Output? docs)
             foreach (var target in @event.Targets)
             {
                 foreach (var step in target.Steps)
+                {
                     HandleCodeBlock(step, step.Code, context, Ast.ValueType.Void);
+                    CheckAutoStep(step);
+                }
             }
+    }
+
+    /// <summary>
+    /// An auto step runs at once and is hidden from the players. It must not start anything that
+    /// waits for the players, otherwise the sequence would continue while a voting or another
+    /// sequence is still running.
+    /// </summary>
+    private static void CheckAutoStep(Step step)
+    {
+        if (!step.IsAuto)
+            return;
+        foreach (var node in ((IAstQueryable)step.Code)
+            .GetAll(x => x is VotingSpawnStatement or SequenceSpawnStatement))
+        {
+            var what = node is VotingSpawnStatement ? "voting" : "sequence";
+            Error.WriteError(node, $"auto step `{step.Id.Text}` must not spawn a {what}");
+        }
     }
 
     private static void HandleCodeBlock(Ast.ISourceNode source, CodeBlock code, Context context, Ast.Type expected)
@@ -568,7 +617,10 @@ internal sealed class Validator(Generator data, Output? docs)
         var ctx = new Context(context);
         var result = code.GetPreType(ctx);
         ctx.Check();
-        Ast.TypeHelper.Check(source, result, expected);
+        // An empty body of a function without result is an explicit "do nothing" (e.g.
+        // `func empty { }`), not a statement without effect.
+        if (code.Statements.Count > 0 || !expected.Flag.HasFlag(Ast.ValueType.Void))
+            Ast.TypeHelper.Check(source, result, expected);
         code.SetPostType(ctx, expected);
     }
 

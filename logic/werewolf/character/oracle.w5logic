@@ -44,4 +44,6 @@ voting OracleView {
             set_visible($ch, $target);
         }
     }
+    // the oracle sees nobody this night
+    func empty { }
 }

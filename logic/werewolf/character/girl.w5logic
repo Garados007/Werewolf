@@ -50,5 +50,7 @@ voting GirlSpy {
             }
         }
     }
+    // the girl doesn't spy
+    func empty { }
 }
 option Spy;

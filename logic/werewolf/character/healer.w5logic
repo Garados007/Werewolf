@@ -78,4 +78,6 @@ voting HealerProtection {
             add($char, label ProtectedByHealer, healer=$target)
         }
     }
+    // nobody is protected this night
+    func empty { }
 }

@@ -130,8 +130,14 @@ internal sealed class Generator
             Options = { Options.Keys.Order() },
             Sequences =
             {
-                Sequences.Select(x =>
-                    (x.Key, new SequenceInfo { Steps = { x.Value.Steps.Select(y => y.Id.Text).Order() } })
+                // auto steps and sequences with only auto steps are never shown, they need no texts
+                Sequences
+                .Where(x => x.Value.Steps.Count == 0 || x.Value.Steps.Any(y => !y.IsAuto))
+                .Select(x =>
+                    (x.Key, new SequenceInfo
+                    {
+                        Steps = { x.Value.Steps.Where(y => !y.IsAuto).Select(y => y.Id.Text).Order() }
+                    })
                 )
                 .Order()
             },
@@ -882,17 +888,25 @@ internal sealed class Generator
             output.WriteBlockEnd();
             output.WriteLine();
 
+            // multi_each: `func choice` gets all selected options
             output.WriteLine("protected override void Execute(GameRoom game, int id)");
             output.WriteBlockBegin();
             output.WriteLine("var option = options[id];");
             output.WriteLine("if (option is CharacterOption chOption)");
             output.Push();
-            output.WriteLine("ExecuteUnanimous(game, [option], [chOption.Character]);");
+            output.WriteLine("ExecuteChoice(game, [option], [chOption.Character]);");
             output.Pop();
             output.WriteLine("else");
             output.Push();
-            output.WriteLine("ExecuteUnanimous(game, [option], []);");
+            output.WriteLine("ExecuteChoice(game, [option], []);");
             output.Pop();
+            output.WriteBlockEnd();
+            output.WriteLine();
+            output.WriteLine("private void ExecuteChoice(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+            output.WriteBlockBegin();
+            func = voting.Get("choice");
+            if (func is not null)
+                Write(output, func.Code);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -929,6 +943,12 @@ internal sealed class Generator
         output.WriteLine(".Where(x => x.Users.Count > 0)");
         output.WriteLine(".ToList();");
         output.Pop();
+        output.WriteLine("if (options.Count == 0)");
+        output.WriteBlockBegin();
+        output.WriteLine("// nobody voted");
+        output.WriteLine("ExecuteEmpty(game);");
+        output.WriteLine("return;");
+        output.WriteBlockEnd();
         output.WriteLine("var characters = options");
         output.Push();
         output.WriteLine(".Where(x => x is CharacterOption)");
@@ -936,16 +956,49 @@ internal sealed class Generator
         output.WriteLine(".Select(x => x.Character)");
         output.WriteLine(".ToList();");
         output.Pop();
-        output.WriteLine("ExecuteUnanimous(game, options, characters);");
+        if (voting.Target is VotingTarget.MultiEach)
+            output.WriteLine("ExecuteChoice(game, options, characters);");
+        else output.WriteLine("ExecuteUnanimous(game, options, characters);");
         output.WriteBlockEnd();
         output.WriteLine();
-        output.WriteLine("private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+
+        output.WriteLine("private void ExecuteEmpty(GameRoom game)");
         output.WriteBlockBegin();
-        func = voting.Get("unanimous");
+        func = voting.Get("empty");
         if (func is not null)
             Write(output, func.Code);
         output.WriteBlockEnd();
         output.WriteLine();
+
+        if (voting.Target is not VotingTarget.MultiEach)
+        {
+            output.WriteLine("private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+            output.WriteBlockBegin();
+            func = voting.Get("unanimous");
+            if (func is not null)
+                Write(output, func.Code);
+            else
+            {
+                // default: vote again with only the tied options, same target, voters and viewers
+                output.WriteLine($"game.AddVoting(new Voting_{voting.Name.Text}(");
+                output.Push();
+                output.WriteLine("game,");
+                if (voting.Target is VotingTarget.Each)
+                    output.WriteLine("this.target,");
+                output.WriteLine("choices: choices,");
+                output.WriteLine("eligable: ToCharacters(game, eligable),");
+                output.WriteLine("viewer: ToCharacters(game, viewer)");
+                output.Pop();
+                output.WriteLine("));");
+            }
+            output.WriteBlockEnd();
+            output.WriteLine();
+            output.WriteLine("private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)");
+            output.Push();
+            output.WriteLine("=> ids?.Select(game.TryGetRole).OfType<Character>().ToList();");
+            output.Pop();
+            output.WriteLine();
+        }
 
         output.WriteBlockEnd();
         output.WriteLine();
@@ -1050,26 +1103,38 @@ internal sealed class Generator
     {
         output.WriteLine($"public override int MaxStep => {steps.Count};");
         output.WriteLine();
-        output.WriteLine($"public override void Continue(GameRoom game)");
+        output.WriteLine($"protected override void ExecuteStep(GameRoom game, int step)");
         output.WriteBlockBegin();
         if (steps.Count > 0)
         {
-            output.WriteLine("switch (Step)");
+            output.WriteLine("switch (step)");
             output.WriteBlockBegin();
             for (int i = 0; i < steps.Count; i++)
             {
                 output.WriteLine($"case {i}: Do{steps[i].Id.Text}(game); break;");
             }
-            output.WriteLine("default: Stop(); return;");
             output.WriteBlockEnd();
-            output.WriteLine("Next();");
-        }
-        else
-        {
-            output.WriteLine("Stop();");
         }
         output.WriteBlockEnd();
         output.WriteLine();
+
+        if (steps.Any(x => x.IsAuto))
+        {
+            output.WriteLine($"public override bool IsAutoStep(int step)");
+            output.Push();
+            output.WriteLine("=> step switch");
+            output.WriteBlockBegin();
+            for (int i = 0; i < steps.Count; i++)
+            {
+                if (steps[i].IsAuto)
+                    output.WriteLine($"{i} => true,");
+            }
+            output.WriteLine("_ => false,");
+            output.Pop();
+            output.WriteLine("};");
+            output.Pop();
+            output.WriteLine();
+        }
 
         output.WriteLine($"protected override string? GetName(int step)");
         output.Push();
