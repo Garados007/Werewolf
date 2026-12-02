@@ -4,7 +4,7 @@ namespace Werewolf.Game.Events;
 
 /// <summary>
 /// A tagged event that only the server sends. Wire format:
-/// <c>{"$type": TypeName, "$tag": Tag, ...Write()}</c>.
+/// <c>{"$type": TypeName, "_tag": Tag, ...Write()}</c>.
 /// </summary>
 public abstract class ServerEvent : TaggedEvent, IRawJsonEvent
 {
@@ -12,7 +12,7 @@ public abstract class ServerEvent : TaggedEvent, IRawJsonEvent
     {
         writer.WriteStartObject();
         writer.WriteString("$type", TypeName);
-        writer.WriteString("$tag", Tag);
+        writer.WriteString("_tag", Tag);
         Write(writer);
         writer.WriteEndObject();
     }

@@ -86,65 +86,8 @@ public class GameWebSocketConnection : EventConnection
         }).CAF();
     }
 
-    /// <summary>
-    /// The <c>$tag</c> of the frame that is parsed right now. Frames of one connection are
-    /// processed one after the other, so a field is enough.
-    /// </summary>
-    private string? receivedTag;
-
-    protected override Task ReceivedFrame(Frame frame)
-    {
-        receivedTag = null;
-        if (frame.OpCode == OpCode.Text && TryTakeTag(frame.Payload, out var payload, out receivedTag))
-        {
-            frame = new Frame
-            {
-                OpCode = frame.OpCode,
-                Payload = payload,
-                FinalFrame = frame.FinalFrame,
-            };
-        }
-        return base.ReceivedFrame(frame);
-    }
-
-    /// <summary>
-    /// Remove a top level <c>$tag</c> from the JSON object in <paramref name="json" />. The
-    /// System.Text.Json deserializer of MaxLib.WebServer 5 rejects <c>$</c> properties after a
-    /// leading <c>$type</c>, but clients may send <c>$tag</c> in any position. A tag that is not a
-    /// string is ignored (like before).
-    /// </summary>
-    private static bool TryTakeTag(ReadOnlyMemory<byte> json, out byte[] payload, out string? tag)
-    {
-        payload = [];
-        tag = null;
-        JsonDocument doc;
-        try { doc = JsonDocument.Parse(json); }
-        catch (JsonException) { return false; } // the factory reports malformed JSON
-        using (doc)
-        {
-            if (doc.RootElement.ValueKind != JsonValueKind.Object
-                || !doc.RootElement.TryGetProperty("$tag", out var tagElement))
-                return false;
-            if (tagElement.ValueKind == JsonValueKind.String)
-                tag = tagElement.GetString();
-            using var m = new MemoryStream();
-            using (var writer = new Utf8JsonWriter(m))
-            {
-                writer.WriteStartObject();
-                foreach (var property in doc.RootElement.EnumerateObject())
-                    if (!property.NameEquals("$tag"))
-                        property.WriteTo(writer);
-                writer.WriteEndObject();
-            }
-            payload = m.ToArray();
-            return true;
-        }
-    }
-
     protected override Task ReceivedFrame(EventBase @event)
     {
-        if (@event is Events.TaggedEvent tagged)
-            tagged.Tag = receivedTag;
         _ = Task.Run(async () =>
         {
             switch (@event)
