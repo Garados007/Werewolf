@@ -19,6 +19,8 @@ internal partial class Program
 
     public static ServerLimits Limits { get; private set; } = new();
 
+    public static ClientLimiters Limiters { get; private set; } = new(Limits);
+
     private static async Task Main(string[] args)
     {
         var config = new IniParser().Parse("config.ini");
@@ -33,6 +35,11 @@ internal partial class Program
         // must happen before anything of MaxLib.WebServer is created
         WebServerLog.SetLoggerFactory(new Serilog.Extensions.Logging.SerilogLoggerFactory(Log.Logger));
         Limits = ServerLimits.FromConfig(config.GetGroup("limits"));
+        Limiters = new ClientLimiters(Limits);
+        Log.Information("Limits: REST {rest}, guests {guests}, lobbies {lobbies} per client; " +
+            "websocket {ws}, chat {chat} per connection",
+            Limits.RestRate, Limits.GuestCreateRate, Limits.LobbyCreateRate,
+            Limits.WebSocketMessageRate, Limits.ChatRate);
 
         LoadPlugins(config);
 
