@@ -1,0 +1,25 @@
+# Pulls new Werewolf images and rolls them out one service at a time (docker/update.sh).
+# Started by werewolf-update.timer; see that file for the installation.
+#
+# systemd never runs a oneshot service twice at the same time: while a run is busy (a game server
+# can drain for up to 30 minutes), the timer doesn't start another one.
+
+[Unit]
+Description=Werewolf: update the docker containers
+Documentation=https://github.com/Garados007/Werewolf/blob/main/docker/update.sh
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# the folder with the production compose file (and its .env)
+WorkingDirectory=/srv/werewolf
+# Environment=COMPOSE_FILE=compose.prod.yml
+# `docker login ghcr.io` was run as root, so the credentials are in /root/.docker
+Environment=DOCKER_CONFIG=/root/.docker
+ExecStart=/usr/local/bin/werewolf-update
+# draining takes up to 30 minutes per game server, one after the other
+TimeoutStartSec=infinity
+# docker sends SIGTERM to the game servers itself; stopping this unit only stops the script
+KillMode=mixed

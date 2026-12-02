@@ -13,9 +13,9 @@
 #      default) and quits; compose waits for it (`stop_grace_period`) and starts the new container.
 #   3. Remove dangling images.
 #
-# Safe to run from cron or a systemd timer: a second run while one is busy exits at once, and a run
-# without new images changes nothing. Example crontab entry (every 10 minutes):
-#   */10 * * * * cd /srv/werewolf && ./docker/update.sh >> /var/log/werewolf-update.log 2>&1
+# A run without new images changes nothing. On the server it runs from a systemd timer every 5 to
+# 15 minutes (docker/systemd/werewolf-update.{service,timer}, installation in the timer file).
+# A second run while one is busy (e.g. started by hand) exits at once.
 #
 # Options:
 #   --build          build the images locally instead of pulling them (needed if a service has a
