@@ -51,6 +51,8 @@ view avatar model lang =
                 [ Html.input
                     [ HA.type_ "text"
                     , HA.value model.name
+                    -- server limit: name-max-length in config.ini
+                    , HA.maxlength 32
                     , HE.onInput SetName
                     ] []
                 ]
@@ -72,6 +74,7 @@ view avatar model lang =
                 [ Html.input
                     [ HA.type_ "text"
                     , HA.value model.email
+                    , HA.maxlength 100
                     , HE.onInput SetEmail
                     , HA.placeholder model.name
                     ] []
@@ -80,7 +83,7 @@ view avatar model lang =
         , div [ class "button" ]
             [ Html.button
                 [ HE.onClick DoContinue
-                , HA.disabled <| model.name == ""
+                , HA.disabled <| String.trim model.name == ""
                 ]
                 <| singleLangBlock lang
                     [ "init", "guest-input", "continue" ]
@@ -135,14 +138,14 @@ update avatar msg model =
                     )
                     Nothing
         DoContinue ->
-            if model.name == ""
+            if String.trim model.name == ""
             then Triple.triple model Cmd.none Nothing
             else
                 Triple.triple
                     model
                     Cmd.none
                 <| Just
-                <| Data.UserInfo model.name
+                <| Data.UserInfo (String.trim model.name)
                 <| (++) "@"
                 <|  if model.email == ""
                     then model.name

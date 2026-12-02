@@ -34,6 +34,8 @@ view lang game removedUser chats input =
         , div [ class "chat-input-box" ]
             [ Html.textarea
                 [ HA.value input
+                -- server limit: chat-max-length in config.ini
+                , HA.maxlength 1000
                 , HE.onInput SetInput
                 , onNotShiftEnter <| Send input
                 ] []
