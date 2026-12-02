@@ -4,18 +4,13 @@ using Werewolf.User;
 
 namespace Werewolf.Game.Events;
 
-public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFactory) : TaggedEvent
+public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFactory) : ServerEvent
 {
     public GameRoom GameRoom { get; } = gameRoom;
 
     public UserInfo User { get; } = user;
 
     public UserFactory UserFactory { get; } = userFactory;
-
-    protected override void Read(JsonElement json)
-    {
-        throw new NotSupportedException();
-    }
 
     private void WriteGameInfo(Utf8JsonWriter writer)
     {

@@ -22,7 +22,7 @@ public sealed class ErrorMessage(string message) : GameEvent
 
     public override void WriteContent(Utf8JsonWriter writer, GameRoom game, UserInfo user)
     {
-        writer.WriteString("$tag", Tag);
+        writer.WriteString("_tag", Tag);
         writer.WriteString("error", Message);
     }
 }

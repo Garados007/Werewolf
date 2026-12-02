@@ -1,14 +1,6 @@
-using System.Text.Json;
-
 namespace Werewolf.Game.Events;
 
+/// <summary>Leader moves to the next phase.</summary>
 public class GameNext : TaggedEvent
 {
-    protected override void Read(JsonElement json)
-    {
-    }
-
-    protected override void Write(Utf8JsonWriter writer)
-    {
-    }
 }

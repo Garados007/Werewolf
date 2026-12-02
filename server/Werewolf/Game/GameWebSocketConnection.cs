@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using MaxLib.WebServer.WebSocket;
 using Werewolf.Theme;
@@ -17,6 +18,8 @@ public class GameWebSocketConnection : EventConnection
         UserFactory userFactory, GameRoom game, GameUserEntry entry)
         : base(networkStream, factory)
     {
+        MaxMessageSize = Program.Limits.WebSocketMaxMessageSize;
+        MaxMessageFragments = Program.Limits.WebSocketMaxMessageFragments;
         Game = game;
         UserEntry = entry;
         UserFactory = userFactory;
@@ -51,6 +54,37 @@ public class GameWebSocketConnection : EventConnection
 
     public async Task SendEvent(EventBase @event)
         => await SendFrame(@event).CAF();
+
+    /// <summary>
+    /// Events with a hand-written JSON body (<see cref="Events.IRawJsonEvent" />) are sent as
+    /// raw text frames, so their wire format doesn't depend on the System.Text.Json serializer
+    /// of the <see cref="EventFactory" />. Everything else uses the factory.
+    /// </summary>
+    protected override async Task SendFrame(EventBase @event)
+    {
+        if (@event is not Events.IRawJsonEvent raw)
+        {
+            await base.SendFrame(@event).CAF();
+            return;
+        }
+        using var m = new MemoryStream();
+        try
+        {
+            using var writer = new Utf8JsonWriter(m);
+            raw.WriteJson(writer);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
+        {
+            Serilog.Log.Error(e, "Cannot write event {type}", @event.GetType().Name);
+            return;
+        }
+        await SendFrame(new Frame
+        {
+            OpCode = OpCode.Text,
+            Payload = m.ToArray(),
+            FinalFrame = true,
+        }).CAF();
+    }
 
     protected override Task ReceivedFrame(EventBase @event)
     {

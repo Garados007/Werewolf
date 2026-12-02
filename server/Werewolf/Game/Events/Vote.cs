@@ -1,22 +1,12 @@
-using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Werewolf.Game.Events;
 
 public class Vote : TaggedEvent
 {
+    [JsonPropertyName("vid"), JsonRequired, JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
     public ulong VotingId { get; set; }
 
+    [JsonPropertyName("id"), JsonRequired, JsonNumberHandling(JsonNumberHandling.AllowReadingFromString)]
     public int EntryId { get; set; }
-
-    protected override void Read(JsonElement json)
-    {
-        VotingId = ulong.Parse(json.GetProperty("vid").GetString() ?? "");
-        EntryId = int.Parse(json.GetProperty("id").GetString() ?? "");
-    }
-
-    protected override void Write(Utf8JsonWriter writer)
-    {
-        writer.WriteNumber("vid", VotingId);
-        writer.WriteNumber("id", EntryId);
-    }
 }

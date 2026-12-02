@@ -1,14 +1,6 @@
-using System.Text.Json;
-
 namespace Werewolf.Game.Events;
 
+/// <summary>Client asks for a new join token.</summary>
 public class RefetchJoinToken : TaggedEvent
 {
-    protected override void Read(JsonElement json)
-    {
-    }
-
-    protected override void Write(Utf8JsonWriter writer)
-    {
-    }
 }
