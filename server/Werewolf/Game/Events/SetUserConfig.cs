@@ -1,27 +1,15 @@
-using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Werewolf.Game.Events;
 
 public class SetUserConfig : TaggedEvent
 {
+    [JsonPropertyName("theme")]
     public string? Theme { get; set; }
 
+    [JsonPropertyName("background")]
     public string? BackgroundImage { get; set; }
 
+    [JsonPropertyName("language")]
     public string? Language { get; set; }
-
-    protected override void Read(JsonElement json)
-    {
-        if (json.TryGetProperty("theme", out JsonElement element))
-            Theme = element.GetString();
-        if (json.TryGetProperty("background", out element))
-            BackgroundImage = element.GetString();
-        if (json.TryGetProperty("language", out element))
-            Language = element.GetString();
-    }
-
-    protected override void Write(Utf8JsonWriter writer)
-    {
-        throw new NotSupportedException();
-    }
 }

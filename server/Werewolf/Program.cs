@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using MaxLib.Ini;
 using MaxLib.Ini.Parser;
 using MaxLib.WebServer;
+using MaxLib.WebServer.Builder;
 using MaxLib.WebServer.Services;
 using Serilog;
 using Serilog.Events;
@@ -16,6 +17,8 @@ internal partial class Program
 
     public static DateTime ForcedShutdown { get; set; }
 
+    public static ServerLimits Limits { get; private set; } = new();
+
     private static async Task Main(string[] args)
     {
         var config = new IniParser().Parse("config.ini");
@@ -27,7 +30,9 @@ internal partial class Program
             .WriteTo.Console(LogEventLevel.Verbose,
                 outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
-        WebServerLog.LogPreAdded += WebServerLog_LogPreAdded;
+        // must happen before anything of MaxLib.WebServer is created
+        WebServerLog.SetLoggerFactory(new Serilog.Extensions.Logging.SerilogLoggerFactory(Log.Logger));
+        Limits = ServerLimits.FromConfig(config.GetGroup("limits"));
 
         LoadPlugins(config);
 
@@ -68,14 +73,24 @@ internal partial class Program
         );
         GameController.UserFactory = userController;
 
-        var server = new Server(new WebServerSettings(group.GetInt32("webserver-port", 8000), 5000));
-        server.AddWebService(new HttpRequestParser());
+        var server = new Server(new WebServerSettings(group.GetInt32("webserver-port", 8000), 5000)
+        {
+            MaxConcurrentConnections = Limits.MaxConcurrentConnections,
+        });
+        server.AddWebService(new HttpRequestParser
+        {
+            MaxConnectionDelay = Limits.MaxConnectionDelay,
+            MaxHeaderReadTime = Limits.MaxHeaderReadTime,
+            MaxContentLength = Limits.MaxContentLength,
+            ContentReadBaseTimeout = Limits.ContentReadBaseTimeout,
+        });
         server.AddWebService(new HttpHeaderSpecialAction());
         server.AddWebService(new Http404Service());
         server.AddWebService(new HttpResponseCreator());
         server.AddWebService(new HttpSender());
         server.AddWebService(new GameService());
-        server.AddWebService(new GameRestApi().BuildService());
+        server.AddWebService(Service.Build<GameRestApi>()
+            ?? throw new InvalidOperationException("cannot build the REST API service"));
         server.AddWebService(new CorsService());
 
         var ws = new MaxLib.WebServer.WebSocket.WebSocketService();
@@ -152,34 +167,6 @@ internal partial class Program
         return ips.Length == 0 || !ushort.TryParse(match.Groups["port"].Value, out ushort port)
             ? null
             : new IPEndPoint(ips[0], port);
-    }
-
-    private static readonly MessageTemplate serilogMessageTemplate =
-        new Serilog.Parsing.MessageTemplateParser().Parse(
-            "{infoType}: {info}"
-        );
-
-    private static void WebServerLog_LogPreAdded(ServerLogArgs e)
-    {
-        e.Discard = true;
-        Log.Write(new LogEvent(
-            e.LogItem.Date,
-            e.LogItem.Type switch
-            {
-                ServerLogType.Debug => LogEventLevel.Verbose,
-                ServerLogType.Information => LogEventLevel.Debug,
-                ServerLogType.Error => LogEventLevel.Error,
-                ServerLogType.FatalError => LogEventLevel.Fatal,
-                _ => LogEventLevel.Information,
-            },
-            null,
-            serilogMessageTemplate,
-            new[]
-            {
-                    new LogEventProperty("infoType", new ScalarValue(e.LogItem.InfoType)),
-                    new LogEventProperty("info", new ScalarValue(e.LogItem.Information))
-            }
-        ));
     }
 
     private static IniGroup? GetGroup(IniFile file, string name)

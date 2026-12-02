@@ -5,7 +5,11 @@ using Werewolf.User;
 
 namespace Werewolf.Game.Events;
 
-public sealed class SubmitGameEvents(GameEvent gameEvent, GameRoom room, UserInfo user) : EventBase
+/// <summary>
+/// Wraps a <see cref="GameEvent" /> of the game logic. The game event writes the complete JSON
+/// object (including <c>$type</c>) for the receiving user.
+/// </summary>
+public sealed class SubmitGameEvents(GameEvent gameEvent, GameRoom room, UserInfo user) : EventBase, IRawJsonEvent
 {
     public GameEvent GameEvent { get; } = gameEvent;
 
@@ -13,17 +17,8 @@ public sealed class SubmitGameEvents(GameEvent gameEvent, GameRoom room, UserInf
 
     public UserInfo User { get; } = user;
 
-    public override void WriteJson(Utf8JsonWriter writer)
+    public void WriteJson(Utf8JsonWriter writer)
     {
         GameEvent.Write(writer, Room, User);
-    }
-
-    protected override void WriteJsonContent(Utf8JsonWriter writer)
-    {
-    }
-
-    public override void ReadJsonContent(JsonElement json)
-    {
-        throw new System.NotSupportedException();
     }
 }

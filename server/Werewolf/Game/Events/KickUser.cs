@@ -1,20 +1,10 @@
-using System.Text.Json;
+using System.Text.Json.Serialization;
 using Werewolf.User;
 
 namespace Werewolf.Game.Events;
 
 public class KickUser : TaggedEvent
 {
+    [JsonPropertyName("user"), JsonRequired]
     public UserId User { get; set; }
-
-    protected override void Read(JsonElement json)
-    {
-        User = new UserId(json.GetProperty("user").GetString() ??
-            throw new InvalidOperationException());
-    }
-
-    protected override void Write(Utf8JsonWriter writer)
-    {
-        throw new NotSupportedException();
-    }
 }

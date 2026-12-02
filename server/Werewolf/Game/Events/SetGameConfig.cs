@@ -1,64 +1,40 @@
-using System.Text.Json;
+using System.Text.Json.Serialization;
 using Werewolf.User;
 
 namespace Werewolf.Game.Events;
 
 public class SetGameConfig : TaggedEvent
 {
+    [JsonPropertyName("leader")]
     public UserId? Leader { get; set; }
 
+    [JsonPropertyName("config")]
     public Dictionary<string, int>? RoleConfig { get; set; }
 
+    [JsonPropertyName("leader-is-player")]
     public bool? LeaderIsPlayer { get; set; }
 
+    [JsonPropertyName("dead-can-see-all-roles")]
     public bool? DeadCanSeeAllRoles { get; set; }
 
+    [JsonPropertyName("all-can-see-role-of-dead")]
     public bool? AllCanSeeRoleOfDead { get; set; }
 
+    [JsonPropertyName("autostart-votings")]
     public bool? AutostartVotings { get; set; }
 
+    [JsonPropertyName("autofinish-votings")]
     public bool? AutoFinishVotings { get; set; }
 
+    [JsonPropertyName("voting-timeout")]
     public bool? UseVotingTimeouts { get; set; }
 
+    [JsonPropertyName("autofinish-rounds")]
     public bool? AutoFinishRounds { get; set; }
 
+    [JsonPropertyName("theme-impl")]
     public string? Theme { get; set; }
 
+    [JsonPropertyName("theme-lang")]
     public string? ThemeLang { get; set; }
-
-    protected override void Read(JsonElement json)
-    {
-        if (json.TryGetProperty("leader", out JsonElement element))
-            Leader = new UserId(element.GetString() ?? throw new InvalidOperationException());
-        if (json.TryGetProperty("config", out element))
-        {
-            RoleConfig = [];
-            foreach (var entry in element.EnumerateObject())
-                RoleConfig.Add(entry.Name, entry.Value.GetInt32());
-        }
-        if (json.TryGetProperty("leader-is-player", out element))
-            LeaderIsPlayer = element.GetBoolean();
-        if (json.TryGetProperty("dead-can-see-all-roles", out element))
-            DeadCanSeeAllRoles = element.GetBoolean();
-        if (json.TryGetProperty("all-can-see-role-of-dead", out element))
-            AllCanSeeRoleOfDead = element.GetBoolean();
-        if (json.TryGetProperty("autostart-votings", out element))
-            AutostartVotings = element.GetBoolean();
-        if (json.TryGetProperty("autofinish-votings", out element))
-            AutoFinishVotings = element.GetBoolean();
-        if (json.TryGetProperty("voting-timeout", out element))
-            UseVotingTimeouts = element.GetBoolean();
-        if (json.TryGetProperty("autofinish-rounds", out element))
-            AutoFinishRounds = element.GetBoolean();
-        if (json.TryGetProperty("theme-impl", out element))
-            Theme = element.GetString();
-        if (json.TryGetProperty("theme-lang", out element))
-            ThemeLang = element.GetString();
-    }
-
-    protected override void Write(Utf8JsonWriter writer)
-    {
-        throw new NotSupportedException();
-    }
 }

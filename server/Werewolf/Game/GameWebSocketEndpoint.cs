@@ -7,16 +7,20 @@ public class GameWebSocketEndpoint : WebSocketEndpoint<GameWebSocketConnection>
 {
     public override string? Protocol => null;
 
-    private readonly EventFactory factory = new EventFactory();
+    // Only the events a client sends are registered here. Events the server sends implement
+    // Events.IRawJsonEvent and bypass the factory (see GameWebSocketConnection.SendFrame).
+    private readonly EventFactory factory = new(new System.Text.Json.JsonSerializerOptions
+    {
+        Converters = { new Events.UserIdJsonConverter() },
+    });
 
     private readonly Werewolf.User.UserFactory userFactory;
 
     public GameWebSocketEndpoint(Werewolf.User.UserFactory userFactory)
     {
         this.userFactory = userFactory;
-        // fill the factory with the types
-        factory.Add<Events.FetchRoles>();
-        factory.Add<Events.SubmitRoles>();
+        // fill the factory with the types (wire names as sent by the UI)
+        factory.Add<Events.FetchRoles>("fetch-roles");
         factory.Add<Events.SetGameConfig>();
         factory.Add<Events.SetUserConfig>();
         factory.Add<Events.GameStart>();

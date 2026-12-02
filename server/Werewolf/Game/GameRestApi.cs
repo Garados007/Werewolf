@@ -1,161 +1,40 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using MaxLib.WebServer;
-using MaxLib.WebServer.Api.Rest;
+using MaxLib.WebServer.Builder;
 using MaxLib.WebServer.Post;
 using Werewolf.User;
 
 namespace Werewolf.Game;
 
-public class GameRestApi
+/// <summary>
+/// The REST API under <c>/api</c>. Every endpoint reads its arguments from an
+/// <c>application/x-www-form-urlencoded</c> POST body; <c>guest</c> is a query argument. A request
+/// with a missing argument matches no endpoint and gets a 404.
+/// </summary>
+[Path("/api", Prefix = true)]
+public class GameRestApi : Service
 {
-    class PostRule : ApiRule
-    {
-        public string Target { get; }
+    [Path("/api/user")]
+    public Task<HttpDataSource> UserEndpoint([UrlEncodedPost] string token, [Get] bool guest)
+        => User(token, guest);
 
-        public string Source { get; }
+    [Path("/api/lobby/create")]
+    public Task<HttpDataSource> LobbyCreateEndpoint([UrlEncodedPost] string token, [Get] bool guest)
+        => LobbyCreate(token, guest);
 
-        public PostRule(string name)
-            => Source = Target = name;
+    [Path("/api/lobby/join")]
+    public Task<HttpDataSource> LobbyJoinEndpoint([UrlEncodedPost] string lobby,
+        [UrlEncodedPost] string token, [Get] bool guest)
+        => LobbyJoin(lobby, token, guest);
 
-        public PostRule(string source, string target)
-            => (Source, Target) = (source, target);
+    [Path("/api/guest/create")]
+    public Task<HttpDataSource> GuestCreateEndpoint([UrlEncodedPost] string name,
+        [UrlEncodedPost] string image, [UrlEncodedPost] string language)
+        => GuestCreate(name, image, language);
 
-        public override bool Check(RestQueryArgs args)
-        {
-            if (args.Post.Data is UrlEncodedData data &&
-                data.Parameter.TryGetValue(Source, out string? value))
-            {
-                args.ParsedArguments[Target] = value;
-                return true;
-            }
-            else return false;
-        }
-    }
-
-    public RestApiService BuildService()
-    {
-        var api = new RestApiService("api");
-        var fact = new ApiRuleFactory();
-        api.RestEndpoints.AddRange(new[]
-        {
-            RestActionEndpoint.Create<string, bool>(User, "token", "guest")
-                .Add(fact.Location(
-                    fact.UrlConstant("user"),
-                    fact.MaxLength()
-                ))
-                .Add(new PostRule("token"))
-                .Add(fact.Optional(fact.GetArgument<bool>("guest", bool.TryParse))),
-            RestActionEndpoint.Create<string, bool>(LobbyCreate, "token", "guest")
-                .Add(fact.Location(
-                    fact.UrlConstant("lobby"),
-                    fact.UrlConstant("create"),
-                    fact.MaxLength()
-                ))
-                .Add(new PostRule("token"))
-                .Add(fact.Optional(fact.GetArgument<bool>("guest", bool.TryParse))),
-            RestActionEndpoint.Create<string, string, bool>(LobbyJoin, "lobby", "token", "guest")
-                .Add(fact.Location(
-                    fact.UrlConstant("lobby"),
-                    fact.UrlConstant("join"),
-                    fact.MaxLength()
-                ))
-                .Add(new PostRule("lobby"))
-                .Add(new PostRule("token"))
-                .Add(fact.Optional(fact.GetArgument<bool>("guest", bool.TryParse))),
-            RestActionEndpoint.Create<string, string, string>(GuestCreate, "name", "image", "language")
-                .Add(fact.Location(
-                    fact.UrlConstant("guest"),
-                    fact.UrlConstant("create"),
-                    fact.MaxLength()
-                ))
-                .Add(new PostRule("name"))
-                .Add(new PostRule("image"))
-                .Add(new PostRule("language")),
-            RestActionEndpoint.Create<string, string?>(Maintenance, "key", "reason")
-                .Add(fact.Location(
-                    fact.UrlConstant("maintenance"),
-                    fact.MaxLength()
-                ))
-                .Add(new PostRule("key"))
-                .Add(fact.Optional(new PostRule("reason"))),
-        });
-
-        return api;
-    }
-
-    private static bool TryParseUserId(string value, out UserId id)
-    {
-        if (UserId.TryParse(value, out UserId? userId))
-        {
-            id = userId.Value;
-            return true;
-        }
-        else
-        {
-            id = default;
-            return false;
-        }
-    }
-
-    private static Func<T, Task<HttpDataSource>> Handler<T>(Func<Utf8JsonWriter, T, Task> action)
-    {
-        return async x =>
-        {
-            var stream = new MemoryStream();
-            var writer = new Utf8JsonWriter(stream);
-            writer.WriteStartObject();
-
-            await action(writer, x);
-
-            writer.WriteEndObject();
-            await writer.FlushAsync();
-            stream.Position = 0;
-            return new HttpStreamDataSource(stream)
-            {
-                MimeType = MimeType.ApplicationJson,
-            };
-        };
-    }
-
-    private static Func<T, Task<HttpDataSource>> Handler<T>(Action<Utf8JsonWriter, T> action)
-    {
-        return async x =>
-        {
-            var stream = new MemoryStream();
-            var writer = new Utf8JsonWriter(stream);
-            writer.WriteStartObject();
-
-            action(writer, x);
-
-            writer.WriteEndObject();
-            await writer.FlushAsync();
-            stream.Position = 0;
-            return new HttpStreamDataSource(stream)
-            {
-                MimeType = MimeType.ApplicationJson,
-            };
-        };
-    }
-
-    private static Func<T1, T2, Task<HttpDataSource>> Handler<T1, T2>(Func<Utf8JsonWriter, T1, T2, Task> action)
-    {
-        return async (x1, x2) =>
-        {
-            var stream = new MemoryStream();
-            var writer = new Utf8JsonWriter(stream);
-            writer.WriteStartObject();
-
-            await action(writer, x1, x2);
-
-            writer.WriteEndObject();
-            await writer.FlushAsync();
-            stream.Position = 0;
-            return new HttpStreamDataSource(stream)
-            {
-                MimeType = MimeType.ApplicationJson,
-            };
-        };
-    }
+    [Path("/api/maintenance")]
+    public Task<HttpDataSource> MaintenanceEndpoint([UrlEncodedPost] string key, UrlEncodedData post)
+        => Maintenance(key, post.Parameter.TryGetValue("reason", out string? reason) ? reason : null);
 
     private static MemoryStream UserToJson(Werewolf.User.UserInfo? user)
     {
