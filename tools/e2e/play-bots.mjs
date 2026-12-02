@@ -153,7 +153,7 @@ class Bot {
     // only the handlers defined below, never inherited properties like "constructor"
     if (Object.hasOwn(this.handlers, type)) this.handlers[type].call(this, msg);
     const listener = listeners.get(type);
-    if (listener) listener(this, msg);
+    if (typeof listener === "function") listener(this, msg);
   }
 
   handlers = {
