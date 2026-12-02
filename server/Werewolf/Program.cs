@@ -100,7 +100,6 @@ internal partial class Program
         server.AddWebService(new GameService());
         server.AddWebService(Service.Build<GameRestApi>()
             ?? throw new InvalidOperationException("cannot build the REST API service"));
-        GameRestApi.CheckMaintenanceKey();
         server.AddWebService(new CorsService());
 
         var ws = new MaxLib.WebServer.WebSocket.WebSocketService();
@@ -123,6 +122,10 @@ internal partial class Program
         server.Start();
         var cleanup = new IdleCleanup(GameController.Current, userController, Limits);
         var cleanupTask = cleanup.RunAsync(serverCloser.Token);
+
+        // drain running games on SIGTERM (docker stop) instead of quitting at once
+        Maintenance.DrainTimeout = TimeSpan.FromSeconds(Math.Max(0, group.GetInt32("drain-timeout", 1800)));
+        Maintenance.RegisterShutdownSignal();
 
         try
         {
