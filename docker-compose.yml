@@ -16,11 +16,13 @@ services:
             PRONTO_URL: ${PRONTO_URL}
             PRONTO_TOKEN: ${PRONTO_TOKEN}
             OAUTH_USERINFO: ${OAUTH_USERINFO}
-        volumes:
-            - ${PWD}/maintenance.key:/app/maintenance.key:ro
+            # seconds running games get to finish after `docker stop` (SIGTERM)
+            GAME_SERVER_DRAIN_TIMEOUT: ${GAME_SERVER_DRAIN_TIMEOUT:-1800}
         ports:
             - 8100:8000
         restart: unless-stopped
+        # must be longer than GAME_SERVER_DRAIN_TIMEOUT, otherwise docker kills the server early
+        stop_grace_period: 31m
     ui:
         image: ghcr.io/garados007/werewolf-ui:${WEREWOLF_TAG:-latest}
         build:
