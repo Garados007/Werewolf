@@ -172,14 +172,17 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '24'
+      # building the images is always blocking
+      - name: Build images
+        run: tools/e2e/smoke-test.sh --build-only
       # TEMPORARY: non-blocking until MaxLib.WebServer sends CRLF line endings on Linux. 5.0.0
       # writes the status line and headers with StreamWriter.WriteLineAsync, i.e. bare LF in the
       # container, and Node's fetch/WebSocket reject that ("Missing expected CR after response line").
       # Remove continue-on-error and the warning step after the fix.
-      - name: Build, start and play a game
+      - name: Start the stack and play a game
         id: smoke
         continue-on-error: true
-        run: tools/e2e/smoke-test.sh
+        run: tools/e2e/smoke-test.sh --no-build
       - name: Report non-blocking failure
         if: steps.smoke.outcome == 'failure'
         run: echo "::warning title=Smoke test failed (non-blocking)::Expected until MaxLib.WebServer sends CRLF headers on Linux. Check the log of the previous step for other errors."

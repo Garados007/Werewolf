@@ -3,7 +3,8 @@
 # with a local Pronto (tools/e2e/compose.yml), waits until everything answers, plays a full game
 # with bots (tools/e2e/play-bots.mjs) and stops the stack again. Used by CI (.github/workflows/tests.yml).
 #
-# Usage: tools/e2e/smoke-test.sh [--no-build] [--keep] [--players N]
+# Usage: tools/e2e/smoke-test.sh [--build-only | --no-build] [--keep] [--players N]
+#   --build-only only build the images (and the Pronto image if needed), then stop
 #   --no-build   use the images that are already built
 #   --keep       leave the stack running (stop it with: docker compose -p <project> down -v)
 #   --players N  number of bots (default 6)
@@ -20,10 +21,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 
 BUILD=1
+BUILD_ONLY=0
 KEEP=0
 PLAYERS=6
 while [ $# -gt 0 ]; do
     case "$1" in
+        --build-only) BUILD_ONLY=1 ;;
         --no-build) BUILD=0 ;;
         --keep) KEEP=1 ;;
         --players) PLAYERS="$2"; shift ;;
@@ -102,6 +105,10 @@ fi
 if [ "$BUILD" = 1 ]; then
     log "building the images"
     compose build
+fi
+if [ "$BUILD_ONLY" = 1 ]; then
+    log "images built"
+    exit 0
 fi
 log "starting the stack (project $E2E_PROJECT)"
 compose up -d --no-build
