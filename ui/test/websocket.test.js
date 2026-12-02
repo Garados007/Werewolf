@@ -1,4 +1,4 @@
-// Tests for content/js/websocket.js. Run with: node --test ui/test/
+// Tests for content/js/websocket.js. Run with: node --test "ui/test/*.test.js"
 // Based on ui/js/test/websocket.test.js of Garados007/Tournament (commit 5fa6432), which is
 // GPL-3.0. Both projects have the same author, who relicenses this file under the license of
 // Werewolf (README.md, section "License").
