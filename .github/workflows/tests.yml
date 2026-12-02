@@ -96,17 +96,78 @@ jobs:
             -d content/lang \
             --mode logic/info/werewolf.json
 
-  docker_build:
-    name: docker build
+  elm:
+    name: elm build
     runs-on: ubuntu-latest
     env:
-      GAME_SERVER_NAME: CI Werewolf
-      GAME_SERVER_DOMAIN: unused
-      PRONTO_URL: unused
-      PRONTO_TOKEN: unused
-      OAUTH_USERINFO: unused
+      ELM_VERSION: 0.19.3
+      ELM_SHA256: d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
+      ELM_REVIEW_VERSION: 2.13.5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-      - name: Run docker compose
-        run: docker compose build
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Cache Elm packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.elm
+          key: elm-${{ env.ELM_VERSION }}-${{ hashFiles('elm.json', 'review/elm.json') }}
+          restore-keys: elm-${{ env.ELM_VERSION }}-
+      - name: Install Elm
+        run: |
+          wget -nv --tries=5 --waitretry=5 --retry-connrefused             --retry-on-http-error=429,500,502,503,504             "https://github.com/elm/compiler/releases/download/${ELM_VERSION}/elm-${ELM_VERSION}-linux-x64.gz"             -O "$RUNNER_TEMP/elm.gz"
+          echo "${ELM_SHA256}  $RUNNER_TEMP/elm.gz" | sha256sum -c -
+          gunzip "$RUNNER_TEMP/elm.gz"
+          sudo install -m 755 "$RUNNER_TEMP/elm" /usr/local/bin/elm
+          elm --version
+      # same steps as docker/game-ui.Dockerfile: strip the debug blocks, then build optimized
+      - name: Build game and translation editor (optimized)
+        run: |
+          ./preprocess-elm.sh > /dev/null
+          cd bin
+          rm -r ui/common/Debug
+          elm make --optimize --output=/dev/null ui/game/Main.elm
+          elm make --optimize --output=/dev/null ui/translation/Translation/Main.elm
+      - name: Build test programs (ui/dev)
+        run: elm make --output=/dev/null ui/dev/Test/*.elm
+      - name: elm-review
+        run: npx --yes "elm-review@${ELM_REVIEW_VERSION}" --compiler /usr/local/bin/elm
+      - name: Test websocket middleware (content/js/websocket.js)
+        run: node --test "ui/test/*.test.js"
+
+  smoke_test:
+    name: smoke test
+    runs-on: ubuntu-latest
+    env:
+      # Pronto has no published image; build it from this commit of github.com/Garados007/pronto
+      PRONTO_REF: 90098fc166680746160fd9112369235ae92f3559
+      E2E_PRONTO_IMAGE: werewolf-e2e-pronto
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+      - name: Checkout Pronto
+        uses: actions/checkout@v7
+        with:
+          repository: Garados007/pronto
+          ref: ${{ env.PRONTO_REF }}
+          path: .e2e/pronto
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Build Pronto
+        uses: docker/build-push-action@v7
+        with:
+          context: .e2e/pronto
+          tags: ${{ env.E2E_PRONTO_IMAGE }}
+          load: true
+          cache-from: type=gha,scope=pronto
+          cache-to: type=gha,mode=max,scope=pronto
+      # keep the Pronto sources out of the build context of the Werewolf images
+      - name: Remove Pronto checkout
+        run: rm -rf .e2e
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Build, start and play a game
+        run: tools/e2e/smoke-test.sh
