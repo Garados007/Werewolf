@@ -27,20 +27,52 @@ public class GameController : IDisposable
 
     public Type? DefaultGameMode { get; }
 
-    private GameController()
+    private const string SigningKeyDirectory = "keys";
+    private const string SigningKeyPath = "keys/game-controller.xml";
+
+    /// <summary>
+    /// Loads the private RSA key that signs the join and guest tokens. If no key exists, a new
+    /// one is generated and stored. The key is never shipped with the repository, so every
+    /// server instance has its own key. On Unix the key directory and file are only accessible
+    /// by the owner.
+    /// </summary>
+    private static RSA LoadOrCreateSigningKey()
     {
-        // setup rsa keys
-        var rsa = this.rsa = RSA.Create();
-        if (System.IO.File.Exists("keys/game-controller.xml"))
+        var rsa = RSA.Create();
+        if (File.Exists(SigningKeyPath))
         {
-            rsa.FromXmlString(System.IO.File.ReadAllText("keys/game-controller.xml"));
+            rsa.FromXmlString(File.ReadAllText(SigningKeyPath));
+            Serilog.Log.Information("Game Controller: Signing key loaded from {path}", Path.GetFullPath(SigningKeyPath));
+            return rsa;
+        }
+
+        if (OperatingSystem.IsWindows())
+        {
+            _ = Directory.CreateDirectory(SigningKeyDirectory);
         }
         else
         {
-            if (!System.IO.Directory.Exists("keys"))
-                System.IO.Directory.CreateDirectory("keys");
-            System.IO.File.WriteAllText("keys/game-controller.xml", rsa.ToXmlString(true));
+            _ = Directory.CreateDirectory(SigningKeyDirectory, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         }
+
+        var options = new FileStreamOptions
+        {
+            Mode = FileMode.CreateNew,
+            Access = FileAccess.Write,
+            Share = FileShare.None,
+        };
+        if (!OperatingSystem.IsWindows())
+            options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        using (var writer = new StreamWriter(SigningKeyPath, options))
+            writer.Write(rsa.ToXmlString(true));
+
+        Serilog.Log.Information("Game Controller: New signing key generated at {path}", Path.GetFullPath(SigningKeyPath));
+        return rsa;
+    }
+
+    private GameController()
+    {
+        rsa = LoadOrCreateSigningKey();
         // collect game modes
         var baseType = typeof(GameMode);
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())

@@ -23,3 +23,5 @@ logic/info/
 .env.local
 keyfile
 maintenance.key
+# private token signing key, generated on first start
+server/Werewolf/keys/
