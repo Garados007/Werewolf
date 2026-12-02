@@ -1,7 +1,8 @@
 name: Docker images
 
 # Builds the game, UI and database images. Pull requests only build them; a push to main also
-# publishes them to the GitHub Container Registry (ghcr.io/garados007/werewolf-*).
+# publishes them to the GitHub Container Registry (ghcr.io/garados007/werewolf-*) and removes old
+# image versions afterwards (job `cleanup`).
 on:
   push:
     branches:
@@ -42,14 +43,23 @@ jobs:
         uses: actions/checkout@v7
       - name: Read version
         id: version
-        run: echo "version=$(tr -d '[:space:]' < version.txt)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(tr -d '[:space:]' < version.txt)" >> "$GITHUB_OUTPUT"
+          # the database image also gets the MongoDB version as tag (mongo-4.4.30), so a compose
+          # file can pin it and a new build of the wrapper never upgrades MongoDB by surprise
+          mongo="$(sed -n 's/^FROM mongo:\([^ ]*\).*/\1/p' docker/game-db.Dockerfile)"
+          if [ "${{ matrix.image }}" = werewolf-db ]; then
+            [ -n "$mongo" ] || { echo "::error::no pinned mongo version in docker/game-db.Dockerfile"; exit 1; }
+            echo "extra-tag=type=raw,value=mongo-$mongo,enable={{is_default_branch}}" >> "$GITHUB_OUTPUT"
+          fi
       - name: Image metadata
         id: meta
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
-          # main: 4.6, 4.6-<sha>, sha-<sha>, latest
+          # main: 4.6, 4.6-<sha>, sha-<sha>, latest (+ mongo-<version> for the database image)
           tags: |
+            ${{ steps.version.outputs.extra-tag }}
             type=raw,value=${{ steps.version.outputs.version }},enable={{is_default_branch}}
             type=raw,value=${{ steps.version.outputs.version }}-{{sha}},enable={{is_default_branch}}
             type=sha
@@ -76,3 +86,28 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  # Old image versions are never removed by GHCR itself. Keep `latest`, the newest image of every
+  # version line (`4.6`, `4.7`, ...), every `mongo-*` image and the 10 newest other builds (for a
+  # rollback with `WEREWOLF_TAG=sha-<sha>`); delete everything else, including untagged leftovers.
+  # The packages must give this repository the Admin role ("Manage Actions access" in the package
+  # settings), otherwise the deletion fails with 403.
+  cleanup:
+    name: delete old images
+    needs: image
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    concurrency:
+      group: ghcr-cleanup
+    steps:
+      - name: Delete old image versions
+        # v1.2.2, pinned to the commit since this third-party action can delete packages
+        uses: dataaxiom/ghcr-cleanup-action@d52806a0dc70b430571a37da1fde39733ffd640f
+        with:
+          packages: werewolf-game,werewolf-ui,werewolf-db
+          use-regex: true
+          exclude-tags: '^latest$|^\d+\.\d+$|^mongo-'
+          keep-n-tagged: 10
+          delete-untagged: true

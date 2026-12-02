@@ -1,5 +1,6 @@
 # Reference setup. `docker compose build` builds the images locally, `docker compose pull` fetches
-# the ones CI published to ghcr.io instead (WEREWOLF_TAG picks a tag, default `latest`).
+# the ones CI published to ghcr.io instead (WEREWOLF_TAG picks a tag, default `latest`). The images
+# are private for now: `docker login ghcr.io` with a token that has the `read:packages` scope.
 services:
     game:
         image: ghcr.io/garados007/werewolf-game:${WEREWOLF_TAG:-latest}
@@ -30,7 +31,8 @@ services:
             - 8004:80
         restart: unless-stopped
     db:
-        image: ghcr.io/garados007/werewolf-db:${WEREWOLF_TAG:-latest}
+        # pinned to the MongoDB version: a MongoDB upgrade must be done on purpose (one major at a time)
+        image: ghcr.io/garados007/werewolf-db:mongo-4.4.30
         build:
             context: .
             dockerfile: ./docker/game-db.Dockerfile
