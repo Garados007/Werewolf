@@ -14,6 +14,13 @@ import Dict
 
 view : Language -> Posix -> DisruptionInfo -> msg -> msg-> Html msg
 view lang now info noop return =
+    let
+        -- milliseconds until the next reconnect attempt of the middleware
+        remaining : Posix -> Int
+        remaining latest =
+            Maybe.withDefault 0 info.retryIn
+                - (Time.posixToMillis now - Time.posixToMillis latest)
+    in
     Html.map
         (\msg ->
             case msg of
@@ -43,11 +50,11 @@ view lang now info noop return =
                             if not <| Network.NetworkManager.canReconnect info
                             then Language.getTextOrPath lang
                                 [ "modals", "connection", "timeout" ]
-                            else if Time.posixToMillis now - Time.posixToMillis latest <= 5000
+                            else if remaining latest > 0
                             then Language.getTextFormatOrPath lang
                                 [ "modals", "connection", "reconnect-in" ]
                                 <| Dict.fromList
-                                    [("sec", String.fromInt <| 5 - (Time.posixToMillis now - Time.posixToMillis latest) // 1000)]
+                                    [("sec", String.fromInt <| (remaining latest + 999) // 1000)]
                             else Language.getTextOrPath lang
                                 [ "modals", "connection", "reconnect" ]
                         ]

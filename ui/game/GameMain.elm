@@ -610,6 +610,12 @@ update_internal msg model =
                             ]
                     else (newModel, newMsg)
 
+                connectedModel : Model
+                connectedModel =
+                    { model
+                    | network = Network.NetworkManager.reconnected model.network
+                    }
+
             in case decodedData of
                 Ok data ->
                     doScrollIfNewChat
@@ -618,7 +624,7 @@ update_internal msg model =
                             (Network.execute Response)
                             >> Cmd.batch
                         )
-                    <| Model.applyEventData data model
+                    <| Model.applyEventData data connectedModel
                         -- { model
                         -- | events = (True, formatedRaw) :: model.events
                         -- }

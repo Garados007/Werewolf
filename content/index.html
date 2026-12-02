@@ -7,77 +7,6 @@
   <link rel="shortcut icon" type="image/x-icon" href="/content/Werwolf_Bild.ico">
   <!-- <link rel="icon" type="image/svg+xml" href="/content/icon.svg" sizes="any"> -->
   <script>
-    var mySockets = {};
-
-    function sendSocketCommand(wat) {
-      // console.log( "ssc: " +  JSON.stringify(wat, null, 4));
-      if (wat.cmd == "connect") {
-        // console.log("connecting!");
-        let socket;
-        try { socket = new WebSocket(wat.address); }
-        catch (e) {
-          console.error("open ws", e);
-          // app.ports.receiveSocketClose.send(
-          //   { name : wat.name
-          //   , code : 0
-          //   , reason : "cannot create socket"
-          //   }
-          // );
-          // return;
-        }
-        socket.onmessage = function (event) {
-          console.log({ msg: JSON.parse(event.data) });
-          socket.errorCounter = 0;
-          app.ports.receiveSocketMsg.send(
-            {
-              name: wat.name
-              , msg: "data"
-              , data: event.data
-            }
-          );
-        }
-        socket.onopen = function () {
-          if (socket.buffer) {
-            for (var i in socket.buffer)
-              socket.send(socket.buffer[i]);
-            delete socket.buffer;
-          }
-        }
-        socket.onclose = function (data) {
-          console.log(`ws closed: ${data.code}, ${data.reason}, counter=${socket.errorCounter || 0}`);
-          app.ports.receiveSocketClose.send(
-            {
-              name: wat.name
-              , code: data.code
-              , reason: data.reason
-            }
-          );
-          delete mySockets[wat.name];
-        }
-        if (mySockets[wat.name]) {
-          mySockets[wat.name].close();
-        }
-        mySockets[wat.name] = socket;
-      }
-      else if (wat.cmd == "send") {
-        // console.log("sending to socket: " + wat.name );
-        const socket = mySockets[wat.name];
-        if (socket.readyState == 1)
-          mySockets[wat.name].send(wat.content);
-        else if (socket.readyState == 0) {
-          socket.buffer = socket.buffer || [];
-          socket.buffer.push(wat.content);
-        }
-      }
-      else if (wat.cmd == "close") {
-        // console.log("closing socket: " + wat.name);
-        if (mySockets[wat.name])
-          mySockets[wat.name].close();
-        delete mySockets[wat.name];
-      }
-    }
-  </script>
-  <script>
     (function () {
       const param = new URLSearchParams(window.location.search);
       if (!param.has("lang")) {
@@ -162,6 +91,7 @@
   </div>
   <script src="/content/index.js"></script>
   <script src="/content/js/local-storage.js"></script>
+  <script src="/content/js/websocket.js"></script>
   <script src="/content/vendor/Multiavatar/multiavatar.min.js"></script>
   <script>
     var app = Elm.Main.init({
@@ -170,8 +100,7 @@
     if (document.getElementById("elm")) {
       document.getElementById("elm").innerText = 'This is a headless program, meaning there is nothing to show here.\\n\\nI started the program anyway though, and you can access it as `app` in the developer console.';
     }
-    // Add this line!
-    app.ports.sendSocketCommand.subscribe(sendSocketCommand);
+    new ElmWebSocketPorts().subscribe(app);
     app.ports.sendToClipboard.subscribe(copyToClipboard);
     new ElmLocalStoragePorts().subscribe(app, "settingGetItem", "settingSetItem", "settingClear", "settingListKeys", "settingResponse");
     app.ports.avatarRequest.subscribe(key => {
