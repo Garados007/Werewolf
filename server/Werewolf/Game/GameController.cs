@@ -173,6 +173,11 @@ public class GameController : IDisposable
     }
 
     /// <summary>
+    /// A snapshot of all lobbies.
+    /// </summary>
+    public IEnumerable<GameRoom> Rooms => rooms.Values.Select(x => x.Room);
+
+    /// <summary>
     /// Number of lobbies the user is a member of.
     /// </summary>
     public int CountGamesOfUser(UserId user)

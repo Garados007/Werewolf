@@ -30,7 +30,6 @@ public class GameRestApi : Service
         WebProgressTask task)
     {
         CheckRate(task, Program.Limiters.Rest);
-        CheckRate(task, Program.Limiters.LobbyCreate);
         return LobbyCreate(token, guest);
     }
 
@@ -68,7 +67,8 @@ public class GameRestApi : Service
 
     /// <summary>
     /// Takes one request from the allowance of the client. Throws a 429 if it is used up. The
-    /// check runs synchronously, so MaxLib gets the <see cref="HttpException" /> directly.
+    /// check runs synchronously, so MaxLib gets the <see cref="HttpException" /> directly. Clients
+    /// in <see cref="ServerLimits.SharedNetworks" /> get a larger allowance.
     /// </summary>
     private static void CheckRate(WebProgressTask task, RateLimiter<IPAddress> limiter)
     {
@@ -77,7 +77,7 @@ public class GameRestApi : Service
             task.Request.GetHeader("X-Forwarded-For"),
             Program.Limits.TrustedProxies
         );
-        if (client is null || limiter.TryTake(client))
+        if (client is null || limiter.TryTake(ClientAddress.RateKey(client), Program.Limits.RateFactor(client)))
             return;
         Serilog.Log.Warning("Rate limit {rate} exceeded by {client} at {path}",
             limiter.Rate, client, task.Request.Location.DocumentPath);
@@ -198,6 +198,13 @@ public class GameRestApi : Service
             };
         }
         CheckLobbiesOfUser(user.Id);
+        if (!Program.Limiters.LobbyCreate.TryTake(user.Id))
+        {
+            Serilog.Log.Warning("Lobby create rate {rate} exceeded by {user}",
+                Program.Limiters.LobbyCreate.Rate, user.Id);
+            throw new HttpException(HttpStateCode.TooManyRequests,
+                ErrorJson("too many new lobbies, try again later"));
+        }
         var gid = GameController.Current.CreateGame(user);
         var room = GameController.Current.GetGame(gid)!;
         var userToken = GameController.Current.GetUserToken(room, user);
@@ -236,6 +243,8 @@ public class GameRestApi : Service
                 && !entry.WasOnlineOnce)
             {
                 room.RemoveParticipant(user);
+                if (room.Users.IsEmpty)
+                    GameController.Current.RemoveGame(room.Id);
             }
         });
 
@@ -298,6 +307,8 @@ public class GameRestApi : Service
                 && !entry.WasOnlineOnce)
             {
                 room.RemoveParticipant(user);
+                if (room.Users.IsEmpty)
+                    GameController.Current.RemoveGame(room.Id);
             }
         });
 

@@ -1,9 +1,10 @@
 using System.Net;
+using Werewolf.User;
 
 namespace Werewolf;
 
 /// <summary>
-/// The rate limiters that are shared between all requests (keyed by client address). The
+/// The rate limiters that are shared between all requests (keyed by client address or user). The
 /// limiters per websocket connection live in the connection.
 /// </summary>
 public sealed class ClientLimiters(ServerLimits limits, TimeProvider? time = null)
@@ -12,5 +13,5 @@ public sealed class ClientLimiters(ServerLimits limits, TimeProvider? time = nul
 
     public RateLimiter<IPAddress> GuestCreate { get; } = new(limits.GuestCreateRate, time);
 
-    public RateLimiter<IPAddress> LobbyCreate { get; } = new(limits.LobbyCreateRate, time);
+    public RateLimiter<UserId> LobbyCreate { get; } = new(limits.LobbyCreateRate, time);
 }

@@ -45,9 +45,22 @@ public static class ClientAddress
                 result.Add(network);
             else if (IPAddress.TryParse(entry, out var address))
                 result.Add(new IPNetwork(address, address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 32 : 128));
-            else Serilog.Log.Warning("Invalid trusted proxy {entry} in config, ignored", entry);
+            else Serilog.Log.Warning("Invalid network {entry} in config, ignored", entry);
         }
         return result;
+    }
+
+    /// <summary>
+    /// The key for the rate limits of a client. An IPv6 client usually gets a whole /64 network
+    /// and can pick any address in it, so all addresses of a /64 share one allowance.
+    /// </summary>
+    public static IPAddress RateKey(IPAddress client)
+    {
+        if (client.AddressFamily != System.Net.Sockets.AddressFamily.InterNetworkV6)
+            return client;
+        var bytes = client.GetAddressBytes();
+        Array.Clear(bytes, 8, 8);
+        return new IPAddress(bytes);
     }
 
     private static bool IsTrusted(IPAddress address, IReadOnlyList<IPNetwork> trustedProxies)

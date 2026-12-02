@@ -92,4 +92,19 @@ public class RateLimitTest
         IsTrue(limiter.TryTake(a));
         IsFalse(limiter.TryTake(a));
     }
+
+    [TestMethod]
+    public void FactorMultipliesTheAllowance()
+    {
+        var time = new ManualTime();
+        var limiter = new RateLimiter<IPAddress>(new Rate(2, TimeSpan.FromSeconds(60)), time);
+        var shared = IPAddress.Parse("203.0.113.1");
+        for (int i = 0; i < 20; ++i)
+            IsTrue(limiter.TryTake(shared, 10));
+        IsFalse(limiter.TryTake(shared, 10));
+        // the refill is multiplied as well: 20 per minute = 1 every 3 s
+        time.Advance(TimeSpan.FromSeconds(3));
+        IsTrue(limiter.TryTake(shared, 10));
+        IsFalse(limiter.TryTake(shared, 10));
+    }
 }

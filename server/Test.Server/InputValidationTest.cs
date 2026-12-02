@@ -130,6 +130,10 @@ public class InputValidationTest
             guest-create-rate="2/30"
             chat-rate="off"
             trusted-proxies=""
+            shared-networks="198.51.100.0/24 2001:db8::/48"
+            shared-network-factor=5
+            unused-guest-timeout=120
+            idle-lobby-timeout=0
             """);
         MaxLib.Ini.IniGroup? group;
         try { group = new MaxLib.Ini.Parser.IniParser().Parse(path).GetGroup("limits"); }
@@ -140,8 +144,13 @@ public class InputValidationTest
         AreEqual(new Rate(2, TimeSpan.FromSeconds(30)), config.GuestCreateRate);
         IsTrue(config.ChatRate.IsUnlimited);
         AreEqual(0, config.TrustedProxies.Count);
+        AreEqual(2, config.SharedNetworks.Count);
+        AreEqual(5, config.SharedNetworkFactor);
+        AreEqual(TimeSpan.FromMinutes(2), config.UnusedGuestTimeout);
+        AreEqual(TimeSpan.Zero, config.IdleLobbyTimeout);
         // untouched values keep the defaults
         AreEqual(32, config.UsernameMaxLength);
         AreEqual(limits.RestRate, config.RestRate);
+        AreEqual(200, config.MaxUsersPerLobby);
     }
 }

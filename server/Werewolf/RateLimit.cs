@@ -121,12 +121,19 @@ public sealed class RateLimiter<TKey>(Rate rate, TimeProvider? time = null)
     /// </summary>
     public int Count => buckets.Count;
 
-    public bool TryTake(TKey key)
+    /// <summary>
+    /// Takes one action from the allowance of <paramref name="key" />. A <paramref name="factor" />
+    /// above 1 multiplies the allowance (burst and refill) of a new bucket for this key.
+    /// </summary>
+    public bool TryTake(TKey key, int factor = 1)
     {
         if (Rate.IsUnlimited)
             return true;
         Cleanup();
-        return buckets.GetOrAdd(key, _ => new TokenBucket(Rate, time)).TryTake();
+        return buckets.GetOrAdd(key, _ => new TokenBucket(
+            factor > 1 ? Rate with { Count = Rate.Count * factor } : Rate,
+            time
+        )).TryTake();
     }
 
     private void Cleanup()

@@ -74,20 +74,21 @@ public sealed class ServerLimits
     /// <summary>
     /// Maximum number of users (players, leader and spectators) in one lobby. 0 disables the limit.
     /// </summary>
-    public int MaxUsersPerLobby { get; init; } = 50;
+    public int MaxUsersPerLobby { get; init; } = 200;
 
     /// <summary>
     /// Requests to the REST API (<c>/api/...</c>) per client address.
     /// </summary>
-    public Rate RestRate { get; init; } = new(120, TimeSpan.FromSeconds(60));
+    public Rate RestRate { get; init; } = new(600, TimeSpan.FromSeconds(60));
 
     /// <summary>
     /// Created guests per client address.
     /// </summary>
-    public Rate GuestCreateRate { get; init; } = new(20, TimeSpan.FromSeconds(60));
+    public Rate GuestCreateRate { get; init; } = new(60, TimeSpan.FromSeconds(60));
 
     /// <summary>
-    /// Created lobbies per client address.
+    /// Created lobbies per user (not per address, so many users behind one NAT don't block each
+    /// other).
     /// </summary>
     public Rate LobbyCreateRate { get; init; } = new(5, TimeSpan.FromSeconds(60));
 
@@ -109,8 +110,41 @@ public sealed class ServerLimits
     public IReadOnlyList<System.Net.IPNetwork> TrustedProxies { get; init; }
         = ClientAddress.ParseNetworks(DefaultTrustedProxies);
 
+    /// <summary>
+    /// Networks where many users share one address (a university or company NAT). The rates per
+    /// client address are multiplied by <see cref="SharedNetworkFactor" /> for them. Empty by
+    /// default: a shared address can't be detected from the outside, so the operator adds it.
+    /// </summary>
+    public IReadOnlyList<System.Net.IPNetwork> SharedNetworks { get; init; } = [];
+
+    /// <summary>
+    /// Factor for the rates per client address of <see cref="SharedNetworks" />.
+    /// </summary>
+    public int SharedNetworkFactor { get; init; } = 10;
+
+    /// <summary>
+    /// A guest that is in no lobby for this time is removed. Zero disables the cleanup.
+    /// </summary>
+    public TimeSpan UnusedGuestTimeout { get; init; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// A lobby without any online user for this time is removed. Zero disables the cleanup.
+    /// </summary>
+    public TimeSpan IdleLobbyTimeout { get; init; } = TimeSpan.FromMinutes(5);
+
     public const string DefaultTrustedProxies
         = "127.0.0.0/8 ::1/128 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 fc00::/7";
+
+    /// <summary>
+    /// Factor for the rates per client address (see <see cref="SharedNetworks" />).
+    /// </summary>
+    public int RateFactor(System.Net.IPAddress client)
+    {
+        foreach (var network in SharedNetworks)
+            if (network.Contains(client))
+                return SharedNetworkFactor;
+        return 1;
+    }
 
     public static ServerLimits FromConfig(IniGroup? group)
     {
@@ -140,6 +174,12 @@ public sealed class ServerLimits
             TrustedProxies = group.GetString("trusted-proxies", null) is string proxies
                 ? ClientAddress.ParseNetworks(proxies)
                 : defaults.TrustedProxies,
+            SharedNetworks = group.GetString("shared-networks", null) is string shared
+                ? ClientAddress.ParseNetworks(shared)
+                : defaults.SharedNetworks,
+            SharedNetworkFactor = Math.Max(1, group.GetInt32("shared-network-factor", defaults.SharedNetworkFactor)),
+            UnusedGuestTimeout = Seconds(group, "unused-guest-timeout", defaults.UnusedGuestTimeout),
+            IdleLobbyTimeout = Seconds(group, "idle-lobby-timeout", defaults.IdleLobbyTimeout),
         };
     }
 

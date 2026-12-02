@@ -72,4 +72,28 @@ public class ClientAddressTest
         AreEqual("172.17.0.1",
             ClientAddress.Resolve(IPAddress.Parse("172.17.0.1"), "198.51.100.1", [])?.ToString());
     }
+
+    [TestMethod]
+    public void RateKeyGroupsIPv6By64()
+    {
+        AreEqual("2001:db8:1:2::", ClientAddress.RateKey(IPAddress.Parse("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).ToString());
+        AreEqual(ClientAddress.RateKey(IPAddress.Parse("2001:db8:1:2::1")),
+            ClientAddress.RateKey(IPAddress.Parse("2001:db8:1:2::2")));
+        AreNotEqual(ClientAddress.RateKey(IPAddress.Parse("2001:db8:1:2::1")),
+            ClientAddress.RateKey(IPAddress.Parse("2001:db8:1:3::1")));
+        AreEqual("203.0.113.5", ClientAddress.RateKey(IPAddress.Parse("203.0.113.5")).ToString());
+    }
+
+    [TestMethod]
+    public void SharedNetworksGetAFactor()
+    {
+        var limits = new ServerLimits
+        {
+            SharedNetworks = ClientAddress.ParseNetworks("198.51.100.0/24"),
+            SharedNetworkFactor = 10,
+        };
+        AreEqual(10, limits.RateFactor(IPAddress.Parse("198.51.100.7")));
+        AreEqual(1, limits.RateFactor(IPAddress.Parse("203.0.113.5")));
+        AreEqual(1, new ServerLimits().RateFactor(IPAddress.Parse("198.51.100.7")));
+    }
 }
