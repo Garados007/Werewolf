@@ -44,6 +44,20 @@ init:
     Der Nutzertoken konnte leider nicht aktualisiert werden. Es ist eine erneute
     Anmeldung erforderlich oder man spielt als Gast weiter.
   reset-user: Nutzer zurücksetzen
+  rest-error:
+    forbidden: Das ist gerade nicht erlaubt.
+    invalid: Die Eingabe ist ungültig.
+    network: >-
+      Der Spielserver ist gerade nicht erreichbar. Bitte versuche es später noch
+      einmal.
+    rejected: >-
+      Der Server hat die Anfrage abgelehnt. Vielleicht gibt es die Lobby nicht
+      mehr oder der Server wird gerade gewartet.
+    server: Auf dem Server ist ein Fehler aufgetreten.
+    title: Fehler
+    too-many: >-
+      Es kamen zu viele Anfragen von deinem Netzwerk. Bitte warte einen Moment
+      und versuche es dann erneut.
   title: Werwölfe von Düsterwald
   user-mode:
     continue-login: Anmelden oder Registrieren

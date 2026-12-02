@@ -1,7 +1,8 @@
 .modal-content .maintenance.desc,
 .modal-content .maintenance.reason,
 .modal-content .connection-error,
-.modal-content .connection-reconnect {
+.modal-content .connection-reconnect,
+.modal-content .rest-error {
     max-width: 35em;
     padding: 0.5em;
 }
@@ -12,4 +13,9 @@
 
 .modal-content .maintenance.reason span:last-child {
     font-family: monospace;
+}
+
+.modal-content .rest-error .detail {
+    font-family: monospace;
+    opacity: 0.8;
 }
