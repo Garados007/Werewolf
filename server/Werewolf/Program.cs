@@ -91,6 +91,7 @@ internal partial class Program
         server.AddWebService(new GameService());
         server.AddWebService(Service.Build<GameRestApi>()
             ?? throw new InvalidOperationException("cannot build the REST API service"));
+        GameRestApi.CheckMaintenanceKey();
         server.AddWebService(new CorsService());
 
         var ws = new MaxLib.WebServer.WebSocket.WebSocketService();
