@@ -1,6 +1,8 @@
-version: "3.9"
+# Reference setup. `docker compose build` builds the images locally, `docker compose pull` fetches
+# the ones CI published to ghcr.io instead (WEREWOLF_TAG picks a tag, default `latest`).
 services:
     game:
+        image: ghcr.io/garados007/werewolf-game:${WEREWOLF_TAG:-latest}
         build:
             context: .
             dockerfile: ./docker/game-server.Dockerfile
@@ -19,6 +21,7 @@ services:
             - 8100:8000
         restart: unless-stopped
     ui:
+        image: ghcr.io/garados007/werewolf-ui:${WEREWOLF_TAG:-latest}
         build:
             context: .
             dockerfile: ./docker/game-ui.Dockerfile
@@ -27,6 +30,7 @@ services:
             - 8004:80
         restart: unless-stopped
     db:
+        image: ghcr.io/garados007/werewolf-db:${WEREWOLF_TAG:-latest}
         build:
             context: .
             dockerfile: ./docker/game-db.Dockerfile
