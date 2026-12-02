@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using MaxLib.WebServer;
 using MaxLib.WebServer.Builder;
@@ -283,16 +285,110 @@ public class GameRestApi : Service
         };
     }
 
-    private async Task<HttpDataSource> Maintenance(string key, string? reason)
+    private const string MaintenanceKeyPath = "maintenance.key";
+
+    /// <summary>
+    /// Keys shorter than this are rejected and the maintenance endpoint stays disabled. Create a
+    /// key with <c>openssl rand -hex 32 &gt; maintenance.key</c> (64 characters).
+    /// </summary>
+    internal const int MaintenanceKeyMinLength = 32;
+
+    /// <summary>
+    /// After a failed attempt, every attempt is rejected for this time without checking the key.
+    /// This is global and not per client, because behind a reverse proxy all requests come from
+    /// the same address.
+    /// </summary>
+    private static readonly TimeSpan MaintenanceLockout = TimeSpan.FromSeconds(5);
+
+    private static readonly object maintenanceLock = new();
+    private static DateTime maintenanceLockedUntil = DateTime.MinValue;
+
+    private enum MaintenanceKeyState
     {
-        if (!File.Exists("maintenance.key") ||
-            (await File.ReadAllTextAsync("maintenance.key").CAF()).Trim() != key.Trim())
+        Missing,
+        TooShort,
+        Valid,
+    }
+
+    private static MaintenanceKeyState ReadMaintenanceKey(out string key)
+    {
+        key = "";
+        if (!File.Exists(MaintenanceKeyPath))
+            return MaintenanceKeyState.Missing;
+        key = File.ReadAllText(MaintenanceKeyPath).Trim();
+        return key.Length < MaintenanceKeyMinLength ? MaintenanceKeyState.TooShort : MaintenanceKeyState.Valid;
+    }
+
+    /// <summary>
+    /// Logs at startup whether the maintenance endpoint is usable.
+    /// </summary>
+    internal static void CheckMaintenanceKey()
+    {
+        switch (ReadMaintenanceKey(out _))
         {
-            return new HttpStringDataSource("{\"success\":false,\"error\":\"invalid key\"}")
-            {
-                MimeType = MimeType.ApplicationJson,
-            };
+            case MaintenanceKeyState.Missing:
+                Serilog.Log.Information("Maintenance endpoint disabled: no {path} found", MaintenanceKeyPath);
+                break;
+            case MaintenanceKeyState.TooShort:
+                Serilog.Log.Warning(
+                    "Maintenance endpoint disabled: {path} is shorter than {length} characters. " +
+                    "Create a new key with: openssl rand -hex 32 > maintenance.key",
+                    MaintenanceKeyPath, MaintenanceKeyMinLength);
+                break;
+            case MaintenanceKeyState.Valid:
+                Serilog.Log.Information("Maintenance endpoint enabled");
+                break;
         }
+    }
+
+    private static bool KeyEquals(string expected, string actual)
+    {
+        // Hash both values first, so the comparison takes the same time for every input and
+        // does not reveal the length of the key.
+        Span<byte> a = stackalloc byte[SHA256.HashSizeInBytes];
+        Span<byte> b = stackalloc byte[SHA256.HashSizeInBytes];
+        _ = SHA256.HashData(Encoding.UTF8.GetBytes(expected), a);
+        _ = SHA256.HashData(Encoding.UTF8.GetBytes(actual), b);
+        return CryptographicOperations.FixedTimeEquals(a, b);
+    }
+
+    private static HttpDataSource MaintenanceError(string error)
+        => new HttpStringDataSource($"{{\"success\":false,\"error\":\"{error}\"}}")
+        {
+            MimeType = MimeType.ApplicationJson,
+        };
+
+    private Task<HttpDataSource> Maintenance(string key, string? reason)
+    {
+        lock (maintenanceLock)
+        {
+            if (DateTime.UtcNow < maintenanceLockedUntil)
+            {
+                Serilog.Log.Warning("Maintenance request rejected: locked after a failed attempt");
+                return Task.FromResult(MaintenanceError("locked"));
+            }
+
+            switch (ReadMaintenanceKey(out var expected))
+            {
+                case MaintenanceKeyState.Missing:
+                case MaintenanceKeyState.TooShort:
+                    Serilog.Log.Warning("Maintenance request rejected: endpoint disabled (missing or too short {path})", MaintenanceKeyPath);
+                    return Task.FromResult(MaintenanceError("disabled"));
+            }
+
+            if (!KeyEquals(expected, key.Trim()))
+            {
+                maintenanceLockedUntil = DateTime.UtcNow + MaintenanceLockout;
+                Serilog.Log.Warning("Maintenance request rejected: invalid key, locked for {time}", MaintenanceLockout);
+                return Task.FromResult(MaintenanceError("invalid key"));
+            }
+        }
+
+        return Task.FromResult(EnterMaintenance(reason));
+    }
+
+    private static HttpDataSource EnterMaintenance(string? reason)
+    {
 
         Serilog.Log.Information("Enter Maintenance mode (reason: {reason})", reason);
 

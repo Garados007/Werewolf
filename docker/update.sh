@@ -11,8 +11,20 @@ fi
 
 if [ ! -f "maintenance.key" ]; then
     echo "maintenance key file missing" > /dev/fd/2
+    echo "create one with: openssl rand -hex 32 > maintenance.key" > /dev/fd/2
     exit 1
 fi
+
+# the server ignores keys shorter than 32 characters (leading and trailing
+# whitespace is not counted)
+
+key="$(tr -d '[:space:]' < maintenance.key)"
+if [ "${#key}" -lt 32 ]; then
+    echo "maintenance key is shorter than 32 characters, the server ignores it" > /dev/fd/2
+    echo "create a new one with: openssl rand -hex 32 > maintenance.key" > /dev/fd/2
+    exit 1
+fi
+unset key
 
 # build the new docker compose setup
 
