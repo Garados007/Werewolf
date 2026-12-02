@@ -13,3 +13,5 @@ elm-stuff
 node_modules
 # runtime stuff
 .litedb
+# private token signing key, generated on first start
+server/Werewolf/keys/
