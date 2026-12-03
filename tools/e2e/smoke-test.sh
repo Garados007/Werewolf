@@ -48,11 +48,10 @@ PRONTO="http://localhost:$E2E_PRONTO_PORT"
 
 log() { echo "==> $*"; }
 
-# Files for the containers: Pronto token list, maintenance key, empty Mongo keyfile
+# Files for the containers: Pronto token list, empty Mongo keyfile
 E2E_TMP="$(mktemp -d)"
 export E2E_PRONTO_TOKEN="e2e-$(openssl rand -hex 16)"
 echo "$E2E_PRONTO_TOKEN" > "$E2E_TMP/tokens.txt"
-openssl rand -hex 32 > "$E2E_TMP/maintenance.key"
 : > "$E2E_TMP/keyfile"
 # docker on Windows (Git Bash) needs a Windows path
 if command -v cygpath > /dev/null; then E2E_TMP="$(cygpath -m "$E2E_TMP")"; fi

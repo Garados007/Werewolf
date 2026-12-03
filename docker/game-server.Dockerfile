@@ -1,17 +1,17 @@
-FROM alpine:3.24 as version
+FROM alpine:3.24 AS version
 RUN apk add --no-cache git
 WORKDIR /src
 COPY ./.git ./.git
 COPY ./version.txt ./
 RUN echo "$(cat version.txt)+$(git rev-parse --short HEAD)" > version
 
-FROM eclipse-temurin:24-jre as grammar-builder
+FROM eclipse-temurin:24-jre AS grammar-builder
 WORKDIR /src
 COPY ./tools/LogicCompiler/grammar ./
 COPY ./tools/LogicCompiler/antlr-4.13.1-complete.jar ./
 RUN java -jar antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 as builder
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS builder
 WORKDIR /src
 COPY ./Werewolf.sln ./Werewolf.sln
 COPY --from=version /src/version ./version

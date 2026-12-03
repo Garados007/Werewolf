@@ -1,6 +1,9 @@
-version: "3.9"
+# Reference setup. `docker compose build` builds the images locally, `docker compose pull` fetches
+# the ones CI published to ghcr.io instead (WEREWOLF_TAG picks a tag, default `latest`). The images
+# are private for now: `docker login ghcr.io` with a token that has the `read:packages` scope.
 services:
     game:
+        image: ghcr.io/garados007/werewolf-game:${WEREWOLF_TAG:-latest}
         build:
             context: .
             dockerfile: ./docker/game-server.Dockerfile
@@ -13,12 +16,15 @@ services:
             PRONTO_URL: ${PRONTO_URL}
             PRONTO_TOKEN: ${PRONTO_TOKEN}
             OAUTH_USERINFO: ${OAUTH_USERINFO}
-        volumes:
-            - ${PWD}/maintenance.key:/app/maintenance.key:ro
+            # seconds running games get to finish after `docker stop` (SIGTERM)
+            GAME_SERVER_DRAIN_TIMEOUT: ${GAME_SERVER_DRAIN_TIMEOUT:-1800}
         ports:
             - 8100:8000
         restart: unless-stopped
+        # must be longer than GAME_SERVER_DRAIN_TIMEOUT, otherwise docker kills the server early
+        stop_grace_period: 31m
     ui:
+        image: ghcr.io/garados007/werewolf-ui:${WEREWOLF_TAG:-latest}
         build:
             context: .
             dockerfile: ./docker/game-ui.Dockerfile
@@ -27,6 +33,8 @@ services:
             - 8004:80
         restart: unless-stopped
     db:
+        # pinned to the MongoDB version: a MongoDB upgrade must be done on purpose (one major at a time)
+        image: ghcr.io/garados007/werewolf-db:mongo-4.4.30
         build:
             context: .
             dockerfile: ./docker/game-db.Dockerfile

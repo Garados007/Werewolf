@@ -1,17 +1,23 @@
+# agent knowledge base, worktrees and build output (local only, never needed in an image)
+.claude
 # visual studio stuff
 .vscode
 .vs
-# builds
-bin
-obj
+# builds (in every folder, not only at the context root)
+**/bin
+**/obj
 /index.html
 content/index.js
 # generated stuff
 *.g.cs
 *.service.cs
-elm-stuff
-node_modules
+**/elm-stuff
+**/node_modules
 # runtime stuff
 .litedb
 # private token signing key, generated on first start
 server/Werewolf/keys/
+# local secrets
+.env
+maintenance.key
+keyfile/

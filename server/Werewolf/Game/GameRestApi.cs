@@ -1,6 +1,4 @@
 using System.Net;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using MaxLib.WebServer;
 using MaxLib.WebServer.Builder;
@@ -55,14 +53,6 @@ public class GameRestApi : Service
         // only valid requests count, so a typo doesn't use up the allowance
         CheckRate(task, Program.Limiters.GuestCreate);
         return GuestCreate(name, image, language);
-    }
-
-    [Path("/api/maintenance")]
-    public Task<HttpDataSource> MaintenanceEndpoint([UrlEncodedPost] string key, UrlEncodedData post,
-        WebProgressTask task)
-    {
-        CheckRate(task, Program.Limiters.Rest);
-        return Maintenance(key, post.Parameter.TryGetValue("reason", out string? reason) ? reason : null);
     }
 
     /// <summary>
@@ -362,152 +352,6 @@ public class GameRestApi : Service
         return new HttpStringDataSource($"\"{id.Replace("\"", "\\\"")}\"")
         {
             MimeType = MimeType.ApplicationJson
-        };
-    }
-
-    private const string MaintenanceKeyPath = "maintenance.key";
-
-    /// <summary>
-    /// Keys shorter than this are rejected and the maintenance endpoint stays disabled. Create a
-    /// key with <c>openssl rand -hex 32 &gt; maintenance.key</c> (64 characters).
-    /// </summary>
-    internal const int MaintenanceKeyMinLength = 32;
-
-    /// <summary>
-    /// After a failed attempt, every attempt is rejected for this time without checking the key.
-    /// This is global and not per client, because behind a reverse proxy all requests come from
-    /// the same address.
-    /// </summary>
-    private static readonly TimeSpan MaintenanceLockout = TimeSpan.FromSeconds(5);
-
-    private static readonly object maintenanceLock = new();
-    private static DateTime maintenanceLockedUntil = DateTime.MinValue;
-
-    private enum MaintenanceKeyState
-    {
-        Missing,
-        TooShort,
-        Valid,
-    }
-
-    private static MaintenanceKeyState ReadMaintenanceKey(out string key)
-    {
-        key = "";
-        if (!File.Exists(MaintenanceKeyPath))
-            return MaintenanceKeyState.Missing;
-        key = File.ReadAllText(MaintenanceKeyPath).Trim();
-        return key.Length < MaintenanceKeyMinLength ? MaintenanceKeyState.TooShort : MaintenanceKeyState.Valid;
-    }
-
-    /// <summary>
-    /// Logs at startup whether the maintenance endpoint is usable.
-    /// </summary>
-    internal static void CheckMaintenanceKey()
-    {
-        switch (ReadMaintenanceKey(out _))
-        {
-            case MaintenanceKeyState.Missing:
-                Serilog.Log.Information("Maintenance endpoint disabled: no {path} found", MaintenanceKeyPath);
-                break;
-            case MaintenanceKeyState.TooShort:
-                Serilog.Log.Warning(
-                    "Maintenance endpoint disabled: {path} is shorter than {length} characters. " +
-                    "Create a new key with: openssl rand -hex 32 > maintenance.key",
-                    MaintenanceKeyPath, MaintenanceKeyMinLength);
-                break;
-            case MaintenanceKeyState.Valid:
-                Serilog.Log.Information("Maintenance endpoint enabled");
-                break;
-        }
-    }
-
-    private static bool KeyEquals(string expected, string actual)
-    {
-        // Hash both values first, so the comparison takes the same time for every input and
-        // does not reveal the length of the key.
-        Span<byte> a = stackalloc byte[SHA256.HashSizeInBytes];
-        Span<byte> b = stackalloc byte[SHA256.HashSizeInBytes];
-        _ = SHA256.HashData(Encoding.UTF8.GetBytes(expected), a);
-        _ = SHA256.HashData(Encoding.UTF8.GetBytes(actual), b);
-        return CryptographicOperations.FixedTimeEquals(a, b);
-    }
-
-    private static HttpDataSource MaintenanceError(string error)
-        => new HttpStringDataSource($"{{\"success\":false,\"error\":\"{error}\"}}")
-        {
-            MimeType = MimeType.ApplicationJson,
-        };
-
-    private Task<HttpDataSource> Maintenance(string key, string? reason)
-    {
-        lock (maintenanceLock)
-        {
-            if (DateTime.UtcNow < maintenanceLockedUntil)
-            {
-                Serilog.Log.Warning("Maintenance request rejected: locked after a failed attempt");
-                return Task.FromResult(MaintenanceError("locked"));
-            }
-
-            switch (ReadMaintenanceKey(out var expected))
-            {
-                case MaintenanceKeyState.Missing:
-                case MaintenanceKeyState.TooShort:
-                    Serilog.Log.Warning("Maintenance request rejected: endpoint disabled (missing or too short {path})", MaintenanceKeyPath);
-                    return Task.FromResult(MaintenanceError("disabled"));
-            }
-
-            if (!KeyEquals(expected, key.Trim()))
-            {
-                maintenanceLockedUntil = DateTime.UtcNow + MaintenanceLockout;
-                Serilog.Log.Warning("Maintenance request rejected: invalid key, locked for {time}", MaintenanceLockout);
-                return Task.FromResult(MaintenanceError("invalid key"));
-            }
-        }
-
-        return Task.FromResult(EnterMaintenance(reason));
-    }
-
-    private static HttpDataSource EnterMaintenance(string? reason)
-    {
-
-        Serilog.Log.Information("Enter Maintenance mode (reason: {reason})", reason);
-
-        Program.MaintenanceMode = true;
-        Program.ForcedShutdown = DateTime.UtcNow + TimeSpan.FromMinutes(30);
-
-        GameController.Current.BroadcastEvent(new Events.EnterMaintenance()
-        {
-            Reason = reason,
-            ForcedShutdown = Program.ForcedShutdown,
-        });
-
-        _ = Task.Run(async () =>
-        {
-            await Task.Delay(TimeSpan.FromMinutes(30)).ConfigureAwait(false);
-            try
-            {
-                await Task.WhenAny(
-                    Task.Delay(TimeSpan.FromSeconds(10)),
-                    GameController.Current.CloseAllWsConnectionsBecauseOfRestart()
-                ).CAF();
-            }
-            catch (TaskCanceledException) { }
-            Program.CloseServer();
-        });
-
-        var m = new MemoryStream();
-        var w = new Utf8JsonWriter(m);
-        w.WriteStartObject();
-        w.WriteBoolean("success", true);
-        if (reason is null)
-            w.WriteNull("reason");
-        else w.WriteString("reason", reason);
-        w.WriteEndObject();
-        w.Flush();
-
-        return new HttpStreamDataSource(m)
-        {
-            MimeType = MimeType.ApplicationJson,
         };
     }
 }

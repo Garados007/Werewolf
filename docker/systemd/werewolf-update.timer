@@ -1,0 +1,28 @@
+# Checks for new Werewolf images 5 to 15 minutes after the previous check has finished.
+#
+# Installation (as root):
+#   install -m 755 docker/update.sh /usr/local/bin/werewolf-update
+#   install -m 644 docker/systemd/werewolf-update.{service,timer} /etc/systemd/system/
+#   systemctl edit werewolf-update.service     # set WorkingDirectory / COMPOSE_FILE if needed
+#   docker login ghcr.io                       # token with the read:packages scope (private images)
+#   systemctl daemon-reload
+#   systemctl enable --now werewolf-update.timer
+#
+# Status and logs:
+#   systemctl list-timers werewolf-update.timer
+#   journalctl -u werewolf-update.service
+# Update at once: systemctl start werewolf-update.service
+
+[Unit]
+Description=Werewolf: check for new docker images
+
+[Timer]
+OnBootSec=5min
+# counted from the end of the previous run (also a failed one), so runs never overlap
+OnUnitInactiveSec=5min
+# plus a new random 0-10 minutes every time
+RandomizedDelaySec=10min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

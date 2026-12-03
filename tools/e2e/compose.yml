@@ -1,10 +1,10 @@
 # Override of the root docker-compose.yml for the smoke test (tools/e2e/smoke-test.sh).
 # Adds a local Pronto with its Postgres, points the game server at it and replaces everything that
-# needs host files (maintenance key, Mongo keyfile) with files from $E2E_TMP. Ports and container
+# needs host files (Mongo keyfile) with files from $E2E_TMP. Ports and container
 # names are configurable, so the test can run next to a normal stack.
 #
 # Variables (all set by smoke-test.sh):
-#   E2E_TMP            directory with tokens.txt, maintenance.key and keyfile
+#   E2E_TMP            directory with tokens.txt and keyfile
 #   E2E_PRONTO_TOKEN   token of the game server, also listed in $E2E_TMP/tokens.txt
 #   E2E_PRONTO_IMAGE   Pronto image (https://github.com/Garados007/pronto)
 #   E2E_GAME_PORT, E2E_UI_PORT, E2E_PRONTO_PORT   host ports
@@ -22,8 +22,6 @@ services:
             PRONTO_FALLBACK: "true"
             # guests only; the server needs a value but never calls it for guests
             OAUTH_USERINFO: http://localhost/unused
-        volumes:
-            - ${E2E_TMP:?}/maintenance.key:/app/maintenance.key:ro
         ports: !override
             - ${E2E_GAME_PORT:-8100}:8000
         restart: "no"
