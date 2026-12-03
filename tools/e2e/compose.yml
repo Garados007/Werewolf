@@ -1,0 +1,67 @@
+# Override of the root docker-compose.yml for the smoke test (tools/e2e/smoke-test.sh).
+# Adds a local Pronto with its Postgres, points the game server at it and replaces everything that
+# needs host files (maintenance key, Mongo keyfile) with files from $E2E_TMP. Ports and container
+# names are configurable, so the test can run next to a normal stack.
+#
+# Variables (all set by smoke-test.sh):
+#   E2E_TMP            directory with tokens.txt, maintenance.key and keyfile
+#   E2E_PRONTO_TOKEN   token of the game server, also listed in $E2E_TMP/tokens.txt
+#   E2E_PRONTO_IMAGE   Pronto image (https://github.com/Garados007/pronto)
+#   E2E_GAME_PORT, E2E_UI_PORT, E2E_PRONTO_PORT   host ports
+services:
+    game:
+        container_name: !reset null
+        environment:
+            # the root file uses the container name, which is reset above
+            DB_CONNECTION: mongodb://db
+            GAME_SERVER_NAME: e2e
+            GAME_SERVER_DOMAIN: http://localhost:${E2E_GAME_PORT:-8100}/
+            PRONTO_URL: http://pronto:5000
+            PRONTO_TOKEN: ${E2E_PRONTO_TOKEN:?}
+            PRONTO_DEVELOPER: "false"
+            PRONTO_FALLBACK: "true"
+            # guests only; the server needs a value but never calls it for guests
+            OAUTH_USERINFO: http://localhost/unused
+        volumes:
+            - ${E2E_TMP:?}/maintenance.key:/app/maintenance.key:ro
+        ports: !override
+            - ${E2E_GAME_PORT:-8100}:8000
+        restart: "no"
+        depends_on:
+            pronto:
+                condition: service_started
+    ui:
+        container_name: !reset null
+        ports: !override
+            - ${E2E_UI_PORT:-8004}:80
+        restart: "no"
+    db:
+        container_name: !reset null
+        volumes:
+            - ${E2E_TMP:?}/keyfile:/keyfile:ro
+        restart: "no"
+    pronto:
+        image: ${E2E_PRONTO_IMAGE:-ghcr.io/garados007/pronto:sha-a1f4fa2}
+        environment:
+            RUST_LOG: rest_api=info,actix=info,pronto=info
+            HOST: 0.0.0.0
+            PORT: 5000
+            DATABASE_URL: postgres://postgres:password@pronto-db/pronto
+            TOKEN_FILE: /app/tokens.txt
+        volumes:
+            - ${E2E_TMP:?}/tokens.txt:/app/tokens.txt:ro
+        ports:
+            - ${E2E_PRONTO_PORT:-5000}:5000
+        depends_on:
+            pronto-db:
+                condition: service_healthy
+    pronto-db:
+        image: postgres:17
+        environment:
+            POSTGRES_PASSWORD: password
+            POSTGRES_DB: pronto
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U postgres -d pronto"]
+            interval: 2s
+            timeout: 5s
+            retries: 30

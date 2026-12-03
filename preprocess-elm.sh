@@ -9,8 +9,9 @@ function copy () {
         echo "preprocess $file"
         dir="$(dirname "bin/$file")"
         [ ! -d "$dir" ] && mkdir -p "$dir"
+        # \r? keeps the debug blocks removable in files checked out with CRLF
         cat "$file" | \
-            sed -z -e "s/--\!BEGIN\n\([^-]\|-[^-]\|--[^\!]\|--\![^E]\|--\!E[^N]\|--\!EN[^D]\)*--\!END//g" \
+            sed -z -e "s/--\!BEGIN\r\?\n\([^-]\|-[^-]\|--[^\!]\|--\![^E]\|--\!E[^N]\|--\!EN[^D]\)*--\!END//g" \
             > "bin/$file"
     done
     for file in $(find ui -not -name '*.elm' -and -type f); do
