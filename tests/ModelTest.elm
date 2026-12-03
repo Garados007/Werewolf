@@ -1,0 +1,606 @@
+module ModelTest exposing (suite)
+
+{-| How the game state follows the server events (`Model.applyEventData`) and the
+language responses (`Model.applyResponse`). Most tests start from the recorded state of
+a running game (`Fixtures.sendGameDataRunning`): Alice is leader and Hunter, voting "73"
+of the daily vote is open.
+-}
+
+import Data
+import Dict
+import EventData exposing (EventData(..))
+import Expect
+import Fixtures
+import Json.Decode as JD
+import Language exposing (Language(..))
+import Language.Config as Config
+import Model exposing (Model)
+import Network exposing (NetworkRequest(..), NetworkResponse(..))
+import Network.NetworkManager exposing (NetworkManager(..))
+import Storage
+import Test exposing (Test, describe, test)
+import Time
+
+
+alice : String
+alice =
+    "6b11f889db3fbf6d47961e8e"
+
+
+bob : String
+bob =
+    "6b11f889db3fbf6d47961e90"
+
+
+frank : String
+frank =
+    "6b11f889db3fbf6d47961e91"
+
+
+theme : ( String, String )
+theme =
+    ( "Theme.werewolf.Mode_BasicWerewolf", "default" )
+
+
+empty : Model
+empty =
+    Model.init Unconnected "token" (Config.init "en") Nothing (Tuple.first Storage.init)
+
+
+{-| Decode a fixture; an invalid fixture becomes `Success`, which changes nothing (the
+decoders are tested in EventDataTest).
+-}
+event : String -> EventData
+event =
+    JD.decodeString EventData.decodeEventData >> Result.withDefault Success
+
+
+apply : EventData -> Model -> Model
+apply ev =
+    Model.applyEventData ev >> Tuple.first
+
+
+running : Model
+running =
+    apply (event Fixtures.sendGameDataRunning) empty
+
+
+game : Model -> Maybe Data.Game
+game =
+    .state >> Maybe.map .game
+
+
+users : Model -> Dict.Dict String Data.GameUserEntry
+users =
+    game >> Maybe.map .user >> Maybe.withDefault Dict.empty
+
+
+votings : Model -> List Data.GameVoting
+votings =
+    game >> Maybe.andThen .phase >> Maybe.map .voting >> Maybe.withDefault []
+
+
+voters : String -> String -> Model -> List String
+voters vid oid =
+    votings
+        >> List.filter (\v -> v.id == vid)
+        >> List.concatMap (.options >> Dict.get oid >> Maybe.map .user >> Maybe.withDefault [])
+
+
+role : String -> Model -> Maybe Data.GameParticipant
+role id =
+    users >> Dict.get id >> Maybe.andThen .role
+
+
+at : Int -> Model -> Model
+at millis model =
+    { model | now = Time.millisToPosix millis }
+
+
+voting : String -> Data.GameVoting
+voting id =
+    { id = id, langId = "Test", started = False, canVote = True, maxVoter = 1, timeout = Nothing, options = Dict.empty }
+
+
+suite : Test
+suite =
+    describe "Model"
+        [ gameDataTests
+        , votingTests
+        , participantTests
+        , notificationTests
+        , chatTests
+        , configTests
+        , otherTests
+        , responseTests
+        ]
+
+
+gameDataTests : Test
+gameDataTests =
+    describe "SendGameData, GameStart, GameEnd, NextPhase, SendStage"
+        [ test "SendGameData stores the state and requests the theme texts" <|
+            \() ->
+                Model.applyEventData (event Fixtures.sendGameDataRunning) empty
+                    |> Tuple.mapFirst (\m -> ( Dict.size (users m), Dict.size m.levels ))
+                    |> Expect.equal
+                        ( ( 8, 8 )
+                        , [ Network.NetReq <| GetLang ( "Theme.werewolf.Mode_BasicWerewolf", "default", "en" ) ]
+                        )
+        , test "SendGameData drops the levels of users that left" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.sendGameDataLobby)
+                    |> .levels
+                    |> Dict.keys
+                    |> Expect.equal [ "6b11f72dba3ba947edfb2271", "6b11f72dba3ba947edfb2272" ]
+        , test "GameStart sets the known roles and resets the rest" <|
+            \() ->
+                running
+                    |> apply (GameStart <| Dict.singleton bob (Just { tags = [], role = Just "Witch", enabled = True }))
+                    |> Expect.all
+                        [ role bob >> Maybe.andThen .role >> Expect.equal (Just "Witch")
+                        , role alice >> Expect.equal Nothing
+                        , game >> Maybe.map (\g -> ( g.winner, g.sequences, g.autoSkip )) >> Expect.equal (Just ( Nothing, [], False ))
+                        ]
+        , test "GameStart without phase creates an empty phase" <|
+            \() ->
+                apply (event Fixtures.sendGameDataLobby) empty
+                    |> apply (GameStart Dict.empty)
+                    |> game
+                    |> Maybe.andThen .phase
+                    |> Maybe.map .langId
+                    |> Expect.equal (Just "")
+        , test "GameEnd stores the winners, ends the phase and shows them" <|
+            \() ->
+                running
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> Expect.all
+                        [ game >> Maybe.map (\g -> ( g.winner, g.phase )) >> Expect.equal (Just ( Just [ alice ], Nothing ))
+                        , \m ->
+                            case m.modal of
+                                Model.WinnerModal _ winner ->
+                                    Expect.equal [ alice ] winner
+
+                                _ ->
+                                    Expect.fail "no winner modal"
+                        ]
+        , test "GameEnd without winners keeps the modal" <|
+            \() ->
+                running
+                    |> apply (GameEnd Nothing)
+                    |> .modal
+                    |> Expect.equal Model.NoModal
+        , test "NextPhase renames the phase and keeps the votings" <|
+            \() ->
+                running
+                    |> apply (NextPhase <| Just "Werewolf")
+                    |> Expect.all
+                        [ game >> Maybe.andThen .phase >> Maybe.map .langId >> Expect.equal (Just "Werewolf")
+                        , votings >> List.map .id >> Expect.equal [ "73" ]
+                        ]
+        , test "NextPhase without phase ends it" <|
+            \() ->
+                running
+                    |> apply (NextPhase Nothing)
+                    |> game
+                    |> Maybe.andThen .phase
+                    |> Expect.equal Nothing
+        , test "NextPhase creates a phase in the lobby" <|
+            \() ->
+                apply (event Fixtures.sendGameDataLobby) empty
+                    |> apply (NextPhase <| Just "Night")
+                    |> game
+                    |> Maybe.andThen .phase
+                    |> Maybe.map .langId
+                    |> Expect.equal (Just "Night")
+        , test "SendStage replaces the stage" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.sendStage)
+                    |> game
+                    |> Maybe.andThen .phase
+                    |> Maybe.map (.stage >> .theme)
+                    |> Expect.equal (Just "#34a3fe")
+        , test "SendStage in the lobby creates a phase" <|
+            \() ->
+                apply (event Fixtures.sendGameDataLobby) empty
+                    |> apply (event Fixtures.sendStage)
+                    |> game
+                    |> Maybe.andThen .phase
+                    |> Maybe.map (\p -> ( p.langId, p.stage.langId ))
+                    |> Expect.equal (Just ( "", "DailyVote" ))
+        , test "events without game state change nothing" <|
+            \() ->
+                empty
+                    |> apply (NextPhase <| Just "Night")
+                    |> apply (RemoveVoting "1")
+                    |> .state
+                    |> Expect.equal Nothing
+        ]
+
+
+votingTests : Test
+votingTests =
+    describe "votings"
+        [ test "AddVoting appends a voting" <|
+            \() ->
+                running
+                    |> apply (AddVoting <| voting "74")
+                    |> votings
+                    |> List.map .id
+                    |> Expect.equal [ "73", "74" ]
+        , test "AddVoting ignores a known voting" <|
+            \() ->
+                running
+                    |> apply (AddVoting <| voting "73")
+                    |> votings
+                    |> List.map .langId
+                    |> Expect.equal [ "DailyVoting" ]
+        , test "RemoveVoting" <|
+            \() ->
+                running
+                    |> apply (RemoveVoting "73")
+                    |> votings
+                    |> Expect.equal []
+        , test "SetVotingTimeout" <|
+            \() ->
+                running
+                    |> apply (SetVotingTimeout "73" Nothing)
+                    |> votings
+                    |> List.map .timeout
+                    |> Expect.equal [ Nothing ]
+        , test "SetVotingVote adds the voter to the option" <|
+            \() ->
+                running
+                    |> apply (SetVotingVote "73" "0" alice)
+                    |> voters "73" "0"
+                    |> Expect.equal [ alice ]
+        , test "RemoveVotingVote removes the voter" <|
+            \() ->
+                running
+                    |> apply (RemoveVotingVote "73" "4" bob)
+                    |> voters "73" "4"
+                    |> Expect.equal [ frank ]
+        , test "votes for other votings change nothing" <|
+            \() ->
+                running
+                    |> apply (SetVotingVote "99" "0" alice)
+                    |> apply (RemoveVotingVote "99" "4" bob)
+                    |> voters "73" "4"
+                    |> Expect.equal [ bob, frank ]
+        ]
+
+
+participantTests : Test
+participantTests =
+    describe "participants"
+        [ test "AddParticipant adds an offline user with level" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.addParticipant)
+                    |> Expect.all
+                        [ users >> Dict.get "6b11f72eba3ba947edfb2273" >> Maybe.map (\e -> ( e.user.name, e.online.isOnline, e.role )) >> Expect.equal (Just ( "Bob", False, Nothing ))
+                        , .levels >> Dict.member "6b11f72eba3ba947edfb2273" >> Expect.equal True
+                        ]
+        , test "AddParticipant of a known user updates the level" <|
+            \() ->
+                running
+                    |> apply (AddParticipant bob { name = "Bob", img = "", isGuest = True, stats = { winGames = 0, killed = 0, looseGames = 0, leader = 0 }, level = { level = 3, xp = 0, maxXp = 40 } })
+                    |> .levels
+                    |> Dict.size
+                    |> Expect.equal 8
+        , test "RemoveParticipant keeps the user for the chat log" <|
+            \() ->
+                running
+                    |> apply (RemoveParticipant bob)
+                    |> Expect.all
+                        [ users >> Dict.member bob >> Expect.equal False
+                        , .removedUser >> Dict.get bob >> Maybe.map .name >> Expect.equal (Just "Bob")
+                        , .levels >> Dict.member bob >> Expect.equal False
+                        ]
+        , test "RemoveParticipant of an unknown user" <|
+            \() ->
+                running
+                    |> apply (RemoveParticipant "nobody")
+                    |> .removedUser
+                    |> Expect.equal Dict.empty
+        , test "OnRoleInfoChanged sets the role" <|
+            \() ->
+                running
+                    |> apply (OnRoleInfoChanged (Just bob) { tags = [ "Killed" ], role = Just "Witch", enabled = False })
+                    |> role bob
+                    |> Expect.equal (Just { tags = [ "Killed" ], role = Just "Witch", enabled = False })
+        , test "OnRoleInfoChanged without user is ignored" <|
+            \() ->
+                running
+                    |> apply (OnRoleInfoChanged Nothing { tags = [], role = Just "Witch", enabled = True })
+                    |> users
+                    |> Expect.equal (users running)
+        , test "OnLeaderChanged" <|
+            \() ->
+                running
+                    |> apply (OnLeaderChanged bob)
+                    |> game
+                    |> Maybe.map .leader
+                    |> Expect.equal (Just bob)
+        , test "OnlineNotification" <|
+            \() ->
+                running
+                    |> apply (OnlineNotification bob { isOnline = False, counter = 2, lastChanged = Time.millisToPosix 5 })
+                    |> users
+                    |> Dict.get bob
+                    |> Maybe.map .online
+                    |> Expect.equal (Just { isOnline = False, counter = 2, lastChanged = Time.millisToPosix 5 })
+        , test "SendStats updates stats and levels" <|
+            \() ->
+                running
+                    |> apply (SendStats <| Dict.singleton bob ( { winGames = 1, killed = 2, looseGames = 3, leader = 4 }, { level = 1, xp = 5, maxXp = 60 } ))
+                    |> Expect.all
+                        [ users >> Dict.get bob >> Maybe.map (.user >> .stats) >> Expect.equal (Just { winGames = 1, killed = 2, looseGames = 3, leader = 4 })
+                        , users >> Dict.get bob >> Maybe.map (.user >> .level) >> Expect.equal (Just { level = 1, xp = 5, maxXp = 60 })
+                        , users >> Dict.get alice >> Maybe.map (.user >> .level) >> Expect.equal (Just { level = 0, xp = 0, maxXp = 40 })
+                        ]
+        , test "SendStats adds levels of unknown users" <|
+            \() ->
+                running
+                    |> apply (SendStats <| Dict.singleton "new" ( { winGames = 0, killed = 0, looseGames = 0, leader = 0 }, { level = 0, xp = 0, maxXp = 40 } ))
+                    |> Expect.all
+                        [ .levels >> Dict.member "new" >> Expect.equal True
+                        , users >> Dict.member "new" >> Expect.equal False
+                        ]
+        ]
+
+
+notificationTests : Test
+notificationTests =
+    describe "notifications"
+        [ test "PlayerNotification opens the modal" <|
+            \() ->
+                running
+                    |> apply (PlayerNotification "KilledAtNight" [ bob ])
+                    |> .modal
+                    |> Expect.equal (Model.PlayerNotification <| Dict.singleton "KilledAtNight" [ bob ])
+        , test "PlayerNotification adds to an open modal" <|
+            \() ->
+                running
+                    |> apply (PlayerNotification "KilledAtNight" [ bob ])
+                    |> apply (PlayerNotification "KilledAtNight" [ alice ])
+                    |> apply (PlayerNotification "HunterKill" [ frank ])
+                    |> .modal
+                    |> Expect.equal
+                        (Model.PlayerNotification <| Dict.fromList [ ( "HunterKill", [ frank ] ), ( "KilledAtNight", [ bob, alice ] ) ])
+        , test "MultiPlayerNotification opens the modal" <|
+            \() ->
+                running
+                    |> apply (MultiPlayerNotification <| Dict.singleton "KilledAtNight" [ bob ])
+                    |> .modal
+                    |> Expect.equal (Model.PlayerNotification <| Dict.singleton "KilledAtNight" [ bob ])
+        , test "MultiPlayerNotification merges with an open modal" <|
+            \() ->
+                running
+                    |> apply (PlayerNotification "KilledAtNight" [ bob ])
+                    |> apply (MultiPlayerNotification <| Dict.fromList [ ( "KilledAtNight", [ alice ] ), ( "HunterKill", [ frank ] ) ])
+                    |> .modal
+                    |> Expect.equal
+                        (Model.PlayerNotification <| Dict.fromList [ ( "HunterKill", [ frank ] ), ( "KilledAtNight", [ bob, alice ] ) ])
+        , test "Maintenance" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.enterMaintenance)
+                    |> (\m -> ( m.modal, m.maintenance ))
+                    |> Expect.equal ( Model.Maintenance (Just "update"), Just <| Time.millisToPosix 1796341500000 )
+        ]
+
+
+chatTests : Test
+chatTests =
+    describe "chat"
+        [ test "ChatEvent is added in front" <|
+            \() ->
+                running
+                    |> at 1000
+                    |> apply (event Fixtures.chatEvent)
+                    |> apply (event Fixtures.chatServiceMessagePhase)
+                    |> .chats
+                    |> List.map (\c -> ( Time.posixToMillis c.time, c.shown, isService c.entry ))
+                    |> Expect.equal [ ( 1000, False, True ), ( 1000, False, False ) ]
+        , test "messages are shown when the chat is open" <|
+            \() ->
+                { running | chatView = Just "all" }
+                    |> apply (event Fixtures.chatEvent)
+                    |> .chats
+                    |> List.map .shown
+                    |> Expect.equal [ True ]
+        , test "messages older than 10 minutes are dropped" <|
+            \() ->
+                running
+                    |> at 0
+                    |> apply (event Fixtures.chatEvent)
+                    |> at (10 * 60 * 1000)
+                    |> apply (event Fixtures.chatEvent)
+                    |> .chats
+                    |> List.length
+                    |> Expect.equal 1
+        , test "at most 31 messages are kept" <|
+            \() ->
+                List.foldl (\_ m -> apply (event Fixtures.chatEvent) m) running (List.range 1 40)
+                    |> .chats
+                    |> List.length
+                    |> Expect.equal 31
+        ]
+
+
+isService : Data.ChatEntry -> Bool
+isService entry =
+    case entry of
+        Data.ChatEntryService _ ->
+            True
+
+        Data.ChatEntryMessage _ ->
+            False
+
+
+configTests : Test
+configTests =
+    let
+        config : EventData.EventGameConfig
+        config =
+            { config = Dict.singleton "Villager" 8
+            , leaderIsPlayer = True
+            , deadCanSeeAllRoles = False
+            , allCanSeeRoleOfDead = True
+            , autostartVotings = False
+            , autofinishVotings = True
+            , votingTimeout = False
+            , autofinishRound = False
+            , theme = theme
+            }
+    in
+    describe "configuration"
+        [ test "SetGameConfig copies the settings and checks the theme texts" <|
+            \() ->
+                Model.applyEventData (SetGameConfig config) running
+                    |> Tuple.mapFirst
+                        (game
+                            >> Maybe.map
+                                (\g ->
+                                    ( g.config
+                                    , ( g.deadCanSeeAllRoles, g.allCanSeeRoleOfDead )
+                                    , ( g.autostartVotings, g.autofinishVotings, ( g.votingTimeout, g.autofinishRound ) )
+                                    )
+                                )
+                        )
+                    |> Expect.equal
+                        ( Just ( Dict.singleton "Villager" 8, ( False, True ), ( False, True, ( False, False ) ) )
+                        , [ Network.NetReq <| GetLang ( "Theme.werewolf.Mode_BasicWerewolf", "default", "en" ) ]
+                        )
+        , test "SetGameConfig with the same theme keeps the roles" <|
+            \() ->
+                running
+                    |> apply (SetGameConfig config)
+                    |> role alice
+                    |> Maybe.andThen .role
+                    |> Expect.equal (Just "Hunter")
+        , test "SetGameConfig with another game mode resets all roles" <|
+            \() ->
+                running
+                    |> apply (SetGameConfig { config | theme = ( "Other", "default" ) })
+                    |> users
+                    |> Dict.values
+                    |> List.filterMap .role
+                    |> Expect.equal []
+        , test "SetGameConfig: the leader stops playing and keeps the role" <|
+            \() ->
+                running
+                    |> apply (SetGameConfig { config | leaderIsPlayer = False })
+                    |> Expect.all
+                        [ role alice >> Maybe.andThen .role >> Expect.equal (Just "Hunter")
+                        , game >> Maybe.map .leaderIsPlayer >> Expect.equal (Just False)
+                        ]
+        , test "SetGameConfig: the leader becomes a player and loses the role" <|
+            \() ->
+                running
+                    |> apply (SetGameConfig { config | leaderIsPlayer = False })
+                    |> apply (SetGameConfig config)
+                    |> role alice
+                    |> Expect.equal Nothing
+        , test "SetUserConfig stores the config and buffers the old one" <|
+            \() ->
+                running
+                    |> at 50
+                    |> apply (event Fixtures.setUserConfig)
+                    |> Expect.all
+                        [ .state >> Maybe.map .userConfig >> Expect.equal (Just { theme = "#336699", background = "/content/img/bg.png" })
+                        , .bufferedConfig >> Expect.equal { theme = "#336699", background = "/content/img/bg.png" }
+                        , .oldBufferedConfig >> Expect.equal ( Time.millisToPosix 50, { theme = "#336699", background = "/content/img/bg.png" } )
+                        ]
+        , test "a second SetUserConfig buffers the previous config" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.setUserConfig)
+                    |> apply (SetUserConfig { theme = "#000000", background = "" })
+                    |> .oldBufferedConfig
+                    |> Tuple.second
+                    |> Expect.equal { theme = "#336699", background = "/content/img/bg.png" }
+        , test "SendSequences" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.sendSequences)
+                    |> game
+                    |> Maybe.map (\g -> ( List.map .name g.sequences, g.autoSkip ))
+                    |> Expect.equal (Just ( [ "HunterKill", "MajorInheritance" ], True ))
+        ]
+
+
+otherTests : Test
+otherTests =
+    describe "other events"
+        [ test "SubmitRoles" <|
+            \() ->
+                running
+                    |> apply (SubmitRoles <| Dict.singleton "Mode" [ "Villager" ])
+                    |> .roles
+                    |> Expect.equal (Just <| Dict.singleton "Mode" [ "Villager" ])
+        , test "Success changes nothing" <|
+            \() -> Model.applyEventData Success running |> Tuple.mapFirst .errors |> Expect.equal ( [], [] )
+        , test "ErrorMessage collects each error once, in order" <|
+            \() ->
+                running
+                    |> apply (ErrorMessage "a")
+                    |> apply (ErrorMessage "b")
+                    |> apply (ErrorMessage "a")
+                    |> .errors
+                    |> Expect.equal [ "a", "b" ]
+        , test "GetJoinToken" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.getJoinToken)
+                    |> .joinToken
+                    |> Expect.equal (Just { token = "P8A9", aliveUntil = Time.millisToPosix 1796340403757 })
+        ]
+
+
+responseTests : Test
+responseTests =
+    let
+        texts : Language
+        texts =
+            LanguageNode <| Dict.singleton "title" (LanguageText "Werewolf")
+    in
+    describe "applyResponse and getLang"
+        [ test "RespError collects each error once, newest first" <|
+            \() ->
+                empty
+                    |> Model.applyResponse (RespError "a")
+                    |> Tuple.first
+                    |> Model.applyResponse (RespError "b")
+                    |> Tuple.first
+                    |> Model.applyResponse (RespError "a")
+                    |> Tuple.mapFirst .errors
+                    |> Expect.equal ( [ "b", "a" ], [] )
+        , test "RespRootLang stores the root texts" <|
+            \() ->
+                empty
+                    |> Model.applyResponse (RespRootLang "en" texts)
+                    |> Tuple.first
+                    |> Model.getLang
+                    |> (\lang -> Language.getText lang [ "title" ])
+                    |> Expect.equal (Just "Werewolf")
+        , test "RespLang stores the theme texts used by the game" <|
+            \() ->
+                running
+                    |> Model.applyResponse (RespLang ( "Theme.werewolf.Mode_BasicWerewolf", "default", "en" ) texts)
+                    |> Tuple.first
+                    |> Model.getLang
+                    |> (\lang -> Language.getText lang [ "title" ])
+                    |> Expect.equal (Just "Werewolf")
+        , test "theme texts of another game mode are not used" <|
+            \() ->
+                running
+                    |> Model.applyResponse (RespLang ( "Other", "default", "en" ) texts)
+                    |> Tuple.first
+                    |> Model.getLang
+                    |> (\lang -> Language.getText lang [ "title" ])
+                    |> Expect.equal Nothing
+        ]
