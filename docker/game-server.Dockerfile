@@ -56,7 +56,7 @@ RUN mkdir -p /app && \
     rm ./version && \
     echo "Theme.dll" >> /app/plugins.txt
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0
+FROM mcr.microsoft.com/dotnet/runtime:11.0
 WORKDIR /app
 COPY --from=builder /app /app
 CMD [ "dotnet", "/app/Werewolf.dll" ]
