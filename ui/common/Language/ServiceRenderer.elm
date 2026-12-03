@@ -4,6 +4,11 @@ module Language.ServiceRenderer exposing
     , TextToken(..)
     , renderTextTokens
     , renderEpic
+    , parser
+    , rawTextKey
+    , getVotingTitle
+    , getVotingOptionText
+    , renderDefaultVariable
     )
 
 import Parser exposing ((|.), (|=), Parser)

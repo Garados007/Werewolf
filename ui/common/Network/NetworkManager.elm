@@ -56,14 +56,20 @@ connect api token =
     , WebSocket.send Ports.sendSocketCommand
         <| WebSocket.Connect
             { name = "wss"
-            , address =
-                if String.startsWith "http" api
-                then "ws" ++ String.dropLeft 4 api
-                    ++ "/ws/" ++ token
-                else "wss://" ++ api ++ "/ws/" ++ token
+            , address = socketAddress api token
             , protocol = ""
             }
     )
+
+{-| The websocket URL of the game server `api` for the user `token`. An `http(s)` API URL
+becomes `ws(s)`; a bare host name gets `wss://`.
+-}
+socketAddress : String -> String -> String
+socketAddress api token =
+    if String.startsWith "http" api
+    then "ws" ++ String.dropLeft 4 api
+        ++ "/ws/" ++ token
+    else "wss://" ++ api ++ "/ws/" ++ token
 
 receive : (Result JD.Error WebSocket.WebSocketMsg -> msg) -> Sub msg
 receive tagger =

@@ -6,7 +6,7 @@ import Http
 import Browser.Navigation exposing (Key)
 import Url.Parser
 
-redirectUri : NavOpts -> Url
+redirectUri : NavOptsWith key -> Url
 redirectUri nav =
     nav.url |> \url ->
     { url
@@ -29,22 +29,31 @@ queryBool name =
 formEncodedBody : List (String, String) -> Http.Body
 formEncodedBody =
     Http.stringBody "application/x-www-form-urlencoded"
-        << String.concat
+        << formEncode
+
+formEncode : List (String, String) -> String
+formEncode =
+    String.concat
         << List.intersperse "&"
         << List.map
             (\(k, v) -> Url.percentEncode k ++ "=" ++ Url.percentEncode v
             )
 
-type alias NavOpts =
+type alias NavOpts = NavOptsWith Key
+
+{-| `NavOpts` with any key type. Everything except navigation works without a real
+`Browser.Navigation.Key`, so tests can use `()` as key.
+-}
+type alias NavOptsWith key =
     { url: Url
     , dev: Bool
     , fail: Bool
     , lang: String
     , langFallback: Maybe String
-    , key: Key
+    , key: key
     }
 
-parseNavOpts : Url -> Key -> NavOpts
+parseNavOpts : Url -> key -> NavOptsWith key
 parseNavOpts url key =
     let
         getOpt : Url.Parser.Query.Parser (Maybe a) -> Maybe  a
@@ -54,7 +63,7 @@ parseNavOpts url key =
                 (Url.Parser.query parser)
                 { url | path = "" }
 
-        nav : NavOpts
+        nav : NavOptsWith key
         nav =
             { url = url
             , dev = queryBool "dev"
@@ -77,7 +86,7 @@ parseNavOpts url key =
         }
 
 
-navQuery : NavOpts -> String
+navQuery : NavOptsWith key -> String
 navQuery nav =
     String.concat
     <| List.intersperse "&"
@@ -110,5 +119,5 @@ navigateTo navOpts path =
         <| func navOpts.key
         <| Url.toString url
 
-navFail : Bool -> NavOpts -> NavOpts
+navFail : Bool -> NavOptsWith key -> NavOptsWith key
 navFail fail nav = { nav | fail = fail }

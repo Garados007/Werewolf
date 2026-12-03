@@ -10,6 +10,12 @@ module Pronto exposing
     , getTargetHost
     , getTargetHostArgs
     , getJoinTokenInfo
+    , decodeServerState
+    , decodeTargetHost
+    , decodeJoinTokenInfo
+    , serverInfoUrl
+    , targetHostUrl
+    , joinTokenInfoUrl
     )
 
 import Time exposing (Posix)
@@ -104,7 +110,7 @@ type alias ProntoConfig =
 getServerInfo : ProntoConfig -> String -> Cmd (Maybe ServerState)
 getServerInfo config id =
     Http.get
-        { url = config.host ++ "/v1/info/" ++ Url.percentEncode id
+        { url = serverInfoUrl config id
         , expect = Http.expectJson
             Result.toMaybe
             decodeServerState
@@ -139,10 +145,7 @@ getTargetHostArgs game =
 getTargetHost : ProntoConfig -> GetTargetHostArgs -> Cmd (Maybe TargetHost)
 getTargetHost config args =
     Http.get
-        { url = config.host 
-            ++ "/v1/new?game=" ++ Url.percentEncode args.game
-            ++ "&developer=" ++ (if args.developer then "true" else "false")
-            ++ "&fallback=" ++ (if args.fallback then "true" else "false")
+        { url = targetHostUrl config args
         , expect = Http.expectJson
             Result.toMaybe
             decodeTargetHost
@@ -168,8 +171,23 @@ decodeJoinTokenInfo =
 getJoinTokenInfo : ProntoConfig -> String -> Cmd (Maybe JoinTokenInfo)
 getJoinTokenInfo config joinToken =
     Http.get
-        { url = config.host ++ "/v1/token/" ++ Url.percentEncode joinToken
+        { url = joinTokenInfoUrl config joinToken
         , expect = Http.expectJson
             Result.toMaybe
             decodeJoinTokenInfo
         }
+
+serverInfoUrl : ProntoConfig -> String -> String
+serverInfoUrl config id =
+    config.host ++ "/v1/info/" ++ Url.percentEncode id
+
+targetHostUrl : ProntoConfig -> GetTargetHostArgs -> String
+targetHostUrl config args =
+    config.host
+        ++ "/v1/new?game=" ++ Url.percentEncode args.game
+        ++ "&developer=" ++ (if args.developer then "true" else "false")
+        ++ "&fallback=" ++ (if args.fallback then "true" else "false")
+
+joinTokenInfoUrl : ProntoConfig -> String -> String
+joinTokenInfoUrl config joinToken =
+    config.host ++ "/v1/token/" ++ Url.percentEncode joinToken

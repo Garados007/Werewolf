@@ -1,6 +1,7 @@
 module Views.ViewRoomEditor exposing
     ( Msg(..)
     , view
+    , handleNewRoleCount
     )
 
 import Data

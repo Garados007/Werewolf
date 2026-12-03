@@ -12,6 +12,7 @@ module Network exposing
     , getLangInfo
     , getGameLang
     , wsSend
+    , encodeSocketRequest
     , execute
     , versionUrl
     )
@@ -32,103 +33,106 @@ wsSend request =
     WebSocket.send sendSocketCommand
         <| WebSocket.Send
             { name = "wss"
-            , content =
-                JE.encode 0
-                <| JE.object
-                <| case request of
-                    FetchRoles ->
-                        [ ("$type", JE.string "fetch-roles")
-                        ]
-                    SetGameConfig conf ->
-                        List.filterMap identity
-                        [ Just ("$type", JE.string "SetGameConfig")
-                        , Maybe.map
-                            (\x -> ("leader", JE.string x))
-                            conf.newLeader
-                        , Maybe.map
-                            (Tuple.pair "config"
-                                << JE.object
-                                << List.map
-                                    (Tuple.mapSecond JE.int)
-                                << Dict.toList
-                            )
-                            conf.newConfig
-                        , Maybe.map
-                            (\x -> ("leader-is-player", JE.bool x))
-                            conf.leaderIsPlayer
-                        , Maybe.map
-                            (\x -> ("dead-can-see-all-roles", JE.bool x))
-                            conf.newDeadCanSeeAllRoles
-                        , Maybe.map
-                            (\x -> ("all-can-see-role-of-dead", JE.bool x))
-                            conf.newAllCanSeeRoleOfDead
-                        , Maybe.map
-                            (\x -> ("autostart-votings", JE.bool x))
-                            conf.autostartVotings
-                        , Maybe.map
-                            (\x -> ("autofinish-votings", JE.bool x))
-                            conf.autofinishVotings
-                        , Maybe.map
-                            (\x -> ("voting-timeout", JE.bool x))
-                            conf.votingTimeout
-                        , Maybe.map
-                            (\x -> ("autofinish-rounds", JE.bool x))
-                            conf.autofinishRound
-                        , Maybe.map
-                            (\(x, _) -> ("theme-impl", JE.string x))
-                            conf.theme
-                        , Maybe.map
-                            (\(_, x) -> ("theme-lang", JE.string x))
-                            conf.theme
-                        ]
-                    SetUserConfig conf ->
-                        List.filterMap identity
-                        [ Just ("$type", JE.string "SetUserConfig")
-                        , Maybe.map
-                            (\x -> ("theme", JE.string x))
-                            conf.newTheme
-                        , Maybe.map
-                            (\x -> ("background", JE.string x))
-                            conf.newBackground
-                        ]
-                    GameStart ->
-                        [ ("$type", JE.string "GameStart") ]
-                    GameNext ->
-                        [ ("$type", JE.string "GameNext") ]
-                    GameStop ->
-                        [ ("$type", JE.string "GameStop") ]
-                    VotingStart vid ->
-                        [ ("$type", JE.string "VotingStart")
-                        , ("vid", JE.string vid)
-                        ]
-                    Vote vid id ->
-                        [ ("$type", JE.string "Vote")
-                        , ("vid", JE.string vid)
-                        , ("id", JE.string id)
-                        ]
-                    VotingWait vid ->
-                        [ ("$type", JE.string "VotingWait")
-                        , ("vid", JE.string vid)
-                        ]
-                    VotingFinish vid ->
-                        [ ("$type", JE.string "VotingFinish")
-                        , ("vid", JE.string vid)
-                        ]
-                    KickUser user ->
-                        [ ("$type", JE.string "KickUser")
-                        , ("user", JE.string user)
-                        ]
-                    Message phase content ->
-                        List.filterMap identity
-                        [ Just ("$type", JE.string "Message")
-                        , Maybe.map
-                            (\x -> ("phase", JE.string x))
-                            phase
-                        , Just ("message", JE.string content)
-                        ]
-                    RefetchJoinToken ->
-                        [ ("$type", JE.string "RefetchJoinToken") ]
+            , content = JE.encode 0 <| encodeSocketRequest request
             }
+
+{-| The JSON object the server expects for a websocket request. -}
+encodeSocketRequest : SocketRequest -> JE.Value
+encodeSocketRequest request =
+    JE.object
+        <| case request of
+            FetchRoles ->
+                [ ("$type", JE.string "fetch-roles")
+                ]
+            SetGameConfig conf ->
+                List.filterMap identity
+                [ Just ("$type", JE.string "SetGameConfig")
+                , Maybe.map
+                    (\x -> ("leader", JE.string x))
+                    conf.newLeader
+                , Maybe.map
+                    (Tuple.pair "config"
+                        << JE.object
+                        << List.map
+                            (Tuple.mapSecond JE.int)
+                        << Dict.toList
+                    )
+                    conf.newConfig
+                , Maybe.map
+                    (\x -> ("leader-is-player", JE.bool x))
+                    conf.leaderIsPlayer
+                , Maybe.map
+                    (\x -> ("dead-can-see-all-roles", JE.bool x))
+                    conf.newDeadCanSeeAllRoles
+                , Maybe.map
+                    (\x -> ("all-can-see-role-of-dead", JE.bool x))
+                    conf.newAllCanSeeRoleOfDead
+                , Maybe.map
+                    (\x -> ("autostart-votings", JE.bool x))
+                    conf.autostartVotings
+                , Maybe.map
+                    (\x -> ("autofinish-votings", JE.bool x))
+                    conf.autofinishVotings
+                , Maybe.map
+                    (\x -> ("voting-timeout", JE.bool x))
+                    conf.votingTimeout
+                , Maybe.map
+                    (\x -> ("autofinish-rounds", JE.bool x))
+                    conf.autofinishRound
+                , Maybe.map
+                    (\(x, _) -> ("theme-impl", JE.string x))
+                    conf.theme
+                , Maybe.map
+                    (\(_, x) -> ("theme-lang", JE.string x))
+                    conf.theme
+                ]
+            SetUserConfig conf ->
+                List.filterMap identity
+                [ Just ("$type", JE.string "SetUserConfig")
+                , Maybe.map
+                    (\x -> ("theme", JE.string x))
+                    conf.newTheme
+                , Maybe.map
+                    (\x -> ("background", JE.string x))
+                    conf.newBackground
+                ]
+            GameStart ->
+                [ ("$type", JE.string "GameStart") ]
+            GameNext ->
+                [ ("$type", JE.string "GameNext") ]
+            GameStop ->
+                [ ("$type", JE.string "GameStop") ]
+            VotingStart vid ->
+                [ ("$type", JE.string "VotingStart")
+                , ("vid", JE.string vid)
+                ]
+            Vote vid id ->
+                [ ("$type", JE.string "Vote")
+                , ("vid", JE.string vid)
+                , ("id", JE.string id)
+                ]
+            VotingWait vid ->
+                [ ("$type", JE.string "VotingWait")
+                , ("vid", JE.string vid)
+                ]
+            VotingFinish vid ->
+                [ ("$type", JE.string "VotingFinish")
+                , ("vid", JE.string vid)
+                ]
+            KickUser user ->
+                [ ("$type", JE.string "KickUser")
+                , ("user", JE.string user)
+                ]
+            Message phase content ->
+                List.filterMap identity
+                [ Just ("$type", JE.string "Message")
+                , Maybe.map
+                    (\x -> ("phase", JE.string x))
+                    phase
+                , Just ("message", JE.string content)
+                ]
+            RefetchJoinToken ->
+                [ ("$type", JE.string "RefetchJoinToken") ]
 
 execute : (NetworkResponse -> msg) -> Request -> Cmd msg
 execute tagger request =
