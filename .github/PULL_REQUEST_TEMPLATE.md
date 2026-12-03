@@ -1,6 +1,6 @@
-*Have you read the [Contributing Guidelines](https://github.com/garados007/werewolf/blob/master/CONTRIBUTING.md)?*
+*Have you read the [Contributing Guidelines](https://github.com/garados007/werewolf/blob/main/CONTRIBUTING.md)?*
 
-Issue #
+Closes #
 
 ## Describe your changes
 
