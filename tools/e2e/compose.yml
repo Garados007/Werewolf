@@ -6,7 +6,7 @@
 # Variables (all set by smoke-test.sh):
 #   E2E_TMP            directory with tokens.txt, maintenance.key and keyfile
 #   E2E_PRONTO_TOKEN   token of the game server, also listed in $E2E_TMP/tokens.txt
-#   E2E_PRONTO_IMAGE   Pronto image (built from https://github.com/Garados007/pronto)
+#   E2E_PRONTO_IMAGE   Pronto image (https://github.com/Garados007/pronto)
 #   E2E_GAME_PORT, E2E_UI_PORT, E2E_PRONTO_PORT   host ports
 services:
     game:
@@ -41,7 +41,7 @@ services:
             - ${E2E_TMP:?}/keyfile:/keyfile:ro
         restart: "no"
     pronto:
-        image: ${E2E_PRONTO_IMAGE:-werewolf-e2e-pronto}
+        image: ${E2E_PRONTO_IMAGE:-ghcr.io/garados007/pronto:sha-a1f4fa2}
         environment:
             RUST_LOG: rest_api=info,actix=info,pronto=info
             HOST: 0.0.0.0

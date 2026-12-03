@@ -4,14 +4,13 @@
 # with bots (tools/e2e/play-bots.mjs) and stops the stack again. Used by CI (.github/workflows/tests.yml).
 #
 # Usage: tools/e2e/smoke-test.sh [--build-only | --no-build] [--keep] [--players N]
-#   --build-only only build the images (and the Pronto image if needed), then stop
+#   --build-only only build the images, then stop
 #   --no-build   use the images that are already built
 #   --keep       leave the stack running (stop it with: docker compose -p <project> down -v)
 #   --players N  number of bots (default 6)
 #
 # Environment:
-#   E2E_PRONTO_IMAGE  Pronto image to use (default werewolf-e2e-pronto)
-#   E2E_PRONTO_SRC    Pronto checkout; built as E2E_PRONTO_IMAGE if that image does not exist yet
+#   E2E_PRONTO_IMAGE  Pronto image to use (default ghcr.io/garados007/pronto:sha-a1f4fa2, pulled if missing)
 #   E2E_PROJECT       compose project name (default werewolf-e2e)
 #   E2E_GAME_PORT, E2E_UI_PORT, E2E_PRONTO_PORT   host ports (default 8100, 8004, 5000)
 #
@@ -36,7 +35,7 @@ while [ $# -gt 0 ]; do
 done
 
 export E2E_PROJECT="${E2E_PROJECT:-werewolf-e2e}"
-export E2E_PRONTO_IMAGE="${E2E_PRONTO_IMAGE:-werewolf-e2e-pronto}"
+export E2E_PRONTO_IMAGE="${E2E_PRONTO_IMAGE:-ghcr.io/garados007/pronto:sha-a1f4fa2}"
 export E2E_GAME_PORT="${E2E_GAME_PORT:-8100}"
 export E2E_UI_PORT="${E2E_UI_PORT:-8004}"
 export E2E_PRONTO_PORT="${E2E_PRONTO_PORT:-5000}"
@@ -91,16 +90,6 @@ wait_http() {
     echo "$name did not answer within $secs s ($url)" >&2
     return 1
 }
-
-if ! docker image inspect "$E2E_PRONTO_IMAGE" > /dev/null 2>&1; then
-    if [ -z "${E2E_PRONTO_SRC:-}" ]; then
-        echo "Pronto image $E2E_PRONTO_IMAGE not found. Build it from https://github.com/Garados007/pronto" >&2
-        echo "or set E2E_PRONTO_SRC to a checkout of it." >&2
-        exit 1
-    fi
-    log "building Pronto image $E2E_PRONTO_IMAGE from $E2E_PRONTO_SRC"
-    docker build -t "$E2E_PRONTO_IMAGE" "$E2E_PRONTO_SRC"
-fi
 
 if [ "$BUILD" = 1 ]; then
     log "building the images"
