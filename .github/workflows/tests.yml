@@ -107,6 +107,7 @@ jobs:
       ELM_SHA256: d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
       ELM_REVIEW_VERSION: 2.13.5
       ELM_TEST_VERSION: 0.19.3-0
+      ELM_FORMAT_VERSION: 0.8.8
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -126,6 +127,8 @@ jobs:
           gunzip "$RUNNER_TEMP/elm.gz"
           sudo install -m 755 "$RUNNER_TEMP/elm" /usr/local/bin/elm
           elm --version
+      - name: elm-format
+        run: npx --yes "elm-format@${ELM_FORMAT_VERSION}" --elm-version=0.19 --validate ui tests review/src
       # same steps as docker/game-ui.Dockerfile: strip the debug blocks, then build optimized
       - name: Build game and translation editor (optimized)
         run: |

@@ -189,14 +189,15 @@ dotnet run --project ../../tools/LogicCompiler/LogicCompiler.csproj -- -s ../../
 cd ../..
 dotnet run --project tools/LangConv/LangConv.csproj -- -d content/lang --mode logic/info/werewolf.json
 
-# 4. UI checks (needs Node.js and Elm 0.19.3)
+# 4. UI checks (needs Node.js and Elm 0.19.3); drop --validate to format the files
+npx elm-format@0.8.8 --elm-version=0.19 --validate ui tests review/src
 npx elm-review@2.13.5
 npx elm-test@0.19.3-0
 ```
 
 In a fresh clone the first `dotnet test server/Test.Logic` can fail with `CS0246` (the generated logic code did not exist yet when the build started). Just run it again.
 
-Changes to the game rules need a test in [`server/Test.Logic`](server/Test.Logic) that plays the affected scenario. UI changes must build with `elm make` and pass `elm-review` and the Elm unit tests in [`tests`](tests) (see the `elm build` job in the workflow). New logic in the UI (decoders, encoders, state updates, helpers) needs a test there; views don't. Server messages for decoder tests go into [`tests/Fixtures.elm`](tests/Fixtures.elm), ideally recorded from a local server (`tools/e2e/play-bots.mjs --dump <file>`).
+Changes to the game rules need a test in [`server/Test.Logic`](server/Test.Logic) that plays the affected scenario. UI changes must be formatted with elm-format 0.8.8, build with `elm make` and pass `elm-review` and the Elm unit tests in [`tests`](tests) (see the `elm build` job in the workflow). New logic in the UI (decoders, encoders, state updates, helpers) needs a test there; views don't. Server messages for decoder tests go into [`tests/Fixtures.elm`](tests/Fixtures.elm), ideally recorded from a local server (`tools/e2e/play-bots.mjs --dump <file>`).
 
 ## :speech_balloon: Game Texts and Translations
 
