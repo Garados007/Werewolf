@@ -106,6 +106,7 @@ jobs:
       ELM_VERSION: 0.19.3
       ELM_SHA256: d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
       ELM_REVIEW_VERSION: 2.13.5
+      ELM_TEST_VERSION: 0.19.3-0
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -137,6 +138,8 @@ jobs:
         run: elm make --output=/dev/null ui/dev/Test/*.elm
       - name: elm-review
         run: npx --yes "elm-review@${ELM_REVIEW_VERSION}" --compiler /usr/local/bin/elm
+      - name: Elm unit tests (tests/)
+        run: npx --yes "elm-test@${ELM_TEST_VERSION}" --compiler /usr/local/bin/elm
       - name: Test websocket middleware (content/js/websocket.js)
         run: node --test "ui/test/*.test.js"
 
