@@ -172,6 +172,19 @@ public class GameController : IDisposable
         return rooms.Remove(id, out _);
     }
 
+    /// <summary>
+    /// A snapshot of all lobbies.
+    /// </summary>
+    public IEnumerable<GameRoom> Rooms => rooms.Values.Select(x => x.Room);
+
+    /// <summary>
+    /// Number of lobbies the user is a member of.
+    /// </summary>
+    public int CountGamesOfUser(UserId user)
+    {
+        return rooms.Values.Count(x => x.Room.Users.ContainsKey(user));
+    }
+
     public GameRoom? GetGame(int id)
     {
         return rooms.TryGetValue(id, out GameRoomEntry room)

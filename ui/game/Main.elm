@@ -43,6 +43,7 @@ import Html.Attributes exposing (lang)
 import Views.ViewVersion
 import Views.ViewLayout as Layout
 import Views.ViewUserPreview
+import Views.ViewModal
 import Views.Icons
 import Data exposing (Game)
 import Time
@@ -153,7 +154,18 @@ type alias SelectLobbyData =
     , model: LobbyInput.Model
     , loading: Bool
     , viewUser: Maybe Bool
+    , error: Maybe RestError
     }
+
+{-| A failed request to the REST API of the game server.
+-}
+type RestError
+    = RestNetwork
+    -- ^ the server is not reachable
+    | RestStatus Int (Maybe String)
+    -- ^ HTTP status and the error text of the server (`{"error": "..."}`)
+    | RestRejected
+    -- ^ the server answered with `null` (lobby not found, maintenance, invalid user)
 
 type alias GameData =
     { server: LobbyInput.ConnectInfo
@@ -187,8 +199,9 @@ type Msg
     | ViewUser Bool
     | GotAccessToken (Result Http.Error Auth.AuthenticationSuccess)
     | GotUserInfo (Result Http.Error UserInfo)
-    | ReceiveGuestToken LobbyInput.ConnectInfo (Result Http.Error String)
-    | ReceiveLobbyToken LobbyInput.ConnectInfo (Result Http.Error LobbyJoinInfo)
+    | ReceiveGuestToken LobbyInput.ConnectInfo (Result RestError String)
+    | ReceiveLobbyToken LobbyInput.ConnectInfo (Result RestError LobbyJoinInfo)
+    | CloseRestError
     | ReceiveLangInfo (Result Http.Error LanguageInfo)
     | ReceiveGameLang String (Result Http.Error Language.Language)
     | WrapGuestInput GuestInput.Msg
@@ -455,6 +468,7 @@ urlChange model url =
                                         , model = LobbyInput.init nav_old.dev
                                         , loading = False
                                         , viewUser = viewUser
+                                        , error = Nothing
                                         }
                                     , Tuple.second Network.NetworkManager.exit
                                     )
@@ -674,6 +688,10 @@ view model =
                             (Maybe.map .lost data.token /= Just True)
                         <| LangConfig.getRootLang data.lang
                     , Views.ViewVersion.view
+                    , case data.error of
+                        Just error ->
+                            viewRestError (LangConfig.getRootLang data.lang) error
+                        Nothing -> Html.text ""
                     ]
                 , bottomRightButton = Nothing
                 }
@@ -705,6 +723,42 @@ view model =
                 }
 
         _ -> []
+
+{-| Shows the error dialog and stops both loading indicators, so the user can try again.
+-}
+showRestError : RestError -> SelectLobbyData -> Model
+showRestError error data =
+    SelectLobby
+        { data
+        | loading = False
+        , model = data.model |> \lobby -> { lobby | loading = False }
+        , error = Just error
+        }
+
+viewRestError : Language.Language -> RestError -> Html Msg
+viewRestError lang error =
+    let
+        text : List String -> String
+        text path = Language.getTextOrPath lang <| [ "init", "rest-error" ] ++ path
+
+        (key, detail) =
+            case error of
+                RestNetwork -> ("network", Nothing)
+                RestRejected -> ("rejected", Nothing)
+                RestStatus 400 info -> ("invalid", info)
+                RestStatus 403 info -> ("forbidden", info)
+                RestStatus 429 info -> ("too-many", info)
+                RestStatus _ info -> ("server", info)
+    in
+    Html.map (always CloseRestError)
+        <| Views.ViewModal.viewOnlyClose (text [ "title" ])
+            [ Html.div [ HA.class "rest-error" ]
+                [ Html.p [] [ Html.text <| text [ key ] ]
+                , case detail of
+                    Just info -> Html.p [ HA.class "detail" ] [ Html.text info ]
+                    Nothing -> Html.text ""
+                ]
+            ]
 
 viewLoading : Html msg
 viewLoading =
@@ -762,6 +816,7 @@ update msg model =
                                 , model = LobbyInput.init data.nav.dev
                                 , loading = False
                                 , viewUser = Nothing
+                                , error = Nothing
                                 , storage = storage
                                 , avatar = data.avatar
                                 }
@@ -855,6 +910,7 @@ update msg model =
                 , model = LobbyInput.init data.nav.dev
                 , loading = False
                 , viewUser = Nothing
+                , error = Nothing
                 , storage = data.storage
                 , avatar = data.avatar
                 }
@@ -921,6 +977,10 @@ update msg model =
                 info
                 token
                 True
+        (ReceiveGuestToken _ (Err err), SelectLobby data) ->
+            ( showRestError err data
+            , Cmd.none
+            )
         (ReceiveGuestToken  _ _, _) -> (model, Cmd.none)
         -- after that transition to game, we have everything
         (ReceiveLobbyToken info (Ok token), SelectLobby data) ->
@@ -964,7 +1024,16 @@ update msg model =
                 data.lang
                 token.joinToken
                 data.storage
+        (ReceiveLobbyToken _ (Err err), SelectLobby data) ->
+            ( showRestError err data
+            , Cmd.none
+            )
         (ReceiveLobbyToken _ _, _) -> (model, Cmd.none)
+        (CloseRestError, SelectLobby data) ->
+            ( SelectLobby { data | error = Nothing }
+            , Cmd.none
+            )
+        (CloseRestError, _) -> (model, Cmd.none)
         (WrapGame sub, Game data) ->
             case sub of
                 GameMain.Return -> returnGame data
@@ -1157,6 +1226,7 @@ returnGame data =
                             , model = LobbyInput.init nav.dev
                             , loading = False
                             , viewUser = data.viewUser
+                            , error = Nothing
                             }
                     )
             Nothing ->
@@ -1184,10 +1254,35 @@ getGuestToken info name image language =
                 , ("image", image)
                 , ("language", language)
                 ]
-        , expect = Http.expectJson
+        , expect = expectRest
             (ReceiveGuestToken info)
             JD.string
         }
+
+{-| Like `Http.expectJson`, but keeps the error text the server sends as `{"error": "..."}`.
+-}
+expectRest : (Result RestError a -> msg) -> JD.Decoder a -> Http.Expect msg
+expectRest toMsg decoder =
+    let
+        errorText : String -> Maybe String
+        errorText body =
+            JD.decodeString (JD.field "error" JD.string) body
+            |> Result.toMaybe
+    in
+    Http.expectStringResponse toMsg <| \response ->
+        case response of
+            Http.BadUrl_ _ -> Err RestNetwork
+            Http.Timeout_ -> Err RestNetwork
+            Http.NetworkError_ -> Err RestNetwork
+            Http.BadStatus_ meta body ->
+                Err <| RestStatus meta.statusCode <| errorText body
+            Http.GoodStatus_ meta body ->
+                case JD.decodeString decoder body of
+                    Ok value -> Ok value
+                    Err _ ->
+                        Err <| case errorText body of
+                            Just info -> RestStatus meta.statusCode (Just info)
+                            Nothing -> RestRejected
 
 type alias LobbyJoinInfo =
     { userToken: String
@@ -1205,7 +1300,7 @@ getEnterLobby info token guest =
                         [ ("lobby", lobby)
                         , ("token", token)
                         ]
-                , expect = Http.expectJson
+                , expect = expectRest
                     (ReceiveLobbyToken info)
                     <| JD.map
                         (\t -> LobbyJoinInfo t Nothing)
@@ -1217,7 +1312,7 @@ getEnterLobby info token guest =
                     ++ (if guest then "?guest=true" else "")
                 , body = formEncodedBody
                         [ ("token", token) ]
-                , expect = Http.expectJson
+                , expect = expectRest
                     (ReceiveLobbyToken info)
                     <| JD.map2 LobbyJoinInfo
                         (JD.field "id" JD.string)

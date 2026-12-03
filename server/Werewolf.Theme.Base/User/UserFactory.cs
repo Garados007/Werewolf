@@ -23,6 +23,11 @@ public abstract class UserFactory
         return users.TryGetValue(id, out UserInfo? value) ? value : null;
     }
 
+    /// <summary>
+    /// All cached users (a snapshot that is safe to enumerate).
+    /// </summary>
+    public IEnumerable<UserInfo> CachedUsers => users.Values;
+
     protected abstract Task<UserInfo?> ReloadUser(UserId id);
 
     protected void UpdateCache(UserInfo user)

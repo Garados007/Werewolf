@@ -58,6 +58,8 @@ view lang flags model selLang =
                 [ Html.input
                     [ HA.type_ "url"
                     , HA.value model.config.background
+                    -- server limit: url-max-length in config.ini
+                    , HA.maxlength 512
                     , HA.placeholder
                         <| Language.getTextOrPath lang
                             [ "modals", "theme-editor", "background-url" ]

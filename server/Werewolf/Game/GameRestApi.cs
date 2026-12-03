@@ -1,3 +1,4 @@
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -17,26 +18,72 @@ namespace Werewolf.Game;
 public class GameRestApi : Service
 {
     [Path("/api/user")]
-    public Task<HttpDataSource> UserEndpoint([UrlEncodedPost] string token, [Get] bool guest)
-        => User(token, guest);
+    public Task<HttpDataSource> UserEndpoint([UrlEncodedPost] string token, [Get] bool guest,
+        WebProgressTask task)
+    {
+        CheckRate(task, Program.Limiters.Rest);
+        return User(token, guest);
+    }
 
     [Path("/api/lobby/create")]
-    public Task<HttpDataSource> LobbyCreateEndpoint([UrlEncodedPost] string token, [Get] bool guest)
-        => LobbyCreate(token, guest);
+    public Task<HttpDataSource> LobbyCreateEndpoint([UrlEncodedPost] string token, [Get] bool guest,
+        WebProgressTask task)
+    {
+        CheckRate(task, Program.Limiters.Rest);
+        return LobbyCreate(token, guest);
+    }
 
     [Path("/api/lobby/join")]
     public Task<HttpDataSource> LobbyJoinEndpoint([UrlEncodedPost] string lobby,
-        [UrlEncodedPost] string token, [Get] bool guest)
-        => LobbyJoin(lobby, token, guest);
+        [UrlEncodedPost] string token, [Get] bool guest, WebProgressTask task)
+    {
+        CheckRate(task, Program.Limiters.Rest);
+        return LobbyJoin(lobby, token, guest);
+    }
 
     [Path("/api/guest/create")]
     public Task<HttpDataSource> GuestCreateEndpoint([UrlEncodedPost] string name,
-        [UrlEncodedPost] string image, [UrlEncodedPost] string language)
-        => GuestCreate(name, image, language);
+        [UrlEncodedPost] string image, [UrlEncodedPost] string language, WebProgressTask task)
+    {
+        CheckRate(task, Program.Limiters.Rest);
+        name = InputValidation.NormalizeUsername(name);
+        var error = InputValidation.ValidateUsername(name, Program.Limits)
+            ?? InputValidation.ValidateImage(image, Program.Limits)
+            ?? InputValidation.ValidateLanguage(language);
+        if (error is not null)
+            throw new HttpException(HttpStateCode.BadRequest, ErrorJson(error));
+        // only valid requests count, so a typo doesn't use up the allowance
+        CheckRate(task, Program.Limiters.GuestCreate);
+        return GuestCreate(name, image, language);
+    }
 
     [Path("/api/maintenance")]
-    public Task<HttpDataSource> MaintenanceEndpoint([UrlEncodedPost] string key, UrlEncodedData post)
-        => Maintenance(key, post.Parameter.TryGetValue("reason", out string? reason) ? reason : null);
+    public Task<HttpDataSource> MaintenanceEndpoint([UrlEncodedPost] string key, UrlEncodedData post,
+        WebProgressTask task)
+    {
+        CheckRate(task, Program.Limiters.Rest);
+        return Maintenance(key, post.Parameter.TryGetValue("reason", out string? reason) ? reason : null);
+    }
+
+    /// <summary>
+    /// Takes one request from the allowance of the client. Throws a 429 if it is used up. The
+    /// check runs synchronously, so MaxLib gets the <see cref="HttpException" /> directly. Clients
+    /// in <see cref="ServerLimits.SharedNetworks" /> get a larger allowance.
+    /// </summary>
+    private static void CheckRate(WebProgressTask task, RateLimiter<IPAddress> limiter)
+    {
+        var client = ClientAddress.Resolve(
+            (task.Connection?.NetworkClient?.Client.RemoteEndPoint as IPEndPoint)?.Address,
+            task.Request.GetHeader("X-Forwarded-For"),
+            Program.Limits.TrustedProxies
+        );
+        if (client is null || limiter.TryTake(ClientAddress.RateKey(client), Program.Limits.RateFactor(client)))
+            return;
+        Serilog.Log.Warning("Rate limit {rate} exceeded by {client} at {path}",
+            limiter.Rate, client, task.Request.Location.DocumentPath);
+        throw new HttpException(HttpStateCode.TooManyRequests,
+            ErrorJson("too many requests, try again later"));
+    }
 
     private static MemoryStream UserToJson(Werewolf.User.UserInfo? user)
     {
@@ -150,6 +197,14 @@ public class GameRestApi : Service
                 MimeType = MimeType.ApplicationJson,
             };
         }
+        CheckLobbiesOfUser(user.Id);
+        if (!Program.Limiters.LobbyCreate.TryTake(user.Id))
+        {
+            Serilog.Log.Warning("Lobby create rate {rate} exceeded by {user}",
+                Program.Limiters.LobbyCreate.Rate, user.Id);
+            throw new HttpException(HttpStateCode.TooManyRequests,
+                ErrorJson("too many new lobbies, try again later"));
+        }
         var gid = GameController.Current.CreateGame(user);
         var room = GameController.Current.GetGame(gid)!;
         var userToken = GameController.Current.GetUserToken(room, user);
@@ -188,6 +243,8 @@ public class GameRestApi : Service
                 && !entry.WasOnlineOnce)
             {
                 room.RemoveParticipant(user);
+                if (room.Users.IsEmpty)
+                    GameController.Current.RemoveGame(room.Id);
             }
         });
 
@@ -233,6 +290,14 @@ public class GameRestApi : Service
                 MimeType = MimeType.ApplicationJson,
             };
         }
+        if (!room.Users.ContainsKey(user.Id))
+        {
+            CheckLobbiesOfUser(user.Id);
+            var maxUsers = Program.Limits.MaxUsersPerLobby;
+            if (maxUsers > 0 && room.Users.Count >= maxUsers)
+                throw new HttpException(HttpStateCode.Forbidden,
+                    ErrorJson($"the lobby is full (max {maxUsers} users)"));
+        }
         room.AddParticipant(user);
 
         _ = Task.Run(async () =>
@@ -242,6 +307,8 @@ public class GameRestApi : Service
                 && !entry.WasOnlineOnce)
             {
                 room.RemoveParticipant(user);
+                if (room.Users.IsEmpty)
+                    GameController.Current.RemoveGame(room.Id);
             }
         });
 
@@ -250,6 +317,19 @@ public class GameRestApi : Service
         {
             MimeType = MimeType.ApplicationJson
         };
+    }
+
+    /// <summary>
+    /// Throws a 403 if the user is already member of the maximum number of lobbies.
+    /// </summary>
+    private static void CheckLobbiesOfUser(UserId user)
+    {
+        var max = Program.Limits.MaxLobbiesPerUser;
+        if (max <= 0 || GameController.Current.CountGamesOfUser(user) < max)
+            return;
+        Serilog.Log.Warning("User {user} is already member of {max} lobbies", user, max);
+        throw new HttpException(HttpStateCode.Forbidden,
+            ErrorJson($"you are already member of {max} lobbies, leave one first"));
     }
 
     private async Task<HttpDataSource> GuestCreate(string name, string image, string language)

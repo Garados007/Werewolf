@@ -19,6 +19,8 @@ internal partial class Program
 
     public static ServerLimits Limits { get; private set; } = new();
 
+    public static ClientLimiters Limiters { get; private set; } = new(Limits);
+
     private static async Task Main(string[] args)
     {
         var config = new IniParser().Parse("config.ini");
@@ -33,6 +35,13 @@ internal partial class Program
         // must happen before anything of MaxLib.WebServer is created
         WebServerLog.SetLoggerFactory(new Serilog.Extensions.Logging.SerilogLoggerFactory(Log.Logger));
         Limits = ServerLimits.FromConfig(config.GetGroup("limits"));
+        Limiters = new ClientLimiters(Limits);
+        Log.Information("Limits: REST {rest}, guests {guests} per client address " +
+            "(x{factor} in {shared} shared networks); lobbies {lobbies} per user; " +
+            "websocket {ws}, chat {chat} per connection",
+            Limits.RestRate, Limits.GuestCreateRate, Limits.SharedNetworkFactor,
+            Limits.SharedNetworks.Count, Limits.LobbyCreateRate,
+            Limits.WebSocketMessageRate, Limits.ChatRate);
 
         LoadPlugins(config);
 
@@ -112,6 +121,8 @@ internal partial class Program
         server.AddWebService(searcher);
 
         server.Start();
+        var cleanup = new IdleCleanup(GameController.Current, userController, Limits);
+        var cleanupTask = cleanup.RunAsync(serverCloser.Token);
 
         try
         {
@@ -139,6 +150,8 @@ internal partial class Program
             ).CAF();
         }
         catch (TaskCanceledException) { }
+        serverCloser.Cancel();
+        await cleanupTask.CAF();
         serverCloser.Dispose();
 
         server.Stop();

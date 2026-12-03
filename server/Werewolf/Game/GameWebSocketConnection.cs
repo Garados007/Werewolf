@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using MaxLib.WebServer.WebSocket;
 using Werewolf.Theme;
 using Werewolf.User;
@@ -13,6 +12,16 @@ public class GameWebSocketConnection : EventConnection
     public GameUserEntry UserEntry { get; }
 
     public UserFactory UserFactory { get; }
+
+    private readonly TokenBucket messageRate = new(Program.Limits.WebSocketMessageRate);
+
+    private readonly TokenBucket chatRate = new(Program.Limits.ChatRate);
+
+    /// <summary>
+    /// Set while messages are dropped because of the rate limit, so the client gets only one
+    /// error message per burst and not one per dropped message.
+    /// </summary>
+    private int rateLimited;
 
     public GameWebSocketConnection(Stream networkStream, EventFactory factory,
         UserFactory userFactory, GameRoom game, GameUserEntry entry)
@@ -88,6 +97,18 @@ public class GameWebSocketConnection : EventConnection
 
     protected override Task ReceivedFrame(EventBase @event)
     {
+        if (!messageRate.TryTake())
+        {
+            if (Interlocked.Exchange(ref rateLimited, 1) == 0)
+            {
+                Serilog.Log.Warning("Websocket rate limit {rate} exceeded by user {user}",
+                    Program.Limits.WebSocketMessageRate, UserEntry.User.Id);
+                return SendResult(@event as Events.TaggedEvent,
+                    "too many messages, some were ignored. Slow down!", false);
+            }
+            return Task.CompletedTask;
+        }
+        _ = Interlocked.Exchange(ref rateLimited, 0);
         _ = Task.Run(async () =>
         {
             switch (@event)
@@ -268,6 +289,8 @@ public class GameWebSocketConnection : EventConnection
                 }
                 return null;
             }
+            if (gameConfig.Theme.Length > InputValidation.MaxIdLength)
+                return "invalid theme implementation";
             var type = LoadType(gameConfig.Theme);
             if (type is null)
                 return $"theme implementation {gameConfig.Theme} not found";
@@ -288,6 +311,9 @@ public class GameWebSocketConnection : EventConnection
 
         if (gameConfig.ThemeLang is not null && string.IsNullOrWhiteSpace(gameConfig.ThemeLang))
             gameConfig.ThemeLang = "default";
+        if (gameConfig.ThemeLang is not null
+            && InputValidation.ValidateThemeLang(gameConfig.ThemeLang) is string themeLangError)
+            return themeLangError;
 
         if (gameConfig.AutoFinishVotings == true && gameConfig.UseVotingTimeouts == true)
             return "you cannot have 'auto finish votings' and 'voting timeout' activated at " +
@@ -346,23 +372,12 @@ public class GameWebSocketConnection : EventConnection
 
     private async Task<string?> Handle(Events.SetUserConfig userConfig)
     {
-        if (userConfig.Theme is not null)
-        {
-            var check = new Regex("^#[0-9a-fA-F]{6}$");
-            if (!check.IsMatch(userConfig.Theme))
-                return "invalid theme color";
-        }
-
-        if (!string.IsNullOrWhiteSpace(userConfig.BackgroundImage) &&
-            !Uri.TryCreate(userConfig.BackgroundImage, UriKind.Absolute, out _))
-            return "invalid background image url";
-
-        if (userConfig.Language != null)
-        {
-            var check = new Regex("^[\\w\\-]{0,10}$");
-            if (!check.IsMatch(userConfig.Language))
-                return "invalid language";
-        }
+        var error = (userConfig.Theme is null ? null : InputValidation.ValidateThemeColor(userConfig.Theme))
+            ?? (userConfig.BackgroundImage is null ? null
+                : InputValidation.ValidateBackgroundUrl(userConfig.BackgroundImage, Program.Limits))
+            ?? (userConfig.Language is null ? null : InputValidation.ValidateLanguage(userConfig.Language));
+        if (error is not null)
+            return error;
 
         // validation finished
         var config = UserEntry.User.Config;
@@ -555,6 +570,13 @@ public class GameWebSocketConnection : EventConnection
 
     private string? Handle(Events.Message message)
     {
+        if (string.IsNullOrWhiteSpace(message.Content))
+            return null; // nothing to send
+        if (InputValidation.ValidateChat(message.Phase, message.Content, Program.Limits) is string error)
+            return error;
+        if (!chatRate.TryTake())
+            return "you are sending chat messages too fast";
+
         var currentPhase = Game.Phase?.CurrentScene;
         var current = currentPhase?.LanguageId;
         var character = Game.TryGetRole(UserEntry.User.Id);

@@ -559,7 +559,9 @@ update_internal msg model =
         WrapChat (Views.ViewChat.Send input) ->
             Tuple.pair
                 { model | chatView = Just "" }
-            <| Network.wsSend
+            <| if String.trim input == ""
+                then Cmd.none
+                else Network.wsSend
             <| Network.Message
                 (model.state
                     |> Maybe.map .game
