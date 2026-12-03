@@ -1,4 +1,4 @@
-FROM alpine:3.22 as version
+FROM alpine:3.24 as version
 RUN apk add --no-cache git
 WORKDIR /src
 COPY ./.git ./.git
@@ -65,7 +65,7 @@ RUN mkdir -p bin && \
         -s file \
         -u css/usage.json
 
-FROM alpine:3.22 as vendor
+FROM alpine:3.24 as vendor
 RUN apk add --no-cache git
 WORKDIR /src
 COPY . .

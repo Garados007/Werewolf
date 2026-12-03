@@ -1,4 +1,4 @@
-FROM alpine:3.22 as version
+FROM alpine:3.24 as version
 RUN apk add --no-cache git
 WORKDIR /src
 COPY ./.git ./.git
