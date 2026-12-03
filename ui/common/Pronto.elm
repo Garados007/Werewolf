@@ -1,71 +1,80 @@
 module Pronto exposing
-    ( ServerState
-    , ServerInfo
-    , ServerGame
-    , ProntoConfig
-    , GetTargetHostArgs
-    , TargetHost
+    ( GetTargetHostArgs
     , JoinTokenInfo
+    , ProntoConfig
+    , ServerGame
+    , ServerInfo
+    , ServerState
+    , TargetHost
+    , decodeJoinTokenInfo
+    , decodeServerState
+    , decodeTargetHost
+    , getJoinTokenInfo
     , getServerInfo
     , getTargetHost
     , getTargetHostArgs
-    , getJoinTokenInfo
-    , decodeServerState
-    , decodeTargetHost
-    , decodeJoinTokenInfo
+    , joinTokenInfoUrl
     , serverInfoUrl
     , targetHostUrl
-    , joinTokenInfoUrl
     )
 
-import Time exposing (Posix)
 import Http
-import Url
-import Json.Decode as JD exposing (Decoder)
-import Json.Decode.Pipeline exposing (required, optional)
-import Json.Encode as JE
 import Iso8601
+import Json.Decode as JD exposing (Decoder)
+import Json.Decode.Pipeline exposing (optional, required)
+import Json.Encode as JE
+import Time exposing (Posix)
+import Url
+
 
 {-|
-    This is the client side implementation of the pronto protocoll.
--}
 
+    This is the client side implementation of the pronto protocoll.
+
+-}
 type alias ServerState =
-    { id: String
-    , lastSeen: Posix
-    , lastSeenSec: Float
-    , info: ServerInfo
+    { id : String
+    , lastSeen : Posix
+    , lastSeenSec : Float
+    , info : ServerInfo
     }
+
 
 decodeServerState : Decoder ServerState
 decodeServerState =
     JD.succeed ServerState
         |> required "id" JD.string
-        |> required "last-seen" 
+        |> required "last-seen"
             (JD.andThen
-                (\str -> 
-                    case JD.decodeValue Iso8601.decoder 
-                        <| JE.string 
-                        <| String.replace " " "T" str 
+                (\str ->
+                    case
+                        JD.decodeValue Iso8601.decoder <|
+                            JE.string <|
+                                String.replace " " "T" str
                     of
-                        Ok date -> JD.succeed date
-                        Err e -> JD.fail <| JD.errorToString e
+                        Ok date ->
+                            JD.succeed date
+
+                        Err e ->
+                            JD.fail <| JD.errorToString e
                 )
                 JD.string
             )
         |> required "last-seen-sec" JD.float
         |> required "info" decodeServerInfo
 
+
 type alias ServerInfo =
-    { name: String
-    , uri: String
-    , developer: Bool
-    , fallback: Bool
-    , full: Bool
-    , maintenance: Bool
-    , maxClients: Maybe Int
-    , games: List ServerGame
+    { name : String
+    , uri : String
+    , developer : Bool
+    , fallback : Bool
+    , full : Bool
+    , maintenance : Bool
+    , maxClients : Maybe Int
+    , games : List ServerGame
     }
+
 
 decodeOptBool : String -> Decoder (Bool -> b) -> Decoder b
 decodeOptBool name =
@@ -73,6 +82,7 @@ decodeOptBool name =
         name
         (JD.maybe JD.bool |> JD.map (Maybe.withDefault False))
         False
+
 
 decodeServerInfo : Decoder ServerInfo
 decodeServerInfo =
@@ -86,13 +96,15 @@ decodeServerInfo =
         |> optional "max-clients" (JD.maybe JD.int) Nothing
         |> required "games" (JD.list decodeServerGame)
 
+
 type alias ServerGame =
-    { name: String
-    , uri: String
-    , rooms: Int
-    , maxRooms: Maybe Int
-    , clients: Int
+    { name : String
+    , uri : String
+    , rooms : Int
+    , maxRooms : Maybe Int
+    , clients : Int
     }
+
 
 decodeServerGame : Decoder ServerGame
 decodeServerGame =
@@ -103,24 +115,29 @@ decodeServerGame =
         |> optional "max-rooms" (JD.maybe JD.int) Nothing
         |> required "clients" JD.int
 
+
 type alias ProntoConfig =
-    { host: String
+    { host : String
     }
+
 
 getServerInfo : ProntoConfig -> String -> Cmd (Maybe ServerState)
 getServerInfo config id =
     Http.get
         { url = serverInfoUrl config id
-        , expect = Http.expectJson
-            Result.toMaybe
-            decodeServerState
+        , expect =
+            Http.expectJson
+                Result.toMaybe
+                decodeServerState
         }
 
+
 type alias TargetHost =
-    { id: String
-    , apiUri: String
-    , gameUri: String
+    { id : String
+    , apiUri : String
+    , gameUri : String
     }
+
 
 decodeTargetHost : Decoder TargetHost
 decodeTargetHost =
@@ -129,11 +146,13 @@ decodeTargetHost =
         |> required "api-uri" JD.string
         |> required "game-uri" JD.string
 
+
 type alias GetTargetHostArgs =
-    { game: String
-    , developer: Bool
-    , fallback: Bool
+    { game : String
+    , developer : Bool
+    , fallback : Bool
     }
+
 
 getTargetHostArgs : String -> GetTargetHostArgs
 getTargetHostArgs game =
@@ -142,22 +161,26 @@ getTargetHostArgs game =
     , fallback = True
     }
 
+
 getTargetHost : ProntoConfig -> GetTargetHostArgs -> Cmd (Maybe TargetHost)
 getTargetHost config args =
     Http.get
         { url = targetHostUrl config args
-        , expect = Http.expectJson
-            Result.toMaybe
-            decodeTargetHost
+        , expect =
+            Http.expectJson
+                Result.toMaybe
+                decodeTargetHost
         }
 
+
 type alias JoinTokenInfo =
-    { server: String
-    , game: String
-    , lobby: String
-    , apiUri: String
-    , gameUri: Maybe String
+    { server : String
+    , game : String
+    , lobby : String
+    , apiUri : String
+    , gameUri : Maybe String
     }
+
 
 decodeJoinTokenInfo : Decoder JoinTokenInfo
 decodeJoinTokenInfo =
@@ -168,25 +191,43 @@ decodeJoinTokenInfo =
         |> required "api-uri" JD.string
         |> required "game-uri" (JD.nullable JD.string)
 
+
 getJoinTokenInfo : ProntoConfig -> String -> Cmd (Maybe JoinTokenInfo)
 getJoinTokenInfo config joinToken =
     Http.get
         { url = joinTokenInfoUrl config joinToken
-        , expect = Http.expectJson
-            Result.toMaybe
-            decodeJoinTokenInfo
+        , expect =
+            Http.expectJson
+                Result.toMaybe
+                decodeJoinTokenInfo
         }
+
 
 serverInfoUrl : ProntoConfig -> String -> String
 serverInfoUrl config id =
     config.host ++ "/v1/info/" ++ Url.percentEncode id
 
+
 targetHostUrl : ProntoConfig -> GetTargetHostArgs -> String
 targetHostUrl config args =
     config.host
-        ++ "/v1/new?game=" ++ Url.percentEncode args.game
-        ++ "&developer=" ++ (if args.developer then "true" else "false")
-        ++ "&fallback=" ++ (if args.fallback then "true" else "false")
+        ++ "/v1/new?game="
+        ++ Url.percentEncode args.game
+        ++ "&developer="
+        ++ (if args.developer then
+                "true"
+
+            else
+                "false"
+           )
+        ++ "&fallback="
+        ++ (if args.fallback then
+                "true"
+
+            else
+                "false"
+           )
+
 
 joinTokenInfoUrl : ProntoConfig -> String -> String
 joinTokenInfoUrl config joinToken =

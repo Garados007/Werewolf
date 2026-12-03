@@ -16,7 +16,8 @@ decode =
         >> Result.mapError JD.errorToString
 
 
-{-| Decode a fixture and compare it with the expected event. -}
+{-| Decode a fixture and compare it with the expected event.
+-}
 expectEvent : EventData -> String -> Expect.Expectation
 expectEvent expected json =
     decode json |> Expect.equal (Ok expected)

@@ -13,14 +13,16 @@ import Http
 import Json.Decode as Json
 import OAuth
 import OAuth.AuthorizationCode as OAuth
-import Url exposing (Protocol(..), Url)
 import Random
+import Url exposing (Protocol(..), Url)
+
 
 main : Program () Model Msg
 main =
     application
         { init = init
-            -- Maybe.map convertBytes >> init
+
+        -- Maybe.map convertBytes >> init
         , update =
             update
         , subscriptions = always Sub.none
@@ -121,8 +123,8 @@ type Error
 
 type alias UserInfo =
     { name : String
-    , username: String
-    , picture: String
+    , username : String
+    , picture : String
     }
 
 
@@ -172,30 +174,28 @@ init mflags origin navigationKey =
         -- and give it back (if present) to the elm application upon start
         OAuth.Success { code, state } ->
             -- case mflags of
-                -- Nothing ->
-                --     ( { flow = Errored ErrStateMismatch, redirectUri = redirectUri }
-                --     , clearUrl
-                --     )
-
-                -- Just flags ->
-                --     if state /= Just flags.state then
-                --         ( { flow = Errored ErrStateMismatch, redirectUri = redirectUri }
-                --         , clearUrl
-                --         )
-
-                --     else
-                        ( { flow = Authorized code, redirectUri = redirectUri }
-                        , Cmd.batch
-                            -- Artificial delay to make the live demo easier to follow.
-                            -- In practice, the access token could be requested right here.
-                            [ after 750 AccessTokenRequested
-                            , clearUrl
-                            ]
-                        )
+            -- Nothing ->
+            --     ( { flow = Errored ErrStateMismatch, redirectUri = redirectUri }
+            --     , clearUrl
+            --     )
+            -- Just flags ->
+            --     if state /= Just flags.state then
+            --         ( { flow = Errored ErrStateMismatch, redirectUri = redirectUri }
+            --         , clearUrl
+            --         )
+            --     else
+            ( { flow = Authorized code, redirectUri = redirectUri }
+            , Cmd.batch
+                -- Artificial delay to make the live demo easier to follow.
+                -- In practice, the access token could be requested right here.
+                [ after 750 AccessTokenRequested
+                , clearUrl
+                ]
+            )
 
         OAuth.Error error ->
             ( { flow = Errored <| ErrAuthorization error, redirectUri = redirectUri }
-            -- , clearUrl
+              -- , clearUrl
             , Cmd.none
             )
 
@@ -246,9 +246,9 @@ getUserInfo { userInfoDecoder, userInfoEndpoint } token =
 
 randomBytes : Int -> Cmd (List Int)
 randomBytes length =
-    Random.generate identity
-    <| Random.list length
-    <| Random.int 0 255
+    Random.generate identity <|
+        Random.list length <|
+            Random.int 0 255
 
 
 
@@ -293,8 +293,8 @@ noOp model =
 signInRequested : Model -> ( Model, Cmd Msg )
 signInRequested model =
     ( { model | flow = Idle }
-    , Cmd.map GotRandomBytes
-        <| randomBytes 16
+    , Cmd.map GotRandomBytes <|
+        randomBytes 16
     )
 
 

@@ -2,11 +2,11 @@ module NetworkTest exposing (suite)
 
 import Dict
 import Expect
+import Json.Decode as JD
 import Json.Encode as JE
 import Network exposing (SocketRequest(..))
 import Network.NetworkManager as Manager exposing (NetworkManager(..))
 import Test exposing (Test, describe, test)
-import Json.Decode as JD
 import Time
 
 
@@ -25,7 +25,8 @@ closeEvent final retryIn =
     { close = { code = 1006, reason = "" }, final = final, retryIn = retryIn }
 
 
-{-| Run messages through `NetworkManager.update` and drop the commands. -}
+{-| Run messages through `NetworkManager.update` and drop the commands.
+-}
 run : List Manager.Msg -> NetworkManager -> NetworkManager
 run msgs manager =
     List.foldl (\msg m -> Tuple.first <| Manager.update msg m) manager msgs

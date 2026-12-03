@@ -16,7 +16,8 @@ old =
     { level = 1, xp = 50, maxXp = 100 }
 
 
-{-| Animates from `old` to `new`, starting at time 0. -}
+{-| Animates from `old` to `new`, starting at time 0.
+-}
 animated : LevelData -> Level.Level
 animated new =
     Level.init (at 0) old

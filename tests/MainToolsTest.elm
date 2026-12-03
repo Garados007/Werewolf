@@ -8,7 +8,8 @@ import Url.Parser
 import Url.Parser.Query
 
 
-{-| Parse a test URL; an invalid one becomes `https://invalid/`, which no test expects. -}
+{-| Parse a test URL; an invalid one becomes `https://invalid/`, which no test expects.
+-}
 url : String -> Url
 url text =
     Url.fromString text
@@ -16,7 +17,8 @@ url text =
             { protocol = Url.Https, host = "invalid", port_ = Nothing, path = "/", query = Nothing, fragment = Nothing }
 
 
-{-| Navigation options without a browser key. -}
+{-| Navigation options without a browser key.
+-}
 nav : String -> Tools.NavOptsWith ()
 nav text =
     Tools.parseNavOpts (url text) ()

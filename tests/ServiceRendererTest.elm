@@ -14,7 +14,8 @@ node =
     LanguageNode << Dict.fromList
 
 
-{-| theme.voting.{DailyVoting,default}.… texts -}
+{-| theme.voting.{DailyVoting,default}.… texts
+-}
 language : Language
 language =
     node

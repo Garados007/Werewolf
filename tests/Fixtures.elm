@@ -1,39 +1,39 @@
 module Fixtures exposing
-    ( sendGameDataLobby
-    , sendGameDataRunning
-    , submitRoles
-    , setGameConfig
-    , gameStart
-    , nextPhase
+    ( addParticipant
     , addVoting
-    , setVotingVote
-    , setVotingTimeout
-    , removeVoting
+    , chatEvent
+    , chatServiceMessagePhase
+    , chatServiceMessageVote
+    , enterMaintenance
+    , errorMessage
+    , gameEnd
+    , gameStart
+    , getJoinToken
+    , multiPlayerNotification
+    , nextPhase
+    , onLeaderChanged
     , onRoleInfoChanged
     , onRoleInfoChangedUnknownRole
+    , onlineNotification
     , playerNotification
+    , prontoJoinToken
+    , prontoServerInfo
+    , prontoTargetHost
+    , removeParticipant
+    , removeVoting
+    , removeVotingVote
+    , sendGameDataLobby
+    , sendGameDataRunning
     , sendSequences
     , sendSequencesEmpty
-    , chatServiceMessageVote
-    , chatServiceMessagePhase
-    , gameEnd
-    , sendStats
-    , onlineNotification
-    , addParticipant
-    , chatEvent
-    , getJoinToken
-    , errorMessage
-    , onLeaderChanged
-    , removeParticipant
-    , setUserConfig
     , sendStage
-    , multiPlayerNotification
-    , removeVotingVote
-    , enterMaintenance
+    , sendStats
+    , setGameConfig
+    , setUserConfig
+    , setVotingTimeout
+    , setVotingVote
+    , submitRoles
     , success
-    , prontoTargetHost
-    , prontoServerInfo
-    , prontoJoinToken
     )
 
 {-| JSON as the server and Pronto send it, for the decoder and model tests.
@@ -46,7 +46,8 @@ recorded ones; `+` in avatar strings was `\u002B` on the wire.
 -}
 
 
-{-| The first frame of a lobby leader (no game running). -}
+{-| The first frame of a lobby leader (no game running).
+-}
 sendGameDataLobby : String
 sendGameDataLobby =
     """
@@ -126,7 +127,8 @@ sendGameDataLobby =
     """
 
 
-{-| After a reconnect during the daily vote. -}
+{-| After a reconnect during the daily vote.
+-}
 sendGameDataRunning : String
 sendGameDataRunning =
     """
@@ -503,7 +505,8 @@ setGameConfig =
     """
 
 
-{-| Only the own role is known. -}
+{-| Only the own role is known.
+-}
 gameStart : String
 gameStart =
     """
@@ -970,7 +973,8 @@ onLeaderChanged =
     """
 
 
-{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/RemoveParticipant.cs`. -}
+{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/RemoveParticipant.cs`.
+-}
 removeParticipant : String
 removeParticipant =
     """
@@ -981,7 +985,8 @@ removeParticipant =
     """
 
 
-{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/SetUserConfig.cs`. -}
+{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/SetUserConfig.cs`.
+-}
 setUserConfig : String
 setUserConfig =
     """
@@ -996,7 +1001,8 @@ setUserConfig =
     """
 
 
-{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/SendStage.cs`. -}
+{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/SendStage.cs`.
+-}
 sendStage : String
 sendStage =
     """
@@ -1009,7 +1015,8 @@ sendStage =
     """
 
 
-{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/MultiPlayerNotification.cs`. -}
+{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/MultiPlayerNotification.cs`.
+-}
 multiPlayerNotification : String
 multiPlayerNotification =
     """
@@ -1028,7 +1035,8 @@ multiPlayerNotification =
     """
 
 
-{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/RemoveVotingVote.cs`. -}
+{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/RemoveVotingVote.cs`.
+-}
 removeVotingVote : String
 removeVotingVote =
     """
@@ -1041,7 +1049,8 @@ removeVotingVote =
     """
 
 
-{-| Not recorded; shape from `server/Werewolf/Game/Events/EnterMaintenance.cs`. -}
+{-| Not recorded; shape from `server/Werewolf/Game/Events/EnterMaintenance.cs`.
+-}
 enterMaintenance : String
 enterMaintenance =
     """
@@ -1053,7 +1062,8 @@ enterMaintenance =
     """
 
 
-{-| Not recorded; shape from `server/Werewolf/Game/Events/Success.cs`. -}
+{-| Not recorded; shape from `server/Werewolf/Game/Events/Success.cs`.
+-}
 success : String
 success =
     """
@@ -1064,7 +1074,8 @@ success =
     """
 
 
-{-| Pronto: `GET /v1/new?game=werewolf&developer=false&fallback=true`. -}
+{-| Pronto: `GET /v1/new?game=werewolf&developer=false&fallback=true`.
+-}
 prontoTargetHost : String
 prontoTargetHost =
     """
@@ -1076,7 +1087,8 @@ prontoTargetHost =
     """
 
 
-{-| Pronto: `GET /v1/info/<id>`. -}
+{-| Pronto: `GET /v1/info/<id>`.
+-}
 prontoServerInfo : String
 prontoServerInfo =
     """
@@ -1106,7 +1118,8 @@ prontoServerInfo =
     """
 
 
-{-| Pronto: `GET /v1/token/<code>`. -}
+{-| Pronto: `GET /v1/token/<code>`.
+-}
 prontoJoinToken : String
 prontoJoinToken =
     """
