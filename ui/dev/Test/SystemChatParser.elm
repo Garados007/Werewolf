@@ -2,9 +2,7 @@ module Test.SystemChatParser exposing (..)
 
 import Parser exposing (..)
 import Html exposing (Html)
---!BEGIN
 import Debug.Extra
---!END
 
 type Token
     = General String

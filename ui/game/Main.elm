@@ -13,9 +13,7 @@ import Html.Attributes as HA
 import Html.Events as HE
 import Svg
 import Svg.Attributes as SA
---!BEGIN
 import Debug.Extra
---!END
 import Config exposing (oauthBaseServerUrl)
 import OAuth
 import OAuth.AuthorizationCode as Auth
