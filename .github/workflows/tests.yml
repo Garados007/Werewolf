@@ -113,7 +113,7 @@ jobs:
         with:
           node-version: '24'
       - name: Cache Elm packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.elm
           key: elm-${{ env.ELM_VERSION }}-${{ hashFiles('elm.json', 'review/elm.json') }}
