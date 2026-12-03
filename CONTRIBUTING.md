@@ -13,7 +13,8 @@
 - [Writing Commit Messages](#memo-writing-commit-messages)
 - [Code Review](#white_check_mark-code-review)
 - [Coding Style](#nail_care-coding-style)
-- [Certificate of Origin](#medal_sports-certificate-of-origin)
+- [Building and Testing](#hammer-building-and-testing)
+- [Game Texts and Translations](#speech_balloon-game-texts-and-translations)
 - [Credits](#pray-credits)
 
 > **This guide serves to set clear expectations for everyone involved with the project so that we can improve it together while also creating a welcoming space for everyone to participate. Following these guidelines will help ensure a positive experience for contributors and maintainers.**
@@ -68,7 +69,7 @@ You can triage issues which may include reproducing bug reports or asking for ad
 
 We **love** pull requests! Before [forking the repo](https://help.github.com/en/github/getting-started-with-github/fork-a-repo) and [creating a pull request](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/proposing-changes-to-your-work-with-pull-requests) for non-trivial changes, it is usually best to first open an issue to discuss the changes, or discuss your intended approach for solving the problem in the comments for an existing issue.
 
-For most contributions, after your first pull request is accepted and merged, you will be [invited to the project](https://help.github.com/en/github/setting-up-and-managing-your-github-user-account/inviting-collaborators-to-a-personal-repository) and given **push access**. :tada:
+All changes go through a pull request. Nobody pushes directly to the protected branches, and only the maintainer merges.
 
 *Note: All contributions will be licensed under the project's license.*
 
@@ -78,23 +79,25 @@ For most contributions, after your first pull request is accepted and merged, yo
 
 - **Prioritize understanding over cleverness.** Write code clearly and concisely. Remember that source code usually gets written once and read often. Ensure the code is clear to the reader. The purpose and logic should be obvious to a reasonably skilled developer, otherwise you should add a comment that explains it.
 
-- **Follow existing coding style and conventions.** Keep your code consistent with the style, formatting, and conventions in the rest of the code base. When possible, these will be enforced with a linter. Consistency makes it easier to review and modify in the future.
+- **Follow existing coding style and conventions.** Keep your code consistent with the style, formatting, and conventions in the rest of the code base. The basic formatting rules are in [`.editorconfig`](.editorconfig). Consistency makes it easier to review and modify in the future.
 
-- **Include test coverage.** Add unit tests or UI tests when possible. Follow existing patterns for implementing tests.
-
-- **Update the example project** if one exists to exercise any new functionality you have added.
+- **Include test coverage.** Add tests when possible, especially for changes to the game rules. Follow existing patterns for implementing tests (see [Building and Testing](#hammer-building-and-testing)).
 
 - **Add documentation.** Document your changes with code doc comments or in existing guides.
 
-- **Use the repo's default branch.** Branch from and [submit your pull request](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/creating-a-pull-request-from-a-fork) to the repo's default branch `main`.
+- **Pick the right target branch.** The live server runs `main`, so `main` only gets hotfixes, security fixes and dependency updates. Work for the next major release (5.0) targets the `v5` branch once it exists. If you are unsure, ask in the issue first. [Submit your pull request](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/creating-a-pull-request-from-a-fork) against that branch.
+
+- **Name your branch after its purpose:** `feature/...`, `fix/...` or `chore/...`. Branch names must **not** start with `v` (these are reserved for release branches).
+
+- **Link the issue.** Write `Closes #123` in the pull request description for each issue it fixes (or `Part of #123` for a partial fix), so the issue is closed when the pull request is merged.
 
 - **[Resolve any merge conflicts](https://help.github.com/en/github/collaborating-with-issues-and-pull-requests/resolving-a-merge-conflict-on-github)** that occur.
 
 - **Promptly address any CI failures**. If your pull request fails to build or pass tests, please push another commit to fix it.
 
-- When writing comments, use properly constructed sentences, including punctuation.
+- Write code, comments and documentation in English. When writing comments, use properly constructed sentences, including punctuation.
 
-- Use spaces, not tabs.
+- Use spaces, not tabs (4 spaces in C# and Elm).
 
 ## :memo: Writing Commit Messages
 
@@ -107,10 +110,10 @@ Please [write a great commit message](https://chris.beams.io/posts/git-commit/).
 1. Use the imperative mood in the subject line (example: "Fix networking issue")
 1. Wrap the body at about 72 characters
 1. Use the body to explain **why**, *not what and how* (the code shows that!)
-1. If applicable, prefix the title with the relevant component name. (examples: "[Docs] Fix typo", "[Profile] Fix missing avatar")
+1. Prefix the subject with the area of the change and a colon. Areas used in this repo: `Server`, `UI`, `Logic`, `Generator`, `Language`, `Tools`, `CI`, `Docker`. (examples: "Server: Harden the maintenance endpoint", "Logic: Disable killed characters in a KillCharacter sequence")
 
 ```
-[TAG] Short summary of changes in 50 chars or less
+Area: Short summary of changes in 50 chars or less
 
 Add a more detailed explanation here, if necessary. Possibly give
 some background about the issue being fixed, etc. The body of the
@@ -138,7 +141,7 @@ change? Here's the place to explain them.
 
 Note the fixed or relevant GitHub issues at the end:
 
-Resolves: #123
+Closes: #123
 See also: #456, #789
 ```
 
@@ -158,18 +161,45 @@ Consistency is the most important. Following the existing style, formatting, and
 
 For example, if all private properties are prefixed with an underscore `_`, then new ones you add should be prefixed in the same way. Or, if methods are named using camelcase, like `thisIsMyNewMethod`, then do not diverge from that by writing `this_is_my_new_method`. You get the idea. If in doubt, please ask or search the codebase for something similar.
 
-When possible, style and format will be enforced with a linter.
+The basic formatting rules (indentation, charset, trailing whitespace, analyzer severities for C#) are in [`.editorconfig`](.editorconfig); most editors pick it up automatically. Line endings are normalized by [`.gitattributes`](.gitattributes). Elm code is checked with [`elm-review`](https://package.elm-lang.org/packages/jfmengels/elm-review/latest/) in CI (configuration in [`review/`](review/)).
 
-## :medal_sports: Certificate of Origin
+## :hammer: Building and Testing
 
-*Developer's Certificate of Origin 1.1*
+The [Dev-Howto](https://github.com/Garados007/Werewolf/wiki/Dev-Howto) page in the wiki describes how to set up a local development environment. You need the .NET SDK (see [`global.json`](global.json)), Java (to generate the parser of the logic compiler) and Elm 0.19.3 for the UI. Clone with submodules (`git clone --recursive`, or `git submodule update --init` afterwards); the language validation needs the flag icons from `content/vendor`.
 
-By making a contribution to this project, I certify that:
+The game rules live in [`logic/werewolf`](logic/werewolf) and are written in the w5logic language ([wiki](https://github.com/Garados007/Werewolf/wiki/LogicLanguage)). They are compiled to C# by [`tools/LogicCompiler`](tools/LogicCompiler) as part of the build.
 
-> 1. The contribution was created in whole or in part by me and I have the right to submit it under the open source license indicated in the file; or
-> 2. The contribution is based upon previous work that, to the best of my knowledge, is covered under an appropriate open source license and I have the right under that license to submit that work with modifications, whether created in whole or in part by me, under the same open source license (unless I am permitted to submit under a different license), as indicated in the file; or
-> 3. The contribution was provided directly to me by some other person who certified (1), (2) or (3) and I have not modified it.
-> 4. I understand and agree that this project and the contribution are public and that a record of the contribution (including all personal information I submit with it, including my sign-off) is maintained indefinitely and may be redistributed consistent with this project or the open source license(s) involved.
+Before you open a pull request, run the same checks as the CI ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)):
+
+```bash
+# 1. generate the parser of the logic compiler (once, and after grammar changes)
+cd tools/LogicCompiler/grammar
+java -jar ../antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror \
+    -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4
+cd ../../..
+
+# 2. game logic tests (the build regenerates the logic code) and server tests
+dotnet test server/Test.Logic
+dotnet test server/Test.Server
+
+# 3. validate the language files against the logic (needs the info file from the compiler)
+cd server/Test.Logic
+dotnet run --project ../../tools/LogicCompiler/LogicCompiler.csproj -- -s ../../logic/werewolf \
+    -t Modes/Werewolf -n Theme.werewolf --write-info-path ../../logic/info/werewolf.json
+cd ../..
+dotnet run --project tools/LangConv/LangConv.csproj -- -d content/lang --mode logic/info/werewolf.json
+```
+
+In a fresh clone the first `dotnet test server/Test.Logic` can fail with `CS0246` (the generated logic code did not exist yet when the build started). Just run it again.
+
+Changes to the game rules need a test in [`server/Test.Logic`](server/Test.Logic) that plays the affected scenario. UI changes must build with `elm make` and pass `elm-review` (see the `elm build` job in the workflow).
+
+## :speech_balloon: Game Texts and Translations
+
+All texts the players see live in YAML files in [`content/lang/raw`](content/lang/raw) (see the [LanguageSystem](https://github.com/Garados007/Werewolf/wiki/LanguageSystem) wiki page). German is the original language of the game.
+
+- **New roles, phases, votings, labels and other game texts need German _and_ English texts** (`*.de.yml` and `*.en.yml`). The language validation above fails if a text the game logic uses is missing in an enabled language (listed in [`index.yml`](content/lang/raw/index.yml)).
+- If you are unsure about a translation, mention it in the pull request.
 
 ## [No Brown M&M's](https://en.wikipedia.org/wiki/Van_Halen#Contract_riders)
 
