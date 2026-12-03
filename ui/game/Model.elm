@@ -24,7 +24,6 @@ import Avatar
 
 import Views.ViewThemeEditor
 import Set exposing (Set)
-import Language.Config as Config
 
 type alias Model =
     { state: Maybe Data.GameGlobalState
@@ -188,7 +187,7 @@ applyEventData event model =
                 <| Network.GetLang
                 <| toThemeKey
                     state.game.theme
-                    (Config.unwrap model.lang).lang
+                    (LangConfig.unwrap model.lang).lang
             ]
         EventData.AddParticipant id user -> Tuple.pair
             { model

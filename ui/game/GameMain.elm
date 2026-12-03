@@ -45,7 +45,6 @@ import Views.ViewModal
 import Model
 import Storage exposing (Storage)
 import Set
-import Language.Config as Config
 
 type Msg
     = Response NetworkResponse
@@ -249,9 +248,9 @@ view_internal model lang =
                 <| List.singleton
                 <| Views.ViewThemeEditor.view
                     lang
-                    (Config.unwrap model.lang).info.icons
+                    (LangConfig.unwrap model.lang).info.icons
                     conf
-                    (Config.unwrap model.lang).lang
+                    (LangConfig.unwrap model.lang).lang
         Model.WinnerModal game list ->
             Html.map (always CloseModal)
                 <| Views.ViewModal.viewOnlyClose
@@ -529,7 +528,7 @@ update_internal msg model =
 
                         (newLang, langEvents) =
                             LangConfig.setCurrent
-                                (Maybe.withDefault (Config.unwrap model.lang).lang
+                                (Maybe.withDefault (LangConfig.unwrap model.lang).lang
                                     <| List.head
                                     <| List.filterMap
                                         (\event -> case event of

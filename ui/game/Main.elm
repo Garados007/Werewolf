@@ -49,7 +49,6 @@ import AuthToken exposing (AuthToken)
 import Random
 import Random.String
 import Random.Char
-import Language.Config as Config
 
 {-| Large parts of the former Main.elm are moved now to GameMain.elm. Main.elm gets a whole new
 purpose and setup routines.
@@ -304,9 +303,9 @@ init () url key =
                     [ cmd
                     , Network.getLangInfo
                         |> Cmd.map ReceiveLangInfo
-                    , Network.getGameLang (Config.unwrap lang).lang
+                    , Network.getGameLang (LangConfig.unwrap lang).lang
                         |> Cmd.map
-                            (ReceiveGameLang (Config.unwrap lang).lang)
+                            (ReceiveGameLang (LangConfig.unwrap lang).lang)
                     , Cmd.map WrapStorage storageCmd
                     , Random.generate InitGuestCode
                         <| Random.String.rangeLengthString 4 12
@@ -957,7 +956,7 @@ update msg model =
                             info
                             data.user.username
                             data.user.picture
-                            (Config.unwrap data.lang).lang
+                            (LangConfig.unwrap data.lang).lang
                     (Just info, Just token) ->
                         getEnterLobby
                             info
@@ -1037,11 +1036,11 @@ update msg model =
                 GameMain.Return -> returnGame data
                 _ ->
                     (\(new, cmd) ->
-                        if (Config.unwrap new.lang).lang /= (Config.unwrap data.game.lang).lang
+                        if (LangConfig.unwrap new.lang).lang /= (LangConfig.unwrap data.game.lang).lang
                         then data.nav
                             |> \old_nav -> navigateTo
                                 { old_nav
-                                | lang = (Config.unwrap new.lang).lang
+                                | lang = (LangConfig.unwrap new.lang).lang
                                 , langFallback = Nothing
                                 }
                                 old_nav.url.path
@@ -1067,13 +1066,13 @@ update msg model =
         (ReceiveLangInfo (Ok info), _) ->
             (setLang
                 (getLang model
-                    |> Config.unwrap
+                    |> LangConfig.unwrap
                     |>  (\lang ->
                             { lang
                             | info = info
                             }
                         )
-                    |> Config.wrap
+                    |> LangConfig.wrap
                 )
                 model
             , Cmd.none
@@ -1082,13 +1081,13 @@ update msg model =
         (ReceiveGameLang l (Ok root), _) ->
             (setLang
                 (getLang model
-                    |> Config.unwrap
+                    |> LangConfig.unwrap
                     |>  (\lang ->
                             { lang
                             | root = Dict.insert l root lang.root
                             }
                         )
-                    |> Config.wrap
+                    |> LangConfig.wrap
                 )
                 model
             , Cmd.none

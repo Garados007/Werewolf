@@ -14,12 +14,11 @@ import Html.Events as HE
 import Html.Lazy
 import Dict exposing (Dict)
 import Language exposing (Language)
-import Language.Config exposing (LangConfig)
+import Language.Config as LangConfig exposing (LangConfig)
 import Json.Decode as JD
 import Url
 import Set exposing (Set)
 import Views.Icons
-import Language.Config as Config
 import Language.Info exposing (ThemeRawKey)
 
 type Msg
@@ -149,7 +148,7 @@ view : Language -> LangConfig -> Data.RoleTemplates
     -> EditorPage -> Set String -> Html Msg
 view lang langConfig roles theme game editable page missingImg =
     let
-        config = Config.unwrap langConfig
+        config = LangConfig.unwrap langConfig
 
         maxPlayer =
             if game.leaderIsPlayer
@@ -233,7 +232,7 @@ view lang langConfig roles theme game editable page missingImg =
                                                 -- After changing the configuration we have to
                                                 -- remove all ignored characters
                                                 , newConfig =
-                                                    Language.Config.unwrap langConfig
+                                                    LangConfig.unwrap langConfig
                                                     |> .info
                                                     |> .modes
                                                     |> Dict.get system
@@ -307,7 +306,7 @@ view lang langConfig roles theme game editable page missingImg =
                         -- filter the list to have only allowed characters for the current theme
                         <| Maybe.map
                             (\(list, (impl, ui)) ->
-                                case Language.Config.unwrap langConfig
+                                case LangConfig.unwrap langConfig
                                     |> .info
                                     |> .modes
                                     |> Dict.get impl
