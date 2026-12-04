@@ -153,9 +153,11 @@ When query params are present (and valid), we consider the user `Authorized`.
 init : () -> Url -> Key -> ( Model, Cmd Msg )
 init mflags origin navigationKey =
     let
+        redirectUri : Url
         redirectUri =
             { origin | query = Nothing, fragment = Nothing }
 
+        clearUrl : Cmd Msg
         clearUrl =
             Navigation.replaceUrl navigationKey (Url.toString redirectUri)
     in
@@ -304,6 +306,7 @@ gotRandomBytes model bytes =
         { state } =
             convertBytes bytes
 
+        authorization : OAuth.Authorization
         authorization =
             { clientId = configuration.clientId
             , redirectUri = model.redirectUri
@@ -536,6 +539,7 @@ viewErroredStep =
 viewStep : Bool -> ( String, Attribute Msg ) -> Html Msg
 viewStep isActive ( step, position ) =
     let
+        stepClass : List (Attribute Msg)
         stepClass =
             class "step"
                 :: (if isActive then
@@ -551,6 +555,7 @@ viewStep isActive ( step, position ) =
 viewStepSeparator : Bool -> Html Msg
 viewStepSeparator isActive =
     let
+        stepClass : List (Attribute Msg)
         stepClass =
             class "step-separator"
                 :: (if isActive then
@@ -587,6 +592,7 @@ convertBytes =
 oauthErrorToString : { error : OAuth.ErrorCode, errorDescription : Maybe String } -> String
 oauthErrorToString { error, errorDescription } =
     let
+        desc : String
         desc =
             errorDescription |> Maybe.withDefault "" |> String.replace "+" " "
     in

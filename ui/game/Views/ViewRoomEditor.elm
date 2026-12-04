@@ -182,9 +182,11 @@ view :
     -> Html Msg
 view lang langConfig roles theme game editable page missingImg =
     let
+        config : LangConfig.LangConfigRaw
         config =
             LangConfig.unwrap langConfig
 
+        maxPlayer : Int
         maxPlayer =
             if game.leaderIsPlayer then
                 Dict.size game.user
@@ -192,6 +194,7 @@ view lang langConfig roles theme game editable page missingImg =
             else
                 Dict.size game.user - 1
 
+        maxRoles : Int
         maxRoles =
             List.sum <| Dict.values game.config
 
