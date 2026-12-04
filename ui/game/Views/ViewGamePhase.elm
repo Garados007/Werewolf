@@ -1,4 +1,4 @@
-module Views.ViewGamePhase exposing (..)
+module Views.ViewGamePhase exposing (Msg(..), view)
 
 import Data
 import Dict

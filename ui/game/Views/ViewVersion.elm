@@ -1,4 +1,4 @@
-module Views.ViewVersion exposing (..)
+module Views.ViewVersion exposing (view)
 
 import Config
 import Html exposing (Html, a, div, text)

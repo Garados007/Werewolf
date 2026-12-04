@@ -1,4 +1,4 @@
-module Test.Colors exposing (..)
+module Test.Colors exposing (HslColor, Model, Msg(..), RgbColor, brighten, hslToRgb, hslToString, main, modBy2, realBrightnessSq, rgbToString, setHue, setLightness, setSaturation, view)
 
 import Browser
 import Html exposing (Html, div, text)
