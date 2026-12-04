@@ -53,16 +53,16 @@ parserHelp revToken =
 parserSingle : Parser Token
 parserSingle =
     oneOf
-        [ map General <|
-            getChompedString <|
-                succeed ()
-                    |. chompIf ((/=) '{')
-                    |. chompUntilEndOr "{"
+        [ succeed ()
+            |. chompIf ((/=) '{')
+            |. chompUntilEndOr "{"
+            |> getChompedString
+            |> map General
         , succeed Variable
             |. symbol "{"
-            |= (getChompedString <|
-                    succeed ()
-                        |. chompUntil "}"
+            |= (succeed ()
+                    |. chompUntil "}"
+                    |> getChompedString
                )
             |. symbol "}"
         ]

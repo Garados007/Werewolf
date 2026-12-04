@@ -35,18 +35,16 @@ type LangTranslation
 
 decodeLangTranslation : JD.Decoder (Dict String LangTranslation)
 decodeLangTranslation =
-    JD.map Dict.fromList <|
-        JD.list <|
-            JD.map2 Tuple.pair
-                (JD.field "path" JD.string)
-            <|
-                JD.map
-                    (Maybe.map TranslationAutomatic
-                        >> Maybe.withDefault TranslationManual
-                    )
-                <|
-                    JD.field "translator" <|
-                        JD.nullable JD.string
+    JD.nullable JD.string
+        |> JD.field "translator"
+        |> JD.map
+            (Maybe.map TranslationAutomatic
+                >> Maybe.withDefault TranslationManual
+            )
+        |> JD.map2 Tuple.pair
+            (JD.field "path" JD.string)
+        |> JD.list
+        |> JD.map Dict.fromList
 
 
 type alias LangIndex =
@@ -96,30 +94,26 @@ decodeLangThemeIndex =
 
 getSources : LangIndex -> List ( LangSource, String )
 getSources index =
-    List.map
-        (\x -> ( x, getSourcePath x ))
-    <|
-        List.foldl
+    Dict.toList index.modes
+        |> List.foldl
             (\( theme, { themes } ) l1 ->
-                List.foldl
-                    (\cat l2 ->
-                        List.foldl
-                            (\lang ->
-                                (::) (SourceTheme theme cat lang)
-                            )
-                            l2
-                        <|
+                Dict.keys themes
+                    |> List.foldl
+                        (\cat l2 ->
                             Dict.keys index.icons
-                    )
-                    l1
-                <|
-                    Dict.keys themes
+                                |> List.foldl
+                                    (\lang ->
+                                        (::) (SourceTheme theme cat lang)
+                                    )
+                                    l2
+                        )
+                        l1
             )
-            (List.map SourceRoot <|
-                Dict.keys index.icons
+            (Dict.keys index.icons
+                |> List.map SourceRoot
             )
-        <|
-            Dict.toList index.modes
+        |> List.map
+            (\x -> ( x, getSourcePath x ))
 
 
 getSourcePath : LangSource -> String
@@ -189,13 +183,13 @@ mergeEditData source lang data =
                 , groups =
                     Dict.merge
                         (\k l ->
-                            Dict.insert k <|
-                                mergeEditData source l <|
-                                    initEditData
+                            initEditData
+                                |> mergeEditData source l
+                                |> Dict.insert k
                         )
                         (\k l e ->
-                            Dict.insert k <|
-                                mergeEditData source l e
+                            mergeEditData source l e
+                                |> Dict.insert k
                         )
                         Dict.insert
                         ln
@@ -205,23 +199,23 @@ mergeEditData source lang data =
                 }
 
         ( LangLeaf ll, EditLeaf el ) ->
-            EditLeaf <|
-                { source = source
-                , text = ll
-                , translation = TranslationManual
-                , edit = Nothing
-                }
-                    :: el
+            { source = source
+            , text = ll
+            , translation = TranslationManual
+            , edit = Nothing
+            }
+                :: el
+                |> EditLeaf
 
         ( LangLeaf ll, EditNode en ) ->
             if en.source == [] then
-                EditLeaf <|
-                    List.singleton
-                        { source = source
-                        , text = ll
-                        , translation = TranslationManual
-                        , edit = Nothing
-                        }
+                List.singleton
+                    { source = source
+                    , text = ll
+                    , translation = TranslationManual
+                    , edit = Nothing
+                    }
+                    |> EditLeaf
 
             else
                 data
@@ -253,8 +247,8 @@ applyTranslationInfo source translations =
                         }
 
                 EditLeaf infos ->
-                    EditLeaf <|
-                        List.map
+                    infos
+                        |> List.map
                             (\info ->
                                 if info.source == source then
                                     case Dict.get prefix translations of
@@ -267,8 +261,7 @@ applyTranslationInfo source translations =
                                 else
                                     info
                             )
-                        <|
-                            infos
+                        |> EditLeaf
     in
     apply ""
 
@@ -375,17 +368,16 @@ getChanges data =
         EditNode info ->
             Dict.foldl
                 (\key child res1 ->
-                    Dict.foldl
-                        (\path json ->
-                            Dict.update path
-                                (Maybe.withDefault Dict.empty
-                                    >> Dict.insert key json
-                                    >> Just
-                                )
-                        )
-                        res1
-                    <|
-                        getChanges child
+                    getChanges child
+                        |> Dict.foldl
+                            (\path json ->
+                                Dict.update path
+                                    (Maybe.withDefault Dict.empty
+                                        >> Dict.insert key json
+                                        >> Just
+                                    )
+                            )
+                            res1
                 )
                 Dict.empty
                 info.groups

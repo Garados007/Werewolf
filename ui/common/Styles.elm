@@ -56,9 +56,9 @@ view now styles =
         weight : Float
         weight =
             if isAnimating now styles then
-                min 1 <|
-                    (toFloat <| Time.posixToMillis now - Time.posixToMillis styles.lastChange)
-                        / 2000
+                (toFloat <| Time.posixToMillis now - Time.posixToMillis styles.lastChange)
+                    / 2000
+                    |> min 1
 
             else
                 1
@@ -151,50 +151,48 @@ viewConfig oldConfig config weight =
             Regex.fromString >> Maybe.withDefault Regex.never
     in
     div [ class "styles" ]
-        [ Html.node "style"
-            [ HA.rel "stylesheet" ]
-          <|
-            List.singleton <|
-                text <|
-                    (\style ->
-                        ":root { "
-                            ++ style
-                            ++ "; --bg-url: url(\""
-                            ++ (config.background
-                                    |> Regex.replace (build "\\s") (always "")
-                                    |> Regex.replace (build "\\\\") (always "\\\\")
-                                    |> Regex.replace (build "\"") (always "\\\"")
-                               )
-                            ++ "\"); --bg-old-url: url(\""
-                            ++ (oldConfig.background
-                                    |> Regex.replace (build "\\s") (always "")
-                                    |> Regex.replace (build "\\\\") (always "\\\\")
-                                    |> Regex.replace (build "\"") (always "\\\"")
-                               )
-                            ++ "\"); }"
-                    )
-                    <|
-                        String.concat <|
-                            List.intersperse "; " <|
-                                List.map
-                                    (\( rule, color ) ->
-                                        "--" ++ rule ++ ": " ++ CC.colorToCssRgba color
-                                    )
-                                    [ ( "color-base", colorBase )
-                                    , ( "color-background", colorBackground )
-                                    , ( "text-color", textColor )
-                                    , ( "text-color-light", textColorLight )
-                                    , ( "text-inv-color", textInvColor )
-                                    , ( "text-hightlight", textHightlight )
-                                    , ( "color-light", colorLight )
-                                    , ( "color-light-transparent", CM.fadeOut 0.4 colorLight )
-                                    , ( "color-medium", colorMedium )
-                                    , ( "color-dark", colorDark )
-                                    , ( "color-dark-transparent", CM.fadeOut 0.4 colorDark )
-                                    , ( "color-dark-semitransparent", CM.fadeOut 0.2 colorDark )
-                                    , ( "color-darker", colorDarker )
-                                    , ( "color-darker-transparent", CM.fadeOut 0.4 colorDarker )
-                                    ]
+        [ List.map
+            (\( rule, color ) ->
+                "--" ++ rule ++ ": " ++ CC.colorToCssRgba color
+            )
+            [ ( "color-base", colorBase )
+            , ( "color-background", colorBackground )
+            , ( "text-color", textColor )
+            , ( "text-color-light", textColorLight )
+            , ( "text-inv-color", textInvColor )
+            , ( "text-hightlight", textHightlight )
+            , ( "color-light", colorLight )
+            , ( "color-light-transparent", CM.fadeOut 0.4 colorLight )
+            , ( "color-medium", colorMedium )
+            , ( "color-dark", colorDark )
+            , ( "color-dark-transparent", CM.fadeOut 0.4 colorDark )
+            , ( "color-dark-semitransparent", CM.fadeOut 0.2 colorDark )
+            , ( "color-darker", colorDarker )
+            , ( "color-darker-transparent", CM.fadeOut 0.4 colorDarker )
+            ]
+            |> List.intersperse "; "
+            |> String.concat
+            |> (\style ->
+                    ":root { "
+                        ++ style
+                        ++ "; --bg-url: url(\""
+                        ++ (config.background
+                                |> Regex.replace (build "\\s") (always "")
+                                |> Regex.replace (build "\\\\") (always "\\\\")
+                                |> Regex.replace (build "\"") (always "\\\"")
+                           )
+                        ++ "\"); --bg-old-url: url(\""
+                        ++ (oldConfig.background
+                                |> Regex.replace (build "\\s") (always "")
+                                |> Regex.replace (build "\\\\") (always "\\\\")
+                                |> Regex.replace (build "\"") (always "\\\"")
+                           )
+                        ++ "\"); }"
+               )
+            |> text
+            |> List.singleton
+            |> Html.node "style"
+                [ HA.rel "stylesheet" ]
         , div
             [ class "background"
             , class "old"

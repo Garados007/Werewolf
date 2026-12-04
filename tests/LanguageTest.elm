@@ -17,12 +17,12 @@ import Test exposing (Test, describe, test)
 -}
 english : Language
 english =
-    LanguageNode <|
-        Dict.fromList
-            [ ( "title", LanguageText "Werewolf" )
-            , ( "greet", LanguageText "Hello {name} from {town}" )
-            , ( "menu", LanguageNode <| Dict.singleton "open" (LanguageText "Open") )
-            ]
+    Dict.fromList
+        [ ( "title", LanguageText "Werewolf" )
+        , ( "greet", LanguageText "Hello {name} from {town}" )
+        , ( "menu", LanguageNode <| Dict.singleton "open" (LanguageText "Open") )
+        ]
+        |> LanguageNode
 
 
 german : Language

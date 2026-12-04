@@ -58,15 +58,13 @@ getLang langConfig key =
         config =
             unwrap langConfig
     in
-    Language.alternate
-        (Language.getLanguage config.themes <|
-            Maybe.map
-                (\x -> toThemeKey x config.lang)
-            <|
-                key
-        )
-    <|
-        getRootLang langConfig
+    getRootLang langConfig
+        |> Language.alternate
+            (key
+                |> Maybe.map
+                    (\x -> toThemeKey x config.lang)
+                |> Language.getLanguage config.themes
+            )
 
 
 setCurrent : String -> Maybe ThemeRawKey -> LangConfig -> ( LangConfig, List NetworkRequest )
@@ -80,16 +78,16 @@ setCurrent lang theme langConfig =
             ( config, [] )
 
         else
-            Tuple.pair
-                { config | lang = lang }
-            <|
-                List.filterMap identity
-                    [ if Dict.member lang config.root then
-                        Nothing
+            List.filterMap identity
+                [ if Dict.member lang config.root then
+                    Nothing
 
-                      else
-                        Just <| GetRootLang lang
-                    , Maybe.andThen
+                  else
+                    Just <| GetRootLang lang
+                , theme
+                    |> Maybe.map
+                        (\x -> toThemeKey x lang)
+                    |> Maybe.andThen
                         (\key ->
                             if Dict.member key config.themes then
                                 Nothing
@@ -97,12 +95,9 @@ setCurrent lang theme langConfig =
                             else
                                 Just <| GetLang key
                         )
-                      <|
-                        Maybe.map
-                            (\x -> toThemeKey x lang)
-                        <|
-                            theme
-                    ]
+                ]
+                |> Tuple.pair
+                    { config | lang = lang }
 
 
 verifyHasTheme : ThemeRawKey -> LangConfig -> List NetworkRequest

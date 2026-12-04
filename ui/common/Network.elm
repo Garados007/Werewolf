@@ -31,11 +31,11 @@ import WebSocket
 
 wsSend : SocketRequest -> Cmd msg
 wsSend request =
-    WebSocket.send sendSocketCommand <|
-        WebSocket.Send
-            { name = "wss"
-            , content = JE.encode 0 <| encodeSocketRequest request
-            }
+    WebSocket.Send
+        { name = "wss"
+        , content = JE.encode 0 <| encodeSocketRequest request
+        }
+        |> WebSocket.send sendSocketCommand
 
 
 {-| The JSON object the server expects for a websocket request.
@@ -308,13 +308,13 @@ getLang : ThemeKey -> Cmd (Response Language)
 getLang ( k1, k2, k3 ) =
     Http.get
         { url =
-            versionUrl <|
-                "/content/lang/modes/"
-                    ++ k1
-                    ++ "/"
-                    ++ k2
-                    ++ "/"
-                    ++ k3
-                    ++ ".json"
+            "/content/lang/modes/"
+                ++ k1
+                ++ "/"
+                ++ k2
+                ++ "/"
+                ++ k3
+                ++ ".json"
+                |> versionUrl
         , expect = Http.expectJson identity Language.decodeLanguage
         }

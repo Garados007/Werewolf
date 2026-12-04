@@ -219,16 +219,16 @@ type Msg
 
 getAccessToken : Configuration -> Url -> OAuth.AuthorizationCode -> Cmd Msg
 getAccessToken { clientId, tokenEndpoint } redirectUri code =
-    Http.request <|
-        OAuth.makeTokenRequest GotAccessToken
-            { credentials =
-                { clientId = clientId
-                , secret = Nothing
-                }
-            , code = code
-            , url = tokenEndpoint
-            , redirectUri = redirectUri
+    OAuth.makeTokenRequest GotAccessToken
+        { credentials =
+            { clientId = clientId
+            , secret = Nothing
             }
+        , code = code
+        , url = tokenEndpoint
+        , redirectUri = redirectUri
+        }
+        |> Http.request
 
 
 getUserInfo : Configuration -> OAuth.Token -> Cmd Msg
@@ -246,9 +246,9 @@ getUserInfo { userInfoDecoder, userInfoEndpoint } token =
 
 randomBytes : Int -> Cmd (List Int)
 randomBytes length =
-    Random.generate identity <|
-        Random.list length <|
-            Random.int 0 255
+    Random.int 0 255
+        |> Random.list length
+        |> Random.generate identity
 
 
 
@@ -293,8 +293,8 @@ noOp model =
 signInRequested : Model -> ( Model, Cmd Msg )
 signInRequested model =
     ( { model | flow = Idle }
-    , Cmd.map GotRandomBytes <|
-        randomBytes 16
+    , randomBytes 16
+        |> Cmd.map GotRandomBytes
     )
 
 

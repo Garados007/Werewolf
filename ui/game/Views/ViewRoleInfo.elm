@@ -7,10 +7,9 @@ import Language exposing (Language)
 
 view : Language -> String -> Html Never
 view lang roleKey =
-    div [ class "role-info" ] <|
-        List.map
+    Language.getTextOrPath lang
+        [ "theme", "character", roleKey, "info" ]
+        |> String.lines
+        |> List.map
             (Html.p [] << List.singleton << text)
-        <|
-            String.lines <|
-                Language.getTextOrPath lang
-                    [ "theme", "character", roleKey, "info" ]
+        |> div [ class "role-info" ]

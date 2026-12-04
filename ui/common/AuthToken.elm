@@ -80,24 +80,23 @@ update msg auth =
             then
                 case auth.token.refreshToken of
                     Just token ->
-                        Tuple.pair
-                            { new | requested = True }
-                        <|
-                            Http.request <|
-                                OAuth.Refresh.makeTokenRequest
-                                    Update
-                                    { credentials =
-                                        Just
-                                            { clientId = Config.oauthClientId
-                                            , secret = ""
-                                            }
-                                    , url =
-                                        { oauthBaseServerUrl
-                                            | path = Config.oauthTokenEndpoint
-                                        }
-                                    , scope = auth.token.scope
-                                    , token = token
+                        OAuth.Refresh.makeTokenRequest
+                            Update
+                            { credentials =
+                                Just
+                                    { clientId = Config.oauthClientId
+                                    , secret = ""
                                     }
+                            , url =
+                                { oauthBaseServerUrl
+                                    | path = Config.oauthTokenEndpoint
+                                }
+                            , scope = auth.token.scope
+                            , token = token
+                            }
+                            |> Http.request
+                            |> Tuple.pair
+                                { new | requested = True }
 
                     Nothing ->
                         Tuple.pair

@@ -119,12 +119,11 @@ init network token lang joinToken storage =
 
 getLang : Model -> Language.Language
 getLang model =
-    LangConfig.getLang
-        model.lang
-    <|
-        Maybe.map
-            (\state -> state.game.theme)
-            model.state
+    Maybe.map
+        (\state -> state.game.theme)
+        model.state
+        |> LangConfig.getLang
+            model.lang
 
 
 applyResponse : NetworkResponse -> Model -> ( Model, List Network.NetworkRequest )
@@ -203,8 +202,8 @@ applyEventData event model =
                             (\_ _ -> identity)
                             -- update existing level entries
                             (\k old new ->
-                                Dict.insert k <|
-                                    Level.updateData model.now new old
+                                Level.updateData model.now new old
+                                    |> Dict.insert k
                             )
                             -- add new level entries
                             (\k -> Dict.insert k << Level.init model.now)
@@ -215,11 +214,11 @@ applyEventData event model =
                             )
                             Dict.empty
                 }
-                [ Network.NetReq <|
-                    Network.GetLang <|
-                        toThemeKey
-                            state.game.theme
-                            (LangConfig.unwrap model.lang).lang
+                [ toThemeKey
+                    state.game.theme
+                    (LangConfig.unwrap model.lang).lang
+                    |> Network.GetLang
+                    |> Network.NetReq
                 ]
 
         EventData.AddParticipant id user ->
@@ -234,11 +233,10 @@ applyEventData event model =
                                             { role = Nothing
                                             , user = user
                                             , online =
-                                                Data.OnlineInfo
-                                                    False
-                                                    0
-                                                <|
-                                                    Time.millisToPosix 0
+                                                Time.millisToPosix 0
+                                                    |> Data.OnlineInfo
+                                                        False
+                                                        0
                                             }
                                             game.user
                                 }
@@ -279,11 +277,10 @@ applyEventData event model =
                                                         { phase
                                                             | voting =
                                                                 if
-                                                                    List.isEmpty <|
-                                                                        List.filter
+                                                                    phase.voting
+                                                                        |> List.filter
                                                                             (\v -> v.id == voting.id)
-                                                                        <|
-                                                                            phase.voting
+                                                                        |> List.isEmpty
                                                                 then
                                                                     phase.voting ++ [ voting ]
 
@@ -299,13 +296,9 @@ applyEventData event model =
             Tuple.pair
                 { model
                     | chats =
-                        (::)
-                            { time = model.now
-                            , shown = model.chatView /= Nothing
-                            , entry = Data.ChatEntryMessage chat
-                            }
-                        <|
-                            List.filter
+                        model.chats
+                            |> List.take 30
+                            |> List.filter
                                 (\chat_ ->
                                     Time.posixToMillis model.now
                                         - Time.posixToMillis chat_.time
@@ -313,9 +306,11 @@ applyEventData event model =
                                         * 60
                                         * 10
                                 )
-                            <|
-                                List.take 30 <|
-                                    model.chats
+                            |> (::)
+                                { time = model.now
+                                , shown = model.chatView /= Nothing
+                                , entry = Data.ChatEntryMessage chat
+                                }
                 }
                 []
 
@@ -332,10 +327,10 @@ applyEventData event model =
                     , modal =
                         case winner of
                             Just list ->
-                                Maybe.withDefault model.modal <|
-                                    Maybe.map
-                                        (\state -> WinnerModal state.game list)
-                                        model.state
+                                Maybe.map
+                                    (\state -> WinnerModal state.game list)
+                                    model.state
+                                    |> Maybe.withDefault model.modal
 
                             Nothing ->
                                 model.modal
@@ -384,19 +379,19 @@ applyEventData event model =
                     | modal =
                         case model.modal of
                             PlayerNotification oldDict ->
-                                PlayerNotification <|
-                                    Dict.merge
+                                Dict.merge
+                                    Dict.insert
+                                    (\k v1 v2 d ->
                                         Dict.insert
-                                        (\k v1 v2 d ->
-                                            Dict.insert
-                                                k
-                                                (v1 ++ v2)
-                                                d
-                                        )
-                                        Dict.insert
-                                        oldDict
-                                        notifications
-                                        Dict.empty
+                                            k
+                                            (v1 ++ v2)
+                                            d
+                                    )
+                                    Dict.insert
+                                    oldDict
+                                    notifications
+                                    Dict.empty
+                                    |> PlayerNotification
 
                             _ ->
                                 PlayerNotification notifications
@@ -422,10 +417,10 @@ applyEventData event model =
                                                     }
 
                                             ( Just key, Nothing ) ->
-                                                Just <|
-                                                    Data.GamePhase key
-                                                        (Data.GameStage "" "" "")
-                                                        []
+                                                Data.GamePhase key
+                                                    (Data.GameStage "" "" "")
+                                                    []
+                                                    |> Just
                                 }
                 }
                 []
@@ -548,65 +543,64 @@ applyEventData event model =
                                                     }
 
                                             Nothing ->
-                                                Just <|
-                                                    Data.GamePhase ""
-                                                        stage
-                                                        []
+                                                Data.GamePhase ""
+                                                    stage
+                                                    []
+                                                    |> Just
                                 }
                 }
                 []
 
         EventData.SetGameConfig newConfig ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | config = newConfig.config
-                                    , user =
-                                        (\users ->
-                                            if newConfig.leaderIsPlayer == game.leaderIsPlayer then
-                                                users
-
-                                            else
-                                                Dict.update game.leader
-                                                    (Maybe.map <|
-                                                        \user ->
-                                                            { user
-                                                                | role =
-                                                                    if newConfig.leaderIsPlayer then
-                                                                        Nothing
-
-                                                                    else
-                                                                        user.role
-                                                            }
-                                                    )
+            LangConfig.verifyHasTheme
+                newConfig.theme
+                model.lang
+                |> List.map Network.NetReq
+                |> Tuple.pair
+                    { model
+                        | state =
+                            editGame model <|
+                                \game ->
+                                    { game
+                                        | config = newConfig.config
+                                        , user =
+                                            (\users ->
+                                                if newConfig.leaderIsPlayer == game.leaderIsPlayer then
                                                     users
-                                        )
-                                        <|
-                                            if Tuple.first game.theme == Tuple.first newConfig.theme then
-                                                game.user
 
-                                            else
-                                                Dict.map
-                                                    (\_ entry -> { entry | role = Nothing })
+                                                else
+                                                    Dict.update game.leader
+                                                        (Maybe.map <|
+                                                            \user ->
+                                                                { user
+                                                                    | role =
+                                                                        if newConfig.leaderIsPlayer then
+                                                                            Nothing
+
+                                                                        else
+                                                                            user.role
+                                                                }
+                                                        )
+                                                        users
+                                            )
+                                            <|
+                                                if Tuple.first game.theme == Tuple.first newConfig.theme then
                                                     game.user
-                                    , leaderIsPlayer = newConfig.leaderIsPlayer
-                                    , deadCanSeeAllRoles = newConfig.deadCanSeeAllRoles
-                                    , allCanSeeRoleOfDead = newConfig.allCanSeeRoleOfDead
-                                    , autostartVotings = newConfig.autostartVotings
-                                    , autofinishVotings = newConfig.autofinishVotings
-                                    , votingTimeout = newConfig.votingTimeout
-                                    , autofinishRound = newConfig.autofinishRound
-                                    , theme = newConfig.theme
-                                }
-                }
-            <|
-                List.map Network.NetReq <|
-                    LangConfig.verifyHasTheme
-                        newConfig.theme
-                        model.lang
+
+                                                else
+                                                    Dict.map
+                                                        (\_ entry -> { entry | role = Nothing })
+                                                        game.user
+                                        , leaderIsPlayer = newConfig.leaderIsPlayer
+                                        , deadCanSeeAllRoles = newConfig.deadCanSeeAllRoles
+                                        , allCanSeeRoleOfDead = newConfig.allCanSeeRoleOfDead
+                                        , autostartVotings = newConfig.autostartVotings
+                                        , autofinishVotings = newConfig.autofinishVotings
+                                        , votingTimeout = newConfig.votingTimeout
+                                        , autofinishRound = newConfig.autofinishRound
+                                        , theme = newConfig.theme
+                                    }
+                    }
 
         EventData.SetUserConfig newConfig ->
             Tuple.pair
@@ -840,12 +834,12 @@ applyEventData event model =
                         Dict.merge
                             Dict.insert
                             (\k old ( _, new ) ->
-                                Dict.insert k <|
-                                    Level.updateData model.now new old
+                                Level.updateData model.now new old
+                                    |> Dict.insert k
                             )
                             (\k ( _, new ) ->
-                                Dict.insert k <|
-                                    Level.init model.now new
+                                Level.init model.now new
+                                    |> Dict.insert k
                             )
                             model.levels
                             stats
@@ -857,13 +851,9 @@ applyEventData event model =
             Tuple.pair
                 { model
                     | chats =
-                        (::)
-                            { time = model.now
-                            , shown = model.chatView /= Nothing
-                            , entry = Data.ChatEntryService msg
-                            }
-                        <|
-                            List.filter
+                        model.chats
+                            |> List.take 30
+                            |> List.filter
                                 (\chat_ ->
                                     Time.posixToMillis model.now
                                         - Time.posixToMillis chat_.time
@@ -871,9 +861,11 @@ applyEventData event model =
                                         * 60
                                         * 10
                                 )
-                            <|
-                                List.take 30 <|
-                                    model.chats
+                            |> (::)
+                                { time = model.now
+                                , shown = model.chatView /= Nothing
+                                , entry = Data.ChatEntryService msg
+                                }
                 }
                 []
 

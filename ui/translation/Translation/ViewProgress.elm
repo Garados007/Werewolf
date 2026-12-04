@@ -6,17 +6,17 @@ import Html.Attributes exposing (class, style)
 
 view : String -> Int -> Int -> Html msg
 view title min max =
-    div [ class "loading-full" ] <|
-        List.singleton <|
-            div [ class "loading-box" ]
-                [ div [ class "loading-progress" ] <|
-                    List.singleton <|
-                        div
-                            [ style "width" <|
-                                String.fromInt (100 * min // max)
-                                    ++ "%"
-                            ]
-                            []
-                , div [ class "loading-state" ]
-                    [ text title ]
-                ]
+    div [ class "loading-box" ]
+        [ div
+            [ String.fromInt (100 * min // max)
+                ++ "%"
+                |> style "width"
+            ]
+            []
+            |> List.singleton
+            |> div [ class "loading-progress" ]
+        , div [ class "loading-state" ]
+            [ text title ]
+        ]
+        |> List.singleton
+        |> div [ class "loading-full" ]

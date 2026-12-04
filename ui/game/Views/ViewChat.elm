@@ -25,8 +25,9 @@ view :
     -> Html Msg
 view lang game removedUser chats input =
     div [ class "chat-box" ]
-        [ div [ class "chat-history", HA.id "chat-box-history" ] <|
-            List.map
+        [ chats
+            |> List.reverse
+            |> List.map
                 (\{ entry } ->
                     case entry of
                         Data.ChatEntryMessage message ->
@@ -35,9 +36,7 @@ view lang game removedUser chats input =
                         Data.ChatEntryService message ->
                             viewChatService lang game removedUser message
                 )
-            <|
-                List.reverse <|
-                    chats
+            |> div [ class "chat-history", HA.id "chat-box-history" ]
         , div [ class "chat-input-box" ]
             [ Html.textarea
                 [ HA.value input
@@ -64,42 +63,40 @@ view lang game removedUser chats input =
 
 viewChatEntry : Language -> Data.Game -> Dict String Data.GameUser -> Data.ChatMessage -> Html Msg
 viewChatEntry lang game removedUser chat =
-    div
-        [ HA.classList
-            [ ( "chat", True )
-            , ( "can-send", chat.canSend )
-            ]
-        , HA.title <|
-            if chat.canSend then
-                ""
+    List.filterMap identity
+        [ if chat.phase == Nothing then
+            Nothing
 
-            else
-                Language.getTextOrPath lang
-                    [ "chat", "not-allowed" ]
+          else
+            Just <| Language.ServiceRenderer.TokenVariable "phase"
+        , Just <| Language.ServiceRenderer.TokenRaw " "
+        , Just <| Language.ServiceRenderer.TokenVariable "user"
+        , Just <| Language.ServiceRenderer.TokenRaw " "
+        , Just <| Language.ServiceRenderer.TokenRaw chat.message
         ]
-    <|
-        List.singleton <|
-            Language.ServiceRenderer.renderTextTokens lang
-                game
-                removedUser
-                (Dict.fromList <|
-                    List.filterMap identity
-                        [ Maybe.map (Tuple.pair "phase" << Data.TextVarPhase) chat.phase
-                        , Just <| ( "user", Data.TextVarUser chat.sender )
-                        ]
-                )
-            <|
-                List.filterMap identity
-                    [ if chat.phase == Nothing then
-                        Nothing
+        |> Language.ServiceRenderer.renderTextTokens lang
+            game
+            removedUser
+            (List.filterMap identity
+                [ Maybe.map (Tuple.pair "phase" << Data.TextVarPhase) chat.phase
+                , Just <| ( "user", Data.TextVarUser chat.sender )
+                ]
+                |> Dict.fromList
+            )
+        |> List.singleton
+        |> div
+            [ HA.classList
+                [ ( "chat", True )
+                , ( "can-send", chat.canSend )
+                ]
+            , HA.title <|
+                if chat.canSend then
+                    ""
 
-                      else
-                        Just <| Language.ServiceRenderer.TokenVariable "phase"
-                    , Just <| Language.ServiceRenderer.TokenRaw " "
-                    , Just <| Language.ServiceRenderer.TokenVariable "user"
-                    , Just <| Language.ServiceRenderer.TokenRaw " "
-                    , Just <| Language.ServiceRenderer.TokenRaw chat.message
-                    ]
+                else
+                    Language.getTextOrPath lang
+                        [ "chat", "not-allowed" ]
+            ]
 
 
 viewChatService : Language -> Data.Game -> Dict String Data.GameUser -> Data.ChatServiceMessage -> Html Msg

@@ -31,17 +31,16 @@ getLanguage dict =
 
 getTextFormat : Language -> List String -> Dict String String -> Maybe String
 getTextFormat language path vars =
-    Maybe.map
-        (\text ->
-            Dict.foldl
-                (\key ->
-                    String.replace <| "{" ++ key ++ "}"
-                )
-                text
-                vars
-        )
-    <|
-        getText language path
+    getText language path
+        |> Maybe.map
+            (\text ->
+                Dict.foldl
+                    (\key ->
+                        String.replace <| "{" ++ key ++ "}"
+                    )
+                    text
+                    vars
+            )
 
 
 getText : Language -> List String -> Maybe String
@@ -71,15 +70,15 @@ getTextFormatOrPath language path vars =
             x
 
         Nothing ->
-            String.concat <|
-                List.concat
-                    [ List.intersperse "." path
-                    , [ "(" ]
-                    , List.intersperse ", " <|
-                        List.map (\( key, value ) -> key ++ ": " ++ value) <|
-                            Dict.toList vars
-                    , [ ")" ]
-                    ]
+            List.concat
+                [ List.intersperse "." path
+                , [ "(" ]
+                , Dict.toList vars
+                    |> List.map (\( key, value ) -> key ++ ": " ++ value)
+                    |> List.intersperse ", "
+                , [ ")" ]
+                ]
+                |> String.concat
 
 
 getTextOrPath : Language -> List String -> String
@@ -89,8 +88,8 @@ getTextOrPath language path =
             x
 
         Nothing ->
-            String.concat <|
-                List.intersperse "." path
+            List.intersperse "." path
+                |> String.concat
 
 
 decodeLanguage : Decoder Language

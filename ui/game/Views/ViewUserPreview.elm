@@ -19,11 +19,11 @@ view lang avatar guest user =
                 [ div [ class "user-image" ]
                     [ Avatar.viewOrImg avatar user.picture
                     , if guest then
-                        div [ class "guest" ] <|
-                            List.singleton <|
-                                text <|
-                                    Language.getTextOrPath lang
-                                        [ "user-stats", "guest" ]
+                        Language.getTextOrPath lang
+                            [ "user-stats", "guest" ]
+                            |> text
+                            |> List.singleton
+                            |> div [ class "guest" ]
 
                       else
                         text ""
@@ -34,13 +34,12 @@ view lang avatar guest user =
                     [ Html.span [] [ text user.username ] ]
                 ]
             ]
-        , div [ class "reset-user" ] <|
-            List.singleton <|
-                Html.button
-                    [ HE.onClick () ]
-                <|
-                    List.singleton <|
-                        text <|
-                            Language.getTextOrPath lang
-                                [ "init", "reset-user" ]
+        , Language.getTextOrPath lang
+            [ "init", "reset-user" ]
+            |> text
+            |> List.singleton
+            |> Html.button
+                [ HE.onClick () ]
+            |> List.singleton
+            |> div [ class "reset-user" ]
         ]

@@ -72,12 +72,12 @@ new =
 connect : String -> String -> ( NetworkManager, Cmd msg )
 connect api token =
     ( Connected { api = api, token = token }
-    , WebSocket.send Ports.sendSocketCommand <|
-        WebSocket.Connect
-            { name = "wss"
-            , address = socketAddress api token
-            , protocol = ""
-            }
+    , WebSocket.Connect
+        { name = "wss"
+        , address = socketAddress api token
+        , protocol = ""
+        }
+        |> WebSocket.send Ports.sendSocketCommand
     )
 
 
@@ -98,16 +98,16 @@ socketAddress api token =
 
 receive : (Result JD.Error WebSocket.WebSocketMsg -> msg) -> Sub msg
 receive tagger =
-    Ports.receiveSocketMsg <|
-        WebSocket.receive tagger
+    WebSocket.receive tagger
+        |> Ports.receiveSocketMsg
 
 
 exit : ( NetworkManager, Cmd msg )
 exit =
     ( Unconnected
-    , WebSocket.send Ports.sendSocketCommand <|
-        WebSocket.Close
-            { name = "wss" }
+    , WebSocket.Close
+        { name = "wss" }
+        |> WebSocket.send Ports.sendSocketCommand
     )
 
 
@@ -191,6 +191,6 @@ subscriptions model =
         Sub.none
 
     else
-        Ports.receiveSocketClose <|
-            WsClosed
-                << JD.decodeValue decodeCloseEvent
+        WsClosed
+            << JD.decodeValue decodeCloseEvent
+            |> Ports.receiveSocketClose

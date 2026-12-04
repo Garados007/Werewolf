@@ -321,11 +321,11 @@ suite =
             , test "MultiPlayerNotification" <|
                 \() ->
                     expectEvent
-                        (MultiPlayerNotification <|
-                            Dict.fromList
-                                [ ( "HunterKill", [ "6b11f6bbba3ba947edfb226f", "6b11f6bbba3ba947edfb226d" ] )
-                                , ( "KilledAtNight", [ "6b11f6bbba3ba947edfb226b" ] )
-                                ]
+                        (Dict.fromList
+                            [ ( "HunterKill", [ "6b11f6bbba3ba947edfb226f", "6b11f6bbba3ba947edfb226d" ] )
+                            , ( "KilledAtNight", [ "6b11f6bbba3ba947edfb226b" ] )
+                            ]
+                            |> MultiPlayerNotification
                         )
                         Fixtures.multiPlayerNotification
             , test "RemoveVotingVote" <|

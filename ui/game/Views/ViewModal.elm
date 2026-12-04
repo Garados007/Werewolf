@@ -38,9 +38,9 @@ viewCondClose close title content =
                   else
                     text ""
                 ]
-            , Html.map Wrap <|
-                div [ class "modal-content" ]
-                    content
+            , div [ class "modal-content" ]
+                content
+                |> Html.map Wrap
             ]
         ]
 
@@ -52,17 +52,16 @@ view =
 
 viewOnlyClose : String -> List (Html Never) -> Html ()
 viewOnlyClose title content =
-    Html.map
-        (\msg ->
-            case msg of
-                Close ->
-                    ()
+    view title content
+        |> Html.map
+            (\msg ->
+                case msg of
+                    Close ->
+                        ()
 
-                Wrap subMsg ->
-                    never subMsg
-        )
-    <|
-        view title content
+                    Wrap subMsg ->
+                        never subMsg
+            )
 
 
 viewExtracted :
@@ -72,14 +71,13 @@ viewExtracted :
     -> List (Html innerMsg)
     -> Html outerMsg
 viewExtracted onClose onEvent title content =
-    Html.map
-        (\msg ->
-            case msg of
-                Close ->
-                    onClose
+    view title content
+        |> Html.map
+            (\msg ->
+                case msg of
+                    Close ->
+                        onClose
 
-                Wrap subMsg ->
-                    onEvent subMsg
-        )
-    <|
-        view title content
+                    Wrap subMsg ->
+                        onEvent subMsg
+            )

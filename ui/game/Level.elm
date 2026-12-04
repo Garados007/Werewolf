@@ -47,10 +47,10 @@ getData time (Level level) =
 
             showLevel : Int
             showLevel =
-                min level.data.level <|
-                    (+) level.old.level <|
-                        timeDiff
-                            // 1000
+                timeDiff
+                    // 1000
+                    |> (+) level.old.level
+                    |> min level.data.level
 
             minXP : Int
             minXP =
@@ -88,12 +88,12 @@ getData time (Level level) =
 
             xp : Int
             xp =
-                min maxXP <|
-                    (+) minXP <|
-                        round <|
-                            (*) (toFloat <| maxXP - minXP) <|
-                                toFloat currentTime
-                                    / 1000
+                toFloat currentTime
+                    / 1000
+                    |> (*) (toFloat <| maxXP - minXP)
+                    |> round
+                    |> (+) minXP
+                    |> min maxXP
         in
         { level = showLevel
         , xp = xp

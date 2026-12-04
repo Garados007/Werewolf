@@ -43,12 +43,11 @@ viewModel model =
                             |> String.split uniqueHead
                    )
     in
-    pre
-        [ style "display" "table"
-        , Html.Attributes.class "elm-debug-extra-output"
-        ]
-    <|
-        (::)
+    lines
+        |> List.map splitLine
+        |> List.filter (Tuple.second >> String.trim >> String.isEmpty >> not)
+        |> List.indexedMap viewLine
+        |> (::)
             (Html.node "style"
                 [ Html.Attributes.attribute "rel" "stylesheet"
                 , Html.Attributes.attribute "property" "stylesheet"
@@ -78,11 +77,10 @@ viewModel model =
 """
                 ]
             )
-        <|
-            List.indexedMap viewLine <|
-                List.filter (Tuple.second >> String.trim >> String.isEmpty >> not) <|
-                    List.map splitLine <|
-                        lines
+        |> pre
+            [ style "display" "table"
+            , Html.Attributes.class "elm-debug-extra-output"
+            ]
 
 
 viewLine : Int -> ( Int, String ) -> Html msg
@@ -112,108 +110,107 @@ px int =
 
 formatString2 : String -> String
 formatString2 str =
-    String.concat <|
-        List.reverse <|
-            .result <|
-                List.foldl
-                    (\firstChar cary ->
-                        if cary.isInQuotes then
-                            if firstChar == quote then
-                                { cary
-                                    | isInQuotes = not cary.isInQuotes
-                                    , result =
-                                        firstChar
-                                            :: cary.result
-                                    , lastOpen = False
-                                    , optResult = Nothing
-                                }
+    String.toList str
+        |> List.map String.fromChar
+        |> List.foldl
+            (\firstChar cary ->
+                if cary.isInQuotes then
+                    if firstChar == quote then
+                        { cary
+                            | isInQuotes = not cary.isInQuotes
+                            , result =
+                                firstChar
+                                    :: cary.result
+                            , lastOpen = False
+                            , optResult = Nothing
+                        }
+
+                    else
+                        { cary
+                            | result =
+                                firstChar
+                                    :: cary.result
+                            , lastOpen = False
+                            , optResult = Nothing
+                        }
+
+                else if String.contains firstChar newLineChars then
+                    { cary
+                        | result =
+                            firstChar
+                                :: pad cary.indent
+                                :: uniqueHead
+                                :: cary.result
+                        , lastOpen = False
+                        , optResult = Nothing
+                    }
+
+                else if String.contains firstChar indentChars then
+                    { cary
+                        | indent = cary.indent + incr
+                        , result =
+                            firstChar
+                                :: pad (cary.indent + incr)
+                                :: uniqueHead
+                                :: cary.result
+                        , lastOpen = True
+                        , optResult =
+                            firstChar
+                                :: cary.result
+                                |> Just
+                    }
+
+                else if String.contains firstChar outdentChars then
+                    { cary
+                        | indent = cary.indent - incr
+                        , result =
+                            if cary.lastOpen then
+                                case cary.optResult of
+                                    Just result ->
+                                        firstChar :: result
+
+                                    Nothing ->
+                                        firstChar :: cary.result
 
                             else
-                                { cary
-                                    | result =
-                                        firstChar
-                                            :: cary.result
-                                    , lastOpen = False
-                                    , optResult = Nothing
-                                }
-
-                        else if String.contains firstChar newLineChars then
-                            { cary
-                                | result =
-                                    firstChar
-                                        :: pad cary.indent
-                                        :: uniqueHead
-                                        :: cary.result
-                                , lastOpen = False
-                                , optResult = Nothing
-                            }
-
-                        else if String.contains firstChar indentChars then
-                            { cary
-                                | indent = cary.indent + incr
-                                , result =
-                                    firstChar
-                                        :: pad (cary.indent + incr)
-                                        :: uniqueHead
-                                        :: cary.result
-                                , lastOpen = True
-                                , optResult =
-                                    Just <|
-                                        firstChar
-                                            :: cary.result
-                            }
-
-                        else if String.contains firstChar outdentChars then
-                            { cary
-                                | indent = cary.indent - incr
-                                , result =
-                                    if cary.lastOpen then
-                                        case cary.optResult of
-                                            Just result ->
-                                                firstChar :: result
-
-                                            Nothing ->
-                                                firstChar :: cary.result
-
-                                    else
-                                        pad (cary.indent - incr)
-                                            :: uniqueHead
-                                            :: firstChar
-                                            :: pad cary.indent
-                                            :: uniqueHead
-                                            :: cary.result
-                                , lastOpen = False
-                                , optResult = Nothing
-                            }
-
-                        else if firstChar == quote then
-                            { cary
-                                | isInQuotes = not cary.isInQuotes
-                                , result =
-                                    firstChar
-                                        :: cary.result
-                                , lastOpen = False
-                                , optResult = Nothing
-                            }
-
-                        else
-                            { cary
-                                | result =
-                                    firstChar
-                                        :: cary.result
-                                , lastOpen = False
-                                , optResult = Nothing
-                            }
-                    )
-                    { isInQuotes = False
-                    , indent = 0
-                    , result = []
-                    , lastOpen = False
-                    , optResult = Nothing
+                                pad (cary.indent - incr)
+                                    :: uniqueHead
+                                    :: firstChar
+                                    :: pad cary.indent
+                                    :: uniqueHead
+                                    :: cary.result
+                        , lastOpen = False
+                        , optResult = Nothing
                     }
-                <|
-                    List.map String.fromChar <|
-                        String.toList str
+
+                else if firstChar == quote then
+                    { cary
+                        | isInQuotes = not cary.isInQuotes
+                        , result =
+                            firstChar
+                                :: cary.result
+                        , lastOpen = False
+                        , optResult = Nothing
+                    }
+
+                else
+                    { cary
+                        | result =
+                            firstChar
+                                :: cary.result
+                        , lastOpen = False
+                        , optResult = Nothing
+                    }
+            )
+            { isInQuotes = False
+            , indent = 0
+            , result = []
+            , lastOpen = False
+            , optResult = Nothing
+            }
+        |> .result
+        |> List.reverse
+        |> String.concat
 
 
 

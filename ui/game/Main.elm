@@ -93,17 +93,16 @@ main =
         , view =
             \model ->
                 { title =
-                    (if getNav model |> .dev then
-                        (++) "(Dev) "
+                    Language.getText
+                        (LangConfig.getRootLang <| getLang model)
+                        [ "init", "title" ]
+                        |> Maybe.withDefault "Werewolf"
+                        |> (if getNav model |> .dev then
+                                (++) "(Dev) "
 
-                     else
-                        identity
-                    )
-                    <|
-                        Maybe.withDefault "Werewolf" <|
-                            Language.getText
-                                (LangConfig.getRootLang <| getLang model)
-                                [ "init", "title" ]
+                            else
+                                identity
+                           )
                 , body = view model
                 }
         , update = update
@@ -390,23 +389,34 @@ init () url key =
         ( storage, storageCmd ) =
             Storage.init
     in
-    Tuple.mapSecond
-        (\cmd ->
-            Cmd.batch
-                [ cmd
-                , Network.getLangInfo
-                    |> Cmd.map ReceiveLangInfo
-                , Network.getGameLang (LangConfig.unwrap lang).lang
-                    |> Cmd.map
-                        (ReceiveGameLang (LangConfig.unwrap lang).lang)
-                , Cmd.map WrapStorage storageCmd
-                , Random.generate InitGuestCode <|
-                    Random.String.rangeLengthString 4 12 <|
-                        Random.Char.latin
-                ]
+    Url.Parser.parse
+        (Url.Parser.s "game"
+            </> Url.Parser.string
+            </> Url.Parser.string
+            |> Url.Parser.map
+                (\serverId lobbyId ->
+                    navigateTo nav
+                        ("/game/" ++ serverId ++ "/" ++ lobbyId)
+                        |> (\( nnav, ncmd ) ->
+                                ( InitGame
+                                    { lang = lang
+                                    , serverId = serverId
+                                    , lobbyId = lobbyId
+                                    , lobbyUser = Nothing
+                                    , storage = storage
+                                    , avatar = Avatar.empty
+                                    , nav = nnav
+                                    }
+                                , Cmd.batch
+                                    [ initGame serverId lobbyId
+                                    , ncmd
+                                    ]
+                                )
+                           )
+                )
         )
-    <|
-        Maybe.Extra.unpack
+        url
+        |> Maybe.Extra.unpack
             (\() ->
                 case Auth.parseCode url of
                     Auth.Empty ->
@@ -448,90 +458,74 @@ init () url key =
                                         , avatar = Avatar.empty
                                         }
                                     , Cmd.batch
-                                        [ Http.request <|
-                                            Auth.makeTokenRequest
-                                                GotAccessToken
-                                                { credentials =
-                                                    { clientId = Config.oauthClientId
-                                                    , secret = Nothing
-                                                    }
-                                                , code = code
-                                                , url =
-                                                    { oauthBaseServerUrl
-                                                        | path = Config.oauthTokenEndpoint
-                                                    }
-                                                , redirectUri = redirectUri nav
+                                        [ Auth.makeTokenRequest
+                                            GotAccessToken
+                                            { credentials =
+                                                { clientId = Config.oauthClientId
+                                                , secret = Nothing
                                                 }
+                                            , code = code
+                                            , url =
+                                                { oauthBaseServerUrl
+                                                    | path = Config.oauthTokenEndpoint
+                                                }
+                                            , redirectUri = redirectUri nav
+                                            }
+                                            |> Http.request
                                         , ncmd
                                         ]
                                     )
                                )
             )
             identity
-        <|
-            Url.Parser.parse
-                (Url.Parser.s "game"
-                    </> Url.Parser.string
-                    </> Url.Parser.string
-                    |> Url.Parser.map
-                        (\serverId lobbyId ->
-                            navigateTo nav
-                                ("/game/" ++ serverId ++ "/" ++ lobbyId)
-                                |> (\( nnav, ncmd ) ->
-                                        ( InitGame
-                                            { lang = lang
-                                            , serverId = serverId
-                                            , lobbyId = lobbyId
-                                            , lobbyUser = Nothing
-                                            , storage = storage
-                                            , avatar = Avatar.empty
-                                            , nav = nnav
-                                            }
-                                        , Cmd.batch
-                                            [ initGame serverId lobbyId
-                                            , ncmd
-                                            ]
-                                        )
-                                   )
-                        )
-                )
-                url
+        |> Tuple.mapSecond
+            (\cmd ->
+                Cmd.batch
+                    [ cmd
+                    , Network.getLangInfo
+                        |> Cmd.map ReceiveLangInfo
+                    , Network.getGameLang (LangConfig.unwrap lang).lang
+                        |> Cmd.map
+                            (ReceiveGameLang (LangConfig.unwrap lang).lang)
+                    , Cmd.map WrapStorage storageCmd
+                    , Random.Char.latin
+                        |> Random.String.rangeLengthString 4 12
+                        |> Random.generate InitGuestCode
+                    ]
+            )
 
 
 initGame : String -> String -> Cmd Msg
 initGame serverId lobbyId =
-    Cmd.map
-        (Maybe.withDefault Noop)
-    <|
-        Cmd.map
+    Pronto.getServerInfo
+        { host = Config.prontoHost }
+        serverId
+        |> Cmd.map
             (Maybe.map <|
                 \info ->
-                    ReceiveLobbyToken
-                        { server = info.id
-                        , api =
-                            info.info.games
-                                |> List.filterMap
-                                    (\game ->
-                                        if game.name == "werewolf" then
-                                            Just game.uri
-
-                                        else
-                                            Nothing
-                                    )
-                                |> List.head
-                                |> Maybe.withDefault info.info.uri
-                        , lobby = Nothing
+                    Ok
+                        { userToken = lobbyId
+                        , joinToken = Nothing
                         }
-                    <|
-                        Ok
-                            { userToken = lobbyId
-                            , joinToken = Nothing
+                        |> ReceiveLobbyToken
+                            { server = info.id
+                            , api =
+                                info.info.games
+                                    |> List.filterMap
+                                        (\game ->
+                                            if game.name == "werewolf" then
+                                                Just game.uri
+
+                                            else
+                                                Nothing
+                                        )
+                                    |> List.head
+                                    |> Maybe.withDefault info.info.uri
+                            , lobby = Nothing
                             }
             )
-        <|
-            Pronto.getServerInfo
-                { host = Config.prontoHost }
-                serverId
+        |> Cmd.map
+            (Maybe.withDefault Noop)
 
 
 urlChange : Model -> Url -> ( Model, Cmd Msg )
@@ -568,94 +562,93 @@ urlChange model url =
             getAvatarStorage model
 
         ( new, newCmd ) =
-            Maybe.Extra.unpack
-                (\() ->
-                    -- navigate to user and lobby selection
-                    case model of
-                        SelectUser _ ->
-                            ( model, Cmd.none )
+            Url.Parser.parse
+                (Url.Parser.s "game"
+                    </> Url.Parser.string
+                    </> Url.Parser.string
+                    |> Url.Parser.map
+                        (\serverId lobbyId ->
+                            -- navigate to game
+                            ( InitGame
+                                { lang = lang
+                                , serverId = serverId
+                                , lobbyId = lobbyId
+                                , lobbyUser =
+                                    case model of
+                                        SelectLobby data ->
+                                            Just ( data.user, data.token )
 
-                        OAuthLogin _ ->
-                            ( model, Cmd.none )
+                                        Game data ->
+                                            data.lobbyUser
 
-                        SelectLobby _ ->
-                            ( model, Cmd.none )
+                                        InitGame data ->
+                                            data.lobbyUser
 
-                        Game { lobbyUser, viewUser } ->
-                            case lobbyUser of
-                                Just ( user, token ) ->
-                                    ( SelectLobby
-                                        { nav = nav_old
-                                        , lang = lang
-                                        , storage = storage
-                                        , avatar = avatar
-                                        , token = token
-                                        , user = user
-                                        , model = LobbyInput.init nav_old.dev
-                                        , loading = False
-                                        , viewUser = viewUser
-                                        , error = Nothing
-                                        }
-                                    , Tuple.second Network.NetworkManager.exit
-                                    )
-
-                                Nothing ->
-                                    ( SelectUser
-                                        { nav = nav_old
-                                        , lang = lang
-                                        , guest = GuestInput.init storage
-                                        , storage = storage
-                                        , avatar = avatar
-                                        }
-                                    , Tuple.second Network.NetworkManager.exit
-                                    )
-
-                        InitGame _ ->
-                            ( SelectUser
-                                { nav = nav_old
-                                , lang = lang
-                                , guest = GuestInput.init storage
+                                        _ ->
+                                            Nothing
                                 , storage = storage
                                 , avatar = avatar
+                                , nav = nav_old
                                 }
-                            , Cmd.none
+                            , initGame serverId lobbyId
                             )
+                        )
                 )
-                identity
-            <|
-                Url.Parser.parse
-                    (Url.Parser.s "game"
-                        </> Url.Parser.string
-                        </> Url.Parser.string
-                        |> Url.Parser.map
-                            (\serverId lobbyId ->
-                                -- navigate to game
-                                ( InitGame
-                                    { lang = lang
-                                    , serverId = serverId
-                                    , lobbyId = lobbyId
-                                    , lobbyUser =
-                                        case model of
-                                            SelectLobby data ->
-                                                Just ( data.user, data.token )
+                url
+                |> Maybe.Extra.unpack
+                    (\() ->
+                        -- navigate to user and lobby selection
+                        case model of
+                            SelectUser _ ->
+                                ( model, Cmd.none )
 
-                                            Game data ->
-                                                data.lobbyUser
+                            OAuthLogin _ ->
+                                ( model, Cmd.none )
 
-                                            InitGame data ->
-                                                data.lobbyUser
+                            SelectLobby _ ->
+                                ( model, Cmd.none )
 
-                                            _ ->
-                                                Nothing
+                            Game { lobbyUser, viewUser } ->
+                                case lobbyUser of
+                                    Just ( user, token ) ->
+                                        ( SelectLobby
+                                            { nav = nav_old
+                                            , lang = lang
+                                            , storage = storage
+                                            , avatar = avatar
+                                            , token = token
+                                            , user = user
+                                            , model = LobbyInput.init nav_old.dev
+                                            , loading = False
+                                            , viewUser = viewUser
+                                            , error = Nothing
+                                            }
+                                        , Tuple.second Network.NetworkManager.exit
+                                        )
+
+                                    Nothing ->
+                                        ( SelectUser
+                                            { nav = nav_old
+                                            , lang = lang
+                                            , guest = GuestInput.init storage
+                                            , storage = storage
+                                            , avatar = avatar
+                                            }
+                                        , Tuple.second Network.NetworkManager.exit
+                                        )
+
+                            InitGame _ ->
+                                ( SelectUser
+                                    { nav = nav_old
+                                    , lang = lang
+                                    , guest = GuestInput.init storage
                                     , storage = storage
                                     , avatar = avatar
-                                    , nav = nav_old
                                     }
-                                , initGame serverId lobbyId
+                                , Cmd.none
                                 )
-                            )
                     )
-                    url
+                    identity
 
         nav_new : NavOpts
         nav_new =
@@ -746,13 +739,12 @@ viewLangFallbackBanner model list =
         Just origin ->
             { closeable = Just RemoveFallback
             , content =
-                Html.text <|
-                    Language.getTextFormatOrPath
+                Dict.fromList
+                    [ ( "lang", origin ) ]
+                    |> Language.getTextFormatOrPath
                         (LangConfig.getRootLang <| getLang model)
                         [ "fallback" ]
-                    <|
-                        Dict.fromList
-                            [ ( "lang", origin ) ]
+                    |> Html.text
             }
                 :: list
 
@@ -769,8 +761,8 @@ view model =
             [ Html.node "link"
                 [ HA.attribute "rel" "stylesheet"
                 , HA.attribute "property" "stylesheet"
-                , HA.attribute "href" <|
-                    Network.versionUrl "/content/css/style.css"
+                , Network.versionUrl "/content/css/style.css"
+                    |> HA.attribute "href"
                 ]
                 []
             , Styles.view
@@ -792,38 +784,37 @@ view model =
         <|
             case model of
                 SelectUser data ->
-                    List.singleton <|
-                        Layout.view (LangConfig.getRootLang <| getLang model)
-                            { titleButtonsLeft = []
-                            , titleButtonsRight = []
-                            , titleText =
-                                Layout.LangLayoutText
-                                    [ "init", "title" ]
-                            , leftSection = Html.text ""
-                            , showLeftSection = Just False
-                            , banner = viewLangFallbackBanner model []
-                            , contentClass = "init-select-user"
-                            , content =
-                                [ Html.h3 [] <|
-                                    singleLangBlock model
-                                        [ "init", "user-mode", "play-login" ]
-                                , Html.div [ HA.class "login-button" ] <|
-                                    List.singleton <|
-                                        Html.button
-                                            [ HE.onClick SelectLoginMode ]
-                                        <|
-                                            singleLangBlock model
-                                                [ "init", "user-mode", "continue-login" ]
-                                , Html.h3 [] <|
-                                    singleLangBlock model
-                                        [ "init", "user-mode", "play-guest" ]
-                                , Html.map WrapGuestInput <|
-                                    GuestInput.view data.avatar data.guest <|
-                                        LangConfig.getRootLang data.lang
-                                , Views.ViewVersion.view
-                                ]
-                            , bottomRightButton = Nothing
-                            }
+                    Layout.view (LangConfig.getRootLang <| getLang model)
+                        { titleButtonsLeft = []
+                        , titleButtonsRight = []
+                        , titleText =
+                            Layout.LangLayoutText
+                                [ "init", "title" ]
+                        , leftSection = Html.text ""
+                        , showLeftSection = Just False
+                        , banner = viewLangFallbackBanner model []
+                        , contentClass = "init-select-user"
+                        , content =
+                            [ singleLangBlock model
+                                [ "init", "user-mode", "play-login" ]
+                                |> Html.h3 []
+                            , singleLangBlock model
+                                [ "init", "user-mode", "continue-login" ]
+                                |> Html.button
+                                    [ HE.onClick SelectLoginMode ]
+                                |> List.singleton
+                                |> Html.div [ HA.class "login-button" ]
+                            , singleLangBlock model
+                                [ "init", "user-mode", "play-guest" ]
+                                |> Html.h3 []
+                            , LangConfig.getRootLang data.lang
+                                |> GuestInput.view data.avatar data.guest
+                                |> Html.map WrapGuestInput
+                            , Views.ViewVersion.view
+                            ]
+                        , bottomRightButton = Nothing
+                        }
+                        |> List.singleton
 
                 SelectLobby data ->
                     List.singleton <|
@@ -838,38 +829,37 @@ view model =
                                     Layout.LangLayoutText
                                         [ "init", "title" ]
                                 , leftSection =
-                                    Html.map (always ResetUser) <|
-                                        Views.ViewUserPreview.view
-                                            (LangConfig.getRootLang data.lang)
-                                            data.avatar
-                                            (data.token == Nothing)
-                                            data.user
+                                    Views.ViewUserPreview.view
+                                        (LangConfig.getRootLang data.lang)
+                                        data.avatar
+                                        (data.token == Nothing)
+                                        data.user
+                                        |> Html.map (always ResetUser)
                                 , showLeftSection = data.viewUser
                                 , banner =
-                                    viewLangFallbackBanner model <|
-                                        List.concat
-                                            [ if Maybe.map .lost data.token == Just True then
-                                                List.singleton
-                                                    { closeable = Just RemoveLostToken
-                                                    , content =
-                                                        Html.text <|
-                                                            Language.getTextOrPath
-                                                                (LangConfig.getRootLang data.lang)
-                                                                [ "init", "lost-token" ]
-                                                    }
+                                    List.concat
+                                        [ if Maybe.map .lost data.token == Just True then
+                                            List.singleton
+                                                { closeable = Just RemoveLostToken
+                                                , content =
+                                                    Language.getTextOrPath
+                                                        (LangConfig.getRootLang data.lang)
+                                                        [ "init", "lost-token" ]
+                                                        |> Html.text
+                                                }
 
-                                              else
-                                                []
-                                            , List.map (Layout.mapBanner WrapLobbyInput) <|
-                                                LobbyInput.viewBanner data.model
-                                            ]
+                                          else
+                                            []
+                                        , LobbyInput.viewBanner data.model
+                                            |> List.map (Layout.mapBanner WrapLobbyInput)
+                                        ]
+                                        |> viewLangFallbackBanner model
                                 , contentClass = "init-select-user"
                                 , content =
-                                    [ Html.map WrapLobbyInput <|
-                                        LobbyInput.view data.model
+                                    [ LangConfig.getRootLang data.lang
+                                        |> LobbyInput.view data.model
                                             (Maybe.map .lost data.token /= Just True)
-                                        <|
-                                            LangConfig.getRootLang data.lang
+                                        |> Html.map WrapLobbyInput
                                     , Views.ViewVersion.view
                                     , case data.error of
                                         Just error ->
@@ -890,25 +880,25 @@ view model =
                             Layout.view
                                 (Model.getLang data.game)
                                 { titleButtonsLeft =
-                                    (\x -> x ++ viewUserButtons data.viewUser) <|
-                                        List.map (Layout.mapButton WrapGame) <|
-                                            GameMain.viewTopLeftButtons data.game
+                                    GameMain.viewTopLeftButtons data.game
+                                        |> List.map (Layout.mapButton WrapGame)
+                                        |> (\x -> x ++ viewUserButtons data.viewUser)
                                 , titleButtonsRight =
-                                    List.map (Layout.mapButton WrapGame) <|
-                                        GameMain.viewTopRightButtons data.game
+                                    GameMain.viewTopRightButtons data.game
+                                        |> List.map (Layout.mapButton WrapGame)
                                 , titleText = GameMain.viewTitle data.game
                                 , leftSection =
-                                    Html.map WrapGame <|
-                                        GameMain.viewLeftSection data.game
+                                    GameMain.viewLeftSection data.game
+                                        |> Html.map WrapGame
                                 , showLeftSection = data.viewUser
                                 , banner =
-                                    viewLangFallbackBanner model <|
-                                        List.map (Layout.mapBanner WrapGame) <|
-                                            GameMain.viewBanner data.game
+                                    GameMain.viewBanner data.game
+                                        |> List.map (Layout.mapBanner WrapGame)
+                                        |> viewLangFallbackBanner model
                                 , contentClass = ""
                                 , content =
-                                    List.map (Html.map WrapGame) <|
-                                        GameMain.view data.game
+                                    GameMain.view data.game
+                                        |> List.map (Html.map WrapGame)
                                 , bottomRightButton =
                                     GameMain.viewBottomRightButton data.game
                                         |> Maybe.map (Layout.mapButton WrapGame)
@@ -957,31 +947,31 @@ viewRestError lang error =
                 RestStatus _ info ->
                     ( "server", info )
     in
-    Html.map (always CloseRestError) <|
-        Views.ViewModal.viewOnlyClose (text [ "title" ])
-            [ Html.div [ HA.class "rest-error" ]
-                [ Html.p [] [ Html.text <| text [ key ] ]
-                , case detail of
-                    Just info ->
-                        Html.p [ HA.class "detail" ] [ Html.text info ]
+    Views.ViewModal.viewOnlyClose (text [ "title" ])
+        [ Html.div [ HA.class "rest-error" ]
+            [ Html.p [] [ Html.text <| text [ key ] ]
+            , case detail of
+                Just info ->
+                    Html.p [ HA.class "detail" ] [ Html.text info ]
 
-                    Nothing ->
-                        Html.text ""
-                ]
+                Nothing ->
+                    Html.text ""
             ]
+        ]
+        |> Html.map (always CloseRestError)
 
 
 viewLoading : Html msg
 viewLoading =
     Html.div [ HA.id "elm" ]
-        [ Html.div [ HA.class "lds-loading" ] <|
-            List.singleton <|
-                Svg.svg [ SA.viewBox "0 0 400 400" ] <|
-                    List.singleton <|
-                        Svg.path
-                            [ SA.d "M187.719 9.388c-5.793 2.519-9.438 7.871-9.425 13.837.009 3.822.296 4.601 3.109 8.422.955 1.298 1.952 3.033 2.215 3.856 1.503 4.713 3.671 6.724 8.325 7.722 11.902 2.553 20.947-12.944 12.121-20.768-1.472-1.305-3.393-3.386-4.27-4.625-6.386-9.021-8.058-10.19-12.075-8.444M259.955 21.3c-1.927 2.62-2.45 4.182-2.782 8.308-.377 4.686-1.237 7.022-4.071 11.059-6.72 9.569-6.082 13.184 2.816 15.961 12.094 3.776 18.18-1.284 17.555-14.594-.55-11.709-3.017-18.609-7.592-21.233-3.017-1.73-4.371-1.616-5.926.499m-94.331 33.569c-5.619 2.079-20.028 22.336-29.257 41.131-13.68 27.86-13.083 34.99 4.686 56 8.799 10.403 10.774 11.2 27.758 11.2 11.973 0 13.55-.211 17.189-2.303 3.649-2.097 9.761-8.835 11.946-13.17 9.431-18.712 12.036-44.207 5.851-57.261-2.812-5.936-11.595-17.278-16.397-21.175-15.445-12.535-19.542-15.248-21.776-14.422M262.4 78.423c-10.832 1.601-22.299 10.997-28.212 23.116-4.105 8.415-5.084 10.767-6.515 15.661-7.04 24.073-6.442 40.162 1.811 48.648 2.786 2.865 6.728 5.572 12.644 8.683 5.373 2.825 10.88 6.269 15.996 10.004 12.483 9.115 16.518 8.955 23.595-.935 1.495-2.09 3.974-5.51 5.508-7.6 3.578-4.875 5.998-9.683 7.819-15.535 1.974-6.343 4.424-12.868 7.494-19.958 7.121-16.442 8.18-31.961 2.868-42.027-4.783-9.065-13.309-16.962-21.269-19.701-2.448-.842-16.854-1.078-21.739-.356m-160.295 2.816c-10.941 5.416-2.63 33.161 9.934 33.161 6.481 0 10.371-9.36 6.816-16.4-.5-.99-1.322-2.88-1.827-4.2-4.33-11.324-9.178-15.404-14.923-12.561M84.8 117.049c-14.618 2.845-23.658 25.978-22.49 57.551.468 12.634 1.625 22.629 3.196 27.6 2.788 8.826 14.994 19.804 30.92 27.81 17.489 8.791 26.99 8.381 32.663-1.41 6.21-10.717 7.318-22.205 3.416-35.4-2.156-7.287-2.534-9.842-2.899-19.6-.431-11.517-1.659-17.284-5.02-23.577-.536-1.003-1.807-3.713-2.825-6.023-5.795-13.153-6.581-14.537-9.806-17.272-8.479-7.19-19.592-11.151-27.155-9.679m233.807 6.373c-9.958 3.423-21.233 36.327-16.011 46.724 4.698 9.351 23.111 12.729 28.692 5.262 6.045-8.086 8.853-24.137 5.782-33.046-3.462-10.04-13.725-20.569-18.463-18.94M306.8 182.748c-6.358 1.338-17.681 5.161-23.852 8.052-6.621 3.103-8.977 4.889-16.948 12.851-7.423 7.415-10.44 10.259-15.223 14.349-9.188 7.859-17.329 18.104-19.388 24.4-2.343 7.162-.435 11.382 8.411 18.605 1.98 1.617 4.95 4.118 6.6 5.558 1.65 1.44 4.44 3.856 6.2 5.368a352.462 352.462 0 016.769 6.014c8.834 8.08 17.353 12.956 21.33 12.21 1.722-.323 4.101-2.101 8.705-6.507 1.982-1.896 5.21-4.798 7.174-6.448 23.659-19.879 32.8-32.549 35.275-48.895 1.091-7.204.999-17.299-.192-21.105-6.177-19.738-13.42-26.861-24.861-24.452m-116.6 39.898c-8.373.768-11.071 1.083-15.4 1.798-7.26 1.198-14.197 2.912-20.8 5.14-17.881 6.032-22.528 10.175-34.784 31.016-5.547 9.432-11.044 15.103-21.635 22.323-14.472 9.866-17.854 18.802-11.545 30.506 5.431 10.075 16.029 18.015 33.564 25.149 1.43.582 4.76 2.022 7.4 3.2 6.04 2.697 10.356 4.254 16.2 5.844 2.53.689 6.402 1.85 8.604 2.579 2.202.73 4.722 1.459 5.6 1.621 10.427 1.926 15.943 6.821 18.569 16.479 2.341 8.61 3.215 10.175 7.181 12.867 14.663 9.951 41.417 12.247 56.994 4.889 10.388-4.906 16.511-13.864 23.736-34.726l1.916-5.531.045-13c.034-9.702.212-14.16.7-17.575 2.287-15.98-3.173-23.572-18.145-25.229-13.26-1.468-20.025-4.927-24.242-12.396a232.948 232.948 0 00-3.287-5.542c-2.746-4.488-3.452-6.506-5.504-15.712-1.823-8.186-1.886-8.619-2.59-17.746-.758-9.825-2.01-12.988-5.92-14.964-1.454-.735-12.367-1.383-16.657-.99"
-                            ]
-                            []
+        [ Svg.path
+            [ SA.d "M187.719 9.388c-5.793 2.519-9.438 7.871-9.425 13.837.009 3.822.296 4.601 3.109 8.422.955 1.298 1.952 3.033 2.215 3.856 1.503 4.713 3.671 6.724 8.325 7.722 11.902 2.553 20.947-12.944 12.121-20.768-1.472-1.305-3.393-3.386-4.27-4.625-6.386-9.021-8.058-10.19-12.075-8.444M259.955 21.3c-1.927 2.62-2.45 4.182-2.782 8.308-.377 4.686-1.237 7.022-4.071 11.059-6.72 9.569-6.082 13.184 2.816 15.961 12.094 3.776 18.18-1.284 17.555-14.594-.55-11.709-3.017-18.609-7.592-21.233-3.017-1.73-4.371-1.616-5.926.499m-94.331 33.569c-5.619 2.079-20.028 22.336-29.257 41.131-13.68 27.86-13.083 34.99 4.686 56 8.799 10.403 10.774 11.2 27.758 11.2 11.973 0 13.55-.211 17.189-2.303 3.649-2.097 9.761-8.835 11.946-13.17 9.431-18.712 12.036-44.207 5.851-57.261-2.812-5.936-11.595-17.278-16.397-21.175-15.445-12.535-19.542-15.248-21.776-14.422M262.4 78.423c-10.832 1.601-22.299 10.997-28.212 23.116-4.105 8.415-5.084 10.767-6.515 15.661-7.04 24.073-6.442 40.162 1.811 48.648 2.786 2.865 6.728 5.572 12.644 8.683 5.373 2.825 10.88 6.269 15.996 10.004 12.483 9.115 16.518 8.955 23.595-.935 1.495-2.09 3.974-5.51 5.508-7.6 3.578-4.875 5.998-9.683 7.819-15.535 1.974-6.343 4.424-12.868 7.494-19.958 7.121-16.442 8.18-31.961 2.868-42.027-4.783-9.065-13.309-16.962-21.269-19.701-2.448-.842-16.854-1.078-21.739-.356m-160.295 2.816c-10.941 5.416-2.63 33.161 9.934 33.161 6.481 0 10.371-9.36 6.816-16.4-.5-.99-1.322-2.88-1.827-4.2-4.33-11.324-9.178-15.404-14.923-12.561M84.8 117.049c-14.618 2.845-23.658 25.978-22.49 57.551.468 12.634 1.625 22.629 3.196 27.6 2.788 8.826 14.994 19.804 30.92 27.81 17.489 8.791 26.99 8.381 32.663-1.41 6.21-10.717 7.318-22.205 3.416-35.4-2.156-7.287-2.534-9.842-2.899-19.6-.431-11.517-1.659-17.284-5.02-23.577-.536-1.003-1.807-3.713-2.825-6.023-5.795-13.153-6.581-14.537-9.806-17.272-8.479-7.19-19.592-11.151-27.155-9.679m233.807 6.373c-9.958 3.423-21.233 36.327-16.011 46.724 4.698 9.351 23.111 12.729 28.692 5.262 6.045-8.086 8.853-24.137 5.782-33.046-3.462-10.04-13.725-20.569-18.463-18.94M306.8 182.748c-6.358 1.338-17.681 5.161-23.852 8.052-6.621 3.103-8.977 4.889-16.948 12.851-7.423 7.415-10.44 10.259-15.223 14.349-9.188 7.859-17.329 18.104-19.388 24.4-2.343 7.162-.435 11.382 8.411 18.605 1.98 1.617 4.95 4.118 6.6 5.558 1.65 1.44 4.44 3.856 6.2 5.368a352.462 352.462 0 016.769 6.014c8.834 8.08 17.353 12.956 21.33 12.21 1.722-.323 4.101-2.101 8.705-6.507 1.982-1.896 5.21-4.798 7.174-6.448 23.659-19.879 32.8-32.549 35.275-48.895 1.091-7.204.999-17.299-.192-21.105-6.177-19.738-13.42-26.861-24.861-24.452m-116.6 39.898c-8.373.768-11.071 1.083-15.4 1.798-7.26 1.198-14.197 2.912-20.8 5.14-17.881 6.032-22.528 10.175-34.784 31.016-5.547 9.432-11.044 15.103-21.635 22.323-14.472 9.866-17.854 18.802-11.545 30.506 5.431 10.075 16.029 18.015 33.564 25.149 1.43.582 4.76 2.022 7.4 3.2 6.04 2.697 10.356 4.254 16.2 5.844 2.53.689 6.402 1.85 8.604 2.579 2.202.73 4.722 1.459 5.6 1.621 10.427 1.926 15.943 6.821 18.569 16.479 2.341 8.61 3.215 10.175 7.181 12.867 14.663 9.951 41.417 12.247 56.994 4.889 10.388-4.906 16.511-13.864 23.736-34.726l1.916-5.531.045-13c.034-9.702.212-14.16.7-17.575 2.287-15.98-3.173-23.572-18.145-25.229-13.26-1.468-20.025-4.927-24.242-12.396a232.948 232.948 0 00-3.287-5.542c-2.746-4.488-3.452-6.506-5.504-15.712-1.823-8.186-1.886-8.619-2.59-17.746-.758-9.825-2.01-12.988-5.92-14.964-1.454-.735-12.367-1.383-16.657-.99"
+            ]
+            []
+            |> List.singleton
+            |> Svg.svg [ SA.viewBox "0 0 400 400" ]
+            |> List.singleton
+            |> Html.div [ HA.class "lds-loading" ]
         ]
 
 
@@ -1051,19 +1041,19 @@ update msg model =
 
         ( SelectLoginMode, SelectUser data ) ->
             ( model
-            , Browser.Navigation.load <|
-                Url.toString <|
-                    Auth.makeAuthorizationUrl
-                        { clientId = Config.oauthClientId
-                        , redirectUri =
-                            redirectUri data.nav
-                        , scope = [ "openid", "profile" ]
-                        , state = Nothing
-                        , url =
-                            { oauthBaseServerUrl
-                                | path = Config.oauthAuthorizationEndpoint
-                            }
-                        }
+            , Auth.makeAuthorizationUrl
+                { clientId = Config.oauthClientId
+                , redirectUri =
+                    redirectUri data.nav
+                , scope = [ "openid", "profile" ]
+                , state = Nothing
+                , url =
+                    { oauthBaseServerUrl
+                        | path = Config.oauthAuthorizationEndpoint
+                    }
+                }
+                |> Url.toString
+                |> Browser.Navigation.load
             )
 
         ( SelectLoginMode, _ ) ->
@@ -1077,9 +1067,9 @@ update msg model =
                 , storage = data.storage
                 , avatar = data.avatar
                 }
-            , Random.generate InitGuestCode <|
-                Random.String.rangeLengthString 4 12 <|
-                    Random.Char.latin
+            , Random.Char.latin
+                |> Random.String.rangeLengthString 4 12
+                |> Random.generate InitGuestCode
             )
 
         ( ResetUser, _ ) ->
@@ -1100,20 +1090,19 @@ update msg model =
                             | path = Config.oauthUserInfoEndpoint
                         }
                 , expect =
-                    Http.expectJson GotUserInfo <|
-                        JD.map2 UserInfo
+                    JD.oneOf
+                        [ JD.field Config.oauthPictureMap JD.string
+                        , JD.field Config.oauthEmailMap JD.string
+                            |> JD.map
+                                (\mail -> MD5.hex mail)
+                        ]
+                        |> JD.map2 UserInfo
                             (JD.oneOf
                                 [ JD.field Config.oauthUsernameMap JD.string
                                 , JD.field Config.oauthUsernameDefaultMap JD.string
                                 ]
                             )
-                        <|
-                            JD.oneOf
-                                [ JD.field Config.oauthPictureMap JD.string
-                                , JD.field Config.oauthEmailMap JD.string
-                                    |> JD.map
-                                        (\mail -> MD5.hex mail)
-                                ]
+                        |> Http.expectJson GotUserInfo
                 , timeout = Nothing
                 , tracker = Nothing
                 }
@@ -1131,9 +1120,9 @@ update msg model =
                             }
                         , Cmd.batch
                             [ ncmd
-                            , Random.generate InitGuestCode <|
-                                Random.String.rangeLengthString 4 12 <|
-                                    Random.Char.latin
+                            , Random.Char.latin
+                                |> Random.String.rangeLengthString 4 12
+                                |> Random.generate InitGuestCode
                             ]
                         )
                    )
@@ -1169,9 +1158,9 @@ update msg model =
                             }
                         , Cmd.batch
                             [ ncmd
-                            , Random.generate InitGuestCode <|
-                                Random.String.rangeLengthString 4 12 <|
-                                    Random.Char.latin
+                            , Random.Char.latin
+                                |> Random.String.rangeLengthString 4 12
+                                |> Random.generate InitGuestCode
                             ]
                         )
                    )
@@ -1225,11 +1214,11 @@ update msg model =
             ( model, Cmd.none )
 
         ( ReceiveGuestToken info (Ok token), SelectLobby _ ) ->
-            Tuple.pair model <|
-                getEnterLobby
-                    info
-                    token
-                    True
+            getEnterLobby
+                info
+                token
+                True
+                |> Tuple.pair model
 
         ( ReceiveGuestToken _ (Err err), SelectLobby data ) ->
             ( showRestError err data
@@ -1267,24 +1256,23 @@ update msg model =
                    )
 
         ( ReceiveLobbyToken info (Ok token), InitGame data ) ->
-            Tuple.mapBoth
-                (\new ->
-                    Game
-                        { server = info
-                        , lobbyUser = data.lobbyUser
-                        , game = new
-                        , viewUser = Nothing
-                        , nav = data.nav
-                        }
-                )
-                (Cmd.map WrapGame)
-            <|
-                GameMain.init
-                    token.userToken
-                    info.api
-                    data.lang
-                    token.joinToken
-                    data.storage
+            GameMain.init
+                token.userToken
+                info.api
+                data.lang
+                token.joinToken
+                data.storage
+                |> Tuple.mapBoth
+                    (\new ->
+                        Game
+                            { server = info
+                            , lobbyUser = data.lobbyUser
+                            , game = new
+                            , viewUser = Nothing
+                            , nav = data.nav
+                            }
+                    )
+                    (Cmd.map WrapGame)
 
         ( ReceiveLobbyToken _ (Err err), SelectLobby data ) ->
             ( showRestError err data
@@ -1308,38 +1296,37 @@ update msg model =
                     returnGame data
 
                 _ ->
-                    (\( new, cmd ) ->
-                        if (LangConfig.unwrap new.lang).lang /= (LangConfig.unwrap data.game.lang).lang then
-                            data.nav
-                                |> (\old_nav ->
-                                        navigateTo
-                                            { old_nav
-                                                | lang = (LangConfig.unwrap new.lang).lang
-                                                , langFallback = Nothing
-                                            }
-                                            old_nav.url.path
-                                            |> (\( nav, ncmd ) ->
-                                                    ( Game
-                                                        { data
-                                                            | game = new
-                                                            , nav = nav
-                                                        }
-                                                    , Cmd.batch
-                                                        [ Cmd.map WrapGame cmd
-                                                        , ncmd
-                                                        ]
-                                                    )
-                                               )
-                                   )
+                    GameMain.update sub data.game
+                        |> (\( new, cmd ) ->
+                                if (LangConfig.unwrap new.lang).lang /= (LangConfig.unwrap data.game.lang).lang then
+                                    data.nav
+                                        |> (\old_nav ->
+                                                navigateTo
+                                                    { old_nav
+                                                        | lang = (LangConfig.unwrap new.lang).lang
+                                                        , langFallback = Nothing
+                                                    }
+                                                    old_nav.url.path
+                                                    |> (\( nav, ncmd ) ->
+                                                            ( Game
+                                                                { data
+                                                                    | game = new
+                                                                    , nav = nav
+                                                                }
+                                                            , Cmd.batch
+                                                                [ Cmd.map WrapGame cmd
+                                                                , ncmd
+                                                                ]
+                                                            )
+                                                       )
+                                           )
 
-                        else
-                            ( Game
-                                { data | game = new }
-                            , Cmd.map WrapGame cmd
-                            )
-                    )
-                    <|
-                        GameMain.update sub data.game
+                                else
+                                    ( Game
+                                        { data | game = new }
+                                    , Cmd.map WrapGame cmd
+                                    )
+                           )
 
         ( WrapGame _, _ ) ->
             ( model, Cmd.none )
@@ -1381,10 +1368,10 @@ update msg model =
             ( model, Cmd.none )
 
         ( ReceiveGameLang l (Err _), _ ) ->
-            Tuple.pair model <|
-                Browser.Navigation.load <|
-                    "?lang=de&lang-fallback-for="
-                        ++ Url.percentEncode l
+            "?lang=de&lang-fallback-for="
+                ++ Url.percentEncode l
+                |> Browser.Navigation.load
+                |> Tuple.pair model
 
         ( WrapStorage sub, _ ) ->
             getStorage model
@@ -1574,9 +1561,9 @@ returnGame data =
                             , storage = data.game.storage
                             , avatar = data.game.avatar
                             }
-                        , Random.generate InitGuestCode <|
-                            Random.String.rangeLengthString 4 12 <|
-                                Random.Char.latin
+                        , Random.Char.latin
+                            |> Random.String.rangeLengthString 4 12
+                            |> Random.generate InitGuestCode
                         )
                 )
                     |> Tuple.mapSecond
@@ -1667,13 +1654,11 @@ getEnterLobby info token guest =
                         , ( "token", token )
                         ]
                 , expect =
-                    expectRest
-                        (ReceiveLobbyToken info)
-                    <|
-                        JD.map
+                    JD.string
+                        |> JD.map
                             (\t -> LobbyJoinInfo t Nothing)
-                        <|
-                            JD.string
+                        |> expectRest
+                            (ReceiveLobbyToken info)
                 }
 
         Nothing ->
@@ -1691,17 +1676,15 @@ getEnterLobby info token guest =
                     formEncodedBody
                         [ ( "token", token ) ]
                 , expect =
-                    expectRest
-                        (ReceiveLobbyToken info)
-                    <|
-                        JD.map2 LobbyJoinInfo
+                    JD.map2 Data.LobbyJoinToken
+                        (JD.field "token" JD.string)
+                        (JD.field "alive-until" Iso8601.decoder)
+                        |> JD.field "join-token"
+                        |> JD.map Just
+                        |> JD.map2 LobbyJoinInfo
                             (JD.field "id" JD.string)
-                        <|
-                            JD.map Just <|
-                                JD.field "join-token" <|
-                                    JD.map2 Data.LobbyJoinToken
-                                        (JD.field "token" JD.string)
-                                        (JD.field "alive-until" Iso8601.decoder)
+                        |> expectRest
+                            (ReceiveLobbyToken info)
                 }
 
 
@@ -1716,8 +1699,8 @@ subscriptions model =
 
             Game data ->
                 Sub.batch
-                    [ Sub.map WrapGame <|
-                        GameMain.subscriptions data.game
+                    [ GameMain.subscriptions data.game
+                        |> Sub.map WrapGame
                     , Maybe.andThen Tuple.second data.lobbyUser
                         |> Maybe.map AuthToken.subscriptions
                         |> Maybe.withDefault Sub.none

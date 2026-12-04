@@ -28,8 +28,8 @@ type Msg
 init : Storage -> Model
 init storage =
     { name =
-        Maybe.withDefault "" <|
-            Storage.get .guestName storage
+        Storage.get .guestName storage
+            |> Maybe.withDefault ""
     , email = ""
     , debouncer = Debounce.init 250 ""
     }
@@ -51,9 +51,9 @@ view : Avatar.AvatarStorage -> Model -> Language -> Html Msg
 view avatar model lang =
     div [ class "guest-input-box" ]
         [ div [ class "input" ]
-            [ div [ class "name" ] <|
-                singleLangBlock lang
-                    [ "init", "guest-input", "name" ]
+            [ singleLangBlock lang
+                [ "init", "guest-input", "name" ]
+                |> div [ class "name" ]
             , div [ class "value" ]
                 [ Html.input
                     [ HA.type_ "text"
@@ -75,12 +75,12 @@ view avatar model lang =
                     Debounce.settled model.debouncer
             ]
         , div [ class "input" ]
-            [ div [ class "name" ] <|
-                singleLangBlock lang
-                    [ "init", "guest-input", "image-code" ]
-            , div [ class "hint" ] <|
-                singleLangBlock lang
-                    [ "init", "guest-input", "image-hint" ]
+            [ singleLangBlock lang
+                [ "init", "guest-input", "image-code" ]
+                |> div [ class "name" ]
+            , singleLangBlock lang
+                [ "init", "guest-input", "image-hint" ]
+                |> div [ class "hint" ]
             , div [ class "value" ]
                 [ Html.input
                     [ HA.type_ "text"
@@ -93,13 +93,12 @@ view avatar model lang =
                 ]
             ]
         , div [ class "button" ]
-            [ Html.button
-                [ HE.onClick DoContinue
-                , HA.disabled <| String.trim model.name == ""
-                ]
-              <|
-                singleLangBlock lang
-                    [ "init", "guest-input", "continue" ]
+            [ singleLangBlock lang
+                [ "init", "guest-input", "continue" ]
+                |> Html.button
+                    [ HE.onClick DoContinue
+                    , HA.disabled <| String.trim model.name == ""
+                    ]
             ]
         ]
 

@@ -85,39 +85,37 @@ view model canContinue lang =
     div [ class "lobby-selection-box" ]
         [ div [ class "options" ]
             [ div [ class "option" ]
-                [ div [ class "title" ] <|
-                    singleLangBlock lang
-                        [ "init", "lobby-input", "create" ]
+                [ singleLangBlock lang
+                    [ "init", "lobby-input", "create" ]
+                    |> div [ class "title" ]
                 , div [ class "space" ] []
-                , Html.button
-                    [ HE.onClick SelectCreate
-                    , HA.disabled <| not canContinue
-                    ]
-                  <|
-                    singleLangBlock lang
-                        [ "init", "lobby-input", "start" ]
+                , singleLangBlock lang
+                    [ "init", "lobby-input", "start" ]
+                    |> Html.button
+                        [ HE.onClick SelectCreate
+                        , HA.disabled <| not canContinue
+                        ]
                 ]
             , div [ class "option" ]
-                [ div [ class "title" ] <|
-                    singleLangBlock lang
-                        [ "init", "lobby-input", "join" ]
+                [ singleLangBlock lang
+                    [ "init", "lobby-input", "join" ]
+                    |> div [ class "title" ]
                 , Html.input
                     [ HA.type_ "text"
                     , HA.value model.lobbyToken
-                    , HA.placeholder <|
-                        Language.getTextOrPath lang
-                            [ "init", "lobby-input", "hint" ]
+                    , Language.getTextOrPath lang
+                        [ "init", "lobby-input", "hint" ]
+                        |> HA.placeholder
                     , onNotShiftEnter SelectJoin
                     , HE.onInput Input
                     ]
                     []
-                , Html.button
-                    [ HE.onClick SelectJoin
-                    , HA.disabled <| not canContinue
-                    ]
-                  <|
-                    singleLangBlock lang
-                        [ "init", "lobby-input", "start" ]
+                , singleLangBlock lang
+                    [ "init", "lobby-input", "start" ]
+                    |> Html.button
+                        [ HE.onClick SelectJoin
+                        , HA.disabled <| not canContinue
+                        ]
                 ]
             ]
         ]
@@ -146,18 +144,17 @@ update msg model =
                 Nothing
 
         GotJoinToken (Just token) ->
-            Triple.triple
-                model
-                Cmd.none
-            <|
-                Just
-                    { server = token.server
-                    , api =
-                        token.gameUri
-                            |> Maybe.withDefault token.apiUri
-                            |> fixPath
-                    , lobby = Just token.lobby
-                    }
+            Just
+                { server = token.server
+                , api =
+                    token.gameUri
+                        |> Maybe.withDefault token.apiUri
+                        |> fixPath
+                , lobby = Just token.lobby
+                }
+                |> Triple.triple
+                    model
+                    Cmd.none
 
         GotJoinToken Nothing ->
             Triple.triple
@@ -182,15 +179,14 @@ update msg model =
                 Nothing
 
         GotCreateServer (Just info) ->
-            Triple.triple
-                model
-                Cmd.none
-            <|
-                Just
-                    { server = info.id
-                    , api = fixPath info.gameUri
-                    , lobby = Nothing
-                    }
+            Just
+                { server = info.id
+                , api = fixPath info.gameUri
+                , lobby = Nothing
+                }
+                |> Triple.triple
+                    model
+                    Cmd.none
 
         GotCreateServer Nothing ->
             Triple.triple

@@ -54,11 +54,11 @@ main =
 
 init : () -> ( Model, Cmd Msg )
 init () =
-    Tuple.pair ModelInit <|
-        Http.get
-            { url = "/content/lang/index.json"
-            , expect = Http.expectJson RecIndex Data.decodeLangIndex
-            }
+    Http.get
+        { url = "/content/lang/index.json"
+        , expect = Http.expectJson RecIndex Data.decodeLangIndex
+        }
+        |> Tuple.pair ModelInit
 
 
 view : Model -> List (Html Msg)
@@ -102,8 +102,8 @@ view model =
                 (2 * m.total)
 
         ModelEditor m ->
-            Html.map WrapEditor <|
-                Editor.view m
+            Editor.view m
+                |> Html.map WrapEditor
 
         ModelErr err ->
             Translation.ViewProgress.view
@@ -145,24 +145,23 @@ update msg model =
                 length =
                     List.length list
             in
-            Tuple.pair
-                (ModelIndex
-                    { index = index
-                    , data = Data.initEditData
-                    , missing = length
-                    , total = length
-                    }
+            List.map
+                (\( source, url ) ->
+                    Http.get
+                        { url = url
+                        , expect = Http.expectJson (RecLang source) Data.decodeLang
+                        }
                 )
-            <|
-                Cmd.batch <|
-                    List.map
-                        (\( source, url ) ->
-                            Http.get
-                                { url = url
-                                , expect = Http.expectJson (RecLang source) Data.decodeLang
-                                }
-                        )
-                        list
+                list
+                |> Cmd.batch
+                |> Tuple.pair
+                    (ModelIndex
+                        { index = index
+                        , data = Data.initEditData
+                        , missing = length
+                        , total = length
+                        }
+                    )
 
         ( RecIndex _, _ ) ->
             ( model, Cmd.none )
@@ -200,23 +199,21 @@ update msg model =
             ( model, Cmd.none )
 
         ( StartLoadInfo, ModelIndex m ) ->
-            Tuple.pair
-                (ModelLangInfo
-                    { m
-                        | missing = m.total
-                    }
-                )
-            <|
-                Cmd.batch <|
-                    List.map
-                        (\( source, url ) ->
-                            Http.get
-                                { url = String.replace "/lang/" "/lang-info/" url
-                                , expect = Http.expectJson (RecLangInfo source) Data.decodeLangTranslation
-                                }
-                        )
-                    <|
-                        Data.getSources m.index
+            Data.getSources m.index
+                |> List.map
+                    (\( source, url ) ->
+                        Http.get
+                            { url = String.replace "/lang/" "/lang-info/" url
+                            , expect = Http.expectJson (RecLangInfo source) Data.decodeLangTranslation
+                            }
+                    )
+                |> Cmd.batch
+                |> Tuple.pair
+                    (ModelLangInfo
+                        { m
+                            | missing = m.total
+                        }
+                    )
 
         ( StartLoadInfo, _ ) ->
             ( model, Cmd.none )
@@ -262,11 +259,10 @@ update msg model =
             ( model, Cmd.none )
 
         ( WrapEditor sub, ModelEditor editor ) ->
-            Tuple.mapBoth
-                ModelEditor
-                (Cmd.map WrapEditor)
-            <|
-                Editor.update sub editor
+            Editor.update sub editor
+                |> Tuple.mapBoth
+                    ModelEditor
+                    (Cmd.map WrapEditor)
 
         ( WrapEditor _, _ ) ->
             ( model, Cmd.none )

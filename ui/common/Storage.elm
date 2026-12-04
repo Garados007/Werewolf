@@ -51,12 +51,12 @@ init =
         { guestName = Nothing
         , streamerMode = Nothing
         }
-    , Cmd.batch <|
-        List.map
-            (LocalStorage.getItem storage)
-            [ "guestName"
-            , "streamerMode"
-            ]
+    , List.map
+        (LocalStorage.getItem storage)
+        [ "guestName"
+        , "streamerMode"
+        ]
+        |> Cmd.batch
     )
 
 
@@ -82,11 +82,11 @@ set updater (Storage data) =
                 Nothing
     in
     ( Storage new
-    , Cmd.batch <|
-        List.filterMap identity
-            [ query .guestName "guestName" JE.string
-            , query .streamerMode "streamerMode" JE.bool
-            ]
+    , List.filterMap identity
+        [ query .guestName "guestName" JE.string
+        , query .streamerMode "streamerMode" JE.bool
+        ]
+        |> Cmd.batch
     )
 
 
@@ -102,8 +102,8 @@ update msg (Storage data) =
         updater setter decoder key value =
             case JD.decodeValue (JD.nullable decoder) value of
                 Ok val ->
-                    ( Storage <|
-                        setter val
+                    ( setter val
+                        |> Storage
                     , Just key
                     )
 

@@ -23,74 +23,70 @@ view lang now game phase isLeader myId =
         viewVoting voting =
             div [ class "voting-box" ]
                 [ div [ class "voting-header" ]
-                    [ div [ class "title" ] <|
-                        List.singleton <|
-                            text <|
-                                (\value ->
-                                    case value of
-                                        Just x ->
-                                            x
+                    [ Language.getText lang
+                        [ "theme", "voting", voting.langId, "title" ]
+                        |> Maybe.Extra.orElseLazy
+                            (\() ->
+                                Language.getText lang
+                                    [ "theme", "voting", "default", "title" ]
+                            )
+                        |> (\value ->
+                                case value of
+                                    Just x ->
+                                        x
 
-                                        Nothing ->
-                                            "theme.voting." ++ voting.langId ++ ".title"
-                                )
-                                <|
-                                    Maybe.Extra.orElseLazy
-                                        (\() ->
-                                            Language.getText lang
-                                                [ "theme", "voting", "default", "title" ]
-                                        )
-                                    <|
-                                        Language.getText lang
-                                            [ "theme", "voting", voting.langId, "title" ]
+                                    Nothing ->
+                                        "theme.voting." ++ voting.langId ++ ".title"
+                           )
+                        |> text
+                        |> List.singleton
+                        |> div [ class "title" ]
                     , div [ class "status" ]
-                        [ div
-                            [ HA.classList
-                                [ ( "started-state", True )
-                                , ( "started", voting.started )
-                                ]
-                            ]
-                          <|
-                            List.singleton <|
-                                text <|
-                                    Language.getTextOrPath lang
-                                        [ "game"
-                                        , "voting"
-                                        , if voting.started then
-                                            "started"
+                        [ Language.getTextOrPath lang
+                            [ "game"
+                            , "voting"
+                            , if voting.started then
+                                "started"
 
-                                          else
-                                            "not-started"
-                                        ]
-                        , div
-                            [ HA.classList
-                                [ ( "can-vote-state", True )
-                                , ( "can-vote", voting.canVote )
-                                ]
+                              else
+                                "not-started"
                             ]
-                          <|
-                            List.singleton <|
-                                text <|
-                                    Language.getTextOrPath lang
-                                        [ "game"
-                                        , "voting"
-                                        , if voting.canVote then
-                                            "can-vote"
+                            |> text
+                            |> List.singleton
+                            |> div
+                                [ HA.classList
+                                    [ ( "started-state", True )
+                                    , ( "started", voting.started )
+                                    ]
+                                ]
+                        , Language.getTextOrPath lang
+                            [ "game"
+                            , "voting"
+                            , if voting.canVote then
+                                "can-vote"
 
-                                          else
-                                            "cannot-vote"
-                                        ]
+                              else
+                                "cannot-vote"
+                            ]
+                            |> text
+                            |> List.singleton
+                            |> div
+                                [ HA.classList
+                                    [ ( "can-vote-state", True )
+                                    , ( "can-vote", voting.canVote )
+                                    ]
+                                ]
                         ]
                     ]
-                , div [ class "voting-options" ] <|
-                    List.map
+                , Dict.toList voting.options
+                    |> List.map
                         (\( oid, option ) ->
                             div
                                 [ HA.classList
                                     [ ( "voting-option", True )
                                     , ( "button", True )
-                                    , Tuple.pair "voted" <|
-                                        List.member myId option.user
+                                    , List.member myId option.user
+                                        |> Tuple.pair "voted"
                                     ]
                                 , HA.title <|
                                     if List.isEmpty option.user then
@@ -98,25 +94,23 @@ view lang now game phase isLeader myId =
                                             [ "game", "voting", "nobody-has-voted" ]
 
                                     else
-                                        Language.getTextFormatOrPath lang
-                                            [ "game", "voting", "has-voted-list" ]
-                                        <|
-                                            Dict.fromList <|
-                                                List.singleton <|
-                                                    Tuple.pair "list" <|
-                                                        String.concat <|
-                                                            List.intersperse ", " <|
-                                                                List.map
-                                                                    (\uid ->
-                                                                        case Dict.get uid game.user of
-                                                                            Just { user } ->
-                                                                                user.name
+                                        option.user
+                                            |> List.map
+                                                (\uid ->
+                                                    case Dict.get uid game.user of
+                                                        Just { user } ->
+                                                            user.name
 
-                                                                            Nothing ->
-                                                                                uid
-                                                                    )
-                                                                <|
-                                                                    option.user
+                                                        Nothing ->
+                                                            uid
+                                                )
+                                            |> List.intersperse ", "
+                                            |> String.concat
+                                            |> Tuple.pair "list"
+                                            |> List.singleton
+                                            |> Dict.fromList
+                                            |> Language.getTextFormatOrPath lang
+                                                [ "game", "voting", "has-voted-list" ]
                                 , HE.onClick <|
                                     if voting.started && voting.canVote then
                                         Send <| SockReq <| Vote voting.id oid
@@ -126,130 +120,125 @@ view lang now game phase isLeader myId =
                                 ]
                                 [ div
                                     [ class "bar"
-                                    , HA.style "width" <|
-                                        (String.fromFloat <|
-                                            100
-                                                * (toFloat <| List.length option.user)
-                                                / toFloat voting.maxVoter
-                                        )
-                                            ++ "%"
+                                    , (100
+                                        * (toFloat <| List.length option.user)
+                                        / toFloat voting.maxVoter
+                                        |> String.fromFloat
+                                      )
+                                        ++ "%"
+                                        |> HA.style "width"
                                     ]
                                     []
-                                , Html.span [] <|
-                                    List.singleton <|
-                                        text <|
-                                            Maybe.withDefault option.langId <|
-                                                Maybe.Extra.orElseLazy
-                                                    (\() ->
-                                                        Just <|
-                                                            Language.getTextFormatOrPath lang
-                                                                [ "theme", "voting", "default", "options", option.langId ]
-                                                                option.vars
-                                                    )
-                                                <|
-                                                    Language.getTextFormat lang
-                                                        [ "theme", "voting", voting.langId, "options", option.langId ]
-                                                        option.vars
+                                , Language.getTextFormat lang
+                                    [ "theme", "voting", voting.langId, "options", option.langId ]
+                                    option.vars
+                                    |> Maybe.Extra.orElseLazy
+                                        (\() ->
+                                            Language.getTextFormatOrPath lang
+                                                [ "theme", "voting", "default", "options", option.langId ]
+                                                option.vars
+                                                |> Just
+                                        )
+                                    |> Maybe.withDefault option.langId
+                                    |> text
+                                    |> List.singleton
+                                    |> Html.span []
                                 ]
                         )
-                    <|
-                        Dict.toList voting.options
-                , (\list ->
-                    if List.isEmpty list then
-                        text ""
+                    |> div [ class "voting-options" ]
+                , List.filterMap identity
+                    [ if isLeader && not game.leaderIsPlayer then
+                        Just <|
+                            if voting.started then
+                                div
+                                    [ class "button"
+                                    , VotingFinish voting.id
+                                        |> SockReq
+                                        |> Send
+                                        |> HE.onClick
+                                    ]
+                                    [ Language.getTextOrPath lang
+                                        [ "game", "voting", "button", "end" ]
+                                        |> text
+                                    ]
 
-                    else
-                        div [ class "voting-controls" ] list
-                  )
-                  <|
-                    List.filterMap identity
-                        [ if isLeader && not game.leaderIsPlayer then
-                            Just <|
-                                if voting.started then
+                            else
+                                div
+                                    [ class "button"
+                                    , VotingStart voting.id
+                                        |> SockReq
+                                        |> Send
+                                        |> HE.onClick
+                                    ]
+                                    [ Language.getTextOrPath lang
+                                        [ "game", "voting", "button", "start" ]
+                                        |> text
+                                    ]
+
+                      else
+                        Nothing
+                    , if voting.started && (isLeader || voting.canVote) then
+                        Maybe.andThen
+                            (\time ->
+                                let
+                                    seconds : Int
+                                    seconds =
+                                        Time.posixToMillis time
+                                            - Time.posixToMillis now
+                                            |> (\t -> t // 1000)
+                                            |> max 0
+
+                                    missingPlayer : Int
+                                    missingPlayer =
+                                        Dict.values voting.options
+                                            |> List.map (.user >> List.length)
+                                            |> List.sum
+                                            |> (-) voting.maxVoter
+                                in
+                                if seconds <= 30 then
                                     div
                                         [ class "button"
-                                        , HE.onClick <|
-                                            Send <|
-                                                SockReq <|
-                                                    VotingFinish voting.id
+                                        , VotingWait voting.id
+                                            |> SockReq
+                                            |> Send
+                                            |> HE.onClick
+                                        , Dict.fromList
+                                            [ String.fromInt seconds
+                                                |> Tuple.pair "time-left"
+                                            , missingPlayer
+                                                * 45
+                                                |> String.fromInt
+                                                |> Tuple.pair "max-time"
+                                            ]
+                                            |> Language.getTextFormatOrPath lang
+                                                [ "game", "voting", "button", "add-time-hint" ]
+                                            |> HA.title
                                         ]
-                                        [ text <|
-                                            Language.getTextOrPath lang
-                                                [ "game", "voting", "button", "end" ]
+                                        [ String.fromInt seconds
+                                            |> Tuple.pair "time-left"
+                                            |> List.singleton
+                                            |> Dict.fromList
+                                            |> Language.getTextFormatOrPath lang
+                                                [ "game", "voting", "button", "add-time" ]
+                                            |> text
                                         ]
+                                        |> Just
 
                                 else
-                                    div
-                                        [ class "button"
-                                        , HE.onClick <|
-                                            Send <|
-                                                SockReq <|
-                                                    VotingStart voting.id
-                                        ]
-                                        [ text <|
-                                            Language.getTextOrPath lang
-                                                [ "game", "voting", "button", "start" ]
-                                        ]
+                                    Nothing
+                            )
+                            voting.timeout
 
-                          else
-                            Nothing
-                        , if voting.started && (isLeader || voting.canVote) then
-                            Maybe.andThen
-                                (\time ->
-                                    let
-                                        seconds : Int
-                                        seconds =
-                                            max 0 <|
-                                                (\t -> t // 1000) <|
-                                                    Time.posixToMillis time
-                                                        - Time.posixToMillis now
+                      else
+                        Nothing
+                    ]
+                    |> (\list ->
+                            if List.isEmpty list then
+                                text ""
 
-                                        missingPlayer : Int
-                                        missingPlayer =
-                                            (-) voting.maxVoter <|
-                                                List.sum <|
-                                                    List.map (.user >> List.length) <|
-                                                        Dict.values voting.options
-                                    in
-                                    if seconds <= 30 then
-                                        Just <|
-                                            div
-                                                [ class "button"
-                                                , HE.onClick <|
-                                                    Send <|
-                                                        SockReq <|
-                                                            VotingWait voting.id
-                                                , HA.title <|
-                                                    Language.getTextFormatOrPath lang
-                                                        [ "game", "voting", "button", "add-time-hint" ]
-                                                    <|
-                                                        Dict.fromList
-                                                            [ Tuple.pair "time-left" <|
-                                                                String.fromInt seconds
-                                                            , Tuple.pair "max-time" <|
-                                                                String.fromInt <|
-                                                                    missingPlayer
-                                                                        * 45
-                                                            ]
-                                                ]
-                                                [ text <|
-                                                    Language.getTextFormatOrPath lang
-                                                        [ "game", "voting", "button", "add-time" ]
-                                                    <|
-                                                        Dict.fromList <|
-                                                            List.singleton <|
-                                                                Tuple.pair "time-left" <|
-                                                                    String.fromInt seconds
-                                                ]
-
-                                    else
-                                        Nothing
-                                )
-                                voting.timeout
-
-                          else
-                            Nothing
-                        ]
+                            else
+                                div [ class "voting-controls" ] list
+                       )
                 ]
 
         viewSequence : Data.SequenceInfo -> Html Msg
@@ -257,25 +246,25 @@ view lang now game phase isLeader myId =
             div [ class "sequence-box" ]
                 [ div [ class "marker" ] []
                 , div [ class "sequence-step" ]
-                    [ text <|
-                        String.concat
-                            [ "("
-                            , String.fromInt sequence.stepIndex
-                            , " / "
-                            , String.fromInt sequence.stepMax
-                            , ")"
-                            ]
+                    [ String.concat
+                        [ "("
+                        , String.fromInt sequence.stepIndex
+                        , " / "
+                        , String.fromInt sequence.stepMax
+                        , ")"
+                        ]
+                        |> text
                     ]
                 , div [ class "sequence-name-box" ]
-                    [ div [ class "sequence-name" ] <|
-                        List.singleton <|
-                            text <|
-                                Language.getTextOrPath lang
-                                    [ "theme"
-                                    , "sequence"
-                                    , sequence.name
-                                    , "name"
-                                    ]
+                    [ Language.getTextOrPath lang
+                        [ "theme"
+                        , "sequence"
+                        , sequence.name
+                        , "name"
+                        ]
+                        |> text
+                        |> List.singleton
+                        |> div [ class "sequence-name" ]
                     , div [ class "sequence-stepname" ] <|
                         List.singleton <|
                             text <|
@@ -303,14 +292,13 @@ view lang now game phase isLeader myId =
                 ]
     in
     div [ class "phase-container" ]
-        [ div
-            [ HA.classList
-                [ ( "phase-sequences", True )
-                , ( "auto-skip", game.autoSkip )
+        [ List.map viewSequence game.sequences
+            |> div
+                [ HA.classList
+                    [ ( "phase-sequences", True )
+                    , ( "auto-skip", game.autoSkip )
+                    ]
                 ]
-            ]
-          <|
-            List.map viewSequence game.sequences
-        , div [ class "phase-votings" ] <|
-            List.map viewVoting phase.voting
+        , List.map viewVoting phase.voting
+            |> div [ class "phase-votings" ]
         ]

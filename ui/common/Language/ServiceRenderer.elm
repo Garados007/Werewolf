@@ -42,16 +42,16 @@ parserHelp revToken =
 parserSingle : Parser TextToken
 parserSingle =
     Parser.oneOf
-        [ Parser.map TokenRaw <|
-            Parser.getChompedString <|
-                Parser.succeed ()
-                    |. Parser.chompIf ((/=) '{')
-                    |. Parser.chompUntilEndOr "{"
+        [ Parser.succeed ()
+            |. Parser.chompIf ((/=) '{')
+            |. Parser.chompUntilEndOr "{"
+            |> Parser.getChompedString
+            |> Parser.map TokenRaw
         , Parser.succeed TokenVariable
             |. Parser.symbol "{"
-            |= (Parser.getChompedString <|
-                    Parser.succeed ()
-                        |. Parser.chompUntil "}"
+            |= (Parser.succeed ()
+                    |. Parser.chompUntil "}"
+                    |> Parser.getChompedString
                )
             |. Parser.symbol "}"
         ]
@@ -89,17 +89,17 @@ renderFormat language game removedUser message formatString =
             html
 
         Err err ->
-            span [ class "parse-error" ] <|
-                List.singleton <|
-                    text <|
-                        String.concat
-                            [ "Language Parse Error [ "
-                            , rawTextKey message
-                                |> List.intersperse ", "
-                                |> String.concat
-                            , " ]: "
-                            , err
-                            ]
+            String.concat
+                [ "Language Parse Error [ "
+                , rawTextKey message
+                    |> List.intersperse ", "
+                    |> String.concat
+                , " ]: "
+                , err
+                ]
+                |> text
+                |> List.singleton
+                |> span [ class "parse-error" ]
 
 
 renderText : Language -> Data.Game -> Dict String Data.GameUser -> Dict String Data.TextVariable -> String -> Result String (Html msg)
@@ -114,8 +114,8 @@ renderText language game removedUser messageArgs formatString =
 
 renderTextTokens : Language -> Data.Game -> Dict String Data.GameUser -> Dict String Data.TextVariable -> List TextToken -> Html msg
 renderTextTokens language game removedUser messageArgs tokens =
-    span [ class "special-content" ] <|
-        List.map
+    tokens
+        |> List.map
             (\token ->
                 case token of
                     TokenRaw x ->
@@ -124,8 +124,7 @@ renderTextTokens language game removedUser messageArgs tokens =
                     TokenVariable x ->
                         renderTokenVariable language game removedUser messageArgs x
             )
-        <|
-            tokens
+        |> span [ class "special-content" ]
 
 
 renderTokenVariable : Language -> Data.Game -> Dict String Data.GameUser -> Dict String Data.TextVariable -> String -> Html msg
@@ -232,21 +231,20 @@ getVotingOptionText language voting option args =
 
 renderDefault : Data.ChatServiceMessage -> Html msg
 renderDefault message =
-    span [ class "default" ] <|
-        List.singleton <|
-            text <|
-                String.concat
-                    [ "#"
-                    , message.key
-                    , ": {"
-                    , String.concat <|
-                        List.intersperse ", " <|
-                            List.map
-                                (\( key, var ) -> key ++ "=" ++ renderDefaultVariable var)
-                            <|
-                                Dict.toList message.args
-                    , "}"
-                    ]
+    String.concat
+        [ "#"
+        , message.key
+        , ": {"
+        , Dict.toList message.args
+            |> List.map
+                (\( key, var ) -> key ++ "=" ++ renderDefaultVariable var)
+            |> List.intersperse ", "
+            |> String.concat
+        , "}"
+        ]
+        |> text
+        |> List.singleton
+        |> span [ class "default" ]
 
 
 renderDefaultVariable : Data.TextVariable -> String

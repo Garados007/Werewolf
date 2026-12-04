@@ -48,9 +48,9 @@ decodeServerState =
             (JD.andThen
                 (\str ->
                     case
-                        JD.decodeValue Iso8601.decoder <|
-                            JE.string <|
-                                String.replace " " "T" str
+                        String.replace " " "T" str
+                            |> JE.string
+                            |> JD.decodeValue Iso8601.decoder
                     of
                         Ok date ->
                             JD.succeed date

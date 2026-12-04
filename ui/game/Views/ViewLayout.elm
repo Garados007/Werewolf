@@ -79,9 +79,9 @@ renderButton : Language -> LayoutButton msg -> Html msg
 renderButton lang button =
     Html.button
         [ class "view-layout-button"
-        , HA.classList <|
-            List.map (\x -> ( x, True )) <|
-                button.class
+        , button.class
+            |> List.map (\x -> ( x, True ))
+            |> HA.classList
         , HA.title <| render lang button.hint
         , HE.onClick button.action
         ]
@@ -103,8 +103,8 @@ renderBanner banner =
         [ class "view-layout-banner" ]
         [ div [ class "view-layout-banner-content" ]
             [ banner.content ]
-        , Maybe.withDefault (text "") <|
-            Maybe.map
+        , banner.closeable
+            |> Maybe.map
                 (\event ->
                     div
                         [ class "view-layout-banner-closer"
@@ -112,8 +112,7 @@ renderBanner banner =
                         ]
                         [ text "X" ]
                 )
-            <|
-                banner.closeable
+            |> Maybe.withDefault (text "")
         ]
 
 
@@ -121,47 +120,44 @@ view : Language -> LayoutConfig msg -> Html msg
 view lang config =
     div [ class "view-layout" ]
         [ div [ class "view-layout-header" ]
-            [ div [ class "view-layout-buttons-left" ] <|
-                List.map (renderButton lang) <|
-                    config.titleButtonsLeft
+            [ config.titleButtonsLeft
+                |> List.map (renderButton lang)
+                |> div [ class "view-layout-buttons-left" ]
             , div [ class "view-layout-title" ]
                 [ text <| render lang config.titleText ]
-            , div [ class "view-layout-buttons-right" ] <|
-                List.map (renderButton lang) <|
-                    config.titleButtonsRight
+            , config.titleButtonsRight
+                |> List.map (renderButton lang)
+                |> div [ class "view-layout-buttons-right" ]
             ]
         , div [ class "view-layout-main" ]
-            [ div
-                [ HA.classList
-                    [ ( "view-layout-left-content", True )
-                    , Tuple.pair "view-layout-left-open" <|
-                        config.showLeftSection
+            [ div [ class "view-layout-left-content-inner" ]
+                [ config.leftSection ]
+                |> List.singleton
+                |> div
+                    [ HA.classList
+                        [ ( "view-layout-left-content", True )
+                        , config.showLeftSection
                             == Just True
-                    , Tuple.pair "view-layout-left-close" <|
-                        config.showLeftSection
+                            |> Tuple.pair "view-layout-left-open"
+                        , config.showLeftSection
                             == Just False
+                            |> Tuple.pair "view-layout-left-close"
+                        ]
                     ]
-                ]
-              <|
-                List.singleton <|
-                    div [ class "view-layout-left-content-inner" ]
-                        [ config.leftSection ]
-            , div [ class "view-layout-main-body" ] <|
-                List.map renderBanner config.banner
-                    ++ [ div
+            , List.map renderBanner config.banner
+                ++ [ config.content
+                        |> div
                             [ class "view-layout-main-content"
                             , class config.contentClass
                             ]
-                         <|
-                            config.content
-                       ]
-            , Maybe.withDefault (text "") <|
-                Maybe.map
+                   ]
+                |> div [ class "view-layout-main-body" ]
+            , config.bottomRightButton
+                |> Maybe.map
                     (\button ->
                         div [ class "view-layout-bottom-right-buttom" ]
                             [ renderButton lang button ]
                     )
-                <|
-                    config.bottomRightButton
+                |> Maybe.withDefault (text "")
             ]
         ]

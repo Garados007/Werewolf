@@ -17,13 +17,13 @@ requestAvatar key =
 
 receivedAvatar : Sub (Maybe ( String, String ))
 receivedAvatar =
-    Ports.avatarResponse <|
-        Result.toMaybe
-            << JD.decodeValue
-                (JD.map2 Tuple.pair
-                    (JD.field "key" JD.string)
-                    (JD.field "img" JD.string)
-                )
+    Result.toMaybe
+        << JD.decodeValue
+            (JD.map2 Tuple.pair
+                (JD.field "key" JD.string)
+                (JD.field "img" JD.string)
+            )
+        |> Ports.avatarResponse
 
 
 type AvatarStorage

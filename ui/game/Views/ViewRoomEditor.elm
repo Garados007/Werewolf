@@ -33,22 +33,22 @@ type Msg
 
 viewPageSelector : Language -> EditorPage -> Html Msg
 viewPageSelector lang page =
-    div [ class "editor-page-selector" ] <|
-        List.map
-            (\( theme, key ) ->
-                Html.button
-                    [ HA.disabled <| page == theme
-                    , HE.onClick <| SetPage theme
-                    ]
-                    [ text <|
-                        Language.getTextOrPath lang
-                            [ "settings", "page", key ]
-                    ]
-            )
-            [ ( PageTheme, "theme" )
-            , ( PageRole, "roles" )
-            , ( PageOptions, "options" )
-            ]
+    List.map
+        (\( theme, key ) ->
+            Html.button
+                [ HA.disabled <| page == theme
+                , HE.onClick <| SetPage theme
+                ]
+                [ Language.getTextOrPath lang
+                    [ "settings", "page", key ]
+                    |> text
+                ]
+        )
+        [ ( PageTheme, "theme" )
+        , ( PageRole, "roles" )
+        , ( PageOptions, "options" )
+        ]
+        |> div [ class "editor-page-selector" ]
 
 
 handleNewRoleCount : Dict String Int -> String -> Maybe Int -> Msg
@@ -74,10 +74,10 @@ showImg missingImg imgClass fallback paths =
     let
         path : String
         path =
-            Maybe.withDefault fallback <|
-                List.head <|
-                    List.filter (\x -> not <| Set.member x missingImg) <|
-                        paths
+            paths
+                |> List.filter (\x -> not <| Set.member x missingImg)
+                |> List.head
+                |> Maybe.withDefault fallback
     in
     Html.node "picture"
         [ class imgClass ]
@@ -101,8 +101,8 @@ viewSingleRoleBox =
             let
                 current : Int
                 current =
-                    Maybe.withDefault 0 <|
-                        Dict.get id config
+                    Dict.get id config
+                        |> Maybe.withDefault 0
             in
             div [ class "editor-role-box" ]
                 [ div
@@ -110,23 +110,23 @@ viewSingleRoleBox =
                     , HE.onClick <| ShowRoleInfo id
                     ]
                     [ text "i" ]
-                , showImg missingImg "editor-role-image" "/content/img/assasin.svg" <|
-                    List.singleton <|
-                        "/content/img/roles/"
-                            ++ (case theme of
-                                    Just ( k, _ ) ->
-                                        Url.percentEncode k ++ "/"
+                , "/content/img/roles/"
+                    ++ (case theme of
+                            Just ( k, _ ) ->
+                                Url.percentEncode k ++ "/"
 
-                                    Nothing ->
-                                        ""
-                               )
-                            ++ Url.percentEncode id
-                            ++ ".png"
-                , div [ class "editor-role-name" ] <|
-                    List.singleton <|
-                        text <|
-                            Language.getTextOrPath lang
-                                [ "theme", "character", id, "name" ]
+                            Nothing ->
+                                ""
+                       )
+                    ++ Url.percentEncode id
+                    ++ ".png"
+                    |> List.singleton
+                    |> showImg missingImg "editor-role-image" "/content/img/assasin.svg"
+                , Language.getTextOrPath lang
+                    [ "theme", "character", id, "name" ]
+                    |> text
+                    |> List.singleton
+                    |> div [ class "editor-role-name" ]
                 , div
                     [ HA.classList
                         [ ( "editor-role-number", True )
@@ -138,32 +138,32 @@ viewSingleRoleBox =
                         , HA.min "0"
                         , HA.step "1"
                         , HA.max "500"
-                        , HA.value <|
-                            String.fromInt current
+                        , String.fromInt current
+                            |> HA.value
                         , HA.disabled <| not editable
-                        , HE.onInput <|
-                            handleNewRoleCount config id
-                                << String.toInt
+                        , handleNewRoleCount config id
+                            << String.toInt
+                            |> HE.onInput
                         ]
                         []
                     , div
                         [ class "down"
-                        , HE.onClick <|
-                            handleNewRoleCount config id <|
-                                Just <|
-                                    max 0 <|
-                                        current
-                                            - 1
+                        , current
+                            - 1
+                            |> max 0
+                            |> Just
+                            |> handleNewRoleCount config id
+                            |> HE.onClick
                         ]
                         []
                     , div
                         [ class "up"
-                        , HE.onClick <|
-                            handleNewRoleCount config id <|
-                                Just <|
-                                    min 500 <|
-                                        current
-                                            + 1
+                        , current
+                            + 1
+                            |> min 500
+                            |> Just
+                            |> handleNewRoleCount config id
+                            |> HE.onClick
                         ]
                         []
                     ]
@@ -203,33 +203,32 @@ view lang langConfig roles theme game editable page missingImg =
                     , ( "overflow", maxRoles > maxPlayer )
                     ]
                 ]
-                [ div [ class "editor-bar-fill-outer" ] <|
-                    List.singleton <|
-                        div
-                            [ class "editor-bar-fill-inner"
-                            , HA.style "width" <|
-                                (String.fromFloat <|
-                                    (*) 100 <|
-                                        clamp 0 1 <|
-                                            if maxPlayer == 0 then
-                                                0
+                [ div
+                    [ class "editor-bar-fill-inner"
+                    , (String.fromFloat <|
+                        (*) 100 <|
+                            clamp 0 1 <|
+                                if maxPlayer == 0 then
+                                    0
 
-                                            else
-                                                toFloat maxRoles / toFloat maxPlayer
-                                )
-                                    ++ "%"
-                            ]
-                            []
-                , div [ class "editor-bar-desc" ] <|
-                    List.singleton <|
-                        text <|
-                            Language.getTextFormatOrPath lang
-                                [ "settings", "bar", "stats" ]
-                            <|
-                                Dict.fromList
-                                    [ ( "roles", String.fromInt maxRoles )
-                                    , ( "player", String.fromInt maxPlayer )
-                                    ]
+                                else
+                                    toFloat maxRoles / toFloat maxPlayer
+                      )
+                        ++ "%"
+                        |> HA.style "width"
+                    ]
+                    []
+                    |> List.singleton
+                    |> div [ class "editor-bar-fill-outer" ]
+                , Dict.fromList
+                    [ ( "roles", String.fromInt maxRoles )
+                    , ( "player", String.fromInt maxPlayer )
+                    ]
+                    |> Language.getTextFormatOrPath lang
+                        [ "settings", "bar", "stats" ]
+                    |> text
+                    |> List.singleton
+                    |> div [ class "editor-bar-desc" ]
                 ]
 
         viewCheckbox : String -> Bool -> Bool -> (Bool -> Msg) -> Html Msg
@@ -256,17 +255,21 @@ view lang langConfig roles theme game editable page missingImg =
 
         viewThemeSelector2 : Bool -> Html Msg
         viewThemeSelector2 enabled =
-            div [ class "theme-selector" ] <|
-                List.map
+            Dict.toList config.info.modes
+                |> List.map
                     (\( system, info ) ->
                         div [ class "theme-selector-system" ]
                             [ div [ class "theme-selector-system-title" ]
-                                [ text <|
-                                    Maybe.withDefault system <|
-                                        Dict.get config.lang info.title
+                                [ Dict.get config.lang info.title
+                                    |> Maybe.withDefault system
+                                    |> text
                                 ]
-                            , div [ class "theme-selector-variants" ] <|
-                                List.map
+                            , Dict.get system config.info.modes
+                                |> Maybe.map .themes
+                                |> Maybe.withDefault Dict.empty
+                                |> Dict.toList
+                                |> List.map (Tuple.mapSecond .title)
+                                |> List.map
                                     (\( key, names ) ->
                                         div
                                             [ HA.classList
@@ -302,10 +305,10 @@ view lang langConfig roles theme game editable page missingImg =
                                                     Noop
                                             ]
                                             [ if game.theme == ( system, key ) then
-                                                div [ class "theme-selector-variant-current" ] <|
-                                                    List.singleton <|
-                                                        Html.map (always Noop) <|
-                                                            Views.Icons.svgTick
+                                                Views.Icons.svgTick
+                                                    |> Html.map (always Noop)
+                                                    |> List.singleton
+                                                    |> div [ class "theme-selector-variant-current" ]
 
                                               else
                                                 text ""
@@ -315,13 +318,18 @@ view lang langConfig roles theme game editable page missingImg =
                                                 [ "/content/img/system/icons/" ++ system ++ "/" ++ key ++ ".png"
                                                 , "/content/img/system/icons/" ++ system ++ ".png"
                                                 ]
-                                            , div [ class "theme-selector-variant-title" ] <|
-                                                List.singleton <|
-                                                    text <|
-                                                        Maybe.withDefault key <|
-                                                            Dict.get config.lang names
-                                            , div [ class "theme-selector-langs" ] <|
-                                                List.map
+                                            , Dict.get config.lang names
+                                                |> Maybe.withDefault key
+                                                |> text
+                                                |> List.singleton
+                                                |> div [ class "theme-selector-variant-title" ]
+                                            , Dict.keys names
+                                                |> List.map
+                                                    (\icon ->
+                                                        Dict.get icon config.info.icons
+                                                            |> Maybe.withDefault icon
+                                                    )
+                                                |> List.map
                                                     (\icon ->
                                                         Html.span
                                                             [ class "flag-icon"
@@ -329,26 +337,13 @@ view lang langConfig roles theme game editable page missingImg =
                                                             ]
                                                             []
                                                     )
-                                                <|
-                                                    List.map
-                                                        (\icon ->
-                                                            Dict.get icon config.info.icons
-                                                                |> Maybe.withDefault icon
-                                                        )
-                                                    <|
-                                                        Dict.keys names
+                                                |> div [ class "theme-selector-langs" ]
                                             ]
                                     )
-                                <|
-                                    List.map (Tuple.mapSecond .title) <|
-                                        Dict.toList <|
-                                            Maybe.withDefault Dict.empty <|
-                                                Maybe.map .themes <|
-                                                    Dict.get system config.info.modes
+                                |> div [ class "theme-selector-variants" ]
                             ]
                     )
-                <|
-                    Dict.toList config.info.modes
+                |> div [ class "theme-selector" ]
     in
     div [ class "editor" ]
         [ viewPageSelector lang page
@@ -360,36 +355,32 @@ view lang langConfig roles theme game editable page missingImg =
 
             PageRole ->
                 div [ class "editor-content-roles" ]
-                    [ div [ class "editor-roles" ] <|
-                        List.map
-                            (viewSingleRoleBox lang theme game.config missingImg editable)
-                        <|
-                            Maybe.withDefault []
-                            -- filter the list to have only allowed characters for the current theme
-                            <|
-                                Maybe.map
-                                    (\( list, ( impl, ui ) ) ->
-                                        case
-                                            LangConfig.unwrap langConfig
-                                                |> .info
-                                                |> .modes
-                                                |> Dict.get impl
-                                                |> Maybe.map .themes
-                                                |> Maybe.withDefault Dict.empty
-                                                |> Dict.get ui
-                                                |> Maybe.map .ignoreCharacter
-                                        of
-                                            Nothing ->
-                                                list
+                    [ theme
+                        |> Maybe.andThen
+                            (\key -> Maybe.map (\x -> ( x, key )) <| Dict.get (Tuple.first key) roles)
+                        -- filter the list to have only allowed characters for the current theme
+                        |> Maybe.map
+                            (\( list, ( impl, ui ) ) ->
+                                case
+                                    LangConfig.unwrap langConfig
+                                        |> .info
+                                        |> .modes
+                                        |> Dict.get impl
+                                        |> Maybe.map .themes
+                                        |> Maybe.withDefault Dict.empty
+                                        |> Dict.get ui
+                                        |> Maybe.map .ignoreCharacter
+                                of
+                                    Nothing ->
+                                        list
 
-                                            Just excl ->
-                                                List.filter (\x -> not <| List.member x excl) list
-                                    )
-                                <|
-                                    Maybe.andThen
-                                        (\key -> Maybe.map (\x -> ( x, key )) <| Dict.get (Tuple.first key) roles)
-                                    <|
-                                        theme
+                                    Just excl ->
+                                        List.filter (\x -> not <| List.member x excl) list
+                            )
+                        |> Maybe.withDefault []
+                        |> List.map
+                            (viewSingleRoleBox lang theme game.config missingImg editable)
+                        |> div [ class "editor-roles" ]
                     ]
 
             PageOptions ->
@@ -485,9 +476,9 @@ view lang langConfig roles theme game editable page missingImg =
             div
                 [ HA.classList
                     [ ( "start-button", True )
-                    , Tuple.pair "disabled" <|
-                        maxRoles
-                            /= maxPlayer
+                    , maxRoles
+                        /= maxPlayer
+                        |> Tuple.pair "disabled"
                     ]
                 , HE.onClick <|
                     if maxRoles /= maxPlayer then
@@ -496,9 +487,9 @@ view lang langConfig roles theme game editable page missingImg =
                     else
                         StartGame
                 ]
-                [ text <|
-                    Language.getTextOrPath lang
-                        [ "settings", "game-room", "start" ]
+                [ Language.getTextOrPath lang
+                    [ "settings", "game-room", "start" ]
+                    |> text
                 ]
 
           else

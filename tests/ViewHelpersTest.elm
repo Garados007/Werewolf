@@ -19,11 +19,11 @@ import Views.ViewThemeEditor as ThemeEditor
 
 language : Language
 language =
-    LanguageNode <|
-        Dict.fromList
-            [ ( "title", LanguageText "Werewolf" )
-            , ( "greet", LanguageText "Hi {name}" )
-            ]
+    Dict.fromList
+        [ ( "title", LanguageText "Werewolf" )
+        , ( "greet", LanguageText "Hi {name}" )
+        ]
+        |> LanguageNode
 
 
 editor : ThemeEditor.Model

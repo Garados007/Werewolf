@@ -19,8 +19,8 @@ view :
     -> List String
     -> Html Never
 view lang avatar now levels game winners =
-    div [ class "winner-box" ] <|
-        List.map
+    winners
+        |> List.map
             (\winner ->
                 let
                     img : String
@@ -67,11 +67,11 @@ view lang avatar now levels game winners =
                     [ div [ class "image" ]
                         [ Avatar.viewOrImg avatar img
                         , if isGuest then
-                            div [ class "guest" ] <|
-                                List.singleton <|
-                                    text <|
-                                        Language.getTextOrPath lang
-                                            [ "user-stats", "guest" ]
+                            Language.getTextOrPath lang
+                                [ "user-stats", "guest" ]
+                                |> text
+                                |> List.singleton
+                                |> div [ class "guest" ]
 
                           else
                             text ""
@@ -101,5 +101,4 @@ view lang avatar now levels game winners =
                         ]
                     ]
             )
-        <|
-            winners
+        |> div [ class "winner-box" ]

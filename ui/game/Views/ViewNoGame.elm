@@ -12,21 +12,21 @@ view lang isLoading =
         text ""
 
     else
-        div [ class "frame-status-box" ] <|
-            List.singleton <|
-                div [ class "frame-status" ]
-                    [ text <|
-                        Language.getTextOrPath lang
-                            [ "game"
-                            , "loading"
-                            , "not-found"
-                            ]
-                    , Html.button
-                        [ class "frame-go-back"
-                        , HE.onClick ()
-                        ]
-                        [ text <|
-                            Language.getTextOrPath lang
-                                [ "game", "loading", "go-back" ]
-                        ]
-                    ]
+        div [ class "frame-status" ]
+            [ Language.getTextOrPath lang
+                [ "game"
+                , "loading"
+                , "not-found"
+                ]
+                |> text
+            , Html.button
+                [ class "frame-go-back"
+                , HE.onClick ()
+                ]
+                [ Language.getTextOrPath lang
+                    [ "game", "loading", "go-back" ]
+                    |> text
+                ]
+            ]
+            |> List.singleton
+            |> div [ class "frame-status-box" ]

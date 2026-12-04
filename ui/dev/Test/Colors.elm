@@ -52,12 +52,12 @@ brighten factor color =
 
 modBy2 : Float -> Float
 modBy2 value =
-    (-) value <|
-        (*) 2 <|
-            toFloat <|
-                floor <|
-                    value
-                        / 2
+    value
+        / 2
+        |> floor
+        |> toFloat
+        |> (*) 2
+        |> (-) value
 
 
 type alias RgbColor =
@@ -167,29 +167,28 @@ view model =
                 else
                     brighten modifier
           in
-          Html.node "style"
-            [ HA.rel "stylesheet"
+          String.concat
+            [ ":root { --col: "
+            , hslToString model
+            , "; --text: "
+            , hslToString <| adjBrighten -0.7 model
+            , "; }"
             ]
-          <|
-            List.singleton <|
-                text <|
-                    String.concat
-                        [ ":root { --col: "
-                        , hslToString model
-                        , "; --text: "
-                        , hslToString <| adjBrighten -0.7 model
-                        , "; }"
-                        ]
+            |> text
+            |> List.singleton
+            |> Html.node "style"
+                [ HA.rel "stylesheet"
+                ]
         , Html.input
             [ HA.type_ "range"
             , HA.min "0"
             , HA.max "360"
             , HA.value <| String.fromFloat model.hue
-            , HE.onInput <|
-                SetColor
-                    << Maybe.withDefault model
-                    << Maybe.map (\hue -> setHue hue model)
-                    << String.toFloat
+            , SetColor
+                << Maybe.withDefault model
+                << Maybe.map (\hue -> setHue hue model)
+                << String.toFloat
+                |> HE.onInput
             ]
             []
         , Html.input
@@ -197,11 +196,11 @@ view model =
             , HA.min "0"
             , HA.max "100"
             , HA.value <| String.fromFloat <| 100 * model.saturation
-            , HE.onInput <|
-                SetColor
-                    << Maybe.withDefault model
-                    << Maybe.map (\saturation -> setSaturation (saturation * 0.01) model)
-                    << String.toFloat
+            , SetColor
+                << Maybe.withDefault model
+                << Maybe.map (\saturation -> setSaturation (saturation * 0.01) model)
+                << String.toFloat
+                |> HE.onInput
             ]
             []
         , Html.input
@@ -209,11 +208,11 @@ view model =
             , HA.min "0"
             , HA.max "100"
             , HA.value <| String.fromFloat <| 100 * model.lightness
-            , HE.onInput <|
-                SetColor
-                    << Maybe.withDefault model
-                    << Maybe.map (\lightness -> setLightness (lightness * 0.01) model)
-                    << String.toFloat
+            , SetColor
+                << Maybe.withDefault model
+                << Maybe.map (\lightness -> setLightness (lightness * 0.01) model)
+                << String.toFloat
+                |> HE.onInput
             ]
             []
         , div
@@ -224,12 +223,12 @@ view model =
             ]
             [ text "Lorem Ipsum" ]
         , text <| rgbToString <| hslToRgb model
-        , div [] <|
-            List.singleton <|
-                text <|
-                    (++) "Brightness: " <|
-                        String.fromFloat <|
-                            sqrt <|
-                                realBrightnessSq <|
-                                    hslToRgb model
+        , hslToRgb model
+            |> realBrightnessSq
+            |> sqrt
+            |> String.fromFloat
+            |> (++) "Brightness: "
+            |> text
+            |> List.singleton
+            |> div []
         ]

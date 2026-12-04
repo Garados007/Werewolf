@@ -81,14 +81,14 @@ init token api lang joinToken storage =
 viewBottomRightButton : Model -> Maybe (Layout.LayoutButton Msg)
 viewBottomRightButton model =
     if model.chatView == Nothing then
-        Just <|
-            Layout.LayoutButton
-                ViewChat
-                (Layout.LayoutImageSvg <|
-                    Views.Icons.svgChat model
-                )
-                (Layout.StaticLayoutText "Chat")
-                []
+        Layout.LayoutButton
+            ViewChat
+            (Views.Icons.svgChat model
+                |> Layout.LayoutImageSvg
+            )
+            (Layout.StaticLayoutText "Chat")
+            []
+            |> Just
 
     else
         Nothing
@@ -97,12 +97,12 @@ viewBottomRightButton model =
 viewTopLeftButtons : Model -> List (Layout.LayoutButton Msg)
 viewTopLeftButtons model =
     [ Layout.LayoutButton
-        (OpenModal <|
-            Model.SettingsModal <|
-                Views.ViewThemeEditor.init <|
-                    Maybe.withDefault model.bufferedConfig <|
-                        Maybe.map .userConfig <|
-                            model.state
+        (model.state
+            |> Maybe.map .userConfig
+            |> Maybe.withDefault model.bufferedConfig
+            |> Views.ViewThemeEditor.init
+            |> Model.SettingsModal
+            |> OpenModal
         )
         (Layout.LayoutImageSvg Views.Icons.svgGear)
         (Layout.StaticLayoutText "Settings")
@@ -119,9 +119,9 @@ viewTopRightButtons model =
         Just state ->
             if state.game.leader == state.user && state.game.phase /= Nothing then
                 [ Layout.LayoutButton
-                    (Send <|
-                        Network.SockReq <|
-                            Network.GameNext
+                    (Network.GameNext
+                        |> Network.SockReq
+                        |> Send
                     )
                     (Layout.LayoutImageSvg Views.Icons.svgNext)
                     (Layout.LangLayoutText
@@ -129,9 +129,9 @@ viewTopRightButtons model =
                     )
                     []
                 , Layout.LayoutButton
-                    (Send <|
-                        Network.SockReq <|
-                            Network.GameStop
+                    (Network.GameStop
+                        |> Network.SockReq
+                        |> Send
                     )
                     (Layout.LayoutImageSvg Views.Icons.svgLeave)
                     (Layout.LangLayoutText
@@ -164,31 +164,30 @@ viewBanner model =
                 List.singleton
                     { closeable = Nothing
                     , content =
-                        text <|
-                            Language.getTextFormatOrPath
+                        Dict.fromList
+                            [ diff
+                                // 60000
+                                |> String.fromInt
+                                |> Tuple.pair "minute"
+                            , Tuple.pair "sec-prefix" <|
+                                if sec >= 10 then
+                                    ""
+
+                                else
+                                    "0"
+                            , String.fromInt sec
+                                |> Tuple.pair "sec"
+                            ]
+                            |> Language.getTextFormatOrPath
                                 (Model.getLang model)
                                 [ "banner", "maintenance" ]
-                            <|
-                                Dict.fromList
-                                    [ Tuple.pair "minute" <|
-                                        String.fromInt <|
-                                            diff
-                                                // 60000
-                                    , Tuple.pair "sec-prefix" <|
-                                        if sec >= 10 then
-                                            ""
-
-                                        else
-                                            "0"
-                                    , Tuple.pair "sec" <|
-                                        String.fromInt sec
-                                    ]
+                            |> text
                     }
         , List.indexedMap
             (\index error ->
                 { closeable =
-                    Just <|
-                        WrapError index
+                    WrapError index
+                        |> Just
                 , content = text error
                 }
             )
@@ -203,38 +202,35 @@ viewLeftSection model =
             text ""
 
         Just state ->
-            Html.map WrapUser <|
-                Views.ViewUserList.view
-                    (Model.getLang model)
-                    model.avatar
-                    model.now
-                    model.levels
-                    state.game
-                    state.user
-                    model.joinToken
-                    model.codeCopied
-                    model.streamerMode
+            Views.ViewUserList.view
+                (Model.getLang model)
+                model.avatar
+                model.now
+                model.levels
+                state.game
+                state.user
+                model.joinToken
+                model.codeCopied
+                model.streamerMode
+                |> Html.map WrapUser
 
 
 viewTitle : Model -> Layout.LayoutText
 viewTitle model =
-    Maybe.withDefault
-        (Layout.LangLayoutText
-            [ "init", "title" ]
-        )
-    <|
-        Maybe.andThen
+    model.state
+        |> Maybe.andThen
             (\state ->
-                Maybe.map
-                    (\phase ->
-                        Layout.LangLayoutText
-                            [ "theme", "scene", phase.langId ]
-                    )
-                <|
-                    state.game.phase
+                state.game.phase
+                    |> Maybe.map
+                        (\phase ->
+                            Layout.LangLayoutText
+                                [ "theme", "scene", phase.langId ]
+                        )
             )
-        <|
-            model.state
+        |> Maybe.withDefault
+            (Layout.LangLayoutText
+                [ "init", "title" ]
+            )
 
 
 view : Model -> List (Html Msg)
@@ -244,11 +240,11 @@ view model =
 
 isLoading : Model -> Bool
 isLoading model =
-    (&&) (not <| Network.NetworkManager.hasError model.network) <|
-        model.state
-            == Nothing
-            || model.roles
-            == Nothing
+    model.state
+        == Nothing
+        || model.roles
+        == Nothing
+        |> (&&) (not <| Network.NetworkManager.hasError model.network)
 
 
 view_internal : Model -> Language -> List (Html Msg)
@@ -266,13 +262,13 @@ view_internal model lang =
             (\() -> tryViewGameFrame model lang)
         |> Maybe.Extra.orElseLazy
             (\() ->
-                Just <|
-                    Html.map (always Return) <|
-                        Views.ViewNoGame.view lang <|
-                            model.state
-                                == Nothing
-                                || model.roles
-                                == Nothing
+                model.state
+                    == Nothing
+                    || model.roles
+                    == Nothing
+                    |> Views.ViewNoGame.view lang
+                    |> Html.map (always Return)
+                    |> Just
             )
         |> Maybe.withDefault (text "")
     , case ( model.chatView, Maybe.map .game model.state ) of
@@ -287,90 +283,85 @@ view_internal model lang =
             text ""
 
         Model.SettingsModal conf ->
-            Views.ViewModal.viewExtracted CloseModal
-                WrapThemeEditor
-                (Language.getTextOrPath lang
-                    [ "modals", "theme-editor", "title" ]
-                )
-            <|
-                List.singleton <|
-                    Views.ViewThemeEditor.view
-                        lang
-                        (LangConfig.unwrap model.lang).info.icons
-                        conf
-                        (LangConfig.unwrap model.lang).lang
+            Views.ViewThemeEditor.view
+                lang
+                (LangConfig.unwrap model.lang).info.icons
+                conf
+                (LangConfig.unwrap model.lang).lang
+                |> List.singleton
+                |> Views.ViewModal.viewExtracted CloseModal
+                    WrapThemeEditor
+                    (Language.getTextOrPath lang
+                        [ "modals", "theme-editor", "title" ]
+                    )
 
         Model.WinnerModal game list ->
-            Html.map (always CloseModal) <|
-                Views.ViewModal.viewOnlyClose
+            Views.ViewWinners.view
+                lang
+                model.avatar
+                model.now
+                model.levels
+                game
+                list
+                |> List.singleton
+                |> Views.ViewModal.viewOnlyClose
                     (Language.getTextOrPath lang
                         [ "modals", "winner", "title" ]
                     )
-                <|
-                    List.singleton <|
-                        Views.ViewWinners.view
-                            lang
-                            model.avatar
-                            model.now
-                            model.levels
-                            game
-                            list
+                |> Html.map (always CloseModal)
 
         Model.PlayerNotification notification ->
-            Html.map (always CloseModal) <|
-                Views.ViewModal.viewOnlyClose
+            Dict.toList notification
+                |> List.map
+                    (\( nid, player ) ->
+                        Views.ViewPlayerNotification.view
+                            lang
+                            model.avatar
+                            (Maybe.map .game model.state)
+                            model.removedUser
+                            nid
+                            player
+                    )
+                |> Views.ViewModal.viewOnlyClose
                     (Language.getTextOrPath lang
                         [ "modals", "player-notification", "title" ]
                     )
-                <|
-                    List.map
-                        (\( nid, player ) ->
-                            Views.ViewPlayerNotification.view
-                                lang
-                                model.avatar
-                                (Maybe.map .game model.state)
-                                model.removedUser
-                                nid
-                                player
-                        )
-                    <|
-                        Dict.toList notification
+                |> Html.map (always CloseModal)
 
         Model.RoleInfo roleKey ->
-            Html.map (always CloseModal) <|
-                Views.ViewModal.viewOnlyClose
+            Views.ViewRoleInfo.view lang roleKey
+                |> List.singleton
+                |> Views.ViewModal.viewOnlyClose
                     (Language.getTextOrPath lang
                         [ "theme", "character", roleKey, "name" ]
                     )
-                <|
-                    List.singleton <|
-                        Views.ViewRoleInfo.view lang roleKey
+                |> Html.map (always CloseModal)
 
         Model.Maintenance reason ->
-            Html.map (always CloseModal) <|
-                Views.ViewModal.viewOnlyClose
-                    (Language.getTextOrPath lang
-                        [ "modals", "maintenance", "title" ]
-                    )
-                    [ div [ class "maintenance", class "desc" ]
-                        [ text <|
-                            Language.getTextOrPath lang
-                                [ "modals", "maintenance", "desc" ]
-                        ]
-                    , case reason of
-                        Nothing ->
-                            text ""
-
-                        Just r ->
-                            div [ class "maintenance", class "reason" ]
-                                [ Html.span []
-                                    [ text <|
-                                        Language.getTextOrPath lang
-                                            [ "modals", "maintenance", "reason" ]
-                                    ]
-                                , Html.span [] [ text r ]
-                                ]
+            Views.ViewModal.viewOnlyClose
+                (Language.getTextOrPath lang
+                    [ "modals", "maintenance", "title" ]
+                )
+                [ div [ class "maintenance", class "desc" ]
+                    [ Language.getTextOrPath lang
+                        [ "modals", "maintenance", "desc" ]
+                        |> text
                     ]
+                , case reason of
+                    Nothing ->
+                        text ""
+
+                    Just r ->
+                        div [ class "maintenance", class "reason" ]
+                            [ Html.span []
+                                [ Language.getTextOrPath lang
+                                    [ "modals", "maintenance", "reason" ]
+                                    |> text
+                                ]
+                            , Html.span [] [ text r ]
+                            ]
+                ]
+                |> Html.map (always CloseModal)
     , case model.network of
         Network.NetworkManager.DisruptedConnected _ close ->
             Views.ViewCloseReason.view lang model.now close Noop Return
@@ -395,16 +386,16 @@ viewGameFrame :
     -> Data.GameGlobalState
     -> Html Msg
 viewGameFrame model lang roles state =
-    Html.map WrapEditor <|
-        Views.ViewRoomEditor.view
-            lang
-            model.lang
-            roles
-            (Just state.game.theme)
-            state.game
-            (state.user == state.game.leader)
-            model.editorPage
-            model.missingImg
+    Views.ViewRoomEditor.view
+        lang
+        model.lang
+        roles
+        (Just state.game.theme)
+        state.game
+        (state.user == state.game.leader)
+        model.editorPage
+        model.missingImg
+        |> Html.map WrapEditor
 
 
 tryViewGamePhase : Model -> Language -> Maybe (Html Msg)
@@ -413,14 +404,14 @@ tryViewGamePhase model lang =
         (\state ->
             Maybe.map
                 (\phase ->
-                    Html.map WrapPhase <|
-                        Views.ViewGamePhase.view
-                            lang
-                            model.now
-                            state.game
-                            phase
-                            (state.user == state.game.leader)
-                            state.user
+                    Views.ViewGamePhase.view
+                        lang
+                        model.now
+                        state.game
+                        phase
+                        (state.user == state.game.leader)
+                        state.user
+                        |> Html.map WrapPhase
                 )
                 state.game.phase
         )
@@ -433,73 +424,70 @@ update msg model =
         ( newModel, cmd ) =
             update_internal msg model
     in
-    Tuple.pair
-        { newModel
-            | styles =
-                Styles.pushState
-                    newModel.now
-                    newModel.styles
-                <|
-                    Maybe.withDefault
-                        model.bufferedConfig
+    newModel.state
+        |> Maybe.map
+            (\state ->
+                Dict.values state.game.user
+                    |> List.map (.user >> .img)
+                    |> List.filter (String.startsWith "@")
+                    |> List.map (String.dropLeft 1)
+                    |> List.map (Avatar.request newModel.avatar)
+                    |> Cmd.batch
+            )
+        |> Maybe.withDefault Cmd.none
+        |> (\x -> [ cmd, x ])
+        |> Cmd.batch
+        |> Tuple.pair
+            { newModel
+                | styles =
+                    Styles.pushState
+                        newModel.now
+                        newModel.styles
                     <|
-                        Maybe.Extra.orElse
-                            (Maybe.map .userConfig model.state)
+                        Maybe.withDefault
+                            model.bufferedConfig
                         <|
                             Maybe.Extra.orElse
-                                (Maybe.map .game model.state
-                                    |> Maybe.andThen .phase
-                                    |> Maybe.map .stage
-                                    |> Maybe.andThen
-                                        (\stage ->
-                                            if stage.backgroundId == "" then
-                                                Nothing
-
-                                            else
-                                                Just
-                                                    { theme = stage.theme
-                                                    , background = stage.backgroundId
-                                                    }
-                                        )
-                                )
+                                (Maybe.map .userConfig model.state)
                             <|
-                                case model.modal of
-                                    Model.SettingsModal conf ->
-                                        Just conf.config
+                                Maybe.Extra.orElse
+                                    (Maybe.map .game model.state
+                                        |> Maybe.andThen .phase
+                                        |> Maybe.map .stage
+                                        |> Maybe.andThen
+                                            (\stage ->
+                                                if stage.backgroundId == "" then
+                                                    Nothing
 
-                                    _ ->
-                                        Nothing
-        }
-    <|
-        Cmd.batch <|
-            (\x -> [ cmd, x ]) <|
-                Maybe.withDefault Cmd.none <|
-                    Maybe.map
-                        (\state ->
-                            Dict.values state.game.user
-                                |> List.map (.user >> .img)
-                                |> List.filter (String.startsWith "@")
-                                |> List.map (String.dropLeft 1)
-                                |> List.map (Avatar.request newModel.avatar)
-                                |> Cmd.batch
-                        )
-                    <|
-                        newModel.state
+                                                else
+                                                    Just
+                                                        { theme = stage.theme
+                                                        , background = stage.backgroundId
+                                                        }
+                                            )
+                                    )
+                                <|
+                                    case model.modal of
+                                        Model.SettingsModal conf ->
+                                            Just conf.config
+
+                                        _ ->
+                                            Nothing
+            }
 
 
 update_internal : Msg -> Model -> ( Model, Cmd Msg )
 update_internal msg model =
     case msg of
         Response resp ->
-            Tuple.mapSecond
-                (List.map
-                    (Network.executeRequest
-                        >> Cmd.map Response
+            Model.applyResponse resp model
+                |> Tuple.mapSecond
+                    (List.map
+                        (Network.executeRequest
+                            >> Cmd.map Response
+                        )
+                        >> Cmd.batch
                     )
-                    >> Cmd.batch
-                )
-            <|
-                Model.applyResponse resp model
 
         Noop ->
             ( model, Cmd.none )
@@ -513,17 +501,16 @@ update_internal msg model =
                 Cmd.none
 
         WrapUser (Views.ViewUserList.Send req) ->
-            Tuple.pair model <|
-                Network.execute Response req
+            Network.execute Response req
+                |> Tuple.pair model
 
         WrapUser (Views.ViewUserList.CopyToClipboard content) ->
-            Tuple.pair
-                { model
-                    | codeCopied = Just model.now
-                }
-            <|
-                Ports.sendToClipboard <|
-                    JE.string content
+            JE.string content
+                |> Ports.sendToClipboard
+                |> Tuple.pair
+                    { model
+                        | codeCopied = Just model.now
+                    }
 
         WrapUser (Views.ViewUserList.SetStreamerMode mode) ->
             Storage.set
@@ -539,18 +526,17 @@ update_internal msg model =
                    )
 
         WrapEditor (Views.ViewRoomEditor.SetBuffer buffer req) ->
-            Tuple.pair
-                { model
-                    | state =
-                        Maybe.map
-                            (\state ->
-                                { state | game = state.game |> (\game -> { game | config = buffer }) }
-                            )
-                            model.state
-                }
-            <|
-                Network.wsSend <|
-                    Network.SetGameConfig req
+            Network.SetGameConfig req
+                |> Network.wsSend
+                |> Tuple.pair
+                    { model
+                        | state =
+                            Maybe.map
+                                (\state ->
+                                    { state | game = state.game |> (\game -> { game | config = buffer }) }
+                                )
+                                model.state
+                    }
 
         WrapEditor (Views.ViewRoomEditor.SetPage page) ->
             Tuple.pair
@@ -558,13 +544,13 @@ update_internal msg model =
                 Cmd.none
 
         WrapEditor (Views.ViewRoomEditor.SendConf req) ->
-            Tuple.pair model <|
-                Network.wsSend <|
-                    Network.SetGameConfig req
+            Network.SetGameConfig req
+                |> Network.wsSend
+                |> Tuple.pair model
 
         WrapEditor Views.ViewRoomEditor.StartGame ->
-            Tuple.pair model <|
-                Network.wsSend Network.GameStart
+            Network.wsSend Network.GameStart
+                |> Tuple.pair model
 
         WrapEditor (Views.ViewRoomEditor.ShowRoleInfo roleKey) ->
             Tuple.pair
@@ -583,28 +569,27 @@ update_internal msg model =
             Tuple.pair model Cmd.none
 
         WrapPhase (Views.ViewGamePhase.Send req) ->
-            Tuple.pair model <|
-                Network.execute Response req
+            Network.execute Response req
+                |> Tuple.pair model
 
         Send req ->
-            Tuple.pair model <|
-                Network.execute Response req
+            Network.execute Response req
+                |> Tuple.pair model
 
         WrapError index ->
             Tuple.pair
                 { model
                     | errors =
-                        List.filterMap
-                            (\( ind, entry ) ->
-                                if ind /= index then
-                                    Just entry
+                        model.errors
+                            |> List.indexedMap Tuple.pair
+                            |> List.filterMap
+                                (\( ind, entry ) ->
+                                    if ind /= index then
+                                        Just entry
 
-                                else
-                                    Nothing
-                            )
-                        <|
-                            List.indexedMap Tuple.pair <|
-                                model.errors
+                                    else
+                                        Nothing
+                                )
                 }
                 Cmd.none
 
@@ -634,14 +619,14 @@ update_internal msg model =
                                 (\event ->
                                     case event of
                                         Views.ViewThemeEditor.Send req ->
-                                            Just <|
-                                                Network.wsSend <|
-                                                    Network.SetUserConfig req
+                                            Network.SetUserConfig req
+                                                |> Network.wsSend
+                                                |> Just
 
                                         Views.ViewThemeEditor.Return ->
-                                            Just <|
-                                                Task.perform identity <|
-                                                    Task.succeed Return
+                                            Task.succeed Return
+                                                |> Task.perform identity
+                                                |> Just
 
                                         _ ->
                                             Nothing
@@ -650,33 +635,32 @@ update_internal msg model =
 
                         ( newLang, langEvents ) =
                             LangConfig.setCurrent
-                                (Maybe.withDefault (LangConfig.unwrap model.lang).lang <|
-                                    List.head <|
-                                        List.filterMap
-                                            (\event ->
-                                                case event of
-                                                    Views.ViewThemeEditor.SetLang lang ->
-                                                        Just lang
+                                (List.filterMap
+                                    (\event ->
+                                        case event of
+                                            Views.ViewThemeEditor.SetLang lang ->
+                                                Just lang
 
-                                                    _ ->
-                                                        Nothing
-                                            )
-                                            newEvent
+                                            _ ->
+                                                Nothing
+                                    )
+                                    newEvent
+                                    |> List.head
+                                    |> Maybe.withDefault (LangConfig.unwrap model.lang).lang
                                 )
                                 (Maybe.map (\x -> x.game.theme) model.state)
                                 model.lang
                     in
-                    Tuple.pair
-                        { model
-                            | modal = Model.SettingsModal newEditor
-                            , lang = newLang
-                        }
-                    <|
-                        Cmd.batch <|
-                            (++) sendEvents <|
-                                List.map
-                                    (Network.execute Response << Network.NetReq)
-                                    langEvents
+                    List.map
+                        (Network.execute Response << Network.NetReq)
+                        langEvents
+                        |> (++) sendEvents
+                        |> Cmd.batch
+                        |> Tuple.pair
+                            { model
+                                | modal = Model.SettingsModal newEditor
+                                , lang = newLang
+                            }
 
                 _ ->
                     ( model, Cmd.none )
@@ -694,14 +678,14 @@ update_internal msg model =
                     Cmd.none
 
                 else
-                    Network.wsSend <|
-                        Network.Message
-                            (model.state
-                                |> Maybe.map .game
-                                |> Maybe.andThen .phase
-                                |> Maybe.map .langId
-                            )
-                            input
+                    Network.Message
+                        (model.state
+                            |> Maybe.map .game
+                            |> Maybe.andThen .phase
+                            |> Maybe.map .langId
+                        )
+                        input
+                        |> Network.wsSend
 
         WrapChat Views.ViewChat.Close ->
             Tuple.pair
@@ -743,11 +727,11 @@ update_internal msg model =
                 doScrollIfNewChat : ( Model, Cmd Msg ) -> ( Model, Cmd Msg )
                 doScrollIfNewChat ( newModel, newMsg ) =
                     if newModel.chats /= model.chats then
-                        Tuple.pair newModel <|
-                            Cmd.batch
-                                [ newMsg
-                                , doScroll "chat-box-history"
-                                ]
+                        Cmd.batch
+                            [ newMsg
+                            , doScroll "chat-box-history"
+                            ]
+                            |> Tuple.pair newModel
 
                     else
                         ( newModel, newMsg )
@@ -760,14 +744,13 @@ update_internal msg model =
             in
             case decodedData of
                 Ok data ->
-                    doScrollIfNewChat <|
-                        Tuple.mapSecond
+                    Model.applyEventData data connectedModel
+                        |> Tuple.mapSecond
                             (List.map
                                 (Network.execute Response)
                                 >> Cmd.batch
                             )
-                        <|
-                            Model.applyEventData data connectedModel
+                        |> doScrollIfNewChat
 
                 -- { model
                 -- | events = (True, formatedRaw) :: model.events
@@ -777,10 +760,10 @@ update_internal msg model =
                         { model
                             | events = ( False, formatedRaw ) :: model.events
                             , errors =
-                                (++) model.errors <|
-                                    List.singleton <|
-                                        "Socket error: "
-                                            ++ err
+                                "Socket error: "
+                                    ++ err
+                                    |> List.singleton
+                                    |> (++) model.errors
                         }
                         Cmd.none
 
@@ -795,9 +778,9 @@ update_internal msg model =
             Tuple.pair
                 { model
                     | errors =
-                        (++) model.errors <|
-                            List.singleton <|
-                                JD.errorToString err
+                        JD.errorToString err
+                            |> List.singleton
+                            |> (++) model.errors
                 }
                 Cmd.none
 

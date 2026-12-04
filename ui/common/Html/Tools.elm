@@ -7,8 +7,11 @@ import Json.Decode as JD
 
 onNotShiftEnter : msg -> Html.Attribute msg
 onNotShiftEnter event =
-    HE.custom "keydown" <|
-        JD.andThen
+    JD.field "shiftKey" JD.bool
+        |> JD.map2
+            Tuple.pair
+            HE.keyCode
+        |> JD.andThen
             (\( code, shift ) ->
                 if code == 13 && not shift then
                     JD.succeed
@@ -20,9 +23,4 @@ onNotShiftEnter event =
                 else
                     JD.fail "shift+enter"
             )
-        <|
-            JD.map2
-                Tuple.pair
-                HE.keyCode
-            <|
-                JD.field "shiftKey" JD.bool
+        |> HE.custom "keydown"

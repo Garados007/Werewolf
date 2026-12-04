@@ -267,9 +267,9 @@ type alias Error =
 
 decodeError : Decoder (Maybe String)
 decodeError =
-    JD.field "error" <|
-        JD.nullable <|
-            JD.string
+    JD.string
+        |> JD.nullable
+        |> JD.field "error"
 
 
 type alias ChatLog =
@@ -326,40 +326,38 @@ type TextVariable
 
 decodeTextVariable : Decoder TextVariable
 decodeTextVariable =
-    JD.andThen
-        (\type_ ->
-            case type_ of
-                "Plain" ->
-                    JD.map TextVarPlain <|
+    JD.index 0 JD.string
+        |> JD.andThen
+            (\type_ ->
+                case type_ of
+                    "Plain" ->
                         JD.index 1 JD.string
+                            |> JD.map TextVarPlain
 
-                "User" ->
-                    JD.map TextVarUser <|
+                    "User" ->
                         JD.index 1 JD.string
+                            |> JD.map TextVarUser
 
-                "Voting" ->
-                    JD.map TextVarVoting <|
+                    "Voting" ->
                         JD.index 1 JD.string
+                            |> JD.map TextVarVoting
 
-                "Phase" ->
-                    JD.map TextVarPhase <|
+                    "Phase" ->
                         JD.index 1 JD.string
+                            |> JD.map TextVarPhase
 
-                "VotingOption" ->
-                    JD.map3 TextVarVotingOption
-                        (JD.index 2 <| JD.index 0 JD.string)
-                        (JD.index 1 JD.string)
-                    <|
-                        JD.index 3 <|
-                            JD.dict JD.string
+                    "VotingOption" ->
+                        JD.dict JD.string
+                            |> JD.index 3
+                            |> JD.map3 TextVarVotingOption
+                                (JD.index 2 <| JD.index 0 JD.string)
+                                (JD.index 1 JD.string)
 
-                _ ->
-                    JD.fail <|
+                    _ ->
                         "Unknown variable type "
                             ++ type_
-        )
-    <|
-        JD.index 0 JD.string
+                            |> JD.fail
+            )
 
 
 type alias SequenceInfo =

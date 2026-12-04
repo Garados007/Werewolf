@@ -21,16 +21,15 @@ redirectUri nav =
 
 queryBool : String -> Url.Parser.Query.Parser Bool
 queryBool name =
-    Url.Parser.Query.map
-        (Maybe.withDefault False)
-    <|
-        Url.Parser.Query.enum name <|
-            Dict.fromList
-                [ ( "true", True )
-                , ( "false", False )
-                , ( "1", True )
-                , ( "0", False )
-                ]
+    Dict.fromList
+        [ ( "true", True )
+        , ( "false", False )
+        , ( "1", True )
+        , ( "0", False )
+        ]
+        |> Url.Parser.Query.enum name
+        |> Url.Parser.Query.map
+            (Maybe.withDefault False)
 
 
 formEncodedBody : List ( String, String ) -> Http.Body
@@ -69,10 +68,10 @@ parseNavOpts url key =
     let
         getOpt : Url.Parser.Query.Parser (Maybe a) -> Maybe a
         getOpt parser =
-            Maybe.andThen identity <|
-                Url.Parser.parse
-                    (Url.Parser.query parser)
-                    { url | path = "" }
+            Url.Parser.parse
+                (Url.Parser.query parser)
+                { url | path = "" }
+                |> Maybe.andThen identity
 
         nav : NavOptsWith key
         nav =
@@ -104,25 +103,24 @@ parseNavOpts url key =
 
 navQuery : NavOptsWith key -> String
 navQuery nav =
-    String.concat <|
-        List.intersperse "&" <|
-            List.map
-                (\( k, v ) -> Url.percentEncode k ++ "=" ++ Url.percentEncode v)
-            <|
-                List.filterMap identity
-                    [ if nav.dev then
-                        Just ( "dev", "true" )
+    List.filterMap identity
+        [ if nav.dev then
+            Just ( "dev", "true" )
 
-                      else
-                        Nothing
-                    , if nav.fail then
-                        Just ( "fail", "true" )
+          else
+            Nothing
+        , if nav.fail then
+            Just ( "fail", "true" )
 
-                      else
-                        Nothing
-                    , Just ( "lang", nav.lang )
-                    , Maybe.map (Tuple.pair "lang-fallback-for") nav.langFallback
-                    ]
+          else
+            Nothing
+        , Just ( "lang", nav.lang )
+        , Maybe.map (Tuple.pair "lang-fallback-for") nav.langFallback
+        ]
+        |> List.map
+            (\( k, v ) -> Url.percentEncode k ++ "=" ++ Url.percentEncode v)
+        |> List.intersperse "&"
+        |> String.concat
 
 
 navigateTo : NavOpts -> String -> ( NavOpts, Cmd msg )
@@ -146,11 +144,10 @@ navigateTo navOpts path =
             else
                 Browser.Navigation.replaceUrl
     in
-    Tuple.pair
-        { navOpts | url = url }
-    <|
-        func navOpts.key <|
-            Url.toString url
+    Url.toString url
+        |> func navOpts.key
+        |> Tuple.pair
+            { navOpts | url = url }
 
 
 navFail : Bool -> NavOptsWith key -> NavOptsWith key

@@ -33,17 +33,16 @@ main =
     Browser.element
         { init =
             \() ->
-                Tuple.pair
-                    { input = ""
-                    , output = []
+                WebSocket.Connect
+                    { name = "wss"
+                    , address = "ws://localhost:8000"
+                    , protocol = ""
                     }
-                <|
-                    WebSocket.send sendSocketCommand <|
-                        WebSocket.Connect
-                            { name = "wss"
-                            , address = "ws://localhost:8000"
-                            , protocol = ""
-                            }
+                    |> WebSocket.send sendSocketCommand
+                    |> Tuple.pair
+                        { input = ""
+                        , output = []
+                        }
         , view =
             \model ->
                 div []
@@ -92,12 +91,12 @@ main =
                         ( { model | input = text }, Cmd.none )
 
                     Send ->
-                        Tuple.pair model <|
-                            WebSocket.send sendSocketCommand <|
-                                WebSocket.Send
-                                    { name = "wss"
-                                    , content = model.input
-                                    }
+                        WebSocket.Send
+                            { name = "wss"
+                            , content = model.input
+                            }
+                            |> WebSocket.send sendSocketCommand
+                            |> Tuple.pair model
         , subscriptions =
             \model ->
                 receiveSocketMsg <| WebSocket.receive WsMsg
