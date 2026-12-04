@@ -6,3 +6,6 @@
 
 # UI: Write multi-line `<|` chains as `|>` chains
 21a08ee42c6b72275de449086a3e4dedf93bcadb
+
+# Chore: Store all text files with LF
+fbd68b15dc9c1673b7f03f169730426dbd710a7f
