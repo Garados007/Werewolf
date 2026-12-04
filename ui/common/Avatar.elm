@@ -42,6 +42,7 @@ empty =
 request : AvatarStorage -> String -> Cmd msg
 request (AvatarStorage _ storage) key =
     let
+        unpacked : Dict String String
         unpacked =
             storage ()
     in
@@ -55,12 +56,15 @@ request (AvatarStorage _ storage) key =
 requireList : AvatarStorage -> List String -> ( AvatarStorage, Cmd msg )
 requireList (AvatarStorage _ storage) keys =
     let
+        unpacked : Dict String String
         unpacked =
             storage ()
 
+        keySet : Set.Set String
         keySet =
             Set.fromList keys
 
+        newStorage : Dict String String
         newStorage =
             Dict.toList unpacked
                 |> List.filter (\( x, _ ) -> Set.member x keySet)
@@ -87,6 +91,7 @@ update (Msg msg) (AvatarStorage size storage) =
 
         Just ( key, code ) ->
             let
+                unpacked : Dict String String
                 unpacked =
                     storage ()
             in
@@ -113,6 +118,7 @@ viewOrImg storage urlOrKey =
 view : AvatarStorage -> String -> Html msg
 view (AvatarStorage _ storage) key =
     let
+        unpacked : Dict String String
         unpacked =
             storage ()
     in

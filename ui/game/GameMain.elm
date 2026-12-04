@@ -613,6 +613,7 @@ update_internal msg model =
                         ( newEditor, newEvent ) =
                             Views.ViewThemeEditor.update sub editor
 
+                        sendEvents : List (Cmd Msg)
                         sendEvents =
                             List.filterMap
                                 (\event ->
