@@ -1,4 +1,4 @@
-module GameMain exposing (Msg(..), init, isLoading, subscriptions, tryViewGameFrame, tryViewGamePhase, update, update_internal, view, viewBanner, viewBottomRightButton, viewGameFrame, viewLeftSection, viewTitle, viewTopLeftButtons, viewTopRightButtons, view_internal)
+module GameMain exposing (Msg(..), init, isLoading, subscriptions, update, view, viewBanner, viewBottomRightButton, viewLeftSection, viewTitle, viewTopLeftButtons, viewTopRightButtons)
 
 import Avatar
 import Browser.Dom

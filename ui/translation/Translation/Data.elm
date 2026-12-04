@@ -1,4 +1,4 @@
-module Translation.Data exposing (EditData(..), EditLeafInfo, Lang(..), LangIndex, LangModeIndex, LangSource(..), LangThemeIndex, LangTranslation(..), applyTranslationInfo, decodeLang, decodeLangIndex, decodeLangModeIndex, decodeLangSource, decodeLangThemeIndex, decodeLangTranslation, encodeLangSource, getChanges, getSourcePath, getSources, initEditData, mergeEditData, resetEditText, setEditOpen, setEditText)
+module Translation.Data exposing (EditData(..), EditLeafInfo, Lang, LangIndex, LangModeIndex, LangSource(..), LangThemeIndex, LangTranslation(..), applyTranslationInfo, decodeLang, decodeLangIndex, decodeLangSource, decodeLangTranslation, encodeLangSource, getChanges, getSources, initEditData, mergeEditData, resetEditText, setEditOpen, setEditText)
 
 import Dict exposing (Dict)
 import Json.Decode as JD

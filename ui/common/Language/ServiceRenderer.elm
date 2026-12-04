@@ -6,8 +6,6 @@ module Language.ServiceRenderer exposing
     , rawTextKey
     , render
     , renderDefaultVariable
-    , renderEpic
-    , renderText
     , renderTextTokens
     )
 

@@ -1,4 +1,4 @@
-port module Test.WebSocket exposing (Model, Msg(..), main, receiveSocketMsg, sendSocketCommand)
+port module Test.WebSocket exposing (Model, Msg, main)
 
 import Browser
 import Html exposing (Html, div)

@@ -1,4 +1,4 @@
-module Main exposing (GameData, InitGameData, LobbyJoinInfo, Model(..), Msg(..), OAuthLoginData, RestError(..), SelectLobbyData, SelectUserData, expectRest, getAvatarStorage, getEnterLobby, getGuestToken, getLang, getNav, getStorage, init, initGame, main, returnGame, setLang, setNav, setStorage, showRestError, singleLang, singleLangBlock, subscriptions, update, urlChange, view, viewLangFallbackBanner, viewLoading, viewRestError, viewUserButtons)
+module Main exposing (GameData, Model, Msg, RestError, SelectLobbyData, main)
 
 import AuthToken exposing (AuthToken)
 import Avatar

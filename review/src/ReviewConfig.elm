@@ -13,6 +13,7 @@ import NoExposingEverything
 import NoImportingEverything
 import NoMultilineLeftPipe
 import NoUnused.Dependencies
+import NoUnused.Exports
 import NoUnused.Modules
 import Review.Rule as Rule exposing (Rule)
 
@@ -23,6 +24,9 @@ config =
     , NoExposingEverything.rule
     , NoImportingEverything.rule []
     , NoUnused.Dependencies.rule
+    , NoUnused.Exports.rule
+        -- vendored library (bburdette/websocket): keep its API as published
+        |> Rule.ignoreErrorsForDirectories [ "ui/vendor/" ]
     , NoUnused.Modules.rule
 
     -- own rule: elm-format can't be configured to write multi-line `<|` chains as `|>`

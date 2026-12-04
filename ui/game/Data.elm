@@ -3,7 +3,6 @@ module Data exposing
     , ChatLog
     , ChatMessage
     , ChatServiceMessage
-    , Error
     , Game
     , GameGlobalState
     , GameParticipant
