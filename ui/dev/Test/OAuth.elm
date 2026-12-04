@@ -6,9 +6,9 @@ import Browser.Navigation as Navigation exposing (Key)
 import Bytes exposing (Bytes)
 import Bytes.Encode as Bytes
 import Delay exposing (after)
-import Html exposing (..)
-import Html.Attributes exposing (..)
-import Html.Events exposing (..)
+import Html exposing (Attribute, Html, button, div, img, p, span, text)
+import Html.Attributes exposing (class, src, style)
+import Html.Events exposing (onClick)
 import Http
 import Json.Decode as Json
 import OAuth

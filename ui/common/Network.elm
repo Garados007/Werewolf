@@ -24,7 +24,7 @@ import Http
 import Json.Encode as JE
 import Language exposing (Language)
 import Language.Info exposing (LanguageInfo, ThemeKey, decodeLanguageInfo)
-import Ports exposing (..)
+import Ports exposing (sendSocketCommand)
 import Url
 import WebSocket
 

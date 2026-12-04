@@ -1,6 +1,6 @@
 module EventData exposing (..)
 
-import Data exposing (..)
+import Data exposing (GameGlobalState, GameParticipant, GameStage, GameUser, GameUserStats, GameVoting, GameVotingOption, LobbyJoinToken, OnlineInfo, RoleTemplates, UserConfig, decodeGameGlobalState, decodeSequenceInfo)
 import Dict exposing (Dict)
 import Iso8601
 import Json.Decode as JD exposing (Decoder)
