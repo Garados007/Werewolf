@@ -3,3 +3,6 @@
 
 # UI: Format all Elm files with elm-format 0.8.8
 99c7e7bf6b647bf00835580297f22bdd67cb7d45
+
+# UI: Write multi-line `<|` chains as `|>` chains
+21a08ee42c6b72275de449086a3e4dedf93bcadb
