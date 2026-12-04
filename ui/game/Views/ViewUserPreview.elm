@@ -3,7 +3,7 @@ module Views.ViewUserPreview exposing (view)
 import Avatar
 import Data exposing (UserInfo)
 import Html exposing (Html, div, text)
-import Html.Attributes as HA exposing (class)
+import Html.Attributes exposing (class)
 import Html.Events as HE
 import Language exposing (Language)
 

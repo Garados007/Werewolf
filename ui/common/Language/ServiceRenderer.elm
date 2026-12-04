@@ -70,16 +70,6 @@ render language game removedUser message =
             renderFormat language game removedUser message rawText
 
 
-renderEpic : Language -> Data.Game -> Dict String Data.GameUser -> Data.ChatServiceMessage -> Html msg
-renderEpic language game removedUser message =
-    case Language.getText language (rawTextKey message) of
-        Nothing ->
-            render language game removedUser message
-
-        Just rawText ->
-            renderFormat language game removedUser message rawText
-
-
 renderFormat : Language -> Data.Game -> Dict String Data.GameUser -> Data.ChatServiceMessage -> String -> Html msg
 renderFormat language game removedUser message formatString =
     case renderText language game removedUser message.args formatString of

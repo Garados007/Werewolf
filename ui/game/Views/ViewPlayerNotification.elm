@@ -4,7 +4,7 @@ import Avatar
 import Data
 import Dict exposing (Dict)
 import Html exposing (Html, div, text)
-import Html.Attributes as HA exposing (class)
+import Html.Attributes exposing (class)
 import Language exposing (Language)
 import Maybe.Extra
 
