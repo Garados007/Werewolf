@@ -11,6 +11,7 @@ annotations, Simplify, ...) need a cleanup first and are added one at a time.
 import NoDebug.Log
 import NoExposingEverything
 import NoImportingEverything
+import NoMissingTypeAnnotation
 import NoMultilineLeftPipe
 import NoUnused.Dependencies
 import NoUnused.Exports
@@ -24,6 +25,7 @@ config =
     [ NoDebug.Log.rule
     , NoExposingEverything.rule
     , NoImportingEverything.rule []
+    , NoMissingTypeAnnotation.rule
     , NoUnused.Dependencies.rule
     , NoUnused.Exports.rule
         -- vendored library (bburdette/websocket): keep its API as published

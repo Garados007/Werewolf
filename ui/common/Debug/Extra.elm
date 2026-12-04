@@ -4,26 +4,32 @@ import Html exposing (Html, div, pre, span, text)
 import Html.Attributes exposing (style)
 
 
+quote : String
 quote =
     "\""
 
 
+indentChars : String
 indentChars =
     "[{("
 
 
+outdentChars : String
 outdentChars =
     "}])"
 
 
+newLineChars : String
 newLineChars =
     ","
 
 
+uniqueHead : String
 uniqueHead =
     "##FORMAT##"
 
 
+incr : Int
 incr =
     20
 
