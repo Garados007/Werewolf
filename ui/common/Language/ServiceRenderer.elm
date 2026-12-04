@@ -6,8 +6,6 @@ module Language.ServiceRenderer exposing
     , rawTextKey
     , render
     , renderDefaultVariable
-    , renderEpic
-    , renderText
     , renderTextTokens
     )
 
@@ -67,16 +65,6 @@ render language game removedUser message =
     case Language.getText language (rawTextKey message) of
         Nothing ->
             renderDefault message
-
-        Just rawText ->
-            renderFormat language game removedUser message rawText
-
-
-renderEpic : Language -> Data.Game -> Dict String Data.GameUser -> Data.ChatServiceMessage -> Html msg
-renderEpic language game removedUser message =
-    case Language.getText language (rawTextKey message) of
-        Nothing ->
-            render language game removedUser message
 
         Just rawText ->
             renderFormat language game removedUser message rawText

@@ -1,4 +1,4 @@
-module Language exposing (..)
+module Language exposing (Language(..), alternate, decodeLanguage, empty, getLanguage, getText, getTextFormat, getTextFormatOrPath, getTextOrPath)
 
 import Dict exposing (Dict)
 import Json.Decode as JD exposing (Decoder)

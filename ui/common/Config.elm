@@ -1,4 +1,4 @@
-module Config exposing (..)
+module Config exposing (oauthAuthorizationEndpoint, oauthBaseServerUrl, oauthClientId, oauthEmailMap, oauthPictureMap, oauthTokenEndpoint, oauthUserInfoEndpoint, oauthUsernameDefaultMap, oauthUsernameMap, prontoHost, version)
 
 import Url exposing (Url)
 

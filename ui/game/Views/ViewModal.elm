@@ -1,6 +1,5 @@
 module Views.ViewModal exposing
     ( Msg(..)
-    , view
     , viewCondClose
     , viewExtracted
     , viewOnlyClose

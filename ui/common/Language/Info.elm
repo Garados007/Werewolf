@@ -1,4 +1,4 @@
-module Language.Info exposing (..)
+module Language.Info exposing (LangModeInfo, LangThemeInfo, LanguageInfo, ThemeKey, ThemeRawKey, decodeLangThemeInfo, decodeLanguageInfo, firstTheme, getThemeName, toThemeKey, toThemeRawKey)
 
 import Dict exposing (Dict)
 import Json.Decode as JD exposing (Decoder)

@@ -1,4 +1,4 @@
-module Views.ViewWinners exposing (..)
+module Views.ViewWinners exposing (view)
 
 import Avatar
 import Data
