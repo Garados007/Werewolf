@@ -1,4 +1,4 @@
-module Views.ViewPlayerNotification exposing (..)
+module Views.ViewPlayerNotification exposing (view)
 
 import Avatar
 import Data

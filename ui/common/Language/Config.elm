@@ -1,4 +1,4 @@
-module Language.Config exposing (..)
+module Language.Config exposing (LangConfig(..), LangConfigRaw, getLang, getRootLang, init, setCurrent, setInfo, setRoot, setTheme, unwrap, verifyHasTheme, wrap)
 
 import Dict exposing (Dict)
 import Language exposing (Language)

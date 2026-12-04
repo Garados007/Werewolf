@@ -1,4 +1,4 @@
-module Views.Icons exposing (..)
+module Views.Icons exposing (svgChat, svgGear, svgLeave, svgNext, svgTick, svgUsers)
 
 import Model exposing (Model)
 import Svg exposing (Svg)

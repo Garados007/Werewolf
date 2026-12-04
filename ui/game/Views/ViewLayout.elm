@@ -1,4 +1,4 @@
-module Views.ViewLayout exposing (..)
+module Views.ViewLayout exposing (LayoutBanner, LayoutButton, LayoutConfig, LayoutImage(..), LayoutText(..), mapBanner, mapButton, render, renderBanner, renderButton, view)
 
 import Dict exposing (Dict)
 import Html exposing (Html, div, text)

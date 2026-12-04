@@ -1,4 +1,4 @@
-module GuestInput exposing (..)
+module GuestInput exposing (Model, Msg(..), init, singleLang, singleLangBlock, update, view)
 
 import Avatar
 import Data exposing (UserInfo)

@@ -1,4 +1,4 @@
-module Views.ViewUserPreview exposing (..)
+module Views.ViewUserPreview exposing (view)
 
 import Avatar
 import Data exposing (UserInfo)

@@ -1,4 +1,4 @@
-module EventData exposing (..)
+module EventData exposing (EventData(..), EventGameConfig, decodeEventData)
 
 import Data exposing (GameGlobalState, GameParticipant, GameStage, GameUser, GameUserStats, GameVoting, GameVotingOption, LobbyJoinToken, OnlineInfo, RoleTemplates, UserConfig, decodeGameGlobalState, decodeSequenceInfo)
 import Dict exposing (Dict)

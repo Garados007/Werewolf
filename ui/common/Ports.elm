@@ -1,4 +1,4 @@
-port module Ports exposing (..)
+port module Ports exposing (avatarRequest, avatarResponse, receiveSocketClose, receiveSocketMsg, sendSocketCommand, sendToClipboard, settingClear, settingGetItem, settingListKeys, settingResponse, settingSetItem)
 
 import Json.Decode as JD
 import Json.Encode as JE

@@ -1,4 +1,4 @@
-module Views.ViewThemeEditor exposing (..)
+module Views.ViewThemeEditor exposing (Event(..), Model, Msg(..), getChanges, init, update, view)
 
 import Color
 import Color.Convert as CC

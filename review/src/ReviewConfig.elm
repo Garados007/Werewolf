@@ -9,6 +9,7 @@ annotations, Simplify, ...) need a cleanup first and are added one at a time.
 -}
 
 import NoDebug.Log
+import NoExposingEverything
 import NoImportingEverything
 import NoMultilineLeftPipe
 import NoUnused.Dependencies
@@ -19,6 +20,7 @@ import Review.Rule as Rule exposing (Rule)
 config : List Rule
 config =
     [ NoDebug.Log.rule
+    , NoExposingEverything.rule
     , NoImportingEverything.rule []
     , NoUnused.Dependencies.rule
     , NoUnused.Modules.rule

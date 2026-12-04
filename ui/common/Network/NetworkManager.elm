@@ -1,4 +1,4 @@
-module Network.NetworkManager exposing (..)
+module Network.NetworkManager exposing (CloseEvent, ConnectionTarget, DisruptionInfo, Msg(..), NetworkManager(..), canReconnect, connect, decodeCloseEvent, exit, hasError, new, receive, reconnected, socketAddress, subscriptions, update)
 
 import Json.Decode as JD
 import Network
