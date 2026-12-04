@@ -9,9 +9,13 @@ function copy () {
         echo "preprocess $file"
         dir="$(dirname "bin/$file")"
         [ ! -d "$dir" ] && mkdir -p "$dir"
-        # \r? keeps the debug blocks removable in files checked out with CRLF
+        # Remove the --!BEGIN ... --!END blocks (\r? keeps them removable in files checked out
+        # with CRLF) and every import of the debug modules in ui/common/Debug (`import Debug.…`;
+        # the core module Debug has no dot). Imports need no markers: elm-format sorts them and
+        # moves comments between them, which would separate an import from its markers.
         cat "$file" | \
-            sed -z -e "s/--\!BEGIN\r\?\n\([^-]\|-[^-]\|--[^\!]\|--\![^E]\|--\!E[^N]\|--\!EN[^D]\)*--\!END//g" \
+            sed -z -e "s/--\!BEGIN\r\?\n\([^-]\|-[^-]\|--[^\!]\|--\![^E]\|--\!E[^N]\|--\!EN[^D]\)*--\!END//g" | \
+            sed -e "/^import Debug\./d" \
             > "bin/$file"
     done
     for file in $(find ui -not -name '*.elm' -and -type f); do

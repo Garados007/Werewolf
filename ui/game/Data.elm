@@ -1,147 +1,165 @@
 module Data exposing
-    ( ChatMessage
-    , ChatEntry(..)
+    ( ChatEntry(..)
     , ChatLog
+    , ChatMessage
+    , ChatServiceMessage
     , Error
-    , UserInfo
     , Game
+    , GameGlobalState
     , GameParticipant
     , GamePhase
+    , GameStage
     , GameUser
     , GameUserEntry
-    , GameGlobalState
     , GameUserStats
-    , GameStage
     , GameVoting
     , GameVotingOption
     , LobbyJoinToken
     , OnlineInfo
     , RoleTemplates
     , SequenceInfo
+    , TextVariable(..)
     , UserConfig
+    , UserInfo
     , decodeChatMessage
+    , decodeChatServiceMessage
     , decodeError
     , decodeGameGlobalState
     , decodeRoleTemplates
-    , ChatServiceMessage
-    , decodeChatServiceMessage
-    , TextVariable (..)
     , decodeSequenceInfo
     , decodeTextVariable
     )
 
 import Dict exposing (Dict)
+import Iso8601
 import Json.Decode as JD exposing (Decoder)
 import Json.Decode.Pipeline exposing (required)
-import Time exposing (Posix)
-import Iso8601
 import Level exposing (LevelData)
+import Time exposing (Posix)
+
 
 type alias UserInfo =
-    { username: String
-    , picture: String
+    { username : String
+    , picture : String
     }
+
 
 type alias LobbyJoinToken =
-    { token: String
-    , aliveUntil: Posix
+    { token : String
+    , aliveUntil : Posix
     }
 
-type alias RoleTemplates = Dict String (List String)
+
+type alias RoleTemplates =
+    Dict String (List String)
+
 
 decodeRoleTemplates : Decoder RoleTemplates
 decodeRoleTemplates =
     JD.dict <| JD.list JD.string
 
+
 type alias GameGlobalState =
-    { game: Game
-    , user: String
-    , userConfig: UserConfig
+    { game : Game
+    , user : String
+    , userConfig : UserConfig
     }
+
 
 type alias Game =
-    { leader: String
-    , phase: Maybe GamePhase
-    , user: Dict String GameUserEntry
-    , winner: Maybe (List String)
-    , config: Dict String Int
-    , leaderIsPlayer: Bool
-    , deadCanSeeAllRoles: Bool
-    , allCanSeeRoleOfDead: Bool
-    , autostartVotings: Bool
-    , autofinishVotings: Bool
-    , votingTimeout: Bool
-    , autofinishRound: Bool
-    , theme: (String, String)
-    , sequences: List SequenceInfo
-    , autoSkip: Bool
+    { leader : String
+    , phase : Maybe GamePhase
+    , user : Dict String GameUserEntry
+    , winner : Maybe (List String)
+    , config : Dict String Int
+    , leaderIsPlayer : Bool
+    , deadCanSeeAllRoles : Bool
+    , allCanSeeRoleOfDead : Bool
+    , autostartVotings : Bool
+    , autofinishVotings : Bool
+    , votingTimeout : Bool
+    , autofinishRound : Bool
+    , theme : ( String, String )
+    , sequences : List SequenceInfo
+    , autoSkip : Bool
     }
+
 
 type alias GameUserEntry =
-    { role: Maybe GameParticipant
-    , user: GameUser
-    , online: OnlineInfo
+    { role : Maybe GameParticipant
+    , user : GameUser
+    , online : OnlineInfo
     }
+
 
 type alias OnlineInfo =
-    { isOnline: Bool
-    , counter: Int
-    , lastChanged: Posix
+    { isOnline : Bool
+    , counter : Int
+    , lastChanged : Posix
     }
+
 
 type alias GamePhase =
-    { langId: String
-    , stage: GameStage
-    , voting: List GameVoting
+    { langId : String
+    , stage : GameStage
+    , voting : List GameVoting
     }
+
 
 type alias GameStage =
-    { langId: String
-    , backgroundId: String
-    , theme: String
+    { langId : String
+    , backgroundId : String
+    , theme : String
     }
+
 
 type alias GameVoting =
-    { id: String
-    , langId: String
-    , started: Bool
-    , canVote: Bool
-    , maxVoter: Int
-    , timeout: Maybe Posix
-    , options: Dict String GameVotingOption
+    { id : String
+    , langId : String
+    , started : Bool
+    , canVote : Bool
+    , maxVoter : Int
+    , timeout : Maybe Posix
+    , options : Dict String GameVotingOption
     }
+
 
 type alias GameVotingOption =
-    { langId: String
-    , vars: Dict String String
-    , user: List String
+    { langId : String
+    , vars : Dict String String
+    , user : List String
     }
+
 
 type alias GameParticipant =
-    { tags: List String
-    , role: Maybe String
-    , enabled: Bool
+    { tags : List String
+    , role : Maybe String
+    , enabled : Bool
     }
+
 
 type alias GameUser =
-    { name: String
-    , img: String
-    , isGuest: Bool
-    , stats: GameUserStats
-    , level: LevelData
+    { name : String
+    , img : String
+    , isGuest : Bool
+    , stats : GameUserStats
+    , level : LevelData
     }
+
 
 type alias GameUserStats =
-    { winGames: Int
-    , killed: Int
-    , looseGames: Int
-    , leader: Int
+    { winGames : Int
+    , killed : Int
+    , looseGames : Int
+    , leader : Int
     }
 
+
 type alias UserConfig =
-    { theme: String
-    , background: String
+    { theme : String
+    , background : String
     }
+
 
 decodeGameGlobalState : Decoder GameGlobalState
 decodeGameGlobalState =
@@ -153,7 +171,7 @@ decodeGameGlobalState =
                     (JD.succeed GamePhase
                         |> required "lang-id" JD.string
                         |> required "stage"
-                            ( JD.succeed GameStage
+                            (JD.succeed GameStage
                                 |> required "lang-id" JD.string
                                 |> required "background-id" JD.string
                                 |> required "theme" JD.string
@@ -208,11 +226,12 @@ decodeGameGlobalState =
                                     )
                             )
                         |> JD.andThen
-                            (\x -> JD.succeed OnlineInfo
-                                |> required "is-online" JD.bool
-                                |> required "online-counter" JD.int
-                                |> required "last-online-change" Iso8601.decoder
-                                |> JD.map (\y -> x y)
+                            (\x ->
+                                JD.succeed OnlineInfo
+                                    |> required "is-online" JD.bool
+                                    |> required "online-counter" JD.int
+                                    |> required "last-online-change" Iso8601.decoder
+                                    |> JD.map (\y -> x y)
                             )
                         |> JD.dict
                     )
@@ -236,35 +255,42 @@ decodeGameGlobalState =
             )
         |> required "user" JD.string
         |> required "user-config"
-            ( JD.succeed UserConfig
+            (JD.succeed UserConfig
                 |> required "theme" JD.string
                 |> required "background" JD.string
             )
 
-type alias Error = Maybe String
+
+type alias Error =
+    Maybe String
+
 
 decodeError : Decoder (Maybe String)
 decodeError =
-    JD.field "error"
-        <| JD.nullable
-        <| JD.string
+    JD.string
+        |> JD.nullable
+        |> JD.field "error"
+
 
 type alias ChatLog =
-    { time: Posix
-    , shown: Bool
-    , entry: ChatEntry
+    { time : Posix
+    , shown : Bool
+    , entry : ChatEntry
     }
+
 
 type ChatEntry
     = ChatEntryMessage ChatMessage
     | ChatEntryService ChatServiceMessage
 
+
 type alias ChatMessage =
-    { sender: String
-    , phase: Maybe String
-    , message: String
-    , canSend: Bool
+    { sender : String
+    , phase : Maybe String
+    , message : String
+    , canSend : Bool
     }
+
 
 decodeChatMessage : Decoder ChatMessage
 decodeChatMessage =
@@ -274,18 +300,21 @@ decodeChatMessage =
         |> required "message" JD.string
         |> required "can-send" JD.bool
 
+
 type alias ChatServiceMessage =
-    { key: String
-    , epic: Bool
-    , args: Dict String TextVariable
+    { key : String
+    , epic : Bool
+    , args : Dict String TextVariable
     }
+
 
 decodeChatServiceMessage : Decoder ChatServiceMessage
 decodeChatServiceMessage =
     JD.succeed ChatServiceMessage
-    |> required "key" JD.string
-    |> required "epic" JD.bool
-    |> required "args" (JD.dict decodeTextVariable)
+        |> required "key" JD.string
+        |> required "epic" JD.bool
+        |> required "args" (JD.dict decodeTextVariable)
+
 
 type TextVariable
     = TextVarPlain String
@@ -294,47 +323,57 @@ type TextVariable
     | TextVarPhase String
     | TextVarVotingOption String String (Dict String String)
 
+
 decodeTextVariable : Decoder TextVariable
 decodeTextVariable =
-    JD.andThen
-        (\type_ ->
-            case type_ of
-                "Plain" ->
-                    JD.map TextVarPlain
-                    <| JD.index 1 JD.string
-                "User" ->
-                    JD.map TextVarUser
-                    <| JD.index 1 JD.string
-                "Voting" ->
-                    JD.map TextVarVoting
-                    <| JD.index 1 JD.string
-                "Phase" ->
-                    JD.map TextVarPhase
-                    <| JD.index 1 JD.string
-                "VotingOption" ->
-                    JD.map3 TextVarVotingOption
-                        (JD.index 2 <| JD.index 0 JD.string)
-                        (JD.index 1 JD.string)
-                    <| JD.index 3
-                    <| JD.dict JD.string
-                _ -> JD.fail
-                    <| "Unknown variable type " ++ type_
-        )
-    <| JD.index 0 JD.string
+    JD.index 0 JD.string
+        |> JD.andThen
+            (\type_ ->
+                case type_ of
+                    "Plain" ->
+                        JD.index 1 JD.string
+                            |> JD.map TextVarPlain
+
+                    "User" ->
+                        JD.index 1 JD.string
+                            |> JD.map TextVarUser
+
+                    "Voting" ->
+                        JD.index 1 JD.string
+                            |> JD.map TextVarVoting
+
+                    "Phase" ->
+                        JD.index 1 JD.string
+                            |> JD.map TextVarPhase
+
+                    "VotingOption" ->
+                        JD.dict JD.string
+                            |> JD.index 3
+                            |> JD.map3 TextVarVotingOption
+                                (JD.index 2 <| JD.index 0 JD.string)
+                                (JD.index 1 JD.string)
+
+                    _ ->
+                        "Unknown variable type "
+                            ++ type_
+                            |> JD.fail
+            )
+
 
 type alias SequenceInfo =
-    { name: String
-    , stepName: Maybe String
-    , stepIndex: Int
-    , stepMax: Int
-    , target: Maybe String
+    { name : String
+    , stepName : Maybe String
+    , stepIndex : Int
+    , stepMax : Int
+    , target : Maybe String
     }
+
 
 decodeSequenceInfo : Decoder SequenceInfo
 decodeSequenceInfo =
     JD.succeed SequenceInfo
-    |> required "name" JD.string
-    |> required "step-name" (JD.nullable JD.string)
-    |> required "step-index" JD.int
-    |> required "step-max" JD.int
-    |> Json.Decode.Pipeline.optional "target" (JD.maybe JD.string) Nothing
+        |> required "name" JD.string
+        |> required "step-name" (JD.nullable JD.string)
+        |> required "step-index" JD.int
+        |> required "step-max" JD.int
+        |> Json.Decode.Pipeline.optional "target" (JD.maybe JD.string) Nothing

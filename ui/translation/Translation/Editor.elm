@@ -2,30 +2,32 @@ module Translation.Editor exposing
     ( Model
     , Msg
     , init
-    , view
     , update
+    , view
     )
 
+import Dict exposing (Dict)
+import File.Download
 import Html exposing (Html, div, text)
 import Html.Attributes as HA exposing (class)
 import Html.Events as HE
-import Translation.Data as Data
-import Dict exposing (Dict)
-import Set exposing (Set)
 import Json.Decode as JD
 import Json.Encode as JE
 import Maybe.Extra
-import File.Download
-import Time exposing (Posix, Zone)
+import Set exposing (Set)
 import Task
+import Time exposing (Posix, Zone)
+import Translation.Data as Data
+
 
 type alias Model =
-    { index: Data.LangIndex
-    , data: Data.EditData
-    , sources: List Data.LangSource
-    , select: List Data.LangSource
-    , editTheme: List (Data.LangSource, String)
+    { index : Data.LangIndex
+    , data : Data.EditData
+    , sources : List Data.LangSource
+    , select : List Data.LangSource
+    , editTheme : List ( Data.LangSource, String )
     }
+
 
 type Msg
     = None
@@ -38,6 +40,7 @@ type Msg
     | DownloadInit
     | DownloadTime Zone Posix
 
+
 init : Data.LangIndex -> Data.EditData -> Model
 init index data =
     { index = index
@@ -47,27 +50,29 @@ init index data =
     , editTheme = []
     }
 
+
 view : Model -> Html Msg
 view model =
     div [ class "editor" ]
         [ viewTitle
         , div [ class "edit-grid" ]
-            [ div [ class "edit-grid-head" ]
-                <| List.singleton
-                <| div []
+            [ div []
                 [ div [] []
-                , div []
-                    <| List.singleton
-                    <| div [ class "selectors" ]
-                    <| List.indexedMap (viewInputSelector model.sources)
-                    <| model.select
+                , model.select
+                    |> List.indexedMap (viewInputSelector model.sources)
+                    |> div [ class "selectors" ]
+                    |> List.singleton
+                    |> div []
                 ]
-            , div [ class "edit-grid-body" ]
-                <| (::) (viewEditTheme model)
-                <| viewEditorRoot model.select model.data
+                |> List.singleton
+                |> div [ class "edit-grid-head" ]
+            , viewEditorRoot model.select model.data
+                |> (::) (viewEditTheme model)
+                |> div [ class "edit-grid-body" ]
             ]
         , viewChanges model.editTheme model.data
         ]
+
 
 viewTitle : Html Msg
 viewTitle =
@@ -76,7 +81,8 @@ viewTitle =
             [ text "Werewolf Resource Translation" ]
         ]
 
-viewChanges : List (Data.LangSource, String) -> Data.EditData -> Html Msg
+
+viewChanges : List ( Data.LangSource, String ) -> Data.EditData -> Html Msg
 viewChanges editTheme data =
     div [ class "edit-changes" ]
         [ div [ class "title" ]
@@ -88,8 +94,9 @@ viewChanges editTheme data =
                 , HA.target "_blank"
                 ]
                 [ text "GitHub Issues" ]
-            , text <| ", create one and upload your changes there. The author will verify and "
+            , ", create one and upload your changes there. The author will verify and "
                 ++ "include them to the repository. Thank you for your contribution!"
+                |> text
             ]
         , div [ class "download", HE.onClick DownloadInit ]
             [ text "Download" ]
@@ -98,41 +105,48 @@ viewChanges editTheme data =
         , Html.textarea
             [ HA.readonly True
             , HA.value <| getChanges editTheme data
-            ] []
+            ]
+            []
         ]
 
-getChanges : List (Data.LangSource, String) -> Data.EditData -> String
+
+getChanges : List ( Data.LangSource, String ) -> Data.EditData -> String
 getChanges editTheme data =
-    JE.encode 2
-    <| JE.dict identity identity
-    <| ( if editTheme == []
-        then identity
-        else Dict.insert "/content/lang/index.json"
-                (JE.dict identity identity
-                    <| Dict.singleton "themes"
-                    <| JE.dict identity
-                        (JE.dict identity
-                            <| JE.dict identity JE.string
-                        )
-                    <| List.foldl
-                        (\(source, edit) ->
+    Data.getChanges data
+        |> (if editTheme == [] then
+                identity
+
+            else
+                Dict.insert "/content/lang/index.json"
+                    (List.foldl
+                        (\( source, edit ) ->
                             case source of
-                                Data.SourceRoot _ -> identity
+                                Data.SourceRoot _ ->
+                                    identity
+
                                 Data.SourceTheme a b c ->
-                                    Dict.update a
-                                    <| Just
-                                    << Dict.update b
-                                        (Just
-                                            << Dict.insert c edit
-                                            << Maybe.withDefault Dict.empty
-                                        )
-                                    << Maybe.withDefault Dict.empty
+                                    Just
+                                        << Dict.update b
+                                            (Just
+                                                << Dict.insert c edit
+                                                << Maybe.withDefault Dict.empty
+                                            )
+                                        << Maybe.withDefault Dict.empty
+                                        |> Dict.update a
                         )
                         Dict.empty
                         editTheme
-                )
-        )
-    <| Data.getChanges data
+                        |> JE.dict identity
+                            (JE.dict identity JE.string
+                                |> JE.dict identity
+                            )
+                        |> Dict.singleton "themes"
+                        |> JE.dict identity identity
+                    )
+           )
+        |> JE.dict identity identity
+        |> JE.encode 2
+
 
 viewInputSelector : List Data.LangSource -> Int -> Data.LangSource -> Html Msg
 viewInputSelector sources index select =
@@ -142,263 +156,318 @@ viewInputSelector sources index select =
             List.map
                 (\source ->
                     case source of
-                        Data.SourceRoot x -> x
-                        Data.SourceTheme _ _  x -> x
+                        Data.SourceRoot x ->
+                            x
+
+                        Data.SourceTheme _ _ x ->
+                            x
                 )
                 sources
-            |> Set.fromList
+                |> Set.fromList
 
         cats : Dict String (Set String)
-        cats = sources
-            |> List.filterMap
-                (\source ->
-                    case source of
-                        Data.SourceRoot _ -> Nothing
-                        Data.SourceTheme a b _ -> Just (a, b)
-                )
-            |> List.foldl
-                (\(a, b) ->
-                    Dict.update a
-                    <| Just
-                    << Set.insert b
-                    << Maybe.withDefault Set.empty
-                )
-                Dict.empty
+        cats =
+            sources
+                |> List.filterMap
+                    (\source ->
+                        case source of
+                            Data.SourceRoot _ ->
+                                Nothing
+
+                            Data.SourceTheme a b _ ->
+                                Just ( a, b )
+                    )
+                |> List.foldl
+                    (\( a, b ) ->
+                        Just
+                            << Set.insert b
+                            << Maybe.withDefault Set.empty
+                            |> Dict.update a
+                    )
+                    Dict.empty
 
         decoder : String -> Data.LangSource
         decoder =
             JD.decodeString Data.decodeLangSource
-            >> Result.toMaybe
-            >> Maybe.withDefault select
+                >> Result.toMaybe
+                >> Maybe.withDefault select
+    in
+    div [ class "edit-lang-selector" ]
+        [ Dict.toList cats
+            |> List.map
+                (\( a, bs ) ->
+                    Set.toList bs
+                        |> List.map
+                            (\b ->
+                                Html.option
+                                    [ class "option"
+                                    , class "theme"
+                                    , HA.selected <|
+                                        case select of
+                                            Data.SourceRoot _ ->
+                                                False
 
-    in div [ class "edit-lang-selector" ]
-        [ Html.select
-            [ HE.onInput <| SetSelect index << decoder
-            ]
-            <| (::)
-                ( Html.option
-                    [ class "option", class "root"
-                    , HA.selected
-                        <| case select of
-                            Data.SourceRoot _ -> True
-                            Data.SourceTheme _ _ _  -> False
-                    , HA.value <| JE.encode 0
-                        <| Data.encodeLangSource
-                        <| Data.SourceRoot
-                        <| case select of
-                            Data.SourceRoot c -> c
-                            Data.SourceTheme _ _  c -> c
+                                            Data.SourceTheme ta tb _ ->
+                                                ta == a && tb == b
+                                    , HA.value <|
+                                        JE.encode 0 <|
+                                            Data.encodeLangSource <|
+                                                Data.SourceTheme a b <|
+                                                    case select of
+                                                        Data.SourceRoot c ->
+                                                            c
+
+                                                        Data.SourceTheme _ _ c ->
+                                                            c
+                                    ]
+                                    [ text b ]
+                            )
+                        |> Html.optgroup
+                            [ class "option-group"
+                            , HA.attribute "label" a
+                            ]
+                )
+            |> (::)
+                (Html.option
+                    [ class "option"
+                    , class "root"
+                    , HA.selected <|
+                        case select of
+                            Data.SourceRoot _ ->
+                                True
+
+                            Data.SourceTheme _ _ _ ->
+                                False
+                    , HA.value <|
+                        JE.encode 0 <|
+                            Data.encodeLangSource <|
+                                Data.SourceRoot <|
+                                    case select of
+                                        Data.SourceRoot c ->
+                                            c
+
+                                        Data.SourceTheme _ _ c ->
+                                            c
                     ]
                     [ text "root" ]
                 )
-            <| List.map
-                (\(a, bs) ->
-                    Html.optgroup
-                        [ class "option-group"
-                        , HA.attribute "label" a
-                        ]
-                    <| List.map
-                        (\b ->
-                            Html.option
-                                [ class "option", class "theme"
-                                , HA.selected
-                                    <| case select of
-                                        Data.SourceRoot _ -> False
-                                        Data.SourceTheme ta tb _ ->
-                                            ta == a && tb == b
-                                , HA.value <| JE.encode 0
-                                    <| Data.encodeLangSource
-                                    <| Data.SourceTheme a b
-                                    <| case select of
-                                        Data.SourceRoot c -> c
-                                        Data.SourceTheme _ _  c -> c
-                                ]
-                                [ text b ]
-                        )
-                    <| Set.toList bs
-                )
-            <| Dict.toList cats
-        , Html.select
-            [ HE.onInput <| SetSelect index << decoder
-            ]
-            <| List.map
+            |> Html.select
+                [ HE.onInput <| SetSelect index << decoder
+                ]
+        , Set.toList langs
+            |> List.map
                 (\l ->
                     Html.option
-                        [ class "option", class "lang"
-                        , HA.selected
-                            <| case select of
-                                Data.SourceRoot sl -> sl == l
-                                Data.SourceTheme _ _ sl -> sl == l
-                        , HA.value <| JE.encode 0
-                            <| Data.encodeLangSource
-                            <| case select of
-                                Data.SourceRoot _ -> Data.SourceRoot l
-                                Data.SourceTheme a b _ -> Data.SourceTheme a b l
+                        [ class "option"
+                        , class "lang"
+                        , HA.selected <|
+                            case select of
+                                Data.SourceRoot sl ->
+                                    sl == l
+
+                                Data.SourceTheme _ _ sl ->
+                                    sl == l
+                        , HA.value <|
+                            JE.encode 0 <|
+                                Data.encodeLangSource <|
+                                    case select of
+                                        Data.SourceRoot _ ->
+                                            Data.SourceRoot l
+
+                                        Data.SourceTheme a b _ ->
+                                            Data.SourceTheme a b l
                         ]
                         [ text l ]
                 )
-            <| Set.toList langs
+            |> Html.select
+                [ HE.onInput <| SetSelect index << decoder
+                ]
         ]
+
 
 viewEditTheme : Model -> Html Msg
 viewEditTheme model =
     let
         viewHeadCell : Html Msg
         viewHeadCell =
-            div [ class "edit-lang-head" ]
-            <| List.singleton
-            <| div []
+            div []
                 [ div [ class "spacer" ] []
-                , div
-                    [ class "closer", class "hidden" ]
-                    <| List.repeat 2
-                    <| div [] []
+                , div [] []
+                    |> List.repeat 2
+                    |> div
+                        [ class "closer", class "hidden" ]
                 , div
                     [ class "text"
-                    , HA.title
-                        <| "This is the name for the theme that should be shown in the selector. "
+                    , "This is the name for the theme that should be shown in the selector. "
                         ++ "If this value is empty than the theme will not be listed. Language Root"
                         ++ " Resources does not have a theme name."
+                        |> HA.title
                     ]
                     [ text "Theme Name" ]
                 ]
+                |> List.singleton
+                |> div [ class "edit-lang-head" ]
 
         viewRoot : Html Msg
         viewRoot =
-            div [ class "edit-info-editor" ]
-            <| List.singleton
-            <| div [ class "control" ]
-            <| List.singleton
-            <| div
+            div
                 [ class "translation"
                 , class "root"
-                , HA.title <| "The selected resource is a root resource and therefore can no name "
+                , "The selected resource is a root resource and therefore can no name "
                     ++ "set for it."
+                    |> HA.title
                 ]
                 [ text "root resource - cannot edit" ]
+                |> List.singleton
+                |> div [ class "control" ]
+                |> List.singleton
+                |> div [ class "edit-info-editor" ]
 
         getDefaultThemeName : Data.LangSource -> Maybe String
         getDefaultThemeName source =
             case source of
-                Data.SourceRoot _ -> Nothing
+                Data.SourceRoot _ ->
+                    Nothing
+
                 Data.SourceTheme a b c ->
                     model.index.modes
-                    |> Dict.get a
-                    |> Maybe.andThen (.themes >> Dict.get b)
-                    |> Maybe.andThen (.title >> Dict.get c)
+                        |> Dict.get a
+                        |> Maybe.andThen (.themes >> Dict.get b)
+                        |> Maybe.andThen (.title >> Dict.get c)
 
         viewThemeEditor : Data.LangSource -> Html Msg
         viewThemeEditor source =
             List.filter (Tuple.first >> (==) source) model.editTheme
-            |> List.map Tuple.second
-            |> List.head
-            |> \edit ->
-                div [ class "edit-info-editor" ]
-                    [ div [ class "control" ]
-                        [ div [ class "translation" ]
-                            [ text <| case edit of
-                                Just _ -> "modified"
-                                Nothing -> case getDefaultThemeName source of
-                                    Just _ -> "manual translation"
-                                    Nothing -> "not provided"
-                            ]
-                        , case edit of
-                            Nothing -> text ""
-                            Just _ ->
-                                div [ class "reset"
-                                    , HE.onClick <| ResetTheme source
-                                    ]
-                                    [ text "reset" ]
-                        ]
-                    , Html.textarea
-                        [ HA.value
-                            <| Maybe.withDefault ""
-                            <| Maybe.Extra.orElse (getDefaultThemeName source)
-                            <| edit
-                        , HE.onInput <| EditTheme source
-                        ] []
-                    ]
+                |> List.map Tuple.second
+                |> List.head
+                |> (\edit ->
+                        div [ class "edit-info-editor" ]
+                            [ div [ class "control" ]
+                                [ div [ class "translation" ]
+                                    [ text <|
+                                        case edit of
+                                            Just _ ->
+                                                "modified"
 
-    in div
+                                            Nothing ->
+                                                case getDefaultThemeName source of
+                                                    Just _ ->
+                                                        "manual translation"
+
+                                                    Nothing ->
+                                                        "not provided"
+                                    ]
+                                , case edit of
+                                    Nothing ->
+                                        text ""
+
+                                    Just _ ->
+                                        div
+                                            [ class "reset"
+                                            , HE.onClick <| ResetTheme source
+                                            ]
+                                            [ text "reset" ]
+                                ]
+                            , Html.textarea
+                                [ edit
+                                    |> Maybe.Extra.orElse (getDefaultThemeName source)
+                                    |> Maybe.withDefault ""
+                                    |> HA.value
+                                , HE.onInput <| EditTheme source
+                                ]
+                                []
+                            ]
+                   )
+    in
+    div
         [ class "edit-lang-group" ]
         [ viewHeadCell
-        , div [ class "edit-lang-row" ]
-            <| List.singleton
-            <| div []
-            <| List.map
+        , model.select
+            |> List.map
                 (\select ->
                     case select of
-                        Data.SourceRoot _ -> viewRoot
-                        Data.SourceTheme _ _ _ -> viewThemeEditor select
+                        Data.SourceRoot _ ->
+                            viewRoot
+
+                        Data.SourceTheme _ _ _ ->
+                            viewThemeEditor select
                 )
-            <| model.select
+            |> div []
+            |> List.singleton
+            |> div [ class "edit-lang-row" ]
         ]
+
 
 viewEditorRoot : List Data.LangSource -> Data.EditData -> List (Html Msg)
 viewEditorRoot select data =
     case data of
         Data.EditNode ed ->
             Dict.toList ed.groups
-            |> List.concatMap
-                (\(key, info) ->
-                    viewEditor select [ key ] info
-                )
+                |> List.concatMap
+                    (\( key, info ) ->
+                        viewEditor select [ key ] info
+                    )
+
         Data.EditLeaf _ ->
             viewEditor select [] data
+
 
 viewEditor : List Data.LangSource -> List String -> Data.EditData -> List (Html Msg)
 viewEditor select revPath data =
     let
         key : String
-        key = List.head revPath |> Maybe.withDefault ""
+        key =
+            List.head revPath |> Maybe.withDefault ""
 
         viewHeadCell : Maybe Bool -> Html Msg
         viewHeadCell open =
-            div [ class "edit-lang-head" ]
-            <| List.singleton
-            <| div []
-                [ div [ class "spacer" ]
-                    <| List.repeat
+            div []
+                [ div [] []
+                    |> List.repeat
                         (List.length revPath - 1)
-                    <| div [] []
-                , div
-                    [ HA.classList
-                        [ ("closer", True)
-                        , ("open", open == Just True)
-                        , ("hidden", open == Nothing)
+                    |> div [ class "spacer" ]
+                , div [] []
+                    |> List.repeat 2
+                    |> div
+                        [ HA.classList
+                            [ ( "closer", True )
+                            , ( "open", open == Just True )
+                            , ( "hidden", open == Nothing )
+                            ]
+                        , Maybe.map not open
+                            |> Maybe.withDefault True
+                            |> SetOpen revPath
+                            |> HE.onClick
                         ]
-                    , HE.onClick
-                        <| SetOpen revPath
-                        <| Maybe.withDefault True
-                        <| Maybe.map not open
-                    ]
-                    <| List.repeat 2
-                    <| div [] []
                 , div
                     [ class "text"
-                    , HA.title
-                        <| String.concat
-                        <| List.intersperse "/"
-                        <| List.reverse revPath
+                    , List.reverse revPath
+                        |> List.intersperse "/"
+                        |> String.concat
+                        |> HA.title
                     ]
                     [ text key ]
                 ]
+                |> List.singleton
+                |> div [ class "edit-lang-head" ]
 
         viewLeafBody : List Data.EditLeafInfo -> List (Html Msg)
         viewLeafBody variants =
             List.map
                 (\source ->
-                    viewLeafEditor source
-                        ( case source of
-                            Data.SourceRoot _ -> Nothing
-                            Data.SourceTheme _ _ lang ->
-                                List.filter
-                                    (.source >> (==) (Data.SourceRoot lang))
-                                    variants
-                                |> List.head
-                        )
-                    <| List.head
-                    <| List.filter (.source >> (==) source) variants
+                    List.filter (.source >> (==) source) variants
+                        |> List.head
+                        |> viewLeafEditor source
+                            (case source of
+                                Data.SourceRoot _ ->
+                                    Nothing
+
+                                Data.SourceTheme _ _ lang ->
+                                    List.filter
+                                        (.source >> (==) (Data.SourceRoot lang))
+                                        variants
+                                        |> List.head
+                            )
                 )
                 select
 
@@ -406,7 +475,9 @@ viewEditor select revPath data =
         viewLeafEditor source parent info =
             div [ class "edit-info-editor" ]
                 [ case parent of
-                    Nothing -> text ""
+                    Nothing ->
+                        text ""
+
                     Just realInfo ->
                         div [ class "root-box" ]
                             [ div [ class "control" ]
@@ -415,145 +486,210 @@ viewEditor select revPath data =
                                 ]
                             , Html.textarea
                                 [ HA.readonly True
-                                , HA.value
-                                    <| Maybe.withDefault realInfo.text
-                                    <| realInfo.edit
-                                ] []
+                                , realInfo.edit
+                                    |> Maybe.withDefault realInfo.text
+                                    |> HA.value
+                                ]
+                                []
                             ]
                 , div [ class "control" ]
-                    [ div [ class "translation" ]
-                        <| List.singleton
-                        <| text
-                        <| case info of
-                            Nothing -> "not provided"
-                            Just realInfo ->
-                                case realInfo.edit of
-                                    Just _ -> "modified"
-                                    Nothing -> case realInfo.translation of
-                                        Data.TranslationMissing ->
-                                            "missing translation"
-                                        Data.TranslationManual ->
-                                            "manual translation"
-                                        Data.TranslationAutomatic tr ->
-                                            "automatic by " ++ tr
+                    [ div [ class "translation" ] <|
+                        List.singleton <|
+                            text <|
+                                case info of
+                                    Nothing ->
+                                        "not provided"
+
+                                    Just realInfo ->
+                                        case realInfo.edit of
+                                            Just _ ->
+                                                "modified"
+
+                                            Nothing ->
+                                                case realInfo.translation of
+                                                    Data.TranslationMissing ->
+                                                        "missing translation"
+
+                                                    Data.TranslationManual ->
+                                                        "manual translation"
+
+                                                    Data.TranslationAutomatic tr ->
+                                                        "automatic by " ++ tr
                     , case Maybe.andThen .edit info of
-                        Just _ -> div
-                            [ class "reset"
-                            , HE.onClick <| ResetNode revPath source
-                            ]
-                            [ text "reset" ]
-                        Nothing -> text ""
+                        Just _ ->
+                            div
+                                [ class "reset"
+                                , HE.onClick <| ResetNode revPath source
+                                ]
+                                [ text "reset" ]
+
+                        Nothing ->
+                            text ""
                     ]
                 , Html.textarea
-                    [ HA.value
-                        <| Maybe.withDefault ""
-                        <| Maybe.Extra.orElse
+                    [ Maybe.andThen .edit info
+                        |> Maybe.Extra.orElse
                             (Maybe.map .text info)
-                        <| Maybe.andThen .edit info
+                        |> Maybe.withDefault ""
+                        |> HA.value
                     , HE.onInput <| EditNode revPath source
-                    ] []
+                    ]
+                    []
                 ]
-
-    in case data of
+    in
+    case data of
         Data.EditNode en ->
             (::)
-                ( div [ class "edit-lang-group" ]
+                (div [ class "edit-lang-group" ]
                     [ viewHeadCell <| Just en.open
                     , div [ class "edit-lang-row" ] []
                     ]
                 )
-            <| if en.open
-                then List.concatMap
-                        (\(k, e) -> viewEditor select (k :: revPath) e)
-                    <| Dict.toList en.groups
-                else []
-        Data.EditLeaf info ->
-            List.singleton
-            <| div [ class "edit-lang-group" ]
-                [ viewHeadCell Nothing
-                , div [ class "edit-lang-row" ]
-                    <| List.singleton
-                    <| div []
-                    <| viewLeafBody info
-                ]
+            <|
+                if en.open then
+                    Dict.toList en.groups
+                        |> List.concatMap
+                            (\( k, e ) -> viewEditor select (k :: revPath) e)
 
-update : Msg -> Model -> (Model, Cmd Msg)
+                else
+                    []
+
+        Data.EditLeaf info ->
+            div [ class "edit-lang-group" ]
+                [ viewHeadCell Nothing
+                , viewLeafBody info
+                    |> div []
+                    |> List.singleton
+                    |> div [ class "edit-lang-row" ]
+                ]
+                |> List.singleton
+
+
+update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        None -> (model, Cmd.none)
-        SetOpen revPath open -> Tuple.pair
-            { model
-            | data = Data.setEditOpen open (List.reverse revPath) model.data
-            }
-            Cmd.none
-        SetSelect index select -> Tuple.pair
-            { model
-            | select = List.indexedMap
-                (\i o ->
-                    if i == index
-                    then select
-                    else o
-                )
-                model.select
-            }
-            Cmd.none
-        EditNode revPath select newText -> Tuple.pair
-            { model
-            | data = Data.setEditText (List.reverse revPath) select newText model.data
-            }
-            Cmd.none
-        ResetNode revPath select -> Tuple.pair
-            { model
-            | data = Data.resetEditText (List.reverse revPath) select model.data
-            }
-            Cmd.none
-        EditTheme select newText -> Tuple.pair
-            { model
-            | editTheme =
-                let
-                    updateList : List (Data.LangSource, String) -> List (Data.LangSource, String)
-                    updateList list =
-                        case list of
-                            [] -> [ (select, newText) ]
-                            (s,t)::ls ->
-                                if s == select
-                                then (s, newText) :: ls
-                                else (s,t) :: updateList ls
-                in updateList model.editTheme
-            }
-            Cmd.none
-        ResetTheme select -> Tuple.pair
-            { model
-            | editTheme = List.filter (Tuple.first >> (/=) select) model.editTheme
-            }
-            Cmd.none
-        DownloadInit -> Tuple.pair model
-            <| Task.perform identity
-            <| Task.map2 DownloadTime Time.here Time.now
-        DownloadTime zone time -> Tuple.pair model
-            <| File.Download.string
-                (String.concat
-                    [ String.fromInt <| Time.toYear zone time
-                    , case Time.toMonth zone time of
-                        Time.Jan -> "01"
-                        Time.Feb -> "02"
-                        Time.Mar -> "03"
-                        Time.Apr -> "04"
-                        Time.May -> "05"
-                        Time.Jun -> "06"
-                        Time.Jul -> "07"
-                        Time.Aug -> "08"
-                        Time.Sep -> "09"
-                        Time.Oct -> "10"
-                        Time.Nov -> "11"
-                        Time.Dec -> "12"
-                    , String.padLeft 2 '0' <| String.fromInt <| Time.toDay zone time
-                    , "-"
-                    , String.padLeft 2 '0' <| String.fromInt <| Time.toHour zone time
-                    , String.padLeft 2 '0' <| String.fromInt <| Time.toMinute zone time
-                    , String.padLeft 2 '0' <| String.fromInt <| Time.toSecond zone time
-                    , "_language-modification.json"
-                    ]
-                )
-                "text/json"
-            <| getChanges model.editTheme model.data
+        None ->
+            ( model, Cmd.none )
+
+        SetOpen revPath open ->
+            Tuple.pair
+                { model
+                    | data = Data.setEditOpen open (List.reverse revPath) model.data
+                }
+                Cmd.none
+
+        SetSelect index select ->
+            Tuple.pair
+                { model
+                    | select =
+                        List.indexedMap
+                            (\i o ->
+                                if i == index then
+                                    select
+
+                                else
+                                    o
+                            )
+                            model.select
+                }
+                Cmd.none
+
+        EditNode revPath select newText ->
+            Tuple.pair
+                { model
+                    | data = Data.setEditText (List.reverse revPath) select newText model.data
+                }
+                Cmd.none
+
+        ResetNode revPath select ->
+            Tuple.pair
+                { model
+                    | data = Data.resetEditText (List.reverse revPath) select model.data
+                }
+                Cmd.none
+
+        EditTheme select newText ->
+            Tuple.pair
+                { model
+                    | editTheme =
+                        let
+                            updateList : List ( Data.LangSource, String ) -> List ( Data.LangSource, String )
+                            updateList list =
+                                case list of
+                                    [] ->
+                                        [ ( select, newText ) ]
+
+                                    ( s, t ) :: ls ->
+                                        if s == select then
+                                            ( s, newText ) :: ls
+
+                                        else
+                                            ( s, t ) :: updateList ls
+                        in
+                        updateList model.editTheme
+                }
+                Cmd.none
+
+        ResetTheme select ->
+            Tuple.pair
+                { model
+                    | editTheme = List.filter (Tuple.first >> (/=) select) model.editTheme
+                }
+                Cmd.none
+
+        DownloadInit ->
+            Task.map2 DownloadTime Time.here Time.now
+                |> Task.perform identity
+                |> Tuple.pair model
+
+        DownloadTime zone time ->
+            getChanges model.editTheme model.data
+                |> File.Download.string
+                    (String.concat
+                        [ String.fromInt <| Time.toYear zone time
+                        , case Time.toMonth zone time of
+                            Time.Jan ->
+                                "01"
+
+                            Time.Feb ->
+                                "02"
+
+                            Time.Mar ->
+                                "03"
+
+                            Time.Apr ->
+                                "04"
+
+                            Time.May ->
+                                "05"
+
+                            Time.Jun ->
+                                "06"
+
+                            Time.Jul ->
+                                "07"
+
+                            Time.Aug ->
+                                "08"
+
+                            Time.Sep ->
+                                "09"
+
+                            Time.Oct ->
+                                "10"
+
+                            Time.Nov ->
+                                "11"
+
+                            Time.Dec ->
+                                "12"
+                        , String.padLeft 2 '0' <| String.fromInt <| Time.toDay zone time
+                        , "-"
+                        , String.padLeft 2 '0' <| String.fromInt <| Time.toHour zone time
+                        , String.padLeft 2 '0' <| String.fromInt <| Time.toMinute zone time
+                        , String.padLeft 2 '0' <| String.fromInt <| Time.toSecond zone time
+                        , "_language-modification.json"
+                        ]
+                    )
+                    "text/json"
+                |> Tuple.pair model

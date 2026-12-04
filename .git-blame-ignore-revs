@@ -1,0 +1,11 @@
+# Commits that only reformat code. GitHub's blame view skips them; locally:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# UI: Format all Elm files with elm-format 0.8.8
+99c7e7bf6b647bf00835580297f22bdd67cb7d45
+
+# UI: Write multi-line `<|` chains as `|>` chains
+21a08ee42c6b72275de449086a3e4dedf93bcadb
+
+# Chore: Store all text files with LF
+fbd68b15dc9c1673b7f03f169730426dbd710a7f
