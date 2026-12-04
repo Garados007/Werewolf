@@ -8,7 +8,7 @@ import Url exposing (Url)
    If you want to change them you have to change them here and recompile
    the whole application.
 -}
-{- # OAuth Settings -}
+{- # OAuth Settings -}
 
 
 oauthBaseServerUrl : Url
@@ -63,7 +63,7 @@ oauthClientId =
 
 
 
-{- # Pronto Settings -}
+{- # Pronto Settings -}
 
 
 prontoHost : String
