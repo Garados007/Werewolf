@@ -9,9 +9,10 @@ annotations, Simplify, ...) need a cleanup first and are added one at a time.
 -}
 
 import NoDebug.Log
+import NoMultilineLeftPipe
 import NoUnused.Dependencies
 import NoUnused.Modules
-import Review.Rule exposing (Rule)
+import Review.Rule as Rule exposing (Rule)
 
 
 config : List Rule
@@ -19,4 +20,8 @@ config =
     [ NoDebug.Log.rule
     , NoUnused.Dependencies.rule
     , NoUnused.Modules.rule
+
+    -- own rule: elm-format can't be configured to write multi-line `<|` chains as `|>`
+    , NoMultilineLeftPipe.rule
+        |> Rule.ignoreErrorsForDirectories [ "ui/vendor/" ]
     ]

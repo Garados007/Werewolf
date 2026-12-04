@@ -161,7 +161,7 @@ Consistency is the most important. Following the existing style, formatting, and
 
 For example, if all private properties are prefixed with an underscore `_`, then new ones you add should be prefixed in the same way. Or, if methods are named using camelcase, like `thisIsMyNewMethod`, then do not diverge from that by writing `this_is_my_new_method`. You get the idea. If in doubt, please ask or search the codebase for something similar.
 
-The basic formatting rules (indentation, charset, trailing whitespace, analyzer severities for C#) are in [`.editorconfig`](.editorconfig); most editors pick it up automatically. Line endings are normalized by [`.gitattributes`](.gitattributes). Elm code is checked with [`elm-review`](https://package.elm-lang.org/packages/jfmengels/elm-review/latest/) in CI (configuration in [`review/`](review/)).
+The basic formatting rules (indentation, charset, trailing whitespace, analyzer severities for C#) are in [`.editorconfig`](.editorconfig); most editors pick it up automatically. Line endings are normalized by [`.gitattributes`](.gitattributes). Elm code is checked with [`elm-review`](https://package.elm-lang.org/packages/jfmengels/elm-review/latest/) in CI (configuration in [`review/`](review/)). elm-format can't be configured, so the project's own rule [`NoMultilineLeftPipe`](review/src/NoMultilineLeftPipe.elm) asks for a `|>` chain instead of a multi-line `<|` chain; `npx elm-review@2.13.5 --fix-all` rewrites them.
 
 ## :hammer: Building and Testing
 
