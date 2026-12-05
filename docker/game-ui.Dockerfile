@@ -37,7 +37,7 @@ RUN chmod +x preprocess-elm.sh && \
     elm make --optimize --output=/content/index.js ui/game/Main.elm && \
     elm make --optimize --output=/content/special/translation.html ui/translation/Translation/Main.elm
 
-FROM node:24-slim AS js-compressor
+FROM node:26-slim AS js-compressor
 RUN npm install uglify-js --global
 WORKDIR /content
 COPY --from=builder /content/index.js /content/source.js
@@ -48,7 +48,7 @@ RUN uglifyjs \
         --output index.js && \
     rm source.js
 
-FROM node:24-slim AS css-compressor
+FROM node:26-slim AS css-compressor
 RUN npm install -g csso-cli && \
     npm install -g clean-css-cli
 WORKDIR /content
