@@ -3,13 +3,14 @@ module ReviewConfig exposing (config)
 {-| Rules for `elm-review`, run by CI (.github/workflows/tests.yml) and locally with
 `npx elm-review@2.13.5` from the repository root.
 
-Only rules that pass on the whole UI are enabled. Further rules (Simplify, NoUnused.Parameters,
-NoUnused.Patterns, ...) need a cleanup first and are added one at a time.
+All rules of the installed review packages are enabled, except NoConfusingPrefixOperator: the
+project prepends with `|> (++) prefix`, which that rule reports.
 
 -}
 
 import NoDebug.Log
 import NoDebug.TodoOrToString
+import NoDeprecated
 import NoExposingEverything
 import NoImportingEverything
 import NoMissingTypeAnnotation
@@ -35,6 +36,7 @@ config =
     , NoDebug.TodoOrToString.rule
         -- debug helpers and test programs; the optimized build strips ui/common/Debug
         |> Rule.ignoreErrorsForDirectories [ "ui/common/Debug/", "ui/dev/" ]
+    , NoDeprecated.rule NoDeprecated.defaults
     , NoExposingEverything.rule
     , NoImportingEverything.rule []
     , NoMissingTypeAnnotation.rule
