@@ -124,7 +124,7 @@ formatString2 str =
                 if cary.isInQuotes then
                     if firstChar == quote then
                         { cary
-                            | isInQuotes = not cary.isInQuotes
+                            | isInQuotes = False
                             , result =
                                 firstChar
                                     :: cary.result
@@ -192,7 +192,7 @@ formatString2 str =
 
                 else if firstChar == quote then
                     { cary
-                        | isInQuotes = not cary.isInQuotes
+                        | isInQuotes = True
                         , result =
                             firstChar
                                 :: cary.result

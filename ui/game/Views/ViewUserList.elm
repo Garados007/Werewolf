@@ -82,8 +82,7 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                                                 [ "theme", "character", "unknown", "name" ]
                                             )
                                     )
-                                |> List.intersperse " "
-                                |> String.concat
+                                |> String.join " "
 
         viewGameUser : String -> Data.GameUser -> Html Msg
         viewGameUser id user =
@@ -91,13 +90,14 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                 [ HA.classList
                     [ ( "user-frame", True )
                     , ( "me", myId == id )
-                    , Tuple.pair "dead" <|
-                        case Dict.get id game.user |> Maybe.map .role of
+                    , ( "dead"
+                      , case Dict.get id game.user |> Maybe.map .role of
                             Just (Just player) ->
                                 not <| player.enabled
 
                             _ ->
                                 False
+                      )
                     ]
                 ]
                 [ div [ class "user-image" ]
@@ -328,12 +328,13 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                                 // 60000
                                 |> String.fromInt
                                 |> Tuple.pair "minute"
-                            , Tuple.pair "second-leading" <|
-                                if (modBy 60 <| time // 1000) < 10 then
+                            , ( "second-leading"
+                              , if (modBy 60 <| time // 1000) < 10 then
                                     "0"
 
                                 else
                                     ""
+                              )
                             , time
                                 // 1000
                                 |> modBy 60

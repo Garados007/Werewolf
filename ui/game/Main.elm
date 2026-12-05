@@ -1171,43 +1171,40 @@ update msg model =
         ( WrapLobbyInput sub, SelectLobby data ) ->
             LobbyInput.update sub data.model
                 |> (\( new, cmd, res ) ->
-                        Tuple.mapSecond
-                            (\other ->
-                                Cmd.batch
-                                    [ other
-                                    , Cmd.map WrapLobbyInput cmd
-                                    ]
-                            )
-                        <|
-                            Tuple.pair
-                                (SelectLobby
-                                    { data
-                                        | model = new
-                                        , loading = res /= Nothing
-                                    }
+                        ( SelectLobby
+                            { data
+                                | model = new
+                                , loading = res /= Nothing
+                            }
+                        , case ( res, data.token ) of
+                            ( Nothing, _ ) ->
+                                Cmd.none
+
+                            ( Just info, Nothing ) ->
+                                getGuestToken
+                                    info
+                                    data.user.username
+                                    data.user.picture
+                                    (LangConfig.unwrap data.lang).lang
+
+                            ( Just info, Just token ) ->
+                                getEnterLobby
+                                    info
+                                    (OAuth.tokenToString token.token.token
+                                        |> String.split " "
+                                        |> List.drop 1
+                                        |> List.head
+                                        |> Maybe.withDefault ""
+                                    )
+                                    False
+                        )
+                            |> Tuple.mapSecond
+                                (\other ->
+                                    Cmd.batch
+                                        [ other
+                                        , Cmd.map WrapLobbyInput cmd
+                                        ]
                                 )
-                            <|
-                                case ( res, data.token ) of
-                                    ( Nothing, _ ) ->
-                                        Cmd.none
-
-                                    ( Just info, Nothing ) ->
-                                        getGuestToken
-                                            info
-                                            data.user.username
-                                            data.user.picture
-                                            (LangConfig.unwrap data.lang).lang
-
-                                    ( Just info, Just token ) ->
-                                        getEnterLobby
-                                            info
-                                            (OAuth.tokenToString token.token.token
-                                                |> String.split " "
-                                                |> List.drop 1
-                                                |> List.head
-                                                |> Maybe.withDefault ""
-                                            )
-                                            False
                    )
 
         ( WrapLobbyInput _, _ ) ->

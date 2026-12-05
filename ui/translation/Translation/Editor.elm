@@ -112,7 +112,7 @@ viewChanges editTheme data =
 getChanges : List ( Data.LangSource, String ) -> Data.EditData -> String
 getChanges editTheme data =
     Data.getChanges data
-        |> (if editTheme == [] then
+        |> (if List.isEmpty editTheme then
                 identity
 
             else
@@ -337,8 +337,8 @@ viewEditTheme model =
         viewThemeEditor : Data.LangSource -> Html Msg
         viewThemeEditor source =
             List.filter (Tuple.first >> (==) source) model.editTheme
-                |> List.map Tuple.second
                 |> List.head
+                |> Maybe.map Tuple.second
                 |> (\edit ->
                         div [ class "edit-info-editor" ]
                             [ div [ class "control" ]
@@ -441,8 +441,7 @@ viewEditor select revPath data =
                 , div
                     [ class "text"
                     , List.reverse revPath
-                        |> List.intersperse "/"
-                        |> String.concat
+                        |> String.join "/"
                         |> HA.title
                     ]
                     [ text key ]
@@ -568,70 +567,70 @@ update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
         SetOpen revPath open ->
-            Tuple.pair
-                { model
-                    | data = Data.setEditOpen open (List.reverse revPath) model.data
-                }
-                Cmd.none
+            ( { model
+                | data = Data.setEditOpen open (List.reverse revPath) model.data
+              }
+            , Cmd.none
+            )
 
         SetSelect index select ->
-            Tuple.pair
-                { model
-                    | select =
-                        List.indexedMap
-                            (\i o ->
-                                if i == index then
-                                    select
+            ( { model
+                | select =
+                    List.indexedMap
+                        (\i o ->
+                            if i == index then
+                                select
 
-                                else
-                                    o
-                            )
-                            model.select
-                }
-                Cmd.none
+                            else
+                                o
+                        )
+                        model.select
+              }
+            , Cmd.none
+            )
 
         EditNode revPath select newText ->
-            Tuple.pair
-                { model
-                    | data = Data.setEditText (List.reverse revPath) select newText model.data
-                }
-                Cmd.none
+            ( { model
+                | data = Data.setEditText (List.reverse revPath) select newText model.data
+              }
+            , Cmd.none
+            )
 
         ResetNode revPath select ->
-            Tuple.pair
-                { model
-                    | data = Data.resetEditText (List.reverse revPath) select model.data
-                }
-                Cmd.none
+            ( { model
+                | data = Data.resetEditText (List.reverse revPath) select model.data
+              }
+            , Cmd.none
+            )
 
         EditTheme select newText ->
-            Tuple.pair
-                { model
-                    | editTheme =
-                        let
-                            updateList : List ( Data.LangSource, String ) -> List ( Data.LangSource, String )
-                            updateList list =
-                                case list of
-                                    [] ->
-                                        [ ( select, newText ) ]
+            ( { model
+                | editTheme =
+                    let
+                        updateList : List ( Data.LangSource, String ) -> List ( Data.LangSource, String )
+                        updateList list =
+                            case list of
+                                [] ->
+                                    [ ( select, newText ) ]
 
-                                    ( s, t ) :: ls ->
-                                        if s == select then
-                                            ( s, newText ) :: ls
+                                ( s, t ) :: ls ->
+                                    if s == select then
+                                        ( s, newText ) :: ls
 
-                                        else
-                                            ( s, t ) :: updateList ls
-                        in
-                        updateList model.editTheme
-                }
-                Cmd.none
+                                    else
+                                        ( s, t ) :: updateList ls
+                    in
+                    updateList model.editTheme
+              }
+            , Cmd.none
+            )
 
         ResetTheme select ->
-            Tuple.pair
-                { model
-                    | editTheme = List.filter (Tuple.first >> (/=) select) model.editTheme
-                }
-                Cmd.none
+            ( { model
+                | editTheme = List.filter (Tuple.first >> (/=) select) model.editTheme
+              }
+            , Cmd.none
+            )
 
         DownloadInit ->
             Task.map2 DownloadTime Time.here Time.now

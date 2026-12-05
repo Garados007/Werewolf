@@ -26,6 +26,7 @@ import NoUnused.Parameters
 import NoUnused.Patterns
 import NoUnused.Variables
 import Review.Rule as Rule exposing (Rule)
+import Simplify
 
 
 config : List Rule
@@ -52,6 +53,7 @@ config =
     , NoUnused.Parameters.rule
     , NoUnused.Patterns.rule
     , NoUnused.Variables.rule
+    , Simplify.rule Simplify.defaults
 
     -- own rule: elm-format can't be configured to write multi-line `<|` chains as `|>`
     , NoMultilineLeftPipe.rule

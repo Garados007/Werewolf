@@ -104,8 +104,7 @@ view lang now game phase isLeader myId =
                                                         Nothing ->
                                                             uid
                                                 )
-                                            |> List.intersperse ", "
-                                            |> String.concat
+                                            |> String.join ", "
                                             |> Tuple.pair "list"
                                             |> List.singleton
                                             |> Dict.fromList
