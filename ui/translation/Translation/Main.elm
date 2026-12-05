@@ -1,4 +1,4 @@
-module Translation.Main exposing (Model(..), Msg(..), init, main, update, view)
+module Translation.Main exposing (Model, Msg, main)
 
 import Browser
 import Dict exposing (Dict)

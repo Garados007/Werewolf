@@ -1,4 +1,4 @@
-module Views.ViewChat exposing (Msg(..), view, viewChatEntry, viewChatService)
+module Views.ViewChat exposing (Msg(..), view)
 
 import Data
 import Dict exposing (Dict)

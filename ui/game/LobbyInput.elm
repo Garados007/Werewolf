@@ -1,4 +1,4 @@
-module LobbyInput exposing (ConnectInfo, Error(..), Model, Msg(..), fixPath, init, singleLang, singleLangBlock, update, view, viewBanner)
+module LobbyInput exposing (ConnectInfo, Error, Model, Msg, fixPath, init, update, view, viewBanner)
 
 import Config
 import Html exposing (Html, div, text)

@@ -7,7 +7,6 @@ module Language.ServiceRenderer exposing
     , render
     , renderDefaultVariable
     , renderEpic
-    , renderText
     , renderTextTokens
     )
 
