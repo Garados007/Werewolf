@@ -703,14 +703,6 @@ update_internal msg model =
                         |> JD.decodeString EventData.decodeEventData
                         |> Result.mapError JD.errorToString
 
-                formatedRaw : String
-                formatedRaw =
-                    d.data
-                        |> JD.decodeString JD.value
-                        |> Result.toMaybe
-                        |> Maybe.map (JE.encode 2)
-                        |> Maybe.withDefault d.data
-
                 doScroll : String -> Cmd Msg
                 doScroll id =
                     Browser.Dom.getViewportOf id
@@ -735,15 +727,16 @@ update_internal msg model =
 
                     else
                         ( newModel, newMsg )
-
-                connectedModel : Model
-                connectedModel =
-                    { model
-                        | network = Network.NetworkManager.reconnected model.network
-                    }
             in
             case decodedData of
                 Ok data ->
+                    let
+                        connectedModel : Model
+                        connectedModel =
+                            { model
+                                | network = Network.NetworkManager.reconnected model.network
+                            }
+                    in
                     Model.applyEventData data connectedModel
                         |> Tuple.mapSecond
                             (List.map
@@ -756,6 +749,15 @@ update_internal msg model =
                 -- | events = (True, formatedRaw) :: model.events
                 -- }
                 Err err ->
+                    let
+                        formatedRaw : String
+                        formatedRaw =
+                            d.data
+                                |> JD.decodeString JD.value
+                                |> Result.toMaybe
+                                |> Maybe.map (JE.encode 2)
+                                |> Maybe.withDefault d.data
+                    in
                     Tuple.pair
                         { model
                             | events = ( False, formatedRaw ) :: model.events
