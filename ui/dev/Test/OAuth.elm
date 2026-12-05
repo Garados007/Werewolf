@@ -151,7 +151,7 @@ When query params are present (and valid), we consider the user `Authorized`.
 
 -}
 init : () -> Url -> Key -> ( Model, Cmd Msg )
-init mflags origin navigationKey =
+init _ origin navigationKey =
     let
         redirectUri : Url
         redirectUri =

@@ -97,6 +97,6 @@ main =
                             |> WebSocket.send sendSocketCommand
                             |> Tuple.pair model
         , subscriptions =
-            \model ->
+            \_ ->
                 receiveSocketMsg <| WebSocket.receive WsMsg
         }
