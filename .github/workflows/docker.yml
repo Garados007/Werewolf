@@ -87,6 +87,22 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
+  # Single status check for the branch ruleset: the matrix jobs report under their image names,
+  # which would have to be listed one by one (and kept in sync) as required checks. `always()`
+  # is needed because a skipped required check counts as passed; this job fails instead.
+  build:
+    name: docker build
+    needs: image
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check image builds
+        env:
+          RESULT: ${{ needs.image.result }}
+        run: |
+          echo "image builds: $RESULT"
+          [ "$RESULT" = success ]
+
   # Old image versions are never removed by GHCR itself. Keep `latest`, the newest image of every
   # version line (`4.6`, `4.7`, ...), every `mongo-*` image and the 10 newest other builds (for a
   # rollback with `WEREWOLF_TAG=sha-<sha>`); delete everything else, including untagged leftovers.
