@@ -15,6 +15,7 @@ import NoMissingTypeAnnotation
 import NoMissingTypeAnnotationInLetIn
 import NoMissingTypeExpose
 import NoMultilineLeftPipe
+import NoUnused.CustomTypeConstructorArgs
 import NoUnused.CustomTypeConstructors
 import NoUnused.Dependencies
 import NoUnused.Exports
@@ -33,6 +34,9 @@ config =
     , NoMissingTypeAnnotation.rule
     , NoMissingTypeAnnotationInLetIn.rule
     , NoMissingTypeExpose.rule
+    , NoUnused.CustomTypeConstructorArgs.rule
+        -- shows the parsed tokens with Debug.toString, which the rule can't see
+        |> Rule.ignoreErrorsForFiles [ "ui/dev/Test/SystemChatParser.elm" ]
     , NoUnused.CustomTypeConstructors.rule []
     , NoUnused.Dependencies.rule
     , NoUnused.Exports.rule
