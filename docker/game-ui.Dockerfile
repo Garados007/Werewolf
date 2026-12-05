@@ -73,7 +73,7 @@ WORKDIR /src
 COPY . .
 RUN git submodule update --init --recursive
 
-FROM eclipse-temurin:24-jre AS grammar-builder
+FROM eclipse-temurin:25-jre AS grammar-builder
 WORKDIR /src
 COPY ./tools/LogicCompiler/grammar ./
 COPY ./tools/LogicCompiler/antlr-4.13.1-complete.jar ./
