@@ -1,4 +1,4 @@
-FROM mongo:4.4.30
+FROM mongo:9.0.8
 RUN echo "rs.initiate();" > /docker-entrypoint-initdb.d/rs-init.js && \
     echo "#!/bin/bash" > /start.sh && \
     echo "echo \"\$@\"" >> /start.sh && \
