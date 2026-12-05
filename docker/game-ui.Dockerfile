@@ -5,7 +5,7 @@ COPY ./.git ./.git
 COPY ./version.txt ./
 RUN echo "$(cat version.txt)-$(git rev-parse --short HEAD)" > version
 
-FROM ubuntu:24.04 AS builder
+FROM ubuntu:25.10 AS builder
 ARG ELM_VERSION=0.19.3
 ARG ELM_SHA256=d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
 # The download from GitHub releases fails now and then; retry it and print errors (no -q).
