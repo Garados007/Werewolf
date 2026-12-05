@@ -114,8 +114,7 @@ type Flow
 
 
 type Error
-    = ErrStateMismatch
-    | ErrAuthorization OAuth.AuthorizationError
+    = ErrAuthorization OAuth.AuthorizationError
     | ErrAuthentication OAuth.AuthenticationError
     | ErrHTTPGetAccessToken
     | ErrHTTPGetUserInfo
@@ -498,9 +497,6 @@ viewError : Error -> Html Msg
 viewError e =
     text <|
         case e of
-            ErrStateMismatch ->
-                "'state' doesn't match, the request has likely been forged by an adversary!"
-
             ErrAuthorization error ->
                 oauthErrorToString { error = error.error, errorDescription = error.errorDescription }
 

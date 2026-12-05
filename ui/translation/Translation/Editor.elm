@@ -30,8 +30,7 @@ type alias Model =
 
 
 type Msg
-    = None
-    | SetOpen (List String) Bool
+    = SetOpen (List String) Bool
     | SetSelect Int Data.LangSource
     | EditNode (List String) Data.LangSource String
     | ResetNode (List String) Data.LangSource
@@ -568,9 +567,6 @@ viewEditor select revPath data =
 update : Msg -> Model -> ( Model, Cmd Msg )
 update msg model =
     case msg of
-        None ->
-            ( model, Cmd.none )
-
         SetOpen revPath open ->
             Tuple.pair
                 { model
