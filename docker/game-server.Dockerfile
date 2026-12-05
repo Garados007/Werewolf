@@ -40,7 +40,7 @@ RUN mkdir -p /src/server/Theme && \
             --namespace Theme.${name} || exit $?; \
         done && \
     cd /src && \
-    dotnet sln add server/Theme/Theme.csproj
+    dotnet sln add --include-references false server/Theme/Theme.csproj
 COPY ./server/Werewolf ./server/Werewolf
 RUN cd /src/server/Werewolf && \
     dotnet add reference /src/server/Theme/Theme.csproj && \
