@@ -21,7 +21,7 @@ public class GameController : IDisposable
 
     public static Pronto.Pronto? Pronto { get; set; }
 
-    private RSA rsa;
+    private readonly TokenCodec tokens;
 
     public HashSet<Type> GameModes { get; } = [];
 
@@ -72,7 +72,7 @@ public class GameController : IDisposable
 
     private GameController()
     {
-        rsa = LoadOrCreateSigningKey();
+        tokens = new TokenCodec(LoadOrCreateSigningKey());
         // collect game modes
         var baseType = typeof(GameMode);
         foreach (var assembly in AppDomain.CurrentDomain.GetAssemblies())
@@ -193,52 +193,21 @@ public class GameController : IDisposable
     }
 
     public string GetGuestIdToken(UserId id)
-    {
-        ReadOnlySpan<byte> b = id.Id.ToByteArray(); // 12 B
-
-        return Base64UrlEncode(Sign(b).Span);
-    }
+        => tokens.EncodeGuestId(id);
 
     public UserId? GetGuestIdFromToken(string token)
-    {
-        var decodedBytes = Base64UrlDecode(token);
-        if (decodedBytes == null)
-            return null;
-        var bytes = decodedBytes.Value.Span;
-
-        if (!Verify(bytes, 12))
-            return null;
-
-        return new UserId(bytes[..12]);
-    }
+        => tokens.DecodeGuestId(token);
 
     public string GetUserToken(GameRoom game, GameUserEntry entry)
         => GetUserToken(game, entry.User);
 
     public string GetUserToken(GameRoom game, UserInfo user)
-    {
-        ReadOnlySpan<byte> b1 = BitConverter.GetBytes(game.Id); // 4 B
-        ReadOnlySpan<byte> b2 = user.Id.Id.ToByteArray(); // 12 B
-        Span<byte> rb = stackalloc byte[16];
-        b1.CopyTo(rb[0..4]);
-        b2.CopyTo(rb[4..16]);
-
-        return Base64UrlEncode(Sign(rb).Span);
-    }
+        => tokens.EncodeUserToken(game.Id, user.Id);
 
     public (GameRoom game, GameUserEntry entry)? GetFromToken(string token)
     {
-        var decodedBytes = Base64UrlDecode(token);
-        if (decodedBytes == null)
+        if (tokens.DecodeUserToken(token) is not var (gameId, userId))
             return null;
-        var bytes = decodedBytes.Value.Span;
-
-        // verify origin
-        if (!Verify(bytes, 16))
-            return null;
-
-        int gameId = BitConverter.ToInt32(bytes[0..4]);
-        var userId = new UserId(bytes[4..16]);
         var game = GetGame(gameId);
         return game == null || !game.Users.TryGetValue(userId, out GameUserEntry? entry)
             ? null
@@ -246,85 +215,10 @@ public class GameController : IDisposable
     }
 
     public string GetLobbyToken(GameRoom game)
-    {
-        ReadOnlySpan<byte> b1 = BitConverter.GetBytes(game.Id); // 4 B
-
-        return Base64UrlEncode(Sign(b1).Span);
-    }
+        => tokens.EncodeLobbyToken(game.Id);
 
     public GameRoom? GetLobbyFromToken(string token)
-    {
-        var decodedBytes = Base64UrlDecode(token);
-        if (decodedBytes == null)
-            return null;
-        var bytes = decodedBytes.Value.Span;
-
-        //verify origin
-        if (!Verify(bytes, 4))
-            return null;
-
-        int gameId = BitConverter.ToInt32(bytes[0..4]);
-        return GetGame(gameId);
-    }
-
-    /// <summary>
-    /// Sign the data to verify the origin. The signature will be appended to the data. This
-    /// will add 300-400 bytes to it.
-    /// </summary>
-    protected ReadOnlyMemory<byte> Sign(ReadOnlySpan<byte> data)
-    {
-        Span<byte> signature = rsa.SignData(
-            data.ToArray(),
-            HashAlgorithmName.SHA256,
-            RSASignaturePadding.Pkcs1
-        );
-        Memory<byte> full = new byte[data.Length + signature.Length];
-        data.CopyTo(full.Span[..data.Length]);
-        signature.CopyTo(full.Span[data.Length..]);
-        return full;
-    }
-
-    /// <summary>
-    /// Verify if this instance was the author of the data and no manipulation was done. The
-    /// original data length is required to extract the signature from it.
-    /// </summary>
-    protected bool Verify(ReadOnlySpan<byte> data, int dataLength)
-    {
-        return rsa.VerifyData(
-            data[..dataLength],
-            data[dataLength..],
-            HashAlgorithmName.SHA256,
-            RSASignaturePadding.Pkcs1
-        );
-    }
-
-    protected static string Base64UrlEncode(ReadOnlySpan<byte> buffer)
-    {
-        var sb = new System.Text.StringBuilder(Convert.ToBase64String(buffer));
-        sb.Replace('+', '-');
-        sb.Replace('/', '_');
-        var right = sb.Length;
-        for (; right > 0; right--)
-            if (sb[right - 1] != '=')
-                break;
-        if (right < sb.Length)
-            sb.Remove(right, sb.Length - right);
-        return sb.ToString();
-    }
-
-    protected static ReadOnlyMemory<byte>? Base64UrlDecode(string source)
-    {
-        var sb = new System.Text.StringBuilder(source);
-        sb.Replace('-', '+');
-        sb.Replace('_', '/');
-        var pad = 4 - (sb.Length & 0x03);
-        if (pad < 4)
-            sb.Append('=', pad);
-        Memory<byte> buffer = new byte[(sb.Length >> 2) * 3];
-        if (!Convert.TryFromBase64String(sb.ToString(), buffer.Span, out int bytesWritten))
-            return null;
-        return buffer[..bytesWritten];
-    }
+        => tokens.DecodeLobbyToken(token) is int gameId ? GetGame(gameId) : null;
 
     private void OnGameEvent(object? sender, GameEvent @event)
     {
