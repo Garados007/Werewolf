@@ -4,6 +4,7 @@ module Network exposing
     , NetworkRequest(..)
     , NetworkResponse(..)
     , Request(..)
+    , Response
     , SocketClose
     , SocketRequest(..)
     , editGameConfig

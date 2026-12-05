@@ -13,6 +13,7 @@ import NoExposingEverything
 import NoImportingEverything
 import NoMissingTypeAnnotation
 import NoMissingTypeAnnotationInLetIn
+import NoMissingTypeExpose
 import NoMultilineLeftPipe
 import NoUnused.Dependencies
 import NoUnused.Exports
@@ -28,6 +29,7 @@ config =
     , NoImportingEverything.rule []
     , NoMissingTypeAnnotation.rule
     , NoMissingTypeAnnotationInLetIn.rule
+    , NoMissingTypeExpose.rule
     , NoUnused.Dependencies.rule
     , NoUnused.Exports.rule
         -- vendored library (bburdette/websocket): keep its API as published
