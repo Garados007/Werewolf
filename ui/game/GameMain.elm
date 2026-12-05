@@ -693,7 +693,7 @@ update_internal msg model =
             )
 
         CloseModal ->
-            ( { model | modal = Model.NoModal }, Cmd.none )
+            ( Model.closeModal model, Cmd.none )
 
         WsMsg (Ok (WebSocket.Data d)) ->
             let

@@ -109,6 +109,7 @@ suite =
         , votingTests
         , participantTests
         , notificationTests
+        , winnerTests
         , chatTests
         , configTests
         , otherTests
@@ -390,6 +391,100 @@ notificationTests =
                     |> apply (event Fixtures.enterMaintenance)
                     |> (\m -> ( m.modal, m.maintenance ))
                     |> Expect.equal ( Model.Maintenance (Just "update"), Just <| Time.millisToPosix 1796341500000 )
+        ]
+
+
+{-| The winners of the open winner modal.
+-}
+winnerShown : Model -> Maybe (List String)
+winnerShown model =
+    case model.modal of
+        Model.WinnerModal _ winner ->
+            Just winner
+
+        _ ->
+            Nothing
+
+
+killedAtNight : EventData
+killedAtNight =
+    MultiPlayerNotification <| Dict.singleton "KilledAtNight" [ bob ]
+
+
+winnerTests : Test
+winnerTests =
+    describe "winner screen and notifications"
+        [ test "GameEnd, then MultiPlayerNotification: the notification first, then the winners" <|
+            \() ->
+                running
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply killedAtNight
+                    |> Expect.all
+                        [ .modal >> Expect.equal (Model.PlayerNotification <| Dict.singleton "KilledAtNight" [ bob ])
+                        , Model.closeModal >> winnerShown >> Expect.equal (Just [ alice ])
+                        ]
+        , test "MultiPlayerNotification, then GameEnd: the notification stays open, then the winners" <|
+            \() ->
+                running
+                    |> apply killedAtNight
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> Expect.all
+                        [ .modal >> Expect.equal (Model.PlayerNotification <| Dict.singleton "KilledAtNight" [ bob ])
+                        , Model.closeModal >> winnerShown >> Expect.equal (Just [ alice ])
+                        ]
+        , test "GameEnd, then PlayerNotification: the notification first, then the winners" <|
+            \() ->
+                running
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (PlayerNotification "offline-player-left" [ frank ])
+                    |> Expect.all
+                        [ .modal >> Expect.equal (Model.PlayerNotification <| Dict.singleton "offline-player-left" [ frank ])
+                        , Model.closeModal >> winnerShown >> Expect.equal (Just [ alice ])
+                        ]
+        , test "notifications after GameEnd are merged and closed at once" <|
+            \() ->
+                running
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply killedAtNight
+                    |> apply (PlayerNotification "HunterKill" [ frank ])
+                    |> Expect.all
+                        [ .modal
+                            >> Expect.equal
+                                (Model.PlayerNotification <| Dict.fromList [ ( "HunterKill", [ frank ] ), ( "KilledAtNight", [ bob ] ) ])
+                        , Model.closeModal >> winnerShown >> Expect.equal (Just [ alice ])
+                        ]
+        , test "closing the winner screen closes the modal" <|
+            \() ->
+                running
+                    |> apply killedAtNight
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> Model.closeModal
+                    |> Model.closeModal
+                    |> (\m -> ( m.modal, m.pendingWinner ))
+                    |> Expect.equal ( Model.NoModal, Nothing )
+        , test "closing a notification without a game end closes the modal" <|
+            \() ->
+                running
+                    |> apply killedAtNight
+                    |> Model.closeModal
+                    |> .modal
+                    |> Expect.equal Model.NoModal
+        , test "GameStart drops a winner screen that is still waiting" <|
+            \() ->
+                running
+                    |> apply killedAtNight
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (GameStart Dict.empty)
+                    |> Model.closeModal
+                    |> .modal
+                    |> Expect.equal Model.NoModal
+        , test "SendGameData after GameEnd keeps the winner screen" <|
+            \() ->
+                running
+                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (event Fixtures.sendGameDataLobby)
+                    |> winnerShown
+                    |> Expect.equal (Just [ alice ])
         ]
 
 
