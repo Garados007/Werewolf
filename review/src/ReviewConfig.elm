@@ -19,6 +19,7 @@ import NoUnused.Dependencies
 import NoUnused.Exports
 import NoUnused.Modules
 import NoUnused.Parameters
+import NoUnused.Patterns
 import NoUnused.Variables
 import Review.Rule as Rule exposing (Rule)
 
@@ -37,6 +38,7 @@ config =
         |> Rule.ignoreErrorsForDirectories [ "ui/vendor/" ]
     , NoUnused.Modules.rule
     , NoUnused.Parameters.rule
+    , NoUnused.Patterns.rule
     , NoUnused.Variables.rule
 
     -- own rule: elm-format can't be configured to write multi-line `<|` chains as `|>`

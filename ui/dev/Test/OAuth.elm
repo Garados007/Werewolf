@@ -174,7 +174,7 @@ init _ origin navigationKey =
         --
         -- We remember any previously generated state  state using the browser's local storage
         -- and give it back (if present) to the elm application upon start
-        OAuth.Success { code, state } ->
+        OAuth.Success { code } ->
             -- case mflags of
             -- Nothing ->
             --     ( { flow = Errored ErrStateMismatch, redirectUri = redirectUri }
