@@ -123,6 +123,9 @@ COPY ./docker/httpd.conf /usr/local/apache2/conf/httpd.conf
 COPY --from=version /src/version /usr/local/apache2/htdocs/content/version
 RUN rm -r /usr/local/apache2/htdocs/content/lang
 COPY --from=lang-builder /src/content/lang /usr/local/apache2/htdocs/content/lang
-RUN ver="\$(cat /usr/local/apache2/htdocs/content/version)" && \
-    sed -i "s@/content/index.js@/content/index.js?_v=\$ver@" \
-        /usr/local/apache2/htdocs/content/index.html
+RUN ver="$(cat /usr/local/apache2/htdocs/content/version)" && \
+    sed -i "s@/content/index.js\"@/content/index.js?_v=$ver\"@" \
+        /usr/local/apache2/htdocs/content/index.html && \
+    if ! grep -q "/content/index.js?_v=$ver\"" /usr/local/apache2/htdocs/content/index.html; then \
+        echo "error: cache buster not written to index.html" >&2; exit 1; \
+    fi
