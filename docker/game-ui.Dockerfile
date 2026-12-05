@@ -28,10 +28,11 @@ RUN chmod +x preprocess-elm.sh && \
     ./preprocess-elm.sh && \
     cd bin && \
     rm -r ui/common/Debug && \
-    echo "s/version = \\\".*\\\"/version = \\\"$(cat "/src/version")\\\"/" && \
-    sed -i "s/version = \\\".*\\\"/version = \\\"$(cat "/src/version")\\\"/" \
-        ui/common/Config.elm && \
-    cat ui/common/Config.elm && \
+    ver="$(cat /src/version)" && \
+    sed -i "/^version =\$/{n;s/\".*\"/\"$ver\"/}" ui/common/Config.elm && \
+    if ! grep -q "^    \"$ver\"\$" ui/common/Config.elm; then \
+        echo "error: version $ver not written to ui/common/Config.elm" >&2; exit 1; \
+    fi && \
     mkdir /content && \
     mkdir /content/special && \
     elm make --optimize --output=/content/index.js ui/game/Main.elm && \
