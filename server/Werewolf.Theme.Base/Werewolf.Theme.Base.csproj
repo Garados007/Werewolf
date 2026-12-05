@@ -4,6 +4,8 @@
     <TargetFramework>net11.0</TargetFramework>
     <RootNamespace>Werewolf.Theme</RootNamespace>
     <Nullable>enable</Nullable>
+    <!-- runtime-handled async state machines (opt-in on net11.0, owner 2026-12-05) -->
+    <Features>$(Features);runtime-async=on</Features>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
