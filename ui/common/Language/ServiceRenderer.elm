@@ -94,8 +94,7 @@ renderFormat language game removedUser message formatString =
             String.concat
                 [ "Language Parse Error [ "
                 , rawTextKey message
-                    |> List.intersperse ", "
-                    |> String.concat
+                    |> String.join ", "
                 , " ]: "
                 , err
                 ]
@@ -240,8 +239,7 @@ renderDefault message =
         , Dict.toList message.args
             |> List.map
                 (\( key, var ) -> key ++ "=" ++ renderDefaultVariable var)
-            |> List.intersperse ", "
-            |> String.concat
+            |> String.join ", "
         , "}"
         ]
         |> text
@@ -272,7 +270,6 @@ renderDefaultVariable var =
                 ++ "> {"
                 ++ (Dict.toList d
                         |> List.map (\( k, v ) -> k ++ "=" ++ v)
-                        |> List.intersperse ", "
-                        |> String.concat
+                        |> String.join ", "
                    )
                 ++ "}"

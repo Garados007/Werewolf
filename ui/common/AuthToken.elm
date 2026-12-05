@@ -35,21 +35,21 @@ update : Msg -> AuthToken -> ( AuthToken, Cmd Msg )
 update msg auth =
     case msg of
         Update (Ok token) ->
-            Tuple.pair
-                { auth
-                    | token = token
-                    , expire = Nothing
-                    , requested = False
-                    , lost = False
-                }
-                Cmd.none
+            ( { auth
+                | token = token
+                , expire = Nothing
+                , requested = False
+                , lost = False
+              }
+            , Cmd.none
+            )
 
         Update (Err _) ->
-            Tuple.pair
-                { auth
-                    | lost = True
-                }
-                Cmd.none
+            ( { auth
+                | lost = True
+              }
+            , Cmd.none
+            )
 
         Time now ->
             let
@@ -99,9 +99,9 @@ update msg auth =
                                 { new | requested = True }
 
                     Nothing ->
-                        Tuple.pair
-                            { new | requested = True, lost = True }
-                            Cmd.none
+                        ( { new | requested = True, lost = True }
+                        , Cmd.none
+                        )
 
             else
                 ( new, Cmd.none )

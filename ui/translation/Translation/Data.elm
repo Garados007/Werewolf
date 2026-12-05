@@ -94,15 +94,15 @@ decodeLangThemeIndex =
 
 getSources : LangIndex -> List ( LangSource, String )
 getSources index =
-    Dict.toList index.modes
-        |> List.foldl
-            (\( theme, { themes } ) l1 ->
-                Dict.keys themes
-                    |> List.foldl
-                        (\cat l2 ->
-                            Dict.keys index.icons
-                                |> List.foldl
-                                    (\lang ->
+    index.modes
+        |> Dict.foldl
+            (\theme { themes } l1 ->
+                themes
+                    |> Dict.foldl
+                        (\cat _ l2 ->
+                            index.icons
+                                |> Dict.foldl
+                                    (\lang _ ->
                                         (::) (SourceTheme theme cat lang)
                                     )
                                     l2
@@ -208,7 +208,7 @@ mergeEditData source lang data =
                 |> EditLeaf
 
         ( LangLeaf ll, EditNode en ) ->
-            if en.source == [] then
+            if List.isEmpty en.source then
                 List.singleton
                     { source = source
                     , text = ll

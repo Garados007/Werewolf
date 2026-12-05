@@ -89,11 +89,11 @@ init network token lang joinToken storage =
     , modal = NoModal
     , editorPage = PageTheme
     , oldBufferedConfig =
-        Tuple.pair
-            (Time.millisToPosix 0)
-            { theme = ""
-            , background = ""
-            }
+        ( Time.millisToPosix 0
+        , { theme = ""
+          , background = ""
+          }
+        )
     , bufferedConfig =
         { theme = ""
         , background = ""
@@ -130,30 +130,30 @@ applyResponse : NetworkResponse -> Model -> ( Model, List Network.NetworkRequest
 applyResponse response model =
     case response of
         RespError error ->
-            Tuple.pair
-                { model
-                    | errors =
-                        if List.member error model.errors then
-                            model.errors
+            ( { model
+                | errors =
+                    if List.member error model.errors then
+                        model.errors
 
-                        else
-                            error :: model.errors
-                }
-                []
+                    else
+                        error :: model.errors
+              }
+            , []
+            )
 
         RespRootLang lang info ->
-            Tuple.pair
-                { model
-                    | lang = LangConfig.setRoot lang info model.lang
-                }
-                []
+            ( { model
+                | lang = LangConfig.setRoot lang info model.lang
+              }
+            , []
+            )
 
         RespLang key info ->
-            Tuple.pair
-                { model
-                    | lang = LangConfig.setTheme key info model.lang
-                }
-                []
+            ( { model
+                | lang = LangConfig.setTheme key info model.lang
+              }
+            , []
+            )
 
 
 editGame : Model -> (Data.Game -> Data.Game) -> Maybe Data.GameGlobalState
@@ -171,385 +171,385 @@ applyEventData : EventData -> Model -> ( Model, List Network.Request )
 applyEventData event model =
     case event of
         EventData.SubmitRoles roles ->
-            Tuple.pair
-                { model
-                    | roles = Just roles
-                }
-                []
+            ( { model
+                | roles = Just roles
+              }
+            , []
+            )
 
         EventData.Success ->
             ( model, [] )
 
         EventData.ErrorMessage error ->
-            Tuple.pair
-                { model
-                    | errors =
-                        if List.member error model.errors then
-                            model.errors
+            ( { model
+                | errors =
+                    if List.member error model.errors then
+                        model.errors
 
-                        else
-                            model.errors ++ [ error ]
-                }
-                []
+                    else
+                        model.errors ++ [ error ]
+              }
+            , []
+            )
 
         EventData.SendGameData state ->
-            Tuple.pair
-                { model
-                    | state = Just state
-                    , levels =
-                        Dict.merge
-                            -- remove old level entries that are no longer used
-                            (\_ _ -> identity)
-                            -- update existing level entries
-                            (\k old new ->
-                                Level.updateData model.now new old
-                                    |> Dict.insert k
-                            )
-                            -- add new level entries
-                            (\k -> Dict.insert k << Level.init model.now)
-                            model.levels
-                            (Dict.map
-                                (\_ x -> x.user.level)
-                                state.game.user
-                            )
-                            Dict.empty
-                }
-                [ toThemeKey
+            ( { model
+                | state = Just state
+                , levels =
+                    Dict.merge
+                        -- remove old level entries that are no longer used
+                        (\_ _ -> identity)
+                        -- update existing level entries
+                        (\k old new ->
+                            Level.updateData model.now new old
+                                |> Dict.insert k
+                        )
+                        -- add new level entries
+                        (\k -> Dict.insert k << Level.init model.now)
+                        model.levels
+                        (Dict.map
+                            (\_ x -> x.user.level)
+                            state.game.user
+                        )
+                        Dict.empty
+              }
+            , [ toThemeKey
                     state.game.theme
                     (LangConfig.unwrap model.lang).lang
                     |> Network.GetLang
                     |> Network.NetReq
-                ]
+              ]
+            )
 
         EventData.AddParticipant id user ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | user =
-                                        Dict.insert id
-                                            { role = Nothing
-                                            , user = user
-                                            , online =
-                                                Time.millisToPosix 0
-                                                    |> Data.OnlineInfo
-                                                        False
-                                                        0
-                                            }
-                                            game.user
-                                }
-                    , levels =
-                        Dict.update id
-                            (\x ->
-                                Just <|
-                                    case x of
-                                        Just level ->
-                                            Level.updateData
-                                                model.now
-                                                user.level
-                                                level
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | user =
+                                    Dict.insert id
+                                        { role = Nothing
+                                        , user = user
+                                        , online =
+                                            Time.millisToPosix 0
+                                                |> Data.OnlineInfo
+                                                    False
+                                                    0
+                                        }
+                                        game.user
+                            }
+                , levels =
+                    Dict.update id
+                        (\x ->
+                            Just <|
+                                case x of
+                                    Just level ->
+                                        Level.updateData
+                                            model.now
+                                            user.level
+                                            level
 
-                                        Nothing ->
-                                            Level.init model.now user.level
-                            )
-                            model.levels
-                }
-                []
+                                    Nothing ->
+                                        Level.init model.now user.level
+                        )
+                        model.levels
+              }
+            , []
+            )
 
         EventData.AddVoting voting ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        Maybe.withDefault
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    Maybe.withDefault
+                                        (Data.GamePhase ""
+                                            (Data.GameStage "" "" "")
+                                            []
+                                        )
+                                        game.phase
+                                        |> (\phase ->
+                                                Just
+                                                    { phase
+                                                        | voting =
+                                                            if
+                                                                phase.voting
+                                                                    |> List.any
+                                                                        (\v -> v.id == voting.id)
+                                                                    |> not
+                                                            then
+                                                                phase.voting ++ [ voting ]
+
+                                                            else
+                                                                phase.voting
+                                                    }
+                                           )
+                            }
+              }
+            , []
+            )
+
+        EventData.ChatEvent chat ->
+            ( { model
+                | chats =
+                    model.chats
+                        |> List.take 30
+                        |> List.filter
+                            (\chat_ ->
+                                Time.posixToMillis model.now
+                                    - Time.posixToMillis chat_.time
+                                    < 1000
+                                    * 60
+                                    * 10
+                            )
+                        |> (::)
+                            { time = model.now
+                            , shown = model.chatView /= Nothing
+                            , entry = Data.ChatEntryMessage chat
+                            }
+              }
+            , []
+            )
+
+        EventData.GameEnd winner ->
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | winner = winner
+                                , phase = Nothing
+                            }
+                , modal =
+                    case winner of
+                        Just list ->
+                            Maybe.map
+                                (\state -> WinnerModal state.game list)
+                                model.state
+                                |> Maybe.withDefault model.modal
+
+                        Nothing ->
+                            model.modal
+              }
+            , []
+            )
+
+        EventData.GameStart newParticipant ->
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    game.phase
+                                        |> Maybe.withDefault
                                             (Data.GamePhase ""
                                                 (Data.GameStage "" "" "")
                                                 []
                                             )
-                                            game.phase
-                                            |> (\phase ->
-                                                    Just
-                                                        { phase
-                                                            | voting =
-                                                                if
-                                                                    phase.voting
-                                                                        |> List.filter
-                                                                            (\v -> v.id == voting.id)
-                                                                        |> List.isEmpty
-                                                                then
-                                                                    phase.voting ++ [ voting ]
-
-                                                                else
-                                                                    phase.voting
-                                                        }
-                                               )
-                                }
-                }
-                []
-
-        EventData.ChatEvent chat ->
-            Tuple.pair
-                { model
-                    | chats =
-                        model.chats
-                            |> List.take 30
-                            |> List.filter
-                                (\chat_ ->
-                                    Time.posixToMillis model.now
-                                        - Time.posixToMillis chat_.time
-                                        < 1000
-                                        * 60
-                                        * 10
-                                )
-                            |> (::)
-                                { time = model.now
-                                , shown = model.chatView /= Nothing
-                                , entry = Data.ChatEntryMessage chat
-                                }
-                }
-                []
-
-        EventData.GameEnd winner ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | winner = winner
-                                    , phase = Nothing
-                                }
-                    , modal =
-                        case winner of
-                            Just list ->
-                                Maybe.map
-                                    (\state -> WinnerModal state.game list)
-                                    model.state
-                                    |> Maybe.withDefault model.modal
-
-                            Nothing ->
-                                model.modal
-                }
-                []
-
-        EventData.GameStart newParticipant ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        game.phase
-                                            |> Maybe.withDefault
-                                                (Data.GamePhase ""
-                                                    (Data.GameStage "" "" "")
-                                                    []
-                                                )
-                                            |> Just
-                                    , user =
-                                        Dict.merge
-                                            (\id a ->
-                                                Dict.insert id
-                                                    { a | role = Nothing }
-                                            )
-                                            (\id a b ->
-                                                Dict.insert id
-                                                    { a | role = b }
-                                            )
-                                            (\_ _ -> identity)
-                                            game.user
-                                            newParticipant
-                                            Dict.empty
-                                    , winner = Nothing
-                                    , sequences = []
-                                    , autoSkip = False
-                                }
-                }
-                []
+                                        |> Just
+                                , user =
+                                    Dict.merge
+                                        (\id a ->
+                                            Dict.insert id
+                                                { a | role = Nothing }
+                                        )
+                                        (\id a b ->
+                                            Dict.insert id
+                                                { a | role = b }
+                                        )
+                                        (\_ _ -> identity)
+                                        game.user
+                                        newParticipant
+                                        Dict.empty
+                                , winner = Nothing
+                                , sequences = []
+                                , autoSkip = False
+                            }
+              }
+            , []
+            )
 
         EventData.MultiPlayerNotification notifications ->
-            Tuple.pair
-                { model
-                    | modal =
-                        case model.modal of
-                            PlayerNotification oldDict ->
-                                Dict.merge
+            ( { model
+                | modal =
+                    case model.modal of
+                        PlayerNotification oldDict ->
+                            Dict.merge
+                                Dict.insert
+                                (\k v1 v2 d ->
                                     Dict.insert
-                                    (\k v1 v2 d ->
-                                        Dict.insert
-                                            k
-                                            (v1 ++ v2)
-                                            d
-                                    )
-                                    Dict.insert
-                                    oldDict
-                                    notifications
-                                    Dict.empty
-                                    |> PlayerNotification
+                                        k
+                                        (v1 ++ v2)
+                                        d
+                                )
+                                Dict.insert
+                                oldDict
+                                notifications
+                                Dict.empty
+                                |> PlayerNotification
 
-                            _ ->
-                                PlayerNotification notifications
-                }
-                []
+                        _ ->
+                            PlayerNotification notifications
+              }
+            , []
+            )
 
         EventData.NextPhase nextPhase ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        case ( nextPhase, game.phase ) of
-                                            ( Nothing, _ ) ->
-                                                Nothing
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    case ( nextPhase, game.phase ) of
+                                        ( Nothing, _ ) ->
+                                            Nothing
 
-                                            ( Just key, Just oldPhase ) ->
-                                                Just
-                                                    { oldPhase
-                                                        | langId = key
-                                                    }
+                                        ( Just key, Just oldPhase ) ->
+                                            Just
+                                                { oldPhase
+                                                    | langId = key
+                                                }
 
-                                            ( Just key, Nothing ) ->
-                                                Data.GamePhase key
-                                                    (Data.GameStage "" "" "")
-                                                    []
-                                                    |> Just
-                                }
-                }
-                []
+                                        ( Just key, Nothing ) ->
+                                            Data.GamePhase key
+                                                (Data.GameStage "" "" "")
+                                                []
+                                                |> Just
+                            }
+              }
+            , []
+            )
 
         EventData.OnLeaderChanged newLeader ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | leader = newLeader
-                                }
-                }
-                []
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | leader = newLeader
+                            }
+              }
+            , []
+            )
 
         EventData.OnRoleInfoChanged Nothing _ ->
             ( model, [] )
 
         EventData.OnRoleInfoChanged (Just id) role ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | user =
-                                        Dict.update id
-                                            (Maybe.map <|
-                                                \entry -> { entry | role = Just role }
-                                            )
-                                            game.user
-                                }
-                }
-                []
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | user =
+                                    Dict.update id
+                                        (Maybe.map <|
+                                            \entry -> { entry | role = Just role }
+                                        )
+                                        game.user
+                            }
+              }
+            , []
+            )
 
         EventData.PlayerNotification nid player ->
-            Tuple.pair
-                { model
-                    | modal =
-                        PlayerNotification <|
-                            case model.modal of
-                                PlayerNotification oldDict ->
-                                    Dict.insert nid
-                                        ((Dict.get nid oldDict |> Maybe.withDefault [])
-                                            ++ player
-                                        )
-                                        oldDict
+            ( { model
+                | modal =
+                    PlayerNotification <|
+                        case model.modal of
+                            PlayerNotification oldDict ->
+                                Dict.insert nid
+                                    ((Dict.get nid oldDict |> Maybe.withDefault [])
+                                        ++ player
+                                    )
+                                    oldDict
 
-                                _ ->
-                                    Dict.singleton nid player
-                }
-                []
+                            _ ->
+                                Dict.singleton nid player
+              }
+            , []
+            )
 
         EventData.RemoveParticipant id ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | user = Dict.remove id game.user
-                                }
-                    , removedUser =
-                        case
-                            model.state
-                                |> Maybe.map (.game >> .user)
-                                |> Maybe.andThen
-                                    (Dict.get id)
-                        of
-                            Just { user } ->
-                                Dict.insert id user model.removedUser
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | user = Dict.remove id game.user
+                            }
+                , removedUser =
+                    case
+                        model.state
+                            |> Maybe.map (.game >> .user)
+                            |> Maybe.andThen
+                                (Dict.get id)
+                    of
+                        Just { user } ->
+                            Dict.insert id user model.removedUser
 
-                            Nothing ->
-                                model.removedUser
-                    , levels = Dict.remove id model.levels
-                }
-                []
+                        Nothing ->
+                            model.removedUser
+                , levels = Dict.remove id model.levels
+              }
+            , []
+            )
 
         EventData.RemoveVoting id ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        Maybe.withDefault
-                                            (Data.GamePhase ""
-                                                (Data.GameStage "" "" "")
-                                                []
-                                            )
-                                            game.phase
-                                            |> (\phase ->
-                                                    Just
-                                                        { phase
-                                                            | voting =
-                                                                List.filter
-                                                                    (\v -> v.id /= id)
-                                                                    phase.voting
-                                                        }
-                                               )
-                                }
-                }
-                []
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    Maybe.withDefault
+                                        (Data.GamePhase ""
+                                            (Data.GameStage "" "" "")
+                                            []
+                                        )
+                                        game.phase
+                                        |> (\phase ->
+                                                Just
+                                                    { phase
+                                                        | voting =
+                                                            List.filter
+                                                                (\v -> v.id /= id)
+                                                                phase.voting
+                                                    }
+                                           )
+                            }
+              }
+            , []
+            )
 
         EventData.SendStage stage ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        case game.phase of
-                                            Just oldPhase ->
-                                                Just
-                                                    { oldPhase
-                                                        | stage = stage
-                                                    }
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    case game.phase of
+                                        Just oldPhase ->
+                                            Just
+                                                { oldPhase
+                                                    | stage = stage
+                                                }
 
-                                            Nothing ->
-                                                Data.GamePhase ""
-                                                    stage
-                                                    []
-                                                    |> Just
-                                }
-                }
-                []
+                                        Nothing ->
+                                            Data.GamePhase ""
+                                                stage
+                                                []
+                                                |> Just
+                            }
+              }
+            , []
+            )
 
         EventData.SetGameConfig newConfig ->
             LangConfig.verifyHasTheme
@@ -603,289 +603,290 @@ applyEventData event model =
                     }
 
         EventData.SetUserConfig newConfig ->
-            Tuple.pair
-                { model
-                    | state =
-                        Maybe.map
-                            (\gameResult ->
-                                { gameResult
-                                    | userConfig = newConfig
-                                }
-                            )
-                            model.state
-                    , oldBufferedConfig =
-                        Tuple.pair model.now <|
-                            if model.bufferedConfig.theme == "" then
-                                newConfig
+            ( { model
+                | state =
+                    Maybe.map
+                        (\gameResult ->
+                            { gameResult
+                                | userConfig = newConfig
+                            }
+                        )
+                        model.state
+                , oldBufferedConfig =
+                    ( model.now
+                    , if model.bufferedConfig.theme == "" then
+                        newConfig
 
-                            else
-                                model.bufferedConfig
-                    , bufferedConfig = newConfig
-                }
-                []
+                      else
+                        model.bufferedConfig
+                    )
+                , bufferedConfig = newConfig
+              }
+            , []
+            )
 
         EventData.SetVotingTimeout vid timeout ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        Maybe.withDefault
-                                            (Data.GamePhase ""
-                                                (Data.GameStage "" "" "")
-                                                []
-                                            )
-                                            game.phase
-                                            |> (\phase ->
-                                                    Just
-                                                        { phase
-                                                            | voting =
-                                                                List.map
-                                                                    (\v ->
-                                                                        if v.id == vid then
-                                                                            { v | timeout = timeout }
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    Maybe.withDefault
+                                        (Data.GamePhase ""
+                                            (Data.GameStage "" "" "")
+                                            []
+                                        )
+                                        game.phase
+                                        |> (\phase ->
+                                                Just
+                                                    { phase
+                                                        | voting =
+                                                            List.map
+                                                                (\v ->
+                                                                    if v.id == vid then
+                                                                        { v | timeout = timeout }
 
-                                                                        else
-                                                                            v
-                                                                    )
-                                                                    phase.voting
-                                                        }
-                                               )
-                                }
-                }
-                []
+                                                                    else
+                                                                        v
+                                                                )
+                                                                phase.voting
+                                                    }
+                                           )
+                            }
+              }
+            , []
+            )
 
         EventData.SetVotingVote vid oid voter ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        Maybe.withDefault
-                                            (Data.GamePhase ""
-                                                (Data.GameStage "" "" "")
-                                                []
-                                            )
-                                            game.phase
-                                            |> (\phase ->
-                                                    Just
-                                                        { phase
-                                                            | voting =
-                                                                List.map
-                                                                    (\v ->
-                                                                        if v.id == vid then
-                                                                            { v
-                                                                                | options =
-                                                                                    Dict.map
-                                                                                        (\key value ->
-                                                                                            if key == oid then
-                                                                                                { value
-                                                                                                    | user = value.user ++ [ voter ]
-                                                                                                }
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    Maybe.withDefault
+                                        (Data.GamePhase ""
+                                            (Data.GameStage "" "" "")
+                                            []
+                                        )
+                                        game.phase
+                                        |> (\phase ->
+                                                Just
+                                                    { phase
+                                                        | voting =
+                                                            List.map
+                                                                (\v ->
+                                                                    if v.id == vid then
+                                                                        { v
+                                                                            | options =
+                                                                                Dict.map
+                                                                                    (\key value ->
+                                                                                        if key == oid then
+                                                                                            { value
+                                                                                                | user = value.user ++ [ voter ]
+                                                                                            }
 
-                                                                                            else
-                                                                                                value
-                                                                                        )
-                                                                                        v.options
-                                                                            }
+                                                                                        else
+                                                                                            value
+                                                                                    )
+                                                                                    v.options
+                                                                        }
 
-                                                                        else
-                                                                            v
-                                                                    )
-                                                                    phase.voting
-                                                        }
-                                               )
-                                }
-                }
-                []
+                                                                    else
+                                                                        v
+                                                                )
+                                                                phase.voting
+                                                    }
+                                           )
+                            }
+              }
+            , []
+            )
 
         EventData.RemoveVotingVote vid oid voter ->
-            Tuple.pair
-                { model
-                    | state =
-                        editGame model <|
-                            \game ->
-                                { game
-                                    | phase =
-                                        Maybe.withDefault
-                                            (Data.GamePhase ""
-                                                (Data.GameStage "" "" "")
-                                                []
-                                            )
-                                            game.phase
-                                            |> (\phase ->
-                                                    Just
-                                                        { phase
-                                                            | voting =
-                                                                List.map
-                                                                    (\v ->
-                                                                        if v.id == vid then
-                                                                            { v
-                                                                                | options =
-                                                                                    Dict.map
-                                                                                        (\key value ->
-                                                                                            if key == oid then
-                                                                                                { value
-                                                                                                    | user =
-                                                                                                        List.filter
-                                                                                                            ((/=) voter)
-                                                                                                            value.user
-                                                                                                }
+            ( { model
+                | state =
+                    editGame model <|
+                        \game ->
+                            { game
+                                | phase =
+                                    Maybe.withDefault
+                                        (Data.GamePhase ""
+                                            (Data.GameStage "" "" "")
+                                            []
+                                        )
+                                        game.phase
+                                        |> (\phase ->
+                                                Just
+                                                    { phase
+                                                        | voting =
+                                                            List.map
+                                                                (\v ->
+                                                                    if v.id == vid then
+                                                                        { v
+                                                                            | options =
+                                                                                Dict.map
+                                                                                    (\key value ->
+                                                                                        if key == oid then
+                                                                                            { value
+                                                                                                | user =
+                                                                                                    List.filter
+                                                                                                        ((/=) voter)
+                                                                                                        value.user
+                                                                                            }
 
-                                                                                            else
-                                                                                                value
-                                                                                        )
-                                                                                        v.options
-                                                                            }
+                                                                                        else
+                                                                                            value
+                                                                                    )
+                                                                                    v.options
+                                                                        }
 
-                                                                        else
-                                                                            v
-                                                                    )
-                                                                    phase.voting
-                                                        }
-                                               )
-                                }
-                }
-                []
+                                                                    else
+                                                                        v
+                                                                )
+                                                                phase.voting
+                                                    }
+                                           )
+                            }
+              }
+            , []
+            )
 
         EventData.GetJoinToken token ->
-            Tuple.pair
-                { model
-                    | joinToken = Just token
-                }
-                []
+            ( { model
+                | joinToken = Just token
+              }
+            , []
+            )
 
         EventData.OnlineNotification user online ->
-            Tuple.pair
-                { model
-                    | state =
-                        Maybe.map
-                            (\state ->
-                                { state
-                                    | game =
-                                        state.game
-                                            |> (\game ->
-                                                    { game
-                                                        | user =
-                                                            Dict.update
-                                                                user
-                                                                (Maybe.map <|
-                                                                    \entry ->
-                                                                        { entry | online = online }
-                                                                )
-                                                                game.user
-                                                    }
-                                               )
-                                }
-                            )
-                            model.state
-                }
-                []
+            ( { model
+                | state =
+                    Maybe.map
+                        (\state ->
+                            { state
+                                | game =
+                                    state.game
+                                        |> (\game ->
+                                                { game
+                                                    | user =
+                                                        Dict.update
+                                                            user
+                                                            (Maybe.map <|
+                                                                \entry ->
+                                                                    { entry | online = online }
+                                                            )
+                                                            game.user
+                                                }
+                                           )
+                            }
+                        )
+                        model.state
+              }
+            , []
+            )
 
         EventData.Maintenance reason shutdown ->
-            Tuple.pair
-                { model
-                    | modal = Maintenance reason
-                    , maintenance = Just shutdown
-                }
-                []
+            ( { model
+                | modal = Maintenance reason
+                , maintenance = Just shutdown
+              }
+            , []
+            )
 
         EventData.SendStats stats ->
-            Tuple.pair
-                { model
-                    | state =
-                        Maybe.map
-                            (\state ->
-                                { state
-                                    | game =
-                                        state.game
-                                            |> (\game ->
-                                                    { game
-                                                        | user =
-                                                            Dict.merge
-                                                                Dict.insert
-                                                                (\k gameUser ( stat, level ) ->
-                                                                    Dict.insert k
-                                                                        { gameUser
-                                                                            | user =
-                                                                                gameUser.user
-                                                                                    |> (\user ->
-                                                                                            { user
-                                                                                                | stats = stat
-                                                                                                , level = level
-                                                                                            }
-                                                                                       )
-                                                                        }
-                                                                )
-                                                                (\_ _ -> identity)
-                                                                game.user
-                                                                stats
-                                                                Dict.empty
-                                                    }
-                                               )
-                                }
-                            )
-                            model.state
-                    , levels =
-                        Dict.merge
-                            Dict.insert
-                            (\k old ( _, new ) ->
-                                Level.updateData model.now new old
-                                    |> Dict.insert k
-                            )
-                            (\k ( _, new ) ->
-                                Level.init model.now new
-                                    |> Dict.insert k
-                            )
-                            model.levels
-                            stats
-                            Dict.empty
-                }
-                []
+            ( { model
+                | state =
+                    Maybe.map
+                        (\state ->
+                            { state
+                                | game =
+                                    state.game
+                                        |> (\game ->
+                                                { game
+                                                    | user =
+                                                        Dict.merge
+                                                            Dict.insert
+                                                            (\k gameUser ( stat, level ) ->
+                                                                Dict.insert k
+                                                                    { gameUser
+                                                                        | user =
+                                                                            gameUser.user
+                                                                                |> (\user ->
+                                                                                        { user
+                                                                                            | stats = stat
+                                                                                            , level = level
+                                                                                        }
+                                                                                   )
+                                                                    }
+                                                            )
+                                                            (\_ _ -> identity)
+                                                            game.user
+                                                            stats
+                                                            Dict.empty
+                                                }
+                                           )
+                            }
+                        )
+                        model.state
+                , levels =
+                    Dict.merge
+                        Dict.insert
+                        (\k old ( _, new ) ->
+                            Level.updateData model.now new old
+                                |> Dict.insert k
+                        )
+                        (\k ( _, new ) ->
+                            Level.init model.now new
+                                |> Dict.insert k
+                        )
+                        model.levels
+                        stats
+                        Dict.empty
+              }
+            , []
+            )
 
         EventData.ChatServiceMessage msg ->
-            Tuple.pair
-                { model
-                    | chats =
-                        model.chats
-                            |> List.take 30
-                            |> List.filter
-                                (\chat_ ->
-                                    Time.posixToMillis model.now
-                                        - Time.posixToMillis chat_.time
-                                        < 1000
-                                        * 60
-                                        * 10
-                                )
-                            |> (::)
-                                { time = model.now
-                                , shown = model.chatView /= Nothing
-                                , entry = Data.ChatEntryService msg
-                                }
-                }
-                []
+            ( { model
+                | chats =
+                    model.chats
+                        |> List.take 30
+                        |> List.filter
+                            (\chat_ ->
+                                Time.posixToMillis model.now
+                                    - Time.posixToMillis chat_.time
+                                    < 1000
+                                    * 60
+                                    * 10
+                            )
+                        |> (::)
+                            { time = model.now
+                            , shown = model.chatView /= Nothing
+                            , entry = Data.ChatEntryService msg
+                            }
+              }
+            , []
+            )
 
         EventData.SendSequences sequences autoSkip ->
-            Tuple.pair
-                { model
-                    | state =
-                        Maybe.map
-                            (\state ->
-                                { state
-                                    | game =
-                                        state.game
-                                            |> (\game ->
-                                                    { game
-                                                        | sequences = sequences
-                                                        , autoSkip = autoSkip
-                                                    }
-                                               )
-                                }
-                            )
-                            model.state
-                }
-                []
+            ( { model
+                | state =
+                    Maybe.map
+                        (\state ->
+                            { state
+                                | game =
+                                    state.game
+                                        |> (\game ->
+                                                { game
+                                                    | sequences = sequences
+                                                    , autoSkip = autoSkip
+                                                }
+                                           )
+                            }
+                        )
+                        model.state
+              }
+            , []
+            )

@@ -114,8 +114,7 @@ type Flow
 
 
 type Error
-    = ErrStateMismatch
-    | ErrAuthorization OAuth.AuthorizationError
+    = ErrAuthorization OAuth.AuthorizationError
     | ErrAuthentication OAuth.AuthenticationError
     | ErrHTTPGetAccessToken
     | ErrHTTPGetUserInfo
@@ -151,15 +150,11 @@ When query params are present (and valid), we consider the user `Authorized`.
 
 -}
 init : () -> Url -> Key -> ( Model, Cmd Msg )
-init mflags origin navigationKey =
+init _ origin navigationKey =
     let
         redirectUri : Url
         redirectUri =
             { origin | query = Nothing, fragment = Nothing }
-
-        clearUrl : Cmd Msg
-        clearUrl =
-            Navigation.replaceUrl navigationKey (Url.toString redirectUri)
     in
     case OAuth.parseCode origin of
         OAuth.Empty ->
@@ -174,7 +169,12 @@ init mflags origin navigationKey =
         --
         -- We remember any previously generated state  state using the browser's local storage
         -- and give it back (if present) to the elm application upon start
-        OAuth.Success { code, state } ->
+        OAuth.Success { code } ->
+            let
+                clearUrl : Cmd Msg
+                clearUrl =
+                    Navigation.replaceUrl navigationKey (Url.toString redirectUri)
+            in
             -- case mflags of
             -- Nothing ->
             --     ( { flow = Errored ErrStateMismatch, redirectUri = redirectUri }
@@ -498,9 +498,6 @@ viewError : Error -> Html Msg
 viewError e =
     text <|
         case e of
-            ErrStateMismatch ->
-                "'state' doesn't match, the request has likely been forged by an adversary!"
-
             ErrAuthorization error ->
                 oauthErrorToString { error = error.error, errorDescription = error.errorDescription }
 

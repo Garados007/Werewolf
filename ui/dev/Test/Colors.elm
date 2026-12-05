@@ -143,7 +143,7 @@ main =
         { init = HslColor 120 1.0 0.4
         , view = view
         , update =
-            \msg model ->
+            \msg _ ->
                 case msg of
                     SetColor color ->
                         color

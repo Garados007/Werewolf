@@ -88,8 +88,7 @@ getTextOrPath language path =
             x
 
         Nothing ->
-            List.intersperse "." path
-                |> String.concat
+            String.join "." path
 
 
 decodeLanguage : Decoder Language

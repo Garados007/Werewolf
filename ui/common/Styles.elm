@@ -170,8 +170,7 @@ viewConfig oldConfig config weight =
             , ( "color-darker", colorDarker )
             , ( "color-darker-transparent", CM.fadeOut 0.4 colorDarker )
             ]
-            |> List.intersperse "; "
-            |> String.concat
+            |> String.join "; "
             |> (\style ->
                     ":root { "
                         ++ style

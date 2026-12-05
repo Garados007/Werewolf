@@ -40,8 +40,7 @@ formEncodedBody =
 
 formEncode : List ( String, String ) -> String
 formEncode =
-    String.concat
-        << List.intersperse "&"
+    String.join "&"
         << List.map
             (\( k, v ) -> Url.percentEncode k ++ "=" ++ Url.percentEncode v)
 
@@ -119,8 +118,7 @@ navQuery nav =
         ]
         |> List.map
             (\( k, v ) -> Url.percentEncode k ++ "=" ++ Url.percentEncode v)
-        |> List.intersperse "&"
-        |> String.concat
+        |> String.join "&"
 
 
 navigateTo : NavOpts -> String -> ( NavOpts, Cmd msg )

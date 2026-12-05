@@ -60,31 +60,31 @@ main =
             \msg model ->
                 case msg of
                     WsMsg (Ok (WebSocket.Data d)) ->
-                        Tuple.pair
-                            { model
-                                | output =
-                                    model.output
-                                        ++ [ d.data ]
-                            }
-                            Cmd.none
+                        ( { model
+                            | output =
+                                model.output
+                                    ++ [ d.data ]
+                          }
+                        , Cmd.none
+                        )
 
                     WsMsg (Ok (WebSocket.Error d)) ->
-                        Tuple.pair
-                            { model
-                                | output =
-                                    model.output
-                                        ++ [ d.error ]
-                            }
-                            Cmd.none
+                        ( { model
+                            | output =
+                                model.output
+                                    ++ [ d.error ]
+                          }
+                        , Cmd.none
+                        )
 
                     WsMsg (Err e) ->
-                        Tuple.pair
-                            { model
-                                | output =
-                                    model.output
-                                        ++ [ Debug.toString e ]
-                            }
-                            Cmd.none
+                        ( { model
+                            | output =
+                                model.output
+                                    ++ [ Debug.toString e ]
+                          }
+                        , Cmd.none
+                        )
 
                     SetInput text ->
                         ( { model | input = text }, Cmd.none )
@@ -97,6 +97,6 @@ main =
                             |> WebSocket.send sendSocketCommand
                             |> Tuple.pair model
         , subscriptions =
-            \model ->
+            \_ ->
                 receiveSocketMsg <| WebSocket.receive WsMsg
         }

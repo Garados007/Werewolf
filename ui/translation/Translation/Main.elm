@@ -167,33 +167,29 @@ update msg model =
             ( model, Cmd.none )
 
         ( RecLang _ (Err _), ModelIndex m ) ->
-            Tuple.pair
-                (ModelIndex
-                    { m
-                        | missing = m.missing - 1
-                    }
-                )
-            <|
-                if m.missing <= 1 then
-                    Task.perform identity <| Task.succeed StartLoadInfo
+            ( ModelIndex
+                { m
+                    | missing = m.missing - 1
+                }
+            , if m.missing <= 1 then
+                Task.perform identity <| Task.succeed StartLoadInfo
 
-                else
-                    Cmd.none
+              else
+                Cmd.none
+            )
 
         ( RecLang lang (Ok data), ModelIndex m ) ->
-            Tuple.pair
-                (ModelIndex
-                    { m
-                        | missing = m.missing - 1
-                        , data = Data.mergeEditData lang data m.data
-                    }
-                )
-            <|
-                if m.missing <= 1 then
-                    Task.perform identity <| Task.succeed StartLoadInfo
+            ( ModelIndex
+                { m
+                    | missing = m.missing - 1
+                    , data = Data.mergeEditData lang data m.data
+                }
+            , if m.missing <= 1 then
+                Task.perform identity <| Task.succeed StartLoadInfo
 
-                else
-                    Cmd.none
+              else
+                Cmd.none
+            )
 
         ( RecLang _ _, _ ) ->
             ( model, Cmd.none )
@@ -219,41 +215,37 @@ update msg model =
             ( model, Cmd.none )
 
         ( RecLangInfo _ (Err _), ModelLangInfo m ) ->
-            Tuple.pair
-                (ModelLangInfo
-                    { m
-                        | missing = m.missing - 1
-                    }
-                )
-            <|
-                if m.missing <= 1 then
-                    Task.perform identity <| Task.succeed StartEditor
+            ( ModelLangInfo
+                { m
+                    | missing = m.missing - 1
+                }
+            , if m.missing <= 1 then
+                Task.perform identity <| Task.succeed StartEditor
 
-                else
-                    Cmd.none
+              else
+                Cmd.none
+            )
 
         ( RecLangInfo lang (Ok data), ModelLangInfo m ) ->
-            Tuple.pair
-                (ModelLangInfo
-                    { m
-                        | missing = m.missing - 1
-                        , data = Data.applyTranslationInfo lang data m.data
-                    }
-                )
-            <|
-                if m.missing <= 1 then
-                    Task.perform identity <| Task.succeed StartEditor
+            ( ModelLangInfo
+                { m
+                    | missing = m.missing - 1
+                    , data = Data.applyTranslationInfo lang data m.data
+                }
+            , if m.missing <= 1 then
+                Task.perform identity <| Task.succeed StartEditor
 
-                else
-                    Cmd.none
+              else
+                Cmd.none
+            )
 
         ( RecLangInfo _ _, _ ) ->
             ( model, Cmd.none )
 
         ( StartEditor, ModelLangInfo m ) ->
-            Tuple.pair
-                (ModelEditor <| Editor.init m.index m.data)
-                Cmd.none
+            ( ModelEditor <| Editor.init m.index m.data
+            , Cmd.none
+            )
 
         ( StartEditor, _ ) ->
             ( model, Cmd.none )

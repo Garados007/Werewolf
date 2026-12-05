@@ -168,12 +168,13 @@ viewBanner model =
                                 // 60000
                                 |> String.fromInt
                                 |> Tuple.pair "minute"
-                            , Tuple.pair "sec-prefix" <|
-                                if sec >= 10 then
+                            , ( "sec-prefix"
+                              , if sec >= 10 then
                                     ""
 
                                 else
                                     "0"
+                              )
                             , String.fromInt sec
                                 |> Tuple.pair "sec"
                             ]
@@ -495,9 +496,9 @@ update_internal msg model =
             ( model, Cmd.none )
 
         SetTime now ->
-            Tuple.pair
-                { model | now = now }
-                Cmd.none
+            ( { model | now = now }
+            , Cmd.none
+            )
 
         WrapUser (Views.ViewUserList.Send req) ->
             Network.execute Response req
@@ -516,12 +517,12 @@ update_internal msg model =
                 (\x -> { x | streamerMode = Just mode })
                 model.storage
                 |> (\( storage, storageCmd ) ->
-                        Tuple.pair
-                            { model
-                                | streamerMode = mode
-                                , storage = storage
-                            }
-                            storageCmd
+                        ( { model
+                            | streamerMode = mode
+                            , storage = storage
+                          }
+                        , storageCmd
+                        )
                    )
 
         WrapEditor (Views.ViewRoomEditor.SetBuffer buffer req) ->
@@ -538,9 +539,9 @@ update_internal msg model =
                     }
 
         WrapEditor (Views.ViewRoomEditor.SetPage page) ->
-            Tuple.pair
-                { model | editorPage = page }
-                Cmd.none
+            ( { model | editorPage = page }
+            , Cmd.none
+            )
 
         WrapEditor (Views.ViewRoomEditor.SendConf req) ->
             Network.SetGameConfig req
@@ -552,20 +553,20 @@ update_internal msg model =
                 |> Tuple.pair model
 
         WrapEditor (Views.ViewRoomEditor.ShowRoleInfo roleKey) ->
-            Tuple.pair
-                { model | modal = Model.RoleInfo roleKey }
-                Cmd.none
+            ( { model | modal = Model.RoleInfo roleKey }
+            , Cmd.none
+            )
 
         WrapEditor Views.ViewRoomEditor.Noop ->
-            Tuple.pair model Cmd.none
+            ( model, Cmd.none )
 
         WrapEditor (Views.ViewRoomEditor.MissingImg path) ->
-            Tuple.pair
-                { model | missingImg = Set.insert path model.missingImg }
-                Cmd.none
+            ( { model | missingImg = Set.insert path model.missingImg }
+            , Cmd.none
+            )
 
         WrapPhase Views.ViewGamePhase.Noop ->
-            Tuple.pair model Cmd.none
+            ( model, Cmd.none )
 
         WrapPhase (Views.ViewGamePhase.Send req) ->
             Network.execute Response req
@@ -576,35 +577,35 @@ update_internal msg model =
                 |> Tuple.pair model
 
         WrapError index ->
-            Tuple.pair
-                { model
-                    | errors =
-                        model.errors
-                            |> List.indexedMap Tuple.pair
-                            |> List.filterMap
-                                (\( ind, entry ) ->
-                                    if ind /= index then
-                                        Just entry
+            ( { model
+                | errors =
+                    model.errors
+                        |> List.indexedMap Tuple.pair
+                        |> List.filterMap
+                            (\( ind, entry ) ->
+                                if ind /= index then
+                                    Just entry
 
-                                    else
-                                        Nothing
-                                )
-                }
-                Cmd.none
+                                else
+                                    Nothing
+                            )
+              }
+            , Cmd.none
+            )
 
         OpenModal modal ->
-            Tuple.pair { model | modal = modal } Cmd.none
+            ( { model | modal = modal }, Cmd.none )
 
         ViewChat ->
-            Tuple.pair
-                { model
-                    | chatView = Just ""
-                    , chats =
-                        List.map
-                            (\chat -> { chat | shown = True })
-                            model.chats
-                }
-                Cmd.none
+            ( { model
+                | chatView = Just ""
+                , chats =
+                    List.map
+                        (\chat -> { chat | shown = True })
+                        model.chats
+              }
+            , Cmd.none
+            )
 
         WrapThemeEditor sub ->
             case model.modal of
@@ -666,31 +667,30 @@ update_internal msg model =
                     ( model, Cmd.none )
 
         WrapChat (Views.ViewChat.SetInput input) ->
-            Tuple.pair
-                { model | chatView = Just input }
-                Cmd.none
+            ( { model | chatView = Just input }
+            , Cmd.none
+            )
 
         WrapChat (Views.ViewChat.Send input) ->
-            Tuple.pair
-                { model | chatView = Just "" }
-            <|
-                if String.trim input == "" then
-                    Cmd.none
+            ( { model | chatView = Just "" }
+            , if String.trim input == "" then
+                Cmd.none
 
-                else
-                    Network.Message
-                        (model.state
-                            |> Maybe.map .game
-                            |> Maybe.andThen .phase
-                            |> Maybe.map .langId
-                        )
-                        input
-                        |> Network.wsSend
+              else
+                Network.Message
+                    (model.state
+                        |> Maybe.map .game
+                        |> Maybe.andThen .phase
+                        |> Maybe.map .langId
+                    )
+                    input
+                    |> Network.wsSend
+            )
 
         WrapChat Views.ViewChat.Close ->
-            Tuple.pair
-                { model | chatView = Nothing }
-                Cmd.none
+            ( { model | chatView = Nothing }
+            , Cmd.none
+            )
 
         CloseModal ->
             ( { model | modal = Model.NoModal }, Cmd.none )
@@ -702,14 +702,6 @@ update_internal msg model =
                     d.data
                         |> JD.decodeString EventData.decodeEventData
                         |> Result.mapError JD.errorToString
-
-                formatedRaw : String
-                formatedRaw =
-                    d.data
-                        |> JD.decodeString JD.value
-                        |> Result.toMaybe
-                        |> Maybe.map (JE.encode 2)
-                        |> Maybe.withDefault d.data
 
                 doScroll : String -> Cmd Msg
                 doScroll id =
@@ -735,15 +727,16 @@ update_internal msg model =
 
                     else
                         ( newModel, newMsg )
-
-                connectedModel : Model
-                connectedModel =
-                    { model
-                        | network = Network.NetworkManager.reconnected model.network
-                    }
             in
             case decodedData of
                 Ok data ->
+                    let
+                        connectedModel : Model
+                        connectedModel =
+                            { model
+                                | network = Network.NetworkManager.reconnected model.network
+                            }
+                    in
                     Model.applyEventData data connectedModel
                         |> Tuple.mapSecond
                             (List.map
@@ -756,33 +749,42 @@ update_internal msg model =
                 -- | events = (True, formatedRaw) :: model.events
                 -- }
                 Err err ->
-                    Tuple.pair
-                        { model
-                            | events = ( False, formatedRaw ) :: model.events
-                            , errors =
-                                "Socket error: "
-                                    ++ err
-                                    |> List.singleton
-                                    |> (++) model.errors
-                        }
-                        Cmd.none
+                    let
+                        formatedRaw : String
+                        formatedRaw =
+                            d.data
+                                |> JD.decodeString JD.value
+                                |> Result.toMaybe
+                                |> Maybe.map (JE.encode 2)
+                                |> Maybe.withDefault d.data
+                    in
+                    ( { model
+                        | events = ( False, formatedRaw ) :: model.events
+                        , errors =
+                            "Socket error: "
+                                ++ err
+                                |> List.singleton
+                                |> (++) model.errors
+                      }
+                    , Cmd.none
+                    )
 
         WsMsg (Ok (WebSocket.Error { error })) ->
-            Tuple.pair
-                { model
-                    | errors = model.errors ++ [ error ]
-                }
-                Cmd.none
+            ( { model
+                | errors = model.errors ++ [ error ]
+              }
+            , Cmd.none
+            )
 
         WsMsg (Err err) ->
-            Tuple.pair
-                { model
-                    | errors =
-                        JD.errorToString err
-                            |> List.singleton
-                            |> (++) model.errors
-                }
-                Cmd.none
+            ( { model
+                | errors =
+                    JD.errorToString err
+                        |> List.singleton
+                        |> (++) model.errors
+              }
+            , Cmd.none
+            )
 
         WrapNetwork sub ->
             Network.NetworkManager.update sub model.network

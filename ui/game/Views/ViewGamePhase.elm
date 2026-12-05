@@ -104,8 +104,7 @@ view lang now game phase isLeader myId =
                                                         Nothing ->
                                                             uid
                                                 )
-                                            |> List.intersperse ", "
-                                            |> String.concat
+                                            |> String.join ", "
                                             |> Tuple.pair "list"
                                             |> List.singleton
                                             |> Dict.fromList
@@ -187,15 +186,16 @@ view lang now game phase isLeader myId =
                                             - Time.posixToMillis now
                                             |> (\t -> t // 1000)
                                             |> max 0
-
-                                    missingPlayer : Int
-                                    missingPlayer =
-                                        Dict.values voting.options
-                                            |> List.map (.user >> List.length)
-                                            |> List.sum
-                                            |> (-) voting.maxVoter
                                 in
                                 if seconds <= 30 then
+                                    let
+                                        missingPlayer : Int
+                                        missingPlayer =
+                                            Dict.values voting.options
+                                                |> List.map (.user >> List.length)
+                                                |> List.sum
+                                                |> (-) voting.maxVoter
+                                    in
                                     div
                                         [ class "button"
                                         , VotingWait voting.id
