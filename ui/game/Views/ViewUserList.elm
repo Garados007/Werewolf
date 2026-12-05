@@ -8,7 +8,7 @@ import Html.Attributes as HA exposing (class)
 import Html.Events as HE
 import Language exposing (Language)
 import Level exposing (Level, LevelData)
-import Network exposing (NetworkRequest(..), Request(..), SocketRequest(..))
+import Network exposing (Request(..), SocketRequest(..))
 import Svg
 import Svg.Attributes as SA
 import Time exposing (Posix)

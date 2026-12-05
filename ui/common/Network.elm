@@ -19,7 +19,6 @@ module Network exposing
 
 import Config
 import Dict exposing (Dict)
-import EventData exposing (EventData(..))
 import Http
 import Json.Encode as JE
 import Language exposing (Language)

@@ -260,10 +260,6 @@ decodeGameGlobalState =
             )
 
 
-type alias Error =
-    Maybe String
-
-
 decodeError : Decoder (Maybe String)
 decodeError =
     JD.string

@@ -15,7 +15,7 @@ import Language exposing (Language)
 import Language.Config as LangConfig exposing (LangConfig)
 import Language.Info exposing (ThemeRawKey)
 import Model exposing (EditorPage(..))
-import Network exposing (EditGameConfig, NetworkRequest(..), editGameConfig)
+import Network exposing (EditGameConfig, editGameConfig)
 import Set exposing (Set)
 import Url
 import Views.Icons

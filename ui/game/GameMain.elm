@@ -12,7 +12,6 @@ import Json.Encode as JE
 import Language exposing (Language)
 import Language.Config as LangConfig exposing (LangConfig)
 import Level
-import Maybe
 import Maybe.Extra
 import Model exposing (Model)
 import Network exposing (NetworkResponse)

@@ -2,12 +2,12 @@ module Views.ViewGamePhase exposing (Msg(..), view)
 
 import Data
 import Dict
-import Html exposing (Html, div, option, text)
+import Html exposing (Html, div, text)
 import Html.Attributes as HA exposing (class)
 import Html.Events as HE
 import Language exposing (Language)
 import Maybe.Extra
-import Network exposing (NetworkRequest(..), Request(..), SocketRequest(..))
+import Network exposing (Request(..), SocketRequest(..))
 import Time exposing (Posix)
 
 

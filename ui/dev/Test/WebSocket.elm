@@ -1,12 +1,11 @@
 port module Test.WebSocket exposing (Model, Msg, main)
 
 import Browser
-import Html exposing (Html, div)
+import Html exposing (div)
 import Html.Attributes as HA
 import Html.Events as HE
 import Json.Decode as JD
 import Json.Encode as JE
-import Set exposing (Set)
 import WebSocket
 
 
