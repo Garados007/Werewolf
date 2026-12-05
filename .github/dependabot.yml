@@ -19,6 +19,7 @@ updates:
       - "/server/Werewolf"
       - "/server/Werewolf.Theme.Base"
       - "/server/Test.Logic"
+      - "/server/Test.Server"
       - "/server/Test.Tools"
       - "/tools/LangConv"
       - "/tools/LogicCompiler"

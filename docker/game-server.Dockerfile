@@ -11,7 +11,7 @@ COPY ./tools/LogicCompiler/grammar ./
 COPY ./tools/LogicCompiler/antlr-4.13.1-complete.jar ./
 RUN java -jar antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS builder
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS builder
 WORKDIR /src
 COPY ./Werewolf.sln ./Werewolf.sln
 COPY --from=version /src/version ./version
@@ -40,7 +40,7 @@ RUN mkdir -p /src/server/Theme && \
             --namespace Theme.${name} || exit $?; \
         done && \
     cd /src && \
-    dotnet sln add server/Theme/Theme.csproj
+    dotnet sln add --include-references false server/Theme/Theme.csproj
 COPY ./server/Werewolf ./server/Werewolf
 RUN cd /src/server/Werewolf && \
     dotnet add reference /src/server/Theme/Theme.csproj && \
@@ -56,7 +56,7 @@ RUN mkdir -p /app && \
     rm ./version && \
     echo "Theme.dll" >> /app/plugins.txt
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0
+FROM mcr.microsoft.com/dotnet/runtime:11.0
 WORKDIR /app
 COPY --from=builder /app /app
 CMD [ "dotnet", "/app/Werewolf.dll" ]
