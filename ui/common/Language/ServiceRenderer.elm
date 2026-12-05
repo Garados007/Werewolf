@@ -72,6 +72,9 @@ render language game removedUser message =
             renderFormat language game removedUser message rawText
 
 
+{-| Render a chat service message that the server marks as `epic`. Reserved for a more
+prominent display of these messages; until then it renders like `render`.
+-}
 renderEpic : Language -> Data.Game -> Dict String Data.GameUser -> Data.ChatServiceMessage -> Html msg
 renderEpic language game removedUser message =
     case Language.getText language (rawTextKey message) of

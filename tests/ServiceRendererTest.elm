@@ -2,11 +2,16 @@ module ServiceRendererTest exposing (suite)
 
 import Data exposing (TextVariable(..))
 import Dict
-import Expect
+import EventData exposing (EventData(..))
+import Expect exposing (Expectation)
+import Fixtures
+import Json.Decode as JD
 import Language exposing (Language(..))
 import Language.ServiceRenderer as Renderer exposing (TextToken(..))
 import Parser
 import Test exposing (Test, describe, test)
+import Test.Html.Query as Query
+import Test.Html.Selector as Selector
 
 
 node : List ( String, Language ) -> Language
@@ -45,6 +50,32 @@ language =
 parse : String -> Result String (List TextToken)
 parse =
     Parser.run Renderer.parser >> Result.mapError Parser.deadEndsToString
+
+
+{-| `theme.logs.<key>` text for the recorded phase message.
+-}
+logText : String -> Language
+logText text =
+    node [ ( "theme", node [ ( "logs", node [ ( "Werewolf.Theme.Chats.NextPhaseLog", LanguageText text ) ] ) ] ) ]
+
+
+{-| Render the recorded `epic` message (`Fixtures.chatServiceMessagePhase`) in the recorded
+running game with `renderEpic`, and check the output.
+-}
+expectEpic : Language -> List Selector.Selector -> Expectation
+expectEpic lang selectors =
+    case
+        ( JD.decodeString EventData.decodeEventData Fixtures.sendGameDataRunning
+        , JD.decodeString EventData.decodeEventData Fixtures.chatServiceMessagePhase
+        )
+    of
+        ( Ok (SendGameData state), Ok (ChatServiceMessage message) ) ->
+            Renderer.renderEpic lang state.game Dict.empty message
+                |> Query.fromHtml
+                |> Query.has selectors
+
+        _ ->
+            Expect.fail "the fixtures don't decode"
 
 
 suite : Test
@@ -92,6 +123,22 @@ suite =
                 \() ->
                     Renderer.getVotingOptionText language "DailyVoting" "other" Dict.empty
                         |> Expect.equal Nothing
+            ]
+        , describe "renderEpic"
+            [ test "formats the log text of the message" <|
+                \() ->
+                    expectEpic (logText "Next phase: {phase}")
+                        [ Selector.class "special-content", Selector.text "Next phase: " ]
+            , test "without a log text it shows the default output" <|
+                \() ->
+                    expectEpic LanguageUnknown
+                        [ Selector.class "default"
+                        , Selector.text "#Werewolf.Theme.Chats.NextPhaseLog: {phase=<OracleView>}"
+                        ]
+            , test "a broken log text shows the parse error" <|
+                \() ->
+                    expectEpic (logText "Next phase: {phase")
+                        [ Selector.text "Language Parse Error [ theme, logs, Werewolf.Theme.Chats.NextPhaseLog ]" ]
             ]
         , test "renderDefaultVariable" <|
             \() ->
