@@ -21,12 +21,12 @@ dotnet run --project ../../tools/LogicCompiler/LogicCompiler.csproj -- \
 if [ ! -f "../../tools/bin/bin.csproj" ]; then
     pushd ../../tools/bin
     # pin the TFM to the server's, otherwise the newest installed SDK decides
-    dotnet new classlib -f net10.0
+    dotnet new classlib -f net11.0
     rm Class1.cs
     dotnet add reference ../../server/Werewolf.Theme.Base/Werewolf.Theme.Base.csproj
     popd
 fi
-dotnet build ../../tools/bin -o bin/Debug/net10.0
+dotnet build ../../tools/bin -o bin/Debug/net11.0
 
 if [ -f .env.local ]; then
     set -a && source .env.local && set +a
