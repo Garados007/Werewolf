@@ -1,10 +1,9 @@
-module Test.Colors exposing (..)
+module Test.Colors exposing (HslColor, Model, Msg, RgbColor, main)
 
 import Browser
 import Html exposing (Html, div, text)
 import Html.Attributes as HA
 import Html.Events as HE
-import Platform
 
 
 type alias HslColor =

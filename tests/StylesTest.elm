@@ -49,6 +49,7 @@ suite =
         , test "the same config again changes nothing" <|
             \() ->
                 let
+                    styles : Styles.Styles
                     styles =
                         Styles.pushState (at 1000) Styles.init dark
                             |> (\s -> Styles.pushState (at 2000) s light)

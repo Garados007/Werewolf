@@ -1,8 +1,8 @@
-module Test.SystemChatParser exposing (..)
+module Test.SystemChatParser exposing (Token, main)
 
 import Debug.Extra
 import Html exposing (Html)
-import Parser exposing (..)
+import Parser exposing ((|.), (|=), Parser, Step(..), chompIf, chompUntil, chompUntilEndOr, getChompedString, loop, map, oneOf, run, succeed, symbol)
 
 
 type Token

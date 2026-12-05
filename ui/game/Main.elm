@@ -1,18 +1,18 @@
-module Main exposing (..)
+module Main exposing (GameData, Model, Msg, RestError, SelectLobbyData, main)
 
 import AuthToken exposing (AuthToken)
 import Avatar
 import Browser
 import Browser.Navigation exposing (Key)
 import Config exposing (oauthBaseServerUrl)
-import Data exposing (Game, UserInfo)
+import Data exposing (UserInfo)
 import Debounce
 import Debug.Extra
 import Dict
 import GameMain
 import GuestInput
 import Html exposing (Html)
-import Html.Attributes as HA exposing (lang)
+import Html.Attributes as HA
 import Html.Events as HE
 import Http
 import Iso8601
@@ -22,7 +22,7 @@ import Language.Config as LangConfig exposing (LangConfig)
 import Language.Info exposing (LanguageInfo)
 import LobbyInput
 import MD5
-import Main.Tools exposing (..)
+import Main.Tools exposing (NavOpts, formEncodedBody, navFail, navigateTo, parseNavOpts, redirectUri)
 import Maybe.Extra
 import Model
 import Network

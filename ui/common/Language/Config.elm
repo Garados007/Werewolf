@@ -1,4 +1,4 @@
-module Language.Config exposing (..)
+module Language.Config exposing (LangConfig(..), LangConfigRaw, getLang, getRootLang, init, setCurrent, setInfo, setRoot, setTheme, unwrap, verifyHasTheme, wrap)
 
 import Dict exposing (Dict)
 import Language exposing (Language)
@@ -45,6 +45,7 @@ init selLang =
 getRootLang : LangConfig -> Language
 getRootLang lang =
     let
+        config : LangConfigRaw
         config =
             unwrap lang
     in
@@ -55,6 +56,7 @@ getRootLang lang =
 getLang : LangConfig -> Maybe ThemeRawKey -> Language
 getLang langConfig key =
     let
+        config : LangConfigRaw
         config =
             unwrap langConfig
     in
@@ -70,6 +72,7 @@ getLang langConfig key =
 setCurrent : String -> Maybe ThemeRawKey -> LangConfig -> ( LangConfig, List NetworkRequest )
 setCurrent lang theme langConfig =
     let
+        config : LangConfigRaw
         config =
             unwrap langConfig
     in
@@ -103,6 +106,7 @@ setCurrent lang theme langConfig =
 verifyHasTheme : ThemeRawKey -> LangConfig -> List NetworkRequest
 verifyHasTheme theme langConfig =
     let
+        config : LangConfigRaw
         config =
             unwrap langConfig
     in
@@ -119,6 +123,7 @@ verifyHasTheme theme langConfig =
 setInfo : LanguageInfo -> LangConfig -> LangConfig
 setInfo info langConfig =
     let
+        config : LangConfigRaw
         config =
             unwrap langConfig
     in
@@ -128,6 +133,7 @@ setInfo info langConfig =
 setRoot : String -> Language -> LangConfig -> LangConfig
 setRoot key lang langConfig =
     let
+        config : LangConfigRaw
         config =
             unwrap langConfig
     in
@@ -137,6 +143,7 @@ setRoot key lang langConfig =
 setTheme : ThemeKey -> Language -> LangConfig -> LangConfig
 setTheme key lang langConfig =
     let
+        config : LangConfigRaw
         config =
             unwrap langConfig
     in

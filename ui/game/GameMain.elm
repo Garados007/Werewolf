@@ -1,4 +1,4 @@
-module GameMain exposing (..)
+module GameMain exposing (Msg(..), init, isLoading, subscriptions, update, view, viewBanner, viewBottomRightButton, viewLeftSection, viewTitle, viewTopLeftButtons, viewTopRightButtons)
 
 import Avatar
 import Browser.Dom
@@ -12,7 +12,6 @@ import Json.Encode as JE
 import Language exposing (Language)
 import Language.Config as LangConfig exposing (LangConfig)
 import Level
-import Maybe
 import Maybe.Extra
 import Model exposing (Model)
 import Network exposing (NetworkResponse)
@@ -614,6 +613,7 @@ update_internal msg model =
                         ( newEditor, newEvent ) =
                             Views.ViewThemeEditor.update sub editor
 
+                        sendEvents : List (Cmd Msg)
                         sendEvents =
                             List.filterMap
                                 (\event ->

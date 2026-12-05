@@ -3,7 +3,6 @@ module Data exposing
     , ChatLog
     , ChatMessage
     , ChatServiceMessage
-    , Error
     , Game
     , GameGlobalState
     , GameParticipant
@@ -259,10 +258,6 @@ decodeGameGlobalState =
                 |> required "theme" JD.string
                 |> required "background" JD.string
             )
-
-
-type alias Error =
-    Maybe String
 
 
 decodeError : Decoder (Maybe String)

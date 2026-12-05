@@ -1,4 +1,4 @@
-module AuthToken exposing (..)
+module AuthToken exposing (AuthToken, Msg, init, subscriptions, update)
 
 import Config exposing (oauthBaseServerUrl)
 import Http

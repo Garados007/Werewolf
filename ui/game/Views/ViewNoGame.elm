@@ -1,4 +1,4 @@
-module Views.ViewNoGame exposing (..)
+module Views.ViewNoGame exposing (view)
 
 import Html exposing (Html, div, text)
 import Html.Attributes exposing (class)
