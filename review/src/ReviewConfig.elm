@@ -9,6 +9,7 @@ NoUnused.Patterns, ...) need a cleanup first and are added one at a time.
 -}
 
 import NoDebug.Log
+import NoDebug.TodoOrToString
 import NoExposingEverything
 import NoImportingEverything
 import NoMissingTypeAnnotation
@@ -30,6 +31,9 @@ import Review.Rule as Rule exposing (Rule)
 config : List Rule
 config =
     [ NoDebug.Log.rule
+    , NoDebug.TodoOrToString.rule
+        -- debug helpers and test programs; the optimized build strips ui/common/Debug
+        |> Rule.ignoreErrorsForDirectories [ "ui/common/Debug/", "ui/dev/" ]
     , NoExposingEverything.rule
     , NoImportingEverything.rule []
     , NoMissingTypeAnnotation.rule
