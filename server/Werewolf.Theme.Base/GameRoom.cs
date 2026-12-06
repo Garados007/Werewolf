@@ -206,11 +206,12 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         // Setup phases
         Phase = Theme?.GetStartPhase(this);
         NextScene();
-        // update user cache
+        // update user cache. Guests exist only in memory: a reload finds nothing for them (this
+        // threw an InvalidCastException after the game had already started) and needs MongoDB.
         foreach (var (id, entry) in Users)
-            entry.User =
-                await Theme!.Users.GetUser(id, false)
-                ?? throw new InvalidCastException();
+            if (!entry.User.IsGuest && Theme is not null
+                && await Theme.Users.GetUser(id, false) is UserInfo user)
+                entry.User = user;
         // post init
         Theme?.PostInit(this);
 
