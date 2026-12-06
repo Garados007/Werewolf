@@ -47,6 +47,13 @@ public sealed class ServerLimits
     public int WebSocketMaxMessageFragments { get; init; } = 64;
 
     /// <summary>
+    /// Maximum number of events queued for sending to one WebSocket client. A client that
+    /// can't keep up is disconnected and gets the full game state when it reconnects. 0 or
+    /// less: no limit.
+    /// </summary>
+    public int WebSocketSendQueue { get; init; } = 512;
+
+    /// <summary>
     /// Maximum length of a chat message in characters.
     /// </summary>
     public int ChatMaxLength { get; init; } = 1000;
@@ -160,6 +167,7 @@ public sealed class ServerLimits
             MaxConcurrentConnections = group.GetInt32("max-concurrent-connections", defaults.MaxConcurrentConnections),
             WebSocketMaxMessageSize = group.GetInt32("ws-max-message-size", defaults.WebSocketMaxMessageSize),
             WebSocketMaxMessageFragments = group.GetInt32("ws-max-message-fragments", defaults.WebSocketMaxMessageFragments),
+            WebSocketSendQueue = group.GetInt32("ws-send-queue", defaults.WebSocketSendQueue),
             ChatMaxLength = group.GetInt32("chat-max-length", defaults.ChatMaxLength),
             UsernameMaxLength = group.GetInt32("name-max-length", defaults.UsernameMaxLength),
             ImageMaxLength = group.GetInt32("image-max-length", defaults.ImageMaxLength),

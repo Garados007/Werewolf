@@ -232,20 +232,8 @@ public class GameController : IDisposable
                 connection.Game,
                 connection.UserEntry.User
             ))
-            {
-                _ = Task.Run(async () =>
-                {
-                    try { await connection.SendEvent(@event); }
-                    catch (Exception e)
-                    {
-                        Serilog.Log.Error(e, "Cannot send message {message} ({type}) to {user}",
-                            @event.GameEventType,
-                            @event.GetType().FullName,
-                            connection.UserEntry.User.Id
-                        );
-                    }
-                });
-            }
+                // queued per connection: keeps the order, never blocks the game logic
+                connection.Enqueue(@event);
         lockWsConnections.ExitReadLock();
     }
 
@@ -318,7 +306,7 @@ public class GameController : IDisposable
     {
         lockWsConnections.EnterReadLock();
         foreach (var connection in wsConnections)
-            _ = connection.SendEvent(@event);
+            connection.Enqueue(@event);
         if (@event is Events.EnterMaintenance && wsConnections.Count == 0 && Program.MaintenanceMode)
         {
             _ = Task.Run(async () =>
