@@ -17,15 +17,14 @@ public class SetUserConfig : GameEvent
 
     public override void WriteContent(Utf8JsonWriter writer, GameRoom game, UserInfo user)
     {
-        var userConfig = game.Theme?.Users.GetCachedUser(user.Id);
-        if (userConfig != null)
-        {
-            writer.WriteStartObject("user-config");
-            writer.WriteString("theme", userConfig.Config.ThemeColor ?? "#333333");
-            writer.WriteString("background", userConfig.Config.BackgroundImage ?? "");
-            writer.WriteString("language", string.IsNullOrEmpty(userConfig.Config.Language) ? "de" : userConfig.Config.Language);
-            writer.WriteEndObject();
-        }
-        else writer.WriteNull("user-config");
+        // The event is only sent to User (CanSendTo), so its own config is the one to send. A
+        // cache lookup could miss (no theme selected, user not cached) and wrote
+        // "user-config": null before, which the UI rejects.
+        var config = User.Config;
+        writer.WriteStartObject("user-config");
+        writer.WriteString("theme", string.IsNullOrEmpty(config.ThemeColor) ? "#333333" : config.ThemeColor);
+        writer.WriteString("background", config.BackgroundImage ?? "");
+        writer.WriteString("language", string.IsNullOrEmpty(config.Language) ? "de" : config.Language);
+        writer.WriteEndObject();
     }
 }
