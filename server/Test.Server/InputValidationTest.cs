@@ -134,6 +134,7 @@ public class InputValidationTest
             shared-network-factor=5
             unused-guest-timeout=120
             idle-lobby-timeout=0
+            ws-send-queue=64
             """);
         MaxLib.Ini.IniGroup? group;
         try { group = new MaxLib.Ini.Parser.IniParser().Parse(path).GetGroup("limits"); }
@@ -148,6 +149,7 @@ public class InputValidationTest
         AreEqual(5, config.SharedNetworkFactor);
         AreEqual(TimeSpan.FromMinutes(2), config.UnusedGuestTimeout);
         AreEqual(TimeSpan.Zero, config.IdleLobbyTimeout);
+        AreEqual(64, config.WebSocketSendQueue);
         // untouched values keep the defaults
         AreEqual(32, config.UsernameMaxLength);
         AreEqual(limits.RestRate, config.RestRate);

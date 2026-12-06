@@ -23,6 +23,17 @@ public class GameWebSocketConnection : EventConnection
     /// </summary>
     private int rateLimited;
 
+    /// <summary>
+    /// Everything this connection sends goes through this queue, so the client gets the events
+    /// in the order the server produced them.
+    /// </summary>
+    private readonly SendQueue sendQueue;
+
+    /// <summary>
+    /// Set once the send queue overflowed and the connection is being closed.
+    /// </summary>
+    private int overflowed;
+
     public GameWebSocketConnection(Stream networkStream, EventFactory factory,
         UserFactory userFactory, GameRoom game, GameUserEntry entry)
         : base(networkStream, factory)
@@ -32,37 +43,61 @@ public class GameWebSocketConnection : EventConnection
         Game = game;
         UserEntry = entry;
         UserFactory = userFactory;
-        GameController.Current.AddWsConnection(this);
-        entry.AddConnection();
-        Closed += (_, __) =>
-        {
-            if (GameController.Current.RemoveWsConnection(this))
-                entry.RemoveConnection();
-            game.SendEvent(new Theme.Events.OnlineNotification(entry));
-        };
-        _ = SendFrame(new Events.SendGameData(
+        sendQueue = new SendQueue(Program.Limits.WebSocketSendQueue, SendFrame);
+        // the full game state is the first frame; it is written when it is sent, and the game
+        // events that follow are queued after it
+        Enqueue(new Events.SendGameData(
             game,
             entry.User,
             userFactory
         ));
+        GameController.Current.AddWsConnection(this);
+        entry.AddConnection();
+        Closed += (_, __) =>
+        {
+            sendQueue.Abort();
+            if (GameController.Current.RemoveWsConnection(this))
+                entry.RemoveConnection();
+            game.SendEvent(new Theme.Events.OnlineNotification(entry));
+        };
         game.SendEvent(new Theme.Events.OnlineNotification(entry));
     }
 
     protected override Task ReceiveClose(CloseReason? reason, string? info)
     {
+        sendQueue.Abort();
         if (GameController.Current.RemoveWsConnection(this))
             UserEntry.RemoveConnection();
         Game.SendEvent(new Theme.Events.OnlineNotification(UserEntry));
         return Task.CompletedTask;
     }
 
-    public async Task SendEvent(GameEvent @event)
-    {
-        await SendFrame(new Events.SubmitGameEvents(@event, Game, UserEntry.User)).CAF();
-    }
+    /// <summary>
+    /// Queue a game event for this client. It is written for this user when it is sent.
+    /// </summary>
+    public void Enqueue(GameEvent @event)
+        => Enqueue(new Events.SubmitGameEvents(@event, Game, UserEntry.User));
 
-    public async Task SendEvent(EventBase @event)
-        => await SendFrame(@event).CAF();
+    /// <summary>
+    /// Queue an event for this client. Never blocks. If the client can't keep up and the queue
+    /// is full, the connection is closed with 1013 (try again later); the client reconnects
+    /// and gets the full game state again.
+    /// </summary>
+    public void Enqueue(EventBase @event)
+    {
+        if (sendQueue.TryEnqueue(@event) || !sendQueue.IsOpen)
+            return;
+        if (Interlocked.Exchange(ref overflowed, 1) != 0)
+            return;
+        Serilog.Log.Warning("Send queue of user {user} is full ({limit} events), closing the connection",
+            UserEntry.User.Id, Program.Limits.WebSocketSendQueue);
+        sendQueue.Abort();
+        _ = Task.Run(async () =>
+        {
+            try { await Close((CloseReason)1013).CAF(); }
+            catch (Exception e) { Serilog.Log.Debug(e, "Cannot close the connection"); }
+        });
+    }
 
     /// <summary>
     /// Events with a hand-written JSON body (<see cref="Events.IRawJsonEvent" />) are sent as
@@ -103,7 +138,7 @@ public class GameWebSocketConnection : EventConnection
             {
                 Serilog.Log.Warning("Websocket rate limit {rate} exceeded by user {user}",
                     Program.Limits.WebSocketMessageRate, UserEntry.User.Id);
-                return SendResult(@event as Events.TaggedEvent,
+                SendResult(@event as Events.TaggedEvent,
                     "too many messages, some were ignored. Slow down!", false);
             }
             return Task.CompletedTask;
@@ -116,127 +151,120 @@ public class GameWebSocketConnection : EventConnection
                 switch (@event)
                 {
                     case Events.FetchRoles fetchRoles:
-                        await Handle(fetchRoles).CAF();
+                        Handle(fetchRoles);
                         break;
                     case Events.SetGameConfig setGameConfig:
-                        await SendResult(
+                        SendResult(
                             setGameConfig,
                             Handle(setGameConfig),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.SetUserConfig setUserConfig:
-                        await SendResult(
+                        SendResult(
                             setUserConfig,
                             await Handle(setUserConfig).CAF(),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.GameStart gameStart:
-                        await SendResult(
+                        SendResult(
                             gameStart,
                             await Handle(gameStart).CAF(),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.GameNext gameNext:
-                        await SendResult(
+                        SendResult(
                             gameNext,
                             Handle(gameNext),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.GameStop gameStop:
-                        await SendResult(
+                        SendResult(
                             gameStop,
                             await Handle(gameStop).CAF(),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.VotingStart votingStart:
-                        await SendResult(
+                        SendResult(
                             votingStart,
                             Handle(votingStart),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.Vote vote:
-                        await SendResult(
+                        SendResult(
                             vote,
                             Handle(vote),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.VotingWait votingWait:
-                        await SendResult(
+                        SendResult(
                             votingWait,
                             Handle(votingWait),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.VotingFinish votingFinish:
-                        await SendResult(
+                        SendResult(
                             votingFinish,
                             Handle(votingFinish),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.KickUser kickUser:
-                        await SendResult(
+                        SendResult(
                             kickUser,
                             Handle(kickUser),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.Message message:
-                        await SendResult(
+                        SendResult(
                             message,
                             Handle(message),
                             false
-                        ).CAF();
+                        );
                         break;
                     case Events.RefetchJoinToken refetchJoinToken:
-                        await SendResult(
+                        SendResult(
                             refetchJoinToken,
                             await Handle(refetchJoinToken).CAF(),
                             false
-                        ).CAF();
+                        );
                         break;
                 }
             }
             catch (Exception e)
             {
                 Serilog.Log.Error(e, "Request {type} failed", @event.GetType().Name);
-                try
-                {
-                    await SendResult(@event as Events.TaggedEvent, "internal error", false).CAF();
-                }
-                catch (Exception e2)
-                {
-                    Serilog.Log.Error(e2, "Cannot send the error reply for {type}", @event.GetType().Name);
-                }
+                SendResult(@event as Events.TaggedEvent, "internal error", false);
             }
         });
         return Task.CompletedTask;
     }
 
-    private async Task SendResult(Events.TaggedEvent? @event, string? error,
+    private void SendResult(Events.TaggedEvent? @event, string? error,
         bool sendSuccess = true
     )
     {
         if (error is not null)
-            await SendEvent(new Theme.Events.ErrorMessage(error)
+            Enqueue(new Theme.Events.ErrorMessage(error)
             {
                 Tag = @event?.Tag,
             });
         else if (sendSuccess)
-            await SendFrame(new Events.Success
+            Enqueue(new Events.Success
             {
                 Tag = @event?.Tag,
             });
     }
 
-    private Task Handle(Events.FetchRoles fetchRoles)
+    private void Handle(Events.FetchRoles fetchRoles)
     {
         var send = new Events.SubmitRoles();
         foreach (var mode in GameController.Current.GameModes)
@@ -246,7 +274,7 @@ public class GameWebSocketConnection : EventConnection
             var list = new List<string>(theme.GetCharacterNames());
             send.Roles.Add(theme.GetType().FullName ?? "", list);
         }
-        return SendFrame(send);
+        Enqueue(send);
     }
 
     private string? Handle(Events.SetGameConfig gameConfig)
@@ -625,11 +653,11 @@ public class GameWebSocketConnection : EventConnection
         if (joinToken is null)
             return "no join token available";
 
-        _ = this.SendFrame(new Events.GetJoinToken()
+        Enqueue(new Events.GetJoinToken()
         {
             AliveUntil = joinToken.AliveUntil,
             Token = joinToken.Token,
-        }).CAF();
+        });
 
         return null;
     }
