@@ -126,24 +126,36 @@ public class GameRestApi : Service
                 MimeType = MimeType.ApplicationJson,
             };
 
-        UserId? guestId;
-        var user = GameController.UserFactory is UserController controller
-            ? (guest
-                ? ((guestId = GameController.Current.GetGuestIdFromToken(token)) != null
-                    ? controller.GetCachedUser(guestId.Value)
-                    : null
-                )
-                : await controller.GetUserFromToken(token).CAF()
-            )
-            : null;
-        if (guest && user is not null && !user.IsGuest)
-            user = null;
+        var user = await GetUserFromToken(token, guest).CAF();
 
         return new HttpStreamDataSource(UserToJson(user))
         {
             MimeType = MimeType.ApplicationJson,
         };
     }
+
+    /// <summary>
+    /// Gets the user of a guest token (<paramref name="guest" /> is true) or of an OAuth access
+    /// token. Throws a 400 if the token is malformed or not signed by this server. Returns null if
+    /// the token is fine but the user is gone (e.g. a removed guest) or the login can't be verified.
+    /// </summary>
+    private static async Task<Werewolf.User.UserInfo?> GetUserFromToken(string token, bool guest)
+    {
+        if (GameController.UserFactory is not UserController controller)
+            return null;
+        if (!guest)
+        {
+            return UserController.IsWellFormedToken(token)
+                ? await controller.GetUserFromToken(token).CAF()
+                : throw InvalidToken();
+        }
+        var guestId = GameController.Current.GetGuestIdFromToken(token) ?? throw InvalidToken();
+        var user = controller.GetCachedUser(guestId);
+        return user is not null && user.IsGuest ? user : null;
+    }
+
+    private static HttpException InvalidToken()
+        => new(HttpStateCode.BadRequest, ErrorJson("invalid token"));
 
     private static HttpStringDataSource ErrorJson(string message)
     {
@@ -168,18 +180,7 @@ public class GameRestApi : Service
                 MimeType = MimeType.ApplicationJson,
             };
 
-        UserId? guestId;
-        var user = GameController.UserFactory is UserController controller
-            ? (guest
-                ? ((guestId = GameController.Current.GetGuestIdFromToken(token)) != null
-                    ? controller.GetCachedUser(guestId.Value)
-                    : null
-                )
-                : await controller.GetUserFromToken(token).CAF()
-            )
-            : null;
-        if (guest && user is not null && !user.IsGuest)
-            user = null;
+        var user = await GetUserFromToken(token, guest).CAF();
         if (user is null)
         {
             return new HttpStringDataSource("null")
@@ -252,18 +253,7 @@ public class GameRestApi : Service
                 MimeType = MimeType.ApplicationJson,
             };
 
-        UserId? guestId;
-        var user = GameController.UserFactory is UserController controller
-            ? (guest
-                ? ((guestId = GameController.Current.GetGuestIdFromToken(token)) != null
-                    ? controller.GetCachedUser(guestId.Value)
-                    : null
-                )
-                : await controller.GetUserFromToken(token).CAF()
-            )
-            : null;
-        if (guest && user is not null && !user.IsGuest)
-            user = null;
+        var user = await GetUserFromToken(token, guest).CAF();
         if (user is null)
         {
             return new HttpStringDataSource("null")
@@ -272,7 +262,9 @@ public class GameRestApi : Service
             };
         }
 
-        var room = GameController.Current.GetLobbyFromToken(lobby);
+        var lobbyId = GameController.Current.GetLobbyIdFromToken(lobby)
+            ?? throw new HttpException(HttpStateCode.BadRequest, ErrorJson("invalid lobby token"));
+        var room = GameController.Current.GetGame(lobbyId);
         if (room is null)
         {
             return new HttpStringDataSource("null")

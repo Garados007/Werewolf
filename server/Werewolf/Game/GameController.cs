@@ -217,8 +217,12 @@ public class GameController : IDisposable
     public string GetLobbyToken(GameRoom game)
         => tokens.EncodeLobbyToken(game.Id);
 
-    public GameRoom? GetLobbyFromToken(string token)
-        => tokens.DecodeLobbyToken(token) is int gameId ? GetGame(gameId) : null;
+    /// <summary>
+    /// The game id of a lobby token, or null if the token is malformed or not signed by this
+    /// server. The game itself may be gone already (<see cref="GetGame" />).
+    /// </summary>
+    public int? GetLobbyIdFromToken(string token)
+        => tokens.DecodeLobbyToken(token);
 
     private void OnGameEvent(object? sender, GameEvent @event)
     {
