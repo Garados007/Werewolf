@@ -86,6 +86,13 @@ public class UserController(Database database, string oAuthUserInfoEndpoint) : U
         }
         return await CreateAsync(oAuthId, config).CAF();
     }
+    /// <summary>
+    /// Checks only the JWT format (no signature or lifetime check), so a malformed token can be
+    /// told apart from a token that is rejected by the identity server.
+    /// </summary>
+    public static bool IsWellFormedToken(string tokenString)
+        => new JwtSecurityTokenHandler().CanReadToken(tokenString);
+
     public async Task<UserInfo?> GetUserFromToken(string tokenString)
     {
         // parse and validate token
@@ -94,7 +101,8 @@ public class UserController(Database database, string oAuthUserInfoEndpoint) : U
         try { token = handler.ReadJwtToken(tokenString); }
         catch (Exception e)
         {
-            Serilog.Log.Error(e, "cannot parse token");
+            // anyone can send garbage: no stack trace, not worth more than a debug message
+            Serilog.Log.Debug("cannot parse token: {reason}", e.Message);
             return null;
         }
         if (token.ValidTo < DateTime.UtcNow || token.ValidFrom > DateTime.UtcNow)
