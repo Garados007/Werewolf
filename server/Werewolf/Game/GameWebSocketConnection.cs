@@ -111,95 +111,110 @@ public class GameWebSocketConnection : EventConnection
         _ = Interlocked.Exchange(ref rateLimited, 0);
         _ = Task.Run(async () =>
         {
-            switch (@event)
+            try
             {
-                case Events.FetchRoles fetchRoles:
-                    await Handle(fetchRoles).CAF();
-                    break;
-                case Events.SetGameConfig setGameConfig:
-                    await SendResult(
-                        setGameConfig,
-                        Handle(setGameConfig),
-                        false
-                    ).CAF();
-                    break;
-                case Events.SetUserConfig setUserConfig:
-                    await SendResult(
-                        setUserConfig,
-                        await Handle(setUserConfig).CAF(),
-                        false
-                    ).CAF();
-                    break;
-                case Events.GameStart gameStart:
-                    await SendResult(
-                        gameStart,
-                        await Handle(gameStart).CAF(),
-                        false
-                    ).CAF();
-                    break;
-                case Events.GameNext gameNext:
-                    await SendResult(
-                        gameNext,
-                        Handle(gameNext),
-                        false
-                    ).CAF();
-                    break;
-                case Events.GameStop gameStop:
-                    await SendResult(
-                        gameStop,
-                        await Handle(gameStop).CAF(),
-                        false
-                    ).CAF();
-                    break;
-                case Events.VotingStart votingStart:
-                    await SendResult(
-                        votingStart,
-                        Handle(votingStart),
-                        false
-                    ).CAF();
-                    break;
-                case Events.Vote vote:
-                    await SendResult(
-                        vote,
-                        Handle(vote),
-                        false
-                    ).CAF();
-                    break;
-                case Events.VotingWait votingWait:
-                    await SendResult(
-                        votingWait,
-                        Handle(votingWait),
-                        false
-                    ).CAF();
-                    break;
-                case Events.VotingFinish votingFinish:
-                    await SendResult(
-                        votingFinish,
-                        Handle(votingFinish),
-                        false
-                    ).CAF();
-                    break;
-                case Events.KickUser kickUser:
-                    await SendResult(
-                        kickUser,
-                        Handle(kickUser),
-                        false
-                    ).CAF();
-                    break;
-                case Events.Message message:
-                    await SendResult(
-                        message,
-                        Handle(message),
-                        false
-                    ).CAF();
-                    break;
-                case Events.RefetchJoinToken refetchJoinToken:
-                    await SendResult(
-                        refetchJoinToken,
-                        await Handle(refetchJoinToken).CAF(),
-                        false
-                    ).CAF();
-                    break;
+                switch (@event)
+                {
+                    case Events.FetchRoles fetchRoles:
+                        await Handle(fetchRoles).CAF();
+                        break;
+                    case Events.SetGameConfig setGameConfig:
+                        await SendResult(
+                            setGameConfig,
+                            Handle(setGameConfig),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.SetUserConfig setUserConfig:
+                        await SendResult(
+                            setUserConfig,
+                            await Handle(setUserConfig).CAF(),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.GameStart gameStart:
+                        await SendResult(
+                            gameStart,
+                            await Handle(gameStart).CAF(),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.GameNext gameNext:
+                        await SendResult(
+                            gameNext,
+                            Handle(gameNext),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.GameStop gameStop:
+                        await SendResult(
+                            gameStop,
+                            await Handle(gameStop).CAF(),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.VotingStart votingStart:
+                        await SendResult(
+                            votingStart,
+                            Handle(votingStart),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.Vote vote:
+                        await SendResult(
+                            vote,
+                            Handle(vote),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.VotingWait votingWait:
+                        await SendResult(
+                            votingWait,
+                            Handle(votingWait),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.VotingFinish votingFinish:
+                        await SendResult(
+                            votingFinish,
+                            Handle(votingFinish),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.KickUser kickUser:
+                        await SendResult(
+                            kickUser,
+                            Handle(kickUser),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.Message message:
+                        await SendResult(
+                            message,
+                            Handle(message),
+                            false
+                        ).CAF();
+                        break;
+                    case Events.RefetchJoinToken refetchJoinToken:
+                        await SendResult(
+                            refetchJoinToken,
+                            await Handle(refetchJoinToken).CAF(),
+                            false
+                        ).CAF();
+                        break;
+                }
+            }
+            catch (Exception e)
+            {
+                Serilog.Log.Error(e, "Request {type} failed", @event.GetType().Name);
+                try
+                {
+                    await SendResult(@event as Events.TaggedEvent, "internal error", false).CAF();
+                }
+                catch (Exception e2)
+                {
+                    Serilog.Log.Error(e2, "Cannot send the error reply for {type}", @event.GetType().Name);
+                }
             }
         });
         return Task.CompletedTask;
@@ -388,9 +403,12 @@ public class GameWebSocketConnection : EventConnection
             config.SetLanguageAsync(userConfig.Language ?? config.Language),
         }.Select(x => x.AsTask())).CAF();
 
-        var task = Game.Theme?.Users.GetUser(UserEntry.User.Id, false).CAF();
-        if (task.HasValue)
-            await task.Value;
+        // The setters above update the user object of this connection. For non-guests they also
+        // write to MongoDB; reload the user so the cache (used by SendGameData) gets the new
+        // config too. Guests aren't in the database: the reload found nothing for them, and
+        // without a reachable MongoDB it blocked until the driver's timeout and threw.
+        if (!UserEntry.User.IsGuest)
+            _ = await UserFactory.GetUser(UserEntry.User.Id, false).CAF();
         Game.SendEvent(new Theme.Events.SetUserConfig(UserEntry.User));
 
         return null;

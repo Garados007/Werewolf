@@ -350,7 +350,8 @@ suite =
                     decode """{"id":"1"}"""
                         |> isErr
                         |> Expect.equal True
-            , test "SetUserConfig without config (user not cached on the server)" <|
+            , -- The server never sends a null config; the decoder stays strict anyway.
+              test "SetUserConfig with a null config is rejected" <|
                 \() ->
                     decode """{"$type":"SetUserConfig","user-config":null}"""
                         |> isErr
