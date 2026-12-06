@@ -4,6 +4,7 @@ module Model exposing
     , Model
     , applyEventData
     , applyResponse
+    , closeModal
     , getLang
     , init
     )
@@ -33,6 +34,10 @@ type alias Model =
     , token : String
     , now : Posix
     , modal : Modal
+
+    -- the winner screen of a game that ended while notifications were open; shown when they are
+    -- closed
+    , pendingWinner : Maybe ( Data.Game, List String )
 
     -- local editor
     , editorPage : EditorPage
@@ -87,6 +92,7 @@ init network token lang joinToken storage =
     , token = token
     , now = Time.millisToPosix 0
     , modal = NoModal
+    , pendingWinner = Nothing
     , editorPage = PageTheme
     , oldBufferedConfig =
         ( Time.millisToPosix 0
@@ -124,6 +130,43 @@ getLang model =
         model.state
         |> LangConfig.getLang
             model.lang
+
+
+{-| Close the open modal. A winner screen that waited for the notifications is shown now.
+-}
+closeModal : Model -> Model
+closeModal model =
+    { model
+        | modal =
+            case model.pendingWinner of
+                Just ( game, winner ) ->
+                    WinnerModal game winner
+
+                Nothing ->
+                    NoModal
+        , pendingWinner = Nothing
+    }
+
+
+{-| Show a notification. Notifications are merged into an open notification modal. They never
+replace the winner screen: it is kept back and shown after the notifications are closed (the
+server may send the last kills after `GameEnd`, and players that leave after the game end send
+a notification as well).
+-}
+showNotification : (Dict String (List String) -> Dict String (List String)) -> Model -> Model
+showNotification addTo model =
+    case model.modal of
+        PlayerNotification oldDict ->
+            { model | modal = PlayerNotification (addTo oldDict) }
+
+        WinnerModal game winner ->
+            { model
+                | modal = PlayerNotification (addTo Dict.empty)
+                , pendingWinner = Just ( game, winner )
+            }
+
+        _ ->
+            { model | modal = PlayerNotification (addTo Dict.empty) }
 
 
 applyResponse : NetworkResponse -> Model -> ( Model, List Network.NetworkRequest )
@@ -323,17 +366,22 @@ applyEventData event model =
                                 | winner = winner
                                 , phase = Nothing
                             }
-                , modal =
-                    case winner of
-                        Just list ->
-                            Maybe.map
-                                (\state -> WinnerModal state.game list)
-                                model.state
-                                |> Maybe.withDefault model.modal
-
-                        Nothing ->
-                            model.modal
               }
+                |> (\newModel ->
+                        case ( winner, model.state, model.modal ) of
+                            ( Just list, Just state, PlayerNotification _ ) ->
+                                -- the notifications stay open, the winner screen follows
+                                { newModel | pendingWinner = Just ( state.game, list ) }
+
+                            ( Just list, Just state, _ ) ->
+                                { newModel
+                                    | modal = WinnerModal state.game list
+                                    , pendingWinner = Nothing
+                                }
+
+                            _ ->
+                                newModel
+                   )
             , []
             )
 
@@ -369,32 +417,28 @@ applyEventData event model =
                                 , sequences = []
                                 , autoSkip = False
                             }
+                , pendingWinner = Nothing
               }
             , []
             )
 
         EventData.MultiPlayerNotification notifications ->
-            ( { model
-                | modal =
-                    case model.modal of
-                        PlayerNotification oldDict ->
-                            Dict.merge
-                                Dict.insert
-                                (\k v1 v2 d ->
-                                    Dict.insert
-                                        k
-                                        (v1 ++ v2)
-                                        d
-                                )
-                                Dict.insert
-                                oldDict
-                                notifications
-                                Dict.empty
-                                |> PlayerNotification
-
-                        _ ->
-                            PlayerNotification notifications
-              }
+            ( showNotification
+                (\oldDict ->
+                    Dict.merge
+                        Dict.insert
+                        (\k v1 v2 d ->
+                            Dict.insert
+                                k
+                                (v1 ++ v2)
+                                d
+                        )
+                        Dict.insert
+                        oldDict
+                        notifications
+                        Dict.empty
+                )
+                model
             , []
             )
 
@@ -458,20 +502,15 @@ applyEventData event model =
             )
 
         EventData.PlayerNotification nid player ->
-            ( { model
-                | modal =
-                    PlayerNotification <|
-                        case model.modal of
-                            PlayerNotification oldDict ->
-                                Dict.insert nid
-                                    ((Dict.get nid oldDict |> Maybe.withDefault [])
-                                        ++ player
-                                    )
-                                    oldDict
-
-                            _ ->
-                                Dict.singleton nid player
-              }
+            ( showNotification
+                (\oldDict ->
+                    Dict.insert nid
+                        ((Dict.get nid oldDict |> Maybe.withDefault [])
+                            ++ player
+                        )
+                        oldDict
+                )
+                model
             , []
             )
 
