@@ -161,7 +161,7 @@ Consistency is the most important. Following the existing style, formatting, and
 
 For example, if all private properties are prefixed with an underscore `_`, then new ones you add should be prefixed in the same way. Or, if methods are named using camelcase, like `thisIsMyNewMethod`, then do not diverge from that by writing `this_is_my_new_method`. You get the idea. If in doubt, please ask or search the codebase for something similar.
 
-The basic formatting rules (indentation, charset, trailing whitespace, analyzer severities for C#) are in [`.editorconfig`](.editorconfig); most editors pick it up automatically. Line endings are normalized by [`.gitattributes`](.gitattributes). Elm code is checked with [`elm-review`](https://package.elm-lang.org/packages/jfmengels/elm-review/latest/) in CI (configuration in [`review/`](review/)). elm-format can't be configured, so the project's own rule [`NoMultilineLeftPipe`](review/src/NoMultilineLeftPipe.elm) asks for a `|>` chain instead of a multi-line `<|` chain; `npx elm-review@2.13.5 --fix-all` rewrites them.
+The basic formatting rules (indentation, charset, trailing whitespace, analyzer severities for C#) are in [`.editorconfig`](.editorconfig); most editors pick it up automatically. Line endings are normalized by [`.gitattributes`](.gitattributes). Elm code is checked with [`elm-review`](https://package.elm-lang.org/packages/jfmengels/elm-review/latest/) in CI (configuration in [`ui/review/`](ui/review/)). elm-format can't be configured, so the project's own rule [`NoMultilineLeftPipe`](ui/review/src/NoMultilineLeftPipe.elm) asks for a `|>` chain instead of a multi-line `<|` chain; `npx elm-review@2.13.5 --fix-all` (in `ui/`) rewrites them.
 
 ## :hammer: Building and Testing
 
@@ -188,13 +188,16 @@ dotnet test
 #    this also writes the texts and images of the modes into content/lang and content/img
 dotnet run --project tools/LangConv/LangConv.csproj -- -d content/lang --mode modes/werewolf/obj/w5logic/werewolf.json
 
-# 5. UI checks (needs Node.js and Elm 0.19.3); drop --validate to format the files
-npx elm-format@0.8.8 --elm-version=0.19 --validate ui tests review/src
+# 5. UI checks in ui/, the Elm project (needs Node.js and Elm 0.19.3); drop --validate to format the files
+cd ui
+npx elm-format@0.8.8 --elm-version=0.19 --validate common dev game translation vendor tests review/src
 npx elm-review@2.13.5
 npx elm-test@0.19.3-0
+cd ..
+node --test "ui/test/*.test.js"
 ```
 
-Changes to the game rules need a test in [`server/Test.Logic`](server/Test.Logic) that plays the affected scenario. UI changes must be formatted with elm-format 0.8.8, build with `elm make` and pass `elm-review` and the Elm unit tests in [`tests`](tests) (see the `elm build` job in the workflow). New logic in the UI (decoders, encoders, state updates, helpers) needs a test there; views don't. Server messages for decoder tests go into [`tests/Fixtures.elm`](tests/Fixtures.elm), ideally recorded from a local server (`tools/e2e/play-bots.mjs --dump <file>`).
+Changes to the game rules need a test in [`server/Test.Logic`](server/Test.Logic) that plays the affected scenario. UI changes must be formatted with elm-format 0.8.8, build with `elm make` and pass `elm-review` and the Elm unit tests in [`ui/tests`](ui/tests) (see the `elm build` job in the workflow). New logic in the UI (decoders, encoders, state updates, helpers) needs a test there; views don't. Server messages for decoder tests go into [`ui/tests/Fixtures.elm`](ui/tests/Fixtures.elm), ideally recorded from a local server (`tools/e2e/play-bots.mjs --dump <file>`).
 
 ## :speech_balloon: Game Texts and Translations
 

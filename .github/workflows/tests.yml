@@ -115,7 +115,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.elm
-          key: elm-${{ env.ELM_VERSION }}-${{ hashFiles('elm.json', 'review/elm.json') }}
+          key: elm-${{ env.ELM_VERSION }}-${{ hashFiles('ui/elm.json', 'ui/review/elm.json') }}
           restore-keys: elm-${{ env.ELM_VERSION }}-
       - name: Install Elm
         run: |
@@ -124,21 +124,27 @@ jobs:
           gunzip "$RUNNER_TEMP/elm.gz"
           sudo install -m 755 "$RUNNER_TEMP/elm" /usr/local/bin/elm
           elm --version
+      # the Elm project is ui/ (ui/elm.json, ui/review, ui/tests)
       - name: elm-format
-        run: npx --yes "elm-format@${ELM_FORMAT_VERSION}" --elm-version=0.19 --validate ui tests review/src
+        working-directory: ./ui
+        run: npx --yes "elm-format@${ELM_FORMAT_VERSION}" --elm-version=0.19 --validate common dev game translation vendor tests review/src
       # same steps as docker/game-ui.Dockerfile: strip the debug blocks, then build optimized
       - name: Build game and translation editor (optimized)
+        working-directory: ./ui
         run: |
           ./preprocess-elm.sh > /dev/null
           cd bin
-          rm -r ui/common/Debug
-          elm make --optimize --output=/dev/null ui/game/Main.elm
-          elm make --optimize --output=/dev/null ui/translation/Translation/Main.elm
+          rm -r common/Debug
+          elm make --optimize --output=/dev/null game/Main.elm
+          elm make --optimize --output=/dev/null translation/Translation/Main.elm
       - name: Build test programs (ui/dev)
-        run: elm make --output=/dev/null ui/dev/Test/*.elm
+        working-directory: ./ui
+        run: elm make --output=/dev/null dev/Test/*.elm
       - name: elm-review
+        working-directory: ./ui
         run: npx --yes "elm-review@${ELM_REVIEW_VERSION}" --compiler /usr/local/bin/elm
-      - name: Elm unit tests (tests/)
+      - name: Elm unit tests (ui/tests)
+        working-directory: ./ui
         run: npx --yes "elm-test@${ELM_TEST_VERSION}" --compiler /usr/local/bin/elm
       - name: Test websocket middleware (content/js/websocket.js)
         run: node --test "ui/test/*.test.js"

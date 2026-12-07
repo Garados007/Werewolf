@@ -20,23 +20,21 @@ RUN apt-get -qq update -y && \
     chmod +x elm && \
     mv elm /bin/
 WORKDIR /src
-COPY ./elm.json /src/
 COPY ./ui /src/ui
-COPY ./preprocess-elm.sh /src/
 COPY --from=version /src/version ./version
-RUN chmod +x preprocess-elm.sh && \
-    ./preprocess-elm.sh && \
-    cd bin && \
-    rm -r ui/common/Debug && \
+RUN chmod +x ui/preprocess-elm.sh && \
+    ui/preprocess-elm.sh && \
+    cd ui/bin && \
+    rm -r common/Debug && \
     ver="$(cat /src/version)" && \
-    sed -i "/^version =\$/{n;s/\".*\"/\"$ver\"/}" ui/common/Config.elm && \
-    if ! grep -q "^    \"$ver\"\$" ui/common/Config.elm; then \
+    sed -i "/^version =\$/{n;s/\".*\"/\"$ver\"/}" common/Config.elm && \
+    if ! grep -q "^    \"$ver\"\$" common/Config.elm; then \
         echo "error: version $ver not written to ui/common/Config.elm" >&2; exit 1; \
     fi && \
     mkdir /content && \
     mkdir /content/special && \
-    elm make --optimize --output=/content/index.js ui/game/Main.elm && \
-    elm make --optimize --output=/content/special/translation.html ui/translation/Translation/Main.elm
+    elm make --optimize --output=/content/index.js game/Main.elm && \
+    elm make --optimize --output=/content/special/translation.html translation/Translation/Main.elm
 
 FROM node:26-slim AS js-compressor
 RUN npm install uglify-js --global

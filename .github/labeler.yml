@@ -8,8 +8,6 @@ ui:
       - any-glob-to-any-file:
           - "content/**"
           - "ui/**"
-          - "elm-live.sh"
-          - "elm.json"
 server:
   - changed-files:
       - any-glob-to-any-file:
@@ -33,7 +31,7 @@ dependencies:
       - any-glob-to-all-files:
           - "**/*.sln"
           - "**/*.csproj"
-          - "elm.json"
+          - "**/elm.json"
           - "**/package.json"
           - "**/package-lock.json"
 enhancement:

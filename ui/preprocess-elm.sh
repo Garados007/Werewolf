@@ -1,11 +1,16 @@
 #!/bin/bash
+# Copies the Elm sources of the UI (the source directories of elm.json) to ui/bin and strips the
+# debug code on the way, for the optimized build: `cd ui && ./preprocess-elm.sh && cd bin && elm make --optimize ...`.
+cd "$(dirname "$0")" || exit 1
+# the source directories of elm.json; the same list is used by elm-format in CI and CONTRIBUTING.md
+SOURCES="common dev game translation vendor"
 
 function copy () {
     [ -d bin ] && rm -r bin
     mkdir -p bin
     cp elm.json bin/
 
-    for file in $(find ui -name '*.elm'); do
+    for file in $(find $SOURCES -name '*.elm'); do
         echo "preprocess $file"
         dir="$(dirname "bin/$file")"
         [ ! -d "$dir" ] && mkdir -p "$dir"
@@ -18,7 +23,7 @@ function copy () {
             sed -e "/^import Debug\./d" \
             > "bin/$file"
     done
-    for file in $(find ui -not -name '*.elm' -and -type f); do
+    for file in $(find $SOURCES -not -name '*.elm' -and -type f); do
         echo "copy $file"
         dir="$(dirname "bin/$file")"
         [ ! -d "$dir" ] && mkdir -p "$dir"
@@ -29,7 +34,7 @@ function copy () {
 if [[ "$1" == "test" ]]; then
     copy > /dev/null
     pushd bin > /dev/null
-    elm make --optimize ui/game/Main.elm
+    elm make --optimize game/Main.elm
     code=$?
     popd > /dev/null
     rm -r bin
