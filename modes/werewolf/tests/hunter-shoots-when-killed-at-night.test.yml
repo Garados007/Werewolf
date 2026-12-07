@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The hunter killed at night takes a villager with him
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: hank, role: Hunter }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: hank }
+    expect:
+      scene: NightKills
+      labels: { hank: [Killed] }
+      notifications: { KilledAtNight: [hank] }
+      votings: { Werewolf_SelectTarget: closed }
+  # the kill sequence lets the dying hunter shoot first
+  - do: continue
+    expect:
+      votings: { HunterKill: { voters: [hank], options: [anna, ben, wolf] } }
+  - do: { vote: HunterKill, by: hank, target: anna }
+    expect:
+      scene: Major
+      alive: { anna: false, hank: false }
+      labels: { anna: [Killed] }
+      notifications: { HunterKill: [hank] }
+      votings: { HunterKill: closed, MajorSelection: { voters: [ben, wolf], options: [ben, wolf] } }

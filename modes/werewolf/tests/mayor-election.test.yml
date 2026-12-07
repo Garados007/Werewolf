@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The village elects a mayor; a player can vote only once
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings:
+        Werewolf_SelectTarget: closed
+        MajorSelection: { voters: [anna, ben, carl, wolf], options: [anna, ben, carl, wolf] }
+  - do: { vote: MajorSelection, by: [anna, ben], target: carl }
+  - do: { vote: MajorSelection, by: anna, target: ben, error: already voted }
+  # the leader ends the voting before everyone voted
+  - do: { finish: MajorSelection }
+    expect:
+      scene: DailyVote
+      labels: { carl: [Major] }
+      notifications: { NewMajorVoted: [carl] }
+      votings: { MajorSelection: closed, DailyVoting: open }

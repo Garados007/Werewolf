@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The werewolf kills the last villager and wins
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: { voters: [wolf], options: [anna] } }
+  # the last vote ends the voting, the night and the game
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      phase: none
+      scene: none
+      alive: { anna: false }
+      labels: { anna: [Killed] }
+      notifications: { KilledAtNight: [anna] }
+      votings: { Werewolf_SelectTarget: closed }
+      winner: [wolf]
