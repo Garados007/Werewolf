@@ -1,0 +1,333 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Scenario test",
+    "description": "One scenario test (modes/<group>/tests/**/*.test.yml), run by server/Test.Logic (ScenarioTest). See server/Test.Logic/Readme.md.",
+    "definitions": {
+        "name": {
+            "type": "string",
+            "minLength": 1
+        },
+        "names": {
+            "description": "A list of names, or none for no value.",
+            "oneOf": [
+                {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/name"
+                    }
+                },
+                {
+                    "const": "none"
+                }
+            ]
+        },
+        "nameOrNone": {
+            "description": "A name, or none if there is none (e.g. no phase after the game end).",
+            "type": "string",
+            "minLength": 1
+        },
+        "action": {
+            "oneOf": [
+                {
+                    "enum": [
+                        "start",
+                        "continue",
+                        "skip"
+                    ],
+                    "description": "start: start the game. continue: let the open votings end as if their timeout ran out (with the votes they have); this continues the game. skip: drop the open votings without a result and continue."
+                },
+                {
+                    "type": "object",
+                    "description": "One or more players vote in an open voting.",
+                    "properties": {
+                        "vote": {
+                            "$ref": "#/definitions/name",
+                            "description": "The voting"
+                        },
+                        "by": {
+                            "description": "The voting player(s)",
+                            "oneOf": [
+                                {
+                                    "$ref": "#/definitions/name"
+                                },
+                                {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/definitions/name"
+                                    },
+                                    "minItems": 1
+                                }
+                            ]
+                        },
+                        "target": {
+                            "$ref": "#/definitions/name",
+                            "description": "A player or the name of a vote option"
+                        },
+                        "error": {
+                            "type": "string",
+                            "description": "The vote must be rejected with this message"
+                        }
+                    },
+                    "required": [
+                        "vote",
+                        "by",
+                        "target"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "description": "Finish an open voting with the votes it has.",
+                    "properties": {
+                        "finish": {
+                            "$ref": "#/definitions/name"
+                        }
+                    },
+                    "required": [
+                        "finish"
+                    ],
+                    "additionalProperties": false
+                },
+                {
+                    "type": "object",
+                    "description": "Repeat continue until the phase, scene or voting is reached, or the game ended (at least once, at most 100 times).",
+                    "properties": {
+                        "continue-until": {
+                            "oneOf": [
+                                {
+                                    "const": "game-end"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "phase": {
+                                            "$ref": "#/definitions/name"
+                                        },
+                                        "scene": {
+                                            "$ref": "#/definitions/name"
+                                        },
+                                        "voting": {
+                                            "$ref": "#/definitions/name"
+                                        }
+                                    },
+                                    "minProperties": 1,
+                                    "maxProperties": 1,
+                                    "additionalProperties": false
+                                }
+                            ]
+                        }
+                    },
+                    "required": [
+                        "continue-until"
+                    ],
+                    "additionalProperties": false
+                }
+            ]
+        },
+        "expect": {
+            "type": "object",
+            "description": "Every change of the state in this step must be listed here or be implied by the action. Listed values are checked even if they didn't change.",
+            "properties": {
+                "phase": {
+                    "$ref": "#/definitions/nameOrNone"
+                },
+                "scene": {
+                    "description": "A scene, or none. Also allows the phase to change.",
+                    "type": "string",
+                    "minLength": 1
+                },
+                "votings": {
+                    "type": "object",
+                    "description": "Voting name -> open, closed, or the details to check.",
+                    "additionalProperties": {
+                        "oneOf": [
+                            {
+                                "enum": [
+                                    "open",
+                                    "closed"
+                                ]
+                            },
+                            {
+                                "type": "object",
+                                "properties": {
+                                    "voters": {
+                                        "$ref": "#/definitions/names"
+                                    },
+                                    "options": {
+                                        "$ref": "#/definitions/names"
+                                    }
+                                },
+                                "additionalProperties": false
+                            }
+                        ]
+                    }
+                },
+                "alive": {
+                    "type": "object",
+                    "description": "Player -> alive",
+                    "additionalProperties": {
+                        "type": "boolean"
+                    }
+                },
+                "role": {
+                    "type": "object",
+                    "description": "Player -> role",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/name"
+                    }
+                },
+                "labels": {
+                    "type": "object",
+                    "description": "Player -> the labels of the character, or none",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/names"
+                    }
+                },
+                "seen": {
+                    "description": "Viewer -> target -> the role the (living) viewer sees.",
+                    "type": "object",
+                    "additionalProperties": {
+                        "type": "object",
+                        "additionalProperties": {
+                            "$ref": "#/definitions/name"
+                        }
+                    }
+                },
+                "winner": {
+                    "description": "The winners, or none.",
+                    "$ref": "#/definitions/names"
+                },
+                "notifications": {
+                    "type": "object",
+                    "description": "Notification -> the players it names, for the notifications sent in this step; [] = sent without players, none = not sent.",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/names"
+                    }
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string",
+            "description": "What the scenario shows."
+        },
+        "mode": {
+            "description": "The real mode of the group (e.g. BasicWerewolf).",
+            "type": "string",
+            "minLength": 1
+        },
+        "modes": {
+            "type": "array",
+            "items": {
+                "$ref": "#/definitions/name"
+            },
+            "minItems": 1,
+            "description": "Several real modes; the scenario runs in each one."
+        },
+        "setup": {
+            "type": "object",
+            "properties": {
+                "seed": {
+                    "type": "integer",
+                    "description": "Seed of the random numbers of the game (default 0)."
+                },
+                "config": {
+                    "type": "object",
+                    "description": "Room options (defaults in brackets).",
+                    "properties": {
+                        "leader-plays": {
+                            "type": "boolean",
+                            "description": "The first player is the leader and plays; otherwise the leader is an extra user (true)."
+                        },
+                        "dead-see-all-roles": {
+                            "type": "boolean",
+                            "description": "(true)"
+                        },
+                        "all-see-role-of-dead": {
+                            "type": "boolean",
+                            "description": "(false)"
+                        },
+                        "auto-finish-votings": {
+                            "type": "boolean",
+                            "description": "(false)"
+                        },
+                        "voting-timeouts": {
+                            "type": "boolean",
+                            "description": "A voting ends when the last voter voted (true)."
+                        },
+                        "auto-finish-rounds": {
+                            "type": "boolean",
+                            "description": "(true)"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "players": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "$ref": "#/definitions/name"
+                            },
+                            "role": {
+                                "$ref": "#/definitions/name"
+                            }
+                        },
+                        "required": [
+                            "name",
+                            "role"
+                        ],
+                        "additionalProperties": false
+                    }
+                }
+            },
+            "required": [
+                "players"
+            ],
+            "additionalProperties": false
+        },
+        "steps": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+                "type": "object",
+                "properties": {
+                    "do": {
+                        "$ref": "#/definitions/action"
+                    },
+                    "expect": {
+                        "$ref": "#/definitions/expect"
+                    }
+                },
+                "required": [
+                    "do"
+                ],
+                "additionalProperties": false
+            }
+        }
+    },
+    "oneOf": [
+        {
+            "required": [
+                "name",
+                "mode",
+                "setup",
+                "steps"
+            ]
+        },
+        {
+            "required": [
+                "name",
+                "modes",
+                "setup",
+                "steps"
+            ]
+        }
+    ],
+    "additionalProperties": false
+}

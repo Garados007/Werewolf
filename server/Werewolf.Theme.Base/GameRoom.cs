@@ -77,6 +77,14 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     public bool AutoFinishRounds { get; set; }
 
+    /// <summary>
+    /// Whether the game runs its own timers: voting timeouts and the automatic continue of
+    /// sequences after 5 seconds. Tests that drive the game step by step turn them off, so the
+    /// game state changes only through the test. A voting still finishes as soon as the last
+    /// missing vote arrives.
+    /// </summary>
+    public bool BackgroundTimers { get; set; } = true;
+
     public GameMode? Theme { get; set; }
 
     public (uint round, ReadOnlyMemory<UserId> winner)? Winner { get; set; }
@@ -395,7 +403,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     private int lastSequenceCounter;
     private void AutoContinueSequence()
     {
-        if (!AutoFinishRounds)
+        if (!AutoFinishRounds || !BackgroundTimers)
             return;
         var expectedCounter = Interlocked.Increment(ref lastSequenceCounter) + 1;
         lock (sequencesLock)

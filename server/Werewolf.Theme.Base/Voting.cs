@@ -54,6 +54,9 @@ public abstract class Voting : ILabelHost<IVotingLabel>
             return true;
         }
 
+        if (!game.BackgroundTimers)
+            return false;
+
         var timeout = DateTime.UtcNow + TimeSpan.FromSeconds(45 * count);
         if (!force && Timeout != null && timeout - Timeout.Value < TimeSpan.FromSeconds(5))
             return false;

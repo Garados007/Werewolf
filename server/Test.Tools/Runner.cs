@@ -115,11 +115,7 @@ public class Runner<TMode>
 
     public Runner<TMode> DefaultConfig()
     {
-        GameRoom.LeaderIsPlayer = true;
-        GameRoom.DeadCanSeeAllRoles = true;
-        GameRoom.AutostartVotings = true;
-        GameRoom.UseVotingTimeouts = true;
-        GameRoom.AutoFinishRounds = true;
+        RoomOptions.ApplyDefaults(GameRoom);
         return this;
     }
 
