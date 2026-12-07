@@ -14,7 +14,7 @@
 set -e
 
 dotnet run --project ../../tools/LogicCompiler/LogicCompiler.csproj -- \
-    -s ../../logic/werewolf/ \
+    -s ../../modes/werewolf/logic/ \
     -t ../../tools/bin \
     -n "Theme.werewolf" \
     --write-ast --write-docs --write-info

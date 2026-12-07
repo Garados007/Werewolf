@@ -13,7 +13,7 @@ ui:
 server:
   - changed-files:
       - any-glob-to-any-file:
-          - "logic/**"
+          - "modes/**"
           - "server/**"
           - "tools/**"
           - "Werewolf.sln"

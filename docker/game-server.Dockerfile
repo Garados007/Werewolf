@@ -27,15 +27,15 @@ RUN mkdir -p /tools && \
         tools/LogicCompiler/LogicCompiler.csproj
 # build logic files
 COPY ./server/Werewolf.Theme.Base ./server/Werewolf.Theme.Base
-COPY ./logic ./logic
+COPY ./modes ./modes
 RUN mkdir -p /src/server/Theme && \
     cd /src/server/Theme && \
     dotnet new classlib && \
     dotnet add reference /src/server/Werewolf.Theme.Base/Werewolf.Theme.Base.csproj && \
-        find /src/logic/ -mindepth 1 -maxdepth 1 -type d | \
+        find /src/modes/ -mindepth 1 -maxdepth 1 -type d | \
         xargs -I {} basename {} | \
         while read -r name; do dotnet /tools/LogicCompiler.dll \
-            --source /src/logic/${name} \
+            --source /src/modes/${name}/logic \
             --target /src/server/Theme/${name} \
             --namespace Theme.${name} || exit $?; \
         done && \

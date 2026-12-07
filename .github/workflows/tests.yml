@@ -56,7 +56,7 @@ jobs:
           dotnet run \
             --project ../../tools/LogicCompiler/LogicCompiler.csproj \
             -- \
-              -s ../../logic/werewolf \
+              -s ../../modes/werewolf/logic \
               -t Modes/Werewolf \
               -n Theme.werewolf \
               --write-ast \

@@ -183,7 +183,9 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
         if (tree is null || namePackage is null)
             return;
         Console.WriteLine($"INFO: Write schema {namePackage}");
-        var path = Path.Combine(data.Config.Directory.FullName, "raw/modes", namePackage, $"schema.json");
+        if (!data.ModeLangDirectories.TryGetValue(namePackage, out var directory))
+            return;
+        var path = Path.Combine(directory.FullName, "schema.json");
         using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
         using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
         tree.Write(writer, true);

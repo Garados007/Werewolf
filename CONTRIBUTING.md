@@ -167,7 +167,7 @@ The basic formatting rules (indentation, charset, trailing whitespace, analyzer 
 
 The [Dev-Howto](https://github.com/Garados007/Werewolf/wiki/Dev-Howto) page in the wiki describes how to set up a local development environment. You need the .NET SDK (see [`global.json`](global.json)), Java (to generate the parser of the logic compiler) and Elm 0.19.3 for the UI. Clone with submodules (`git clone --recursive`, or `git submodule update --init` afterwards); the language validation needs the flag icons from `content/vendor`.
 
-The game rules live in [`logic/werewolf`](logic/werewolf) and are written in the w5logic language ([wiki](https://github.com/Garados007/Werewolf/wiki/LogicLanguage)). They are compiled to C# by [`tools/LogicCompiler`](tools/LogicCompiler) as part of the build.
+Each game mode group lives in its own folder in [`modes`](modes): the rules in `modes/<group>/logic`, the texts in `modes/<group>/lang/<Mode>` and the images in `modes/<group>/img/<Mode>`. The game rules of [`modes/werewolf/logic`](modes/werewolf/logic) are written in the w5logic language ([wiki](https://github.com/Garados007/Werewolf/wiki/LogicLanguage)). They are compiled to C# by [`tools/LogicCompiler`](tools/LogicCompiler) as part of the build.
 
 Before you open a pull request, run the same checks as the CI ([`.github/workflows/tests.yml`](.github/workflows/tests.yml)):
 
@@ -182,9 +182,10 @@ cd ../../..
 dotnet test server/Test.Logic
 dotnet test server/Test.Server
 
-# 3. validate the language files against the logic (needs the info file from the compiler)
+# 3. validate the language files against the logic (needs the info file from the compiler);
+#    this also writes the texts and images of the modes into content/lang and content/img
 cd server/Test.Logic
-dotnet run --project ../../tools/LogicCompiler/LogicCompiler.csproj -- -s ../../logic/werewolf \
+dotnet run --project ../../tools/LogicCompiler/LogicCompiler.csproj -- -s ../../modes/werewolf/logic \
     -t Modes/Werewolf -n Theme.werewolf --write-info-path ../../logic/info/werewolf.json
 cd ../..
 dotnet run --project tools/LangConv/LangConv.csproj -- -d content/lang --mode logic/info/werewolf.json
@@ -201,7 +202,7 @@ Changes to the game rules need a test in [`server/Test.Logic`](server/Test.Logic
 
 ## :speech_balloon: Game Texts and Translations
 
-All texts the players see live in YAML files in [`content/lang/raw`](content/lang/raw) (see the [LanguageSystem](https://github.com/Garados007/Werewolf/wiki/LanguageSystem) wiki page). German is the original language of the game.
+All texts the players see live in YAML files: the texts of the game in [`content/lang/raw`](content/lang/raw), the texts of a mode in `modes/<group>/lang/<Mode>` (see the [LanguageSystem](https://github.com/Garados007/Werewolf/wiki/LanguageSystem) wiki page). German is the original language of the game.
 
 - **New roles, phases, votings, labels and other game texts need German _and_ English texts** (`*.de.yml` and `*.en.yml`). The language validation above fails if a text the game logic uses is missing in an enabled language (listed in [`index.yml`](content/lang/raw/index.yml)).
 - If you are unsure about a translation, mention it in the pull request.

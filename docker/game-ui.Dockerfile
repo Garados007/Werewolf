@@ -90,14 +90,14 @@ RUN mkdir -p /tools && \
     dotnet publish --nologo -c RELEASE -o /tools \
         tools/LogicCompiler/LogicCompiler.csproj
 # build logic files
-COPY ./logic ./logic
-RUN find /src/logic/ -mindepth 1 -maxdepth 1 -type d | \
+COPY ./modes ./modes
+RUN find /src/modes/ -mindepth 1 -maxdepth 1 -type d | \
         xargs -I {} basename {} | \
         while read -r name; do \
             dotnet /tools/LogicCompiler.dll \
                 --no-build \
                 --write-info-path /data/themes/${name}.json \
-                --source /src/logic/${name} \
+                --source /src/modes/${name}/logic \
                 --target /src/server/Theme/${name} \
                 --namespace Theme.${name} || exit $?; \
             echo -n " --mode /data/themes/${name}.json" >> /data/themes/call; \
@@ -110,7 +110,9 @@ COPY ./tools/LangConv /src/tools/LangConv
 WORKDIR /src/tools/LangConv
 RUN dotnet build
 COPY --from=logic-builder /data/themes /data/themes
+# texts and images of the modes; the packer writes content/lang and the mode folders in content/img
 COPY ./content/lang/raw /src/content/lang/raw
+COPY ./modes /src/modes
 RUN dotnet run -d /src/content/lang --no-print-missing-lang-string-warning $(cat /data/themes/call) && \
     rm -r /src/content/lang/raw
 
@@ -123,6 +125,7 @@ COPY ./docker/httpd.conf /usr/local/apache2/conf/httpd.conf
 COPY --from=version /src/version /usr/local/apache2/htdocs/content/version
 RUN rm -r /usr/local/apache2/htdocs/content/lang
 COPY --from=lang-builder /src/content/lang /usr/local/apache2/htdocs/content/lang
+COPY --from=lang-builder /src/content/img /usr/local/apache2/htdocs/content/img
 RUN ver="$(cat /usr/local/apache2/htdocs/content/version)" && \
     sed -i "s@/content/index.js\"@/content/index.js?_v=$ver\"@" \
         /usr/local/apache2/htdocs/content/index.html && \

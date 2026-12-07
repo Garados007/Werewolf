@@ -39,7 +39,7 @@ public class GoldenTest
     {
         get
         {
-            yield return ["werewolf", Path.Combine("logic", "werewolf"), "Theme.werewolf"];
+            yield return ["werewolf", Path.Combine("modes", "werewolf", "logic"), "Theme.werewolf"];
             var basic = Path.Combine(RepoRoot, "server", "Test.Logic", "Basic");
             foreach (var dir in Directory.GetDirectories(basic).Order(StringComparer.Ordinal))
             {

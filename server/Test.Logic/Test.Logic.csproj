@@ -50,7 +50,7 @@
     <Exec
       Command="dotnet run --project $(ProjectDir)..\..\tools\LogicCompiler\LogicCompiler.csproj --test --write-ast" />
     <Exec
-      Command="dotnet run --project $(ProjectDir)..\..\tools\LogicCompiler\LogicCompiler.csproj -- -s $(ProjectDir)..\..\logic\werewolf -t Modes\Werewolf -n Theme.werewolf --write-ast" />
+      Command="dotnet run --project $(ProjectDir)..\..\tools\LogicCompiler\LogicCompiler.csproj -- -s $(ProjectDir)..\..\modes\werewolf\logic -t Modes\Werewolf -n Theme.werewolf --write-ast" />
   </Target>
 
   <Target

@@ -11,7 +11,14 @@ public class LangIndex
 
     public Dictionary<string, LangMode> Modes { get; set; } = [];
 
-    public static Task<LangIndex> Read(FileInfo file)
+    public static Task<LangIndex> Read(FileInfo file) => ReadYaml<LangIndex>(file);
+
+    /// <summary>
+    /// Read the index entry of one mode (<c>modes/&lt;group&gt;/lang/&lt;Mode&gt;/mode.yml</c>).
+    /// </summary>
+    public static Task<LangMode> ReadMode(FileInfo file) => ReadYaml<LangMode>(file);
+
+    private static Task<T> ReadYaml<T>(FileInfo file)
     {
         return Task.Run(() =>
         {
@@ -20,7 +27,7 @@ public class LangIndex
             return new YamlDotNet.Serialization.DeserializerBuilder()
                 .WithNamingConvention(YamlDotNet.Serialization.NamingConventions.UnderscoredNamingConvention.Instance)
                 .Build()
-                .Deserialize<LangIndex>(parser);
+                .Deserialize<T>(parser);
         });
     }
 
