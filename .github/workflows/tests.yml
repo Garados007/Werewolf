@@ -4,9 +4,8 @@ on:
   push:
     branches:
       - main
+  # every PR, also stacked PRs whose base is another topic branch
   pull_request:
-    branches:
-      - main
 
 permissions:
   contents: read
