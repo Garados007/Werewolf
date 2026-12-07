@@ -4,7 +4,8 @@ namespace LogicCompiler;
 internal sealed class Output(Stream stream) : IDisposable, IAsyncDisposable
 {
     private readonly Stream stream = stream;
-    private readonly StreamWriter writer = new(stream);
+    // always `\n`, so the generated code is the same on every OS
+    private readonly StreamWriter writer = new(stream) { NewLine = "\n" };
     private int indent;
     private bool freshLine = true;
 
