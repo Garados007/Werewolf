@@ -1,0 +1,209 @@
+{
+  "Modes": [
+    "BasicWerewolf"
+  ],
+  "PlayerNotification": [
+    "HunterKill",
+    "KilledAtNight",
+    "KilledByLove",
+    "KilledByMajor",
+    "KilledByVillage",
+    "KilledScapegoat",
+    "NewMajorInherited",
+    "NewMajorVoted",
+    "OldManAndIdiotKilled",
+    "ScapegoatVoted"
+  ],
+  "Labels": {
+    "AmorVoteRight": {
+      "Target": "Character"
+    },
+    "AngelRight": {
+      "Target": "Character"
+    },
+    "DailyVictim": {
+      "Target": "Character"
+    },
+    "DeathPotionTarget": {
+      "Target": "Character"
+    },
+    "EnchantedByFlutist": {
+      "Target": "Character"
+    },
+    "HasDeathPotion": {
+      "Target": "Character"
+    },
+    "HasHealPotion": {
+      "Target": "Character"
+    },
+    "HasRestrictedVoteRights": {
+      "Target": "Mode"
+    },
+    "HealPotionTarget": {
+      "Target": "Character"
+    },
+    "IdiotShowToVillage": {
+      "Target": "Character"
+    },
+    "IsAllowedToVote": {
+      "Target": "Character"
+    },
+    "Killed": {
+      "Target": "Character"
+    },
+    "LovedCrush": {
+      "Target": "Character"
+    },
+    "LovedOne": {
+      "Target": "Character"
+    },
+    "Major": {
+      "Target": "Character"
+    },
+    "OldManAdditionalLive": {
+      "Target": "Character"
+    },
+    "OldManKilledByVillage": {
+      "Target": "Character"
+    },
+    "ProtectedByHealer": {
+      "Target": "Character"
+    },
+    "ScapeGoatWasKilledByVillage": {
+      "Target": "Character"
+    },
+    "WerewolfSelectedTarget": {
+      "Target": "Character"
+    },
+    "WitchLabel": {
+      "Target": 0
+    },
+    "WitchSelectedTarget": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Amor",
+    "AngelReset",
+    "DailyVote",
+    "DayKills",
+    "Flutist",
+    "Healer",
+    "Major",
+    "NightKills",
+    "OracleView",
+    "ThreeBrothers",
+    "TwoSisters",
+    "Werewolf",
+    "Witch"
+  ],
+  "Phases": [
+    "Afternoon",
+    "Day",
+    "Morning",
+    "Night"
+  ],
+  "Characters": [
+    "Amor",
+    "Angel",
+    "Flutist",
+    "Girl",
+    "Healer",
+    "Hunter",
+    "Idiot",
+    "OldMan",
+    "Oracle",
+    "PureSoul",
+    "ScapeGoat",
+    "ThreeBrothers",
+    "TwoSisters",
+    "Unknown",
+    "Villager",
+    "Werewolf",
+    "Witch"
+  ],
+  "Sequences": {
+    "HunterKill": {
+      "Steps": [
+        "vote"
+      ]
+    },
+    "MajorInheritance": {
+      "Steps": [
+        "vote"
+      ]
+    },
+    "ScapeGoatKill": {
+      "Steps": [
+        "vote"
+      ]
+    }
+  },
+  "Votings": {
+    "AmorSelection": {
+      "UsedOptions": []
+    },
+    "DailyVoting": {
+      "UsedOptions": []
+    },
+    "DailyVotingByMajor": {
+      "UsedOptions": []
+    },
+    "FlutistSelection": {
+      "UsedOptions": []
+    },
+    "GirlSpy": {
+      "UsedOptions": [
+        "None",
+        "Spy"
+      ]
+    },
+    "HealerProtection": {
+      "UsedOptions": []
+    },
+    "HunterKill": {
+      "UsedOptions": []
+    },
+    "InheritMajor": {
+      "UsedOptions": []
+    },
+    "MajorSelection": {
+      "UsedOptions": []
+    },
+    "OracleView": {
+      "UsedOptions": []
+    },
+    "ScapeGoat": {
+      "UsedOptions": []
+    },
+    "ThreeBrothers": {
+      "UsedOptions": [
+        "Continue"
+      ]
+    },
+    "TwoSisters": {
+      "UsedOptions": [
+        "Continue"
+      ]
+    },
+    "Werewolf_SelectTarget": {
+      "UsedOptions": []
+    },
+    "Witch_DeathPotion": {
+      "UsedOptions": [
+        "None"
+      ]
+    },
+    "Witch_HealPotion": {
+      "UsedOptions": [
+        "None"
+      ]
+    }
+  },
+  "Options": [
+    "Continue",
+    "None",
+    "Spy"
+  ],
+  "Events": []
+}

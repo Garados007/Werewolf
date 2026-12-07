@@ -19,6 +19,20 @@
   <ItemGroup>
     <ProjectReference Include="..\Test.Tools\Tools.csproj" />
     <ProjectReference Include="..\Werewolf.Theme.Base\Werewolf.Theme.Base.csproj" />
+    <!-- built for the golden tests, which run it as a CLI -->
+    <ProjectReference Include="..\..\tools\LogicCompiler\LogicCompiler.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>RepoRoot</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../..</_Parameter2>
+    </AssemblyAttribute>
+    <!-- the TFM in this path must match the one of LogicCompiler.csproj -->
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>LogicCompiler</_Parameter1>
+      <_Parameter2>$(MSBuildThisFileDirectory)../../tools/LogicCompiler/bin/$(Configuration)/net11.0/LogicCompiler.dll</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 
   <ItemGroup>

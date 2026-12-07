@@ -1,0 +1,37 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "VisibleToCustom": {
+      "Target": "Character"
+    },
+    "VisibleToEveryone": {
+      "Target": "Character"
+    },
+    "VisibleToNoone": {
+      "Target": "Character"
+    },
+    "VisibleToSelf": {
+      "Target": "Character"
+    },
+    "VisibleToSpecific": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Scene",
+    "Scene2"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": []
+}

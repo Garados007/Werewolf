@@ -1,3 +1,5 @@
 # generated files
 Logic.cs
 *.json
+# golden snapshots
+!Golden/**/info.json

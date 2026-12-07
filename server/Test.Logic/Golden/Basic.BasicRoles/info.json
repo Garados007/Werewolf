@@ -1,0 +1,29 @@
+{
+  "Modes": [
+    "BasicRoles"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "TestLabel": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "BasicScene"
+  ],
+  "Phases": [
+    "BasicPhase"
+  ],
+  "Characters": [
+    "Villager",
+    "Wolf"
+  ],
+  "Sequences": {},
+  "Votings": {
+    "BasicVoting": {
+      "UsedOptions": []
+    }
+  },
+  "Options": [],
+  "Events": []
+}
