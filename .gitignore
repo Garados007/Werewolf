@@ -15,7 +15,8 @@ elm-stuff
 TestResults
 node_modules
 content/lang/**/*.json
-logic/info/
+# written by modes/generate-projects.sh
+/modes/*/Theme.*.csproj
 !/content/lang/raw/index.schema.json
 !/content/lang/raw/mode.schema.json
 # written by the mode packer (tools/LangConv) from modes/<group>/img and modes/<group>/lang

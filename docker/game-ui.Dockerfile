@@ -89,16 +89,15 @@ COPY --from=grammar-builder /src ./tools/LogicCompiler/grammar
 RUN mkdir -p /tools && \
     dotnet publish --nologo -c RELEASE -o /tools \
         tools/LogicCompiler/LogicCompiler.csproj
-# build logic files
+# the info JSON of every mode group (a folder in modes/ with a logic/ folder)
 COPY ./modes ./modes
-RUN find /src/modes/ -mindepth 1 -maxdepth 1 -type d | \
-        xargs -I {} basename {} | \
-        while read -r name; do \
+RUN for logic in /src/modes/*/logic; do \
+            name="$(basename "$(dirname "$logic")")" && \
             dotnet /tools/LogicCompiler.dll \
                 --no-build \
                 --write-info-path /data/themes/${name}.json \
-                --source /src/modes/${name}/logic \
-                --target /src/server/Theme/${name} \
+                --source "$logic" \
+                --target /tmp/logic \
                 --namespace Theme.${name} || exit $?; \
             echo -n " --mode /data/themes/${name}.json" >> /data/themes/call; \
         done

@@ -43,32 +43,22 @@ jobs:
             -no-listener \
             -package LogicCompiler.Grammar \
             W5LogicLexer.g4 W5LogicParser.g4
-      - name: Generate test files (1/2)
-        working-directory: ./server/Test.Logic
-        run: |
-          dotnet run \
-            --project ../../tools/LogicCompiler/LogicCompiler.csproj \
-            --test \
-            --write-ast
-      - name: Generate test files (2/2)
-        working-directory: ./server/Test.Logic
-        run: |
-          dotnet run \
-            --project ../../tools/LogicCompiler/LogicCompiler.csproj \
-            -- \
-              -s ../../modes/werewolf/logic \
-              -t Modes/Werewolf \
-              -n Theme.werewolf \
-              --write-ast \
-              --write-info-path ../../logic/info/werewolf.json
+      - name: Generate the mode group projects
+        run: bash modes/generate-projects.sh
+      # builds the mode groups (the info JSON of each lands in modes/<group>/obj/w5logic) and the
+      # Basic fixtures of Test.Logic
       - name: Run dotnet test
         run: dotnet test
+      - name: Collect the logic info files
+        run: |
+          mkdir -p logic-info
+          cp modes/*/obj/w5logic/*.json logic-info/
       - name: Upload artifacts
         id: upload-artifacts
         uses: actions/upload-artifact@v7
         with:
           name: logic-info
-          path: logic/info/
+          path: logic-info/
           if-no-files-found: error
 
   validate_lang:
@@ -90,13 +80,21 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: logic-info
-          path: logic/info/
+          path: logic-info/
       - name: Build language
         run: |
           dotnet run \
             --project tools/LangConv/LangConv.csproj \
             -d content/lang \
-            --mode logic/info/werewolf.json
+            $(for f in logic-info/*.json; do printf -- '--mode %s ' "$f"; done)
+      # the packer wrote the texts and images of the modes where the UI loads them
+      - name: Check the packed mode files
+        run: |
+          grep -q '"Theme.werewolf.Mode_BasicWerewolf"' content/lang/index.json
+          test -f content/lang/modes/Theme.werewolf.Mode_BasicWerewolf/default/de.json
+          test -f content/img/system/icons/Theme.werewolf.Mode_BasicWerewolf.png
+          test -f content/img/roles/Theme.werewolf.Mode_BasicWerewolf/Witch.png
+          test -f content/img/stage/Theme.werewolf.Mode_BasicWerewolf/background-day.png
 
   elm:
     name: elm build

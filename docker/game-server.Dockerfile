@@ -15,37 +15,23 @@ FROM mcr.microsoft.com/dotnet/sdk:11.0 AS builder
 WORKDIR /src
 COPY ./Werewolf.sln ./Werewolf.sln
 COPY --from=version /src/version ./version
-# build tools
+# the logic compiler (with the parser generated above)
 COPY ./tools ./tools
 COPY --from=grammar-builder /src ./tools/LogicCompiler/grammar
-RUN mkdir -p /tools && \
-    dotnet build --nologo -c RELEASE \
-        /p:version="$(cat "version")" \
-        tools/LogicCompiler/LogicCompiler.csproj && \
-    dotnet publish --nologo -c RELEASE -o /tools \
-        /p:version="$(cat "version")" \
-        tools/LogicCompiler/LogicCompiler.csproj
-# build logic files
+# build the mode groups: modes/<group> -> Theme.<group>.dll; each project builds and runs the
+# compiler itself
 COPY ./server/Werewolf.Theme.Base ./server/Werewolf.Theme.Base
 COPY ./modes ./modes
-RUN mkdir -p /src/server/Theme && \
-    cd /src/server/Theme && \
-    dotnet new classlib && \
-    dotnet add reference /src/server/Werewolf.Theme.Base/Werewolf.Theme.Base.csproj && \
-        find /src/modes/ -mindepth 1 -maxdepth 1 -type d | \
-        xargs -I {} basename {} | \
-        while read -r name; do dotnet /tools/LogicCompiler.dll \
-            --source /src/modes/${name}/logic \
-            --target /src/server/Theme/${name} \
-            --namespace Theme.${name} || exit $?; \
-        done && \
-    cd /src && \
-    dotnet sln add --include-references false server/Theme/Theme.csproj
+RUN bash modes/generate-projects.sh && \
+    mkdir -p /modes && \
+    for proj in modes/*/Theme.*.csproj; do \
+        dotnet publish --nologo -c RELEASE -o "/modes/$(basename "$proj" .csproj)" \
+            /p:version="$(cat "version")" "$proj" || exit $?; \
+    done
+# build server, add the mode groups as plugins (one line per assembly in plugins.txt); only the
+# assembly itself is copied: a mode group has no dependencies besides Werewolf.Theme.Base, which the
+# server brings
 COPY ./server/Werewolf ./server/Werewolf
-RUN cd /src/server/Werewolf && \
-    dotnet add reference /src/server/Theme/Theme.csproj && \
-    cd /src
-# build server
 RUN mkdir -p /app && \
     dotnet build --nologo -c RELEASE \
         /p:version="$(cat "version")" \
@@ -54,7 +40,11 @@ RUN mkdir -p /app && \
         /p:version="$(cat "version")" \
         server/Werewolf/Werewolf.csproj && \
     rm ./version && \
-    echo "Theme.dll" >> /app/plugins.txt
+    for dir in /modes/*; do \
+        name="$(basename "$dir")" && \
+        cp "$dir/$name.dll" "$dir/$name.pdb" /app/ && \
+        echo "$name.dll" >> /app/plugins.txt || exit $?; \
+    done
 
 FROM mcr.microsoft.com/dotnet/runtime:11.0
 WORKDIR /app

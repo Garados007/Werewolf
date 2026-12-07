@@ -251,12 +251,9 @@ internal partial class Program
 
     private static void LoadPlugins(IniFile file)
     {
-        LoadPlugins(file["game-server"].GetString("plugins", "").Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
-        if (File.Exists("plugins.txt"))
-            LoadPlugins(
-                File.ReadAllLines("plugins.txt")
-                    .Where(x => x.Length > 0 && x[0] != '#')
-            );
+        LoadPlugins(PluginList.Select(
+            file["game-server"].GetString("plugins", ""),
+            File.Exists("plugins.txt") ? File.ReadAllLines("plugins.txt") : null));
     }
 
     private static void LoadPlugins(IEnumerable<string> names)
