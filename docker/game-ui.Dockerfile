@@ -76,19 +76,19 @@ RUN git submodule update --init --recursive
 
 FROM eclipse-temurin:25-jre AS grammar-builder
 WORKDIR /src
-COPY ./tools/LogicCompiler/grammar ./
-COPY ./tools/LogicCompiler/antlr-4.13.1-complete.jar ./
+COPY ./compiler/LogicCompiler/grammar ./
+COPY ./compiler/LogicCompiler/antlr-4.13.1-complete.jar ./
 RUN java -jar antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS logic-builder
 WORKDIR /src
 COPY ./Werewolf.sln ./Werewolf.sln
 # build tools
-COPY ./tools ./tools
-COPY --from=grammar-builder /src ./tools/LogicCompiler/grammar
+COPY ./compiler ./compiler
+COPY --from=grammar-builder /src ./compiler/LogicCompiler/grammar
 RUN mkdir -p /tools && \
     dotnet publish --nologo -c RELEASE -o /tools \
-        tools/LogicCompiler/LogicCompiler.csproj
+        compiler/LogicCompiler/LogicCompiler.csproj
 # the info JSON of every mode group (a folder in modes/ with a logic/ folder)
 COPY ./modes ./modes
 RUN for logic in /src/modes/*/logic; do \
@@ -104,7 +104,7 @@ RUN for logic in /src/modes/*/logic; do \
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS lang-builder
 COPY --from=vendor /src/content/vendor/flag-icon-css /src/content/vendor/flag-icon-css
-COPY ./tools/LogicTools /src/tools/LogicTools
+COPY ./compiler/LogicTools /src/compiler/LogicTools
 COPY ./tools/LangConv /src/tools/LangConv
 WORKDIR /src/tools/LangConv
 RUN dotnet build

@@ -22,15 +22,15 @@ updates:
       - "/server/Test.Server"
       - "/server/Test.Tools"
       - "/tools/LangConv"
-      - "/tools/LogicCompiler"
-      - "/tools/LogicTools"
+      - "/compiler/LogicCompiler"
+      - "/compiler/LogicTools"
     schedule:
       interval: "weekly"
     groups:
       nuget:
         update-types: ["minor", "patch"]
     ignore:
-      # must match tools/LogicCompiler/antlr-4.13.1-complete.jar, which generates the parser
+      # must match compiler/LogicCompiler/antlr-4.13.1-complete.jar, which generates the parser
       - dependency-name: "Antlr4.Runtime.Standard"
 
   # base images of docker/*.Dockerfile

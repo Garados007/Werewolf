@@ -32,7 +32,7 @@ jobs:
           java-version: '21'
           java-package: 'jre'
       - name: Generate compiler files
-        working-directory: ./tools/LogicCompiler/grammar
+        working-directory: ./compiler/LogicCompiler/grammar
         run: |
           java \
             -jar ../antlr-4.13.1-complete.jar \

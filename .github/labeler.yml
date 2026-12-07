@@ -13,6 +13,7 @@ ui:
 server:
   - changed-files:
       - any-glob-to-any-file:
+          - "compiler/**"
           - "modes/**"
           - "server/**"
           - "tools/**"
