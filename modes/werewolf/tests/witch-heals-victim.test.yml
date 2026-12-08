@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The witch heals the victim of the werewolves, and can't heal a second time
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wanda, role: Witch }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: { voters: [wolf], options: [anna, ben, wanda] } }
+      labels: { wanda: [HasDeathPotion, HasHealPotion] }
+  # the last missing vote finishes the voting
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Witch
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings:
+        Werewolf_SelectTarget: closed
+        Witch_HealPotion: { voters: [wanda], options: [None, anna] }
+        Witch_DeathPotion: open
+  - do: { vote: Witch_HealPotion, by: wanda, target: anna }
+    expect:
+      labels: { anna: [HealPotionTarget, WerewolfSelectedTarget], wanda: [HasDeathPotion] }
+      votings: { Witch_HealPotion: closed }
+  # the healed victim survives the night; the witch keeps only the death potion
+  - do: { continue-until: { scene: Werewolf } }
+    expect:
+      labels: { anna: [] }
+      notifications: { KilledAtNight: [] }
+      votings:
+        Witch_DeathPotion: closed
+        Werewolf_SelectTarget: open
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Witch
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_DeathPotion: open }

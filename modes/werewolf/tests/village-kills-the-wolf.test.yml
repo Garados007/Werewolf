@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The village votes out the only werewolf and wins
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  # the werewolves don't agree on a victim
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  - do: { vote: DailyVoting, by: [anna, ben], target: wolf }
+  # the wolf doesn't vote; the voting ends with its timeout
+  - do: continue
+    expect:
+      phase: none
+      scene: none
+      alive: { wolf: false }
+      labels: { wolf: [Killed] }
+      notifications: { KilledByVillage: [wolf] }
+      votings: { DailyVoting: closed }
+      winner: [anna, ben]

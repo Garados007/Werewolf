@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With the room option all-see-role-of-dead, the living see the role of a dead player
+mode: BasicWerewolf
+setup:
+  seed: 7
+  config: { all-see-role-of-dead: true }
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: olga, role: Oracle }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: OracleView
+      votings: { OracleView: open }
+  - do: { vote: OracleView, by: olga, target: anna }
+    expect:
+      scene: Werewolf
+      seen: { olga: { anna: Villager } }
+      votings: { OracleView: closed, Werewolf_SelectTarget: open }
+  # the werewolf kills the oracle: everyone sees her role now
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: olga }
+    expect:
+      scene: Major
+      alive: { olga: false }
+      labels: { olga: [Killed] }
+      notifications: { KilledAtNight: [olga] }
+      seen: { anna: { olga: Oracle }, ben: { olga: Oracle }, wolf: { olga: Oracle } }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: { voters: [anna, ben, wolf], options: [anna, ben, wolf] } }

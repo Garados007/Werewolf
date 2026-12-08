@@ -1,0 +1,49 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The witch doesn't use her potions and the victims of two nights die
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wanda, role: Witch }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { wanda: [HasDeathPotion, HasHealPotion] }
+      votings: { Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Witch
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_HealPotion: open, Witch_DeathPotion: open }
+  # the witch does nothing; skip drops both votings without a result
+  - do: skip
+    expect:
+      scene: Major
+      alive: { anna: false }
+      labels: { anna: [Killed] }
+      notifications: { KilledAtNight: [anna] }
+      votings: { Witch_HealPotion: closed, Witch_DeathPotion: closed, MajorSelection: open }
+  # no mayor, nobody voted out at day
+  - do: { continue-until: { voting: Werewolf_SelectTarget } }
+    expect:
+      scene: Werewolf
+      votings: { MajorSelection: closed }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: ben }
+    expect:
+      scene: Witch
+      labels: { ben: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_HealPotion: open, Witch_DeathPotion: open }
+  # again the witch does nothing; the game goes on while she is alive
+  - do: skip
+    expect:
+      scene: Major
+      alive: { ben: false }
+      labels: { ben: [Killed] }
+      notifications: { KilledAtNight: [ben] }
+      votings:
+        Witch_HealPotion: closed
+        Witch_DeathPotion: closed
+        MajorSelection: { voters: [wanda, wolf], options: [wanda, wolf] }

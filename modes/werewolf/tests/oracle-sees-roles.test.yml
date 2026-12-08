@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The oracle sees the true role of one player each night, and keeps seeing it
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: olga, role: Oracle }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: OracleView
+      # the oracle can choose herself too
+      votings: { OracleView: { voters: [olga], options: [anna, ben, olga, wolf] } }
+  - do: { vote: OracleView, by: olga, target: wolf }
+    expect:
+      scene: Werewolf
+      seen: { olga: { wolf: Werewolf } }
+      votings: { OracleView: closed, Werewolf_SelectTarget: open }
+  # nobody is killed in this night
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  # no mayor, nobody is voted out
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: open }
+  - do: { continue-until: { scene: OracleView } }
+    expect:
+      votings: { DailyVoting: closed, OracleView: open }
+  # the second view adds anna, the first one stays
+  - do: { vote: OracleView, by: olga, target: anna }
+    expect:
+      scene: Werewolf
+      seen: { olga: { anna: Villager, wolf: Werewolf } }
+      votings: { OracleView: closed, Werewolf_SelectTarget: open }
