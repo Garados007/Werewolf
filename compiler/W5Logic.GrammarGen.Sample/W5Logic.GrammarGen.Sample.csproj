@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A small language built with the grammar generator the way W5Logic.Core will use it: the
+    generator as an analyzer, the grammar as AdditionalFiles. The generator tests check its types.
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\W5Logic.GrammarGen\W5Logic.GrammarGen.csproj"
+      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GrammarNamespace" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GrammarName" />
+    <AdditionalFiles Include="sample.grammar" GrammarNamespace="W5Logic.GrammarGen.Sample.Calc" />
+  </ItemGroup>
+
+</Project>

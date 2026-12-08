@@ -1,0 +1,18 @@
+// A tiny calculator language: the sample for the grammar generator.
+token Number = [0-9]+;
+token Name = [a-zA-Z_] [a-zA-Z_0-9]*;
+trivia Space = [ \t\r\n]+;
+trivia Comment = '/*' .*? '*/';
+keyword let;
+contextual print;
+
+Program = statements:Statement*;
+Statement^ = Let | Print;
+Let = 'let' name:Name '=' value:Expr ';';
+Print = 'print' value:Expr ';';
+Expr = left:Expr op:('*' | '/') right:Expr @Binary
+     | left:Expr op:('+' | '-') right:Expr @Sum
+     | op:'-' value:Expr @Negate
+     | value:Number @Literal
+     | value:Name @Variable
+     | '(' value:Expr ')' @Group;
