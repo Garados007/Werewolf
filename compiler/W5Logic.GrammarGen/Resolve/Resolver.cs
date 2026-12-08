@@ -64,6 +64,9 @@ internal sealed class ResolvedGrammar
 
     public SortedSet<string> Contextual { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Where each contextual keyword is declared.</summary>
+    public Dictionary<string, TextSpan> ContextualSpans { get; } = new(StringComparer.Ordinal);
+
     /// <summary>The symbol of every <see cref="SyntaxReference"/> and
     /// <see cref="SyntaxLiteral"/> in the rules.</summary>
     public Dictionary<Syntax, Symbol> Symbols { get; } = new(ReferenceComparer<Syntax>.Instance);
@@ -126,7 +129,10 @@ internal sealed class Resolver(GrammarFile file, DiagnosticBag diagnostics)
                             continue;
                         }
                         if (keyword.Contextual)
+                        {
                             _ = grammar.Contextual.Add(word.Text);
+                            grammar.ContextualSpans[word.Text] = word.Span;
+                        }
                         else
                         {
                             var name = new Name(KeywordName(word.Text), word.Span);
