@@ -36,7 +36,7 @@ internal readonly struct EquatableArray<T>(ImmutableArray<T> items) : IEquatable
 }
 
 /// <summary>One grammar file with its settings (value equality).</summary>
-internal sealed record GrammarInput(string Path, string Text, string Namespace, string Name);
+internal sealed record GrammarInput(string Path, string Text, string Namespace, string Name, string DiagnosticPrefix = "SYN");
 
 internal sealed record DiagnosticInfo(string Id, bool IsError, string Message, int Start, int Length, int StartLine, int StartColumn, int EndLine, int EndColumn);
 
@@ -49,7 +49,9 @@ internal sealed record GeneratorOutput(string Path, EquatableArray<DiagnosticInf
 /// The Roslyn source generator: every <c>*.grammar</c> in <c>AdditionalFiles</c> becomes a lexer
 /// (and later a parser and a syntax tree). Settings per file (item metadata, made visible with
 /// <c>CompilerVisibleItemMetadata</c>): <c>GrammarNamespace</c> (default: the project's root
-/// namespace) and <c>GrammarName</c> (default: the file name). Problems of the grammar are
+/// namespace), <c>GrammarName</c> (default: the file name) and <c>GrammarDiagnosticPrefix</c>
+/// (the prefix of the parser's error codes, default <c>SYN</c>). The generated code needs a
+/// reference to <c>W5Logic.Syntax</c>. Problems of the grammar are
 /// reported at their place in the grammar file; with any error nothing is generated.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
@@ -70,7 +72,8 @@ public sealed class GrammarGenerator : IIncrementalGenerator
                     ? ns
                     : options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var root) && root.Length > 0 ? root : "Grammar";
                 var name = fileOptions.TryGetValue("build_metadata.AdditionalFiles.GrammarName", out var n) && n.Length > 0 ? n : fileName;
-                return new GrammarInput(file.Path, text, @namespace, name);
+                var prefix = fileOptions.TryGetValue("build_metadata.AdditionalFiles.GrammarDiagnosticPrefix", out var p) && p.Length > 0 ? p : "SYN";
+                return new GrammarInput(file.Path, text, @namespace, name, prefix);
             });
 
         var outputs = inputs.Select((input, cancellation) => Run(input, cancellation));
@@ -95,7 +98,7 @@ public sealed class GrammarGenerator : IIncrementalGenerator
         GrammarResult result;
         try
         {
-            result = GrammarCompiler.Compile(input.Text, input.Namespace, input.Name, cancellation);
+            result = GrammarCompiler.Compile(input.Text, input.Namespace, input.Name, cancellation, input.DiagnosticPrefix);
         }
         catch (OperationCanceledException)
         {

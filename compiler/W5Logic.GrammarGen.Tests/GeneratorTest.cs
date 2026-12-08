@@ -38,7 +38,8 @@ public class GeneratorTest
 
     private static CSharpCompilation EmptyCompilation()
         => CSharpCompilation.Create("Test",
-            references: AppDomain.CurrentDomain.GetAssemblies()
+            // the generated code needs the runtime of the syntax tree
+            references: AppDomain.CurrentDomain.GetAssemblies().Append(typeof(W5Logic.Syntax.ParserBase).Assembly).Distinct()
                 .Where(x => !x.IsDynamic && x.Location.Length > 0)
                 .Select(x => MetadataReference.CreateFromFile(x.Location)),
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
@@ -62,7 +63,7 @@ public class GeneratorTest
     {
         var (compilation, diagnostics, result) = Run(AutomatonTest.Language);
         AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics));
-        AreEqual("Lexer.g.cs SyntaxKind.g.cs",
+        AreEqual("Docs.g.cs Lexer.g.cs Parser.g.cs SyntaxKind.g.cs Tree.g.cs",
             string.Join(" ", result.GeneratedTrees.Select(x => string.Join(".", Path.GetFileName(x.FilePath).Split('.')[2..])).Order()));
         IsTrue(result.GeneratedTrees.All(x => Path.GetFileName(x.FilePath).StartsWith("test.", StringComparison.Ordinal)));
         var errors = compilation.GetDiagnostics().Where(x => x.Severity >= DiagnosticSeverity.Warning).ToList();
@@ -191,7 +192,7 @@ public class GeneratorTest
     {
         var (compilation, diagnostics, result) = Run(grammar);
         AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics));
-        AreEqual(2, result.GeneratedTrees.Length);
+        AreEqual(5, result.GeneratedTrees.Length);
         var problems = compilation.GetDiagnostics().Where(x => x.Severity >= DiagnosticSeverity.Warning).ToList();
         AreEqual(0, problems.Count, string.Join(" | ", problems));
     }
@@ -206,5 +207,26 @@ public class GeneratorTest
             .RunGeneratorsAndUpdateCompilation(EmptyCompilation(), out _, out var diagnostics);
         AreEqual("GG0010", diagnostics.Single().Id);
         AreEqual(0, driver.GetRunResult().GeneratedTrees.Length);
+    }
+
+    /// <summary>
+    /// The generated parser and tree of the sample language, so changes of the emitters show
+    /// up in a review. Regenerate with <c>WW_GOLDEN_UPDATE=1</c>.
+    /// </summary>
+    [TestMethod]
+    [DataRow("Parser.g.cs")]
+    [DataRow("Tree.g.cs")]
+    public void SampleSnapshot(string file)
+    {
+        var grammar = File.ReadAllText(Path.Combine(SnapshotDirectory(), "..", "..", "W5Logic.GrammarGen.Sample", "sample.grammar"));
+        var source = Run(grammar).result.GeneratedTrees.Single(x => x.FilePath.EndsWith(file, StringComparison.Ordinal)).ToString();
+        var path = Path.Combine(SnapshotDirectory(), $"Sample.{file}.txt");
+        if (Environment.GetEnvironmentVariable("WW_GOLDEN_UPDATE") == "1")
+        {
+            File.WriteAllText(path, source);
+            Inconclusive("snapshot written");
+        }
+        IsTrue(File.Exists(path), $"{path} is missing; create it with WW_GOLDEN_UPDATE=1");
+        AreEqual(File.ReadAllText(path).ReplaceLineEndings("\n"), source);
     }
 }

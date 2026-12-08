@@ -24,21 +24,29 @@ internal static class GrammarCompiler
     /// <param name="text">the grammar file</param>
     /// <param name="namespace">the namespace of the generated code</param>
     /// <param name="name">the grammar name, used for the file names of the generated code</param>
-    public static GrammarResult Compile(string text, string @namespace, string name, System.Threading.CancellationToken cancellation = default)
+    /// <param name="diagnosticPrefix">the prefix of the syntax error codes of the generated parser</param>
+    public static GrammarResult Compile(string text, string @namespace, string name, System.Threading.CancellationToken cancellation = default, string diagnosticPrefix = "SYN")
     {
         var diagnostics = new DiagnosticBag();
         var file = GrammarParser.Parse(text, diagnostics);
         var grammar = Resolver.Resolve(file, diagnostics);
-        _ = GrammarAnalysis.Analyze(grammar, diagnostics, new LineMap(text));
+        var analysis = GrammarAnalysis.Analyze(grammar, diagnostics, new LineMap(text));
         var automaton = LexerAutomaton.Build(grammar, diagnostics, cancellation);
+        if (grammar.Rules.Count > 0 && ParserEmitter.RootNode(grammar) is null)
+            diagnostics.Error("GG0114", grammar.Start.Declaration.Name.Span, $"the start rule '{grammar.Start.Name}' must create a node of its own (no ^, no @Node alternatives): it is the root of every tree");
+        if (automaton.Tokens.Count + LexerEmitter.FixedKinds.Length > 256)
+            diagnostics.Error("GG0115", default, "the grammar has more than 252 tokens; the parser's token sets hold 256 kinds");
         var sorted = diagnostics.Sorted().ToList();
         if (diagnostics.HasErrors)
             return new GrammarResult(sorted, []);
-        var lexer = new LexerEmitter(automaton, @namespace);
+        var lexer = new LexerEmitter(automaton, @namespace, [.. grammar.Nodes.Select(x => x.Name)]);
         return new GrammarResult(sorted,
         [
             ($"{name}.SyntaxKind.g.cs", lexer.EmitKinds()),
             ($"{name}.Lexer.g.cs", lexer.EmitLexer()),
+            ($"{name}.Parser.g.cs", new ParserEmitter(grammar, analysis, automaton, @namespace, diagnosticPrefix).Emit()),
+            ($"{name}.Tree.g.cs", new TreeEmitter(grammar, @namespace).Emit()),
+            ($"{name}.Docs.g.cs", new DocsEmitter(grammar, @namespace).Emit()),
         ]);
     }
 }

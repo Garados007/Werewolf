@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\W5Logic.GrammarGen\W5Logic.GrammarGen.csproj" />
+    <ProjectReference Include="..\W5Logic.Syntax\W5Logic.Syntax.csproj" />
     <!-- built with the generator as analyzer, like W5Logic.Core -->
     <ProjectReference Include="..\W5Logic.GrammarGen.Sample\W5Logic.GrammarGen.Sample.csproj" />
   </ItemGroup>

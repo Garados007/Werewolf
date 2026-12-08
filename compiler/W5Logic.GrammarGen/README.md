@@ -6,8 +6,10 @@ front end. It is modeled on [lelwel](https://github.com/0x2a-42/lelwel): one LL(
 tree annotations, recursive descent plus Pratt parsing for expressions, error recovery derived
 from the grammar.
 
-Status: the generator writes the token kinds and the lexer. The parser and the syntax tree
-follow.
+The generator writes the token and node kinds, the lexer, the parser, a typed view of the syntax
+tree with a visitor and a walker, and the grammar documentation. The generated code builds on the
+small runtime `compiler/W5Logic.Syntax` (syntax tree, diagnostics, parser base with the error
+recovery), which the project that holds the grammar must reference.
 
 ## Using it
 
@@ -17,18 +19,57 @@ follow.
     OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
   <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GrammarNamespace" />
   <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GrammarName" />
-  <AdditionalFiles Include="calc.grammar" GrammarNamespace="My.Calc" />
+  <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="GrammarDiagnosticPrefix" />
+  <AdditionalFiles Include="calc.grammar" GrammarNamespace="My.Calc" GrammarDiagnosticPrefix="CALC" />
+  <ProjectReference Include="..\W5Logic.Syntax\W5Logic.Syntax.csproj" />
 </ItemGroup>
 ```
 
 `GrammarNamespace` defaults to the project's root namespace, `GrammarName` (used for the names of
-the generated files) to the file name. The generated code is in that namespace:
+the generated files) to the file name, `GrammarDiagnosticPrefix` (the prefix of the syntax error
+codes) to `SYN`. The generated code is in that namespace:
 
-- `SyntaxKind`: `None`, `EndOfFile`, `BadToken`, then every token (keywords, declared tokens,
-  punctuation).
+- `SyntaxKind`: `None`, `EndOfFile`, `BadToken`, `Error`, every token (keywords, declared
+  tokens, punctuation), then every node kind.
 - `Lexer.Tokenize(text)` (all tokens including trivia, ending with `EndOfFile`),
   `Lexer.Next(text, position)`, `IsTrivia`, `IsDoc`, `IsKeyword`, `FixedText(kind)`,
   `Contextual` (contextual keyword → the token kind it is lexed as).
+- `Parser.Parse(text)` → `SyntaxTree` (root node, syntax errors with codes, line map).
+- A class per node kind (`LetSyntax` with `Name`, `Value`, …), an interface per rule without a node
+  of its own (`IStatementSyntax`; its nodes implement it), `SyntaxNodes.Wrap(node)`,
+  `SyntaxVisitor<T>` and `SyntaxWalker`.
+- `GrammarDocs`: the tree shape (`Tree`), a Markdown page (`Markdown`), `Keywords`,
+  `ContextualKeywords` and `Operators` (for editor highlighting).
+
+### The syntax tree
+
+The tree is lossless: every character of the input, trivia and bad text included, is in it
+(`ToFullString()` returns the input). The immutable green tree knows only widths and can be
+shared; the red tree (`SyntaxNode`, `SyntaxToken`) adds parent and position on demand. Trivia
+(whitespace, comments, doc comments, unknown text) is the leading trivia of the next token.
+Every child of a node carries the field (label) it belongs to; the typed classes read their
+fields by that number.
+
+### Parsing and error recovery
+
+Recursive descent: one method per rule, decisions by a `switch` on the FIRST sets (contextual
+keywords are checked by text first). A Pratt rule is a loop over its operators with binding powers
+from the order of its alternatives. The parser never throws and always builds a complete tree. When
+the input doesn't fit:
+
+1. if the next token is the expected one, the current token is deleted (one "unexpected" error);
+2. if the current token can follow, the expected token is inserted as missing (width 0);
+3. otherwise the tokens up to the recovery set (what can follow here or in any enclosing rule) are
+   skipped into an `Error` node.
+
+Inside `*` and `+` loops a token that neither starts an item nor can follow the loop is skipped,
+so one stray token doesn't end a list. After an error, the next one is reported only once the
+parser consumed a real token, so one mistake gives one message; unknown text is reported by the
+lexer and kept as trivia. Text nested deeper than 300 rules (or deeper than the stack allows)
+is one error instead of a stack overflow: the nested part is skipped up to a closing token an
+enclosing rule waits for, with brackets skipped in pairs. The recovery never deletes such a
+closing token, and skipping stops at contextual keywords. Codes: `<prefix>0001` unknown text, `0002` expected, `0003` unexpected, `0004` chained
+non-associative operators, `0005` nested too deep.
 
 Problems of the grammar are compiler diagnostics (`GG####`) at their place in the grammar file:
 in `dotnet build` and in the IDE. **With any error nothing is generated**; all problems are
@@ -152,6 +193,8 @@ a warning; **with any error nothing is generated**.
 | GG0111 | A trivia or doc token used in a syntax rule. |
 | GG0112 | An alternative that needs a node name (`@Name`): in a rule where other alternatives name one, or with `right`/`nonassoc`. |
 | GG0113 | A name the generated code can't use: a fixed token kind (`EndOfFile`, …) or a C# keyword. |
+| GG0114 | The start rule creates no node of its own (`^`, or alternatives that name nodes). |
+| GG0115 | More than 252 tokens: the parser's token sets hold 256 kinds. |
 
 **LL(1) analysis**
 
@@ -186,15 +229,18 @@ a warning; **with any error nothing is generated**.
 on textbook grammars and every conflict kind, the automaton (priority, longest match, non-greedy,
 bad tokens, minimality, minimized vs. unminimized), the generator in a `CSharpGeneratorDriver`
 (compilable output, emitted lexer = reference automaton on random inputs, diagnostics in the
-grammar file, no output on errors, caching, determinism) and a snapshot of the generated lexer.
+grammar file, no output on errors, caching, determinism), the parser of the sample language
+(tree shape, precedence, typed view, walker, one error per mistake, a mutation fuzzer, deep
+nesting, a 50 000-line input), and snapshots of the generated code.
 
 ### Snapshots
 
-`compiler/W5Logic.GrammarGen.Tests/Snapshots/*.g.cs.txt` hold the code the generator writes for the
-test language (`AutomatonTest.Language`), so every change of the generated code shows up as a diff
-in review. `GeneratorTest.LexerSnapshot` fails when the generated code differs from the snapshot.
-After an intended change of the generator, write the snapshots again and check the diff before
-committing:
+`compiler/W5Logic.GrammarGen.Tests/Snapshots/*.g.cs.txt` hold the code the generator writes, so every
+change of the generated code shows up as a diff in review: the lexer of the test language
+(`AutomatonTest.Language`, test `GeneratorTest.LexerSnapshot`) and the parser and tree of the sample
+language (`compiler/W5Logic.GrammarGen.Sample/sample.grammar`, test `GeneratorTest.SampleSnapshot`).
+The tests fail when the generated code differs from the snapshot. After an intended change of the
+generator, write the snapshots again and check the diff before committing:
 
 ```bash
 cd compiler/W5Logic.GrammarGen.Tests

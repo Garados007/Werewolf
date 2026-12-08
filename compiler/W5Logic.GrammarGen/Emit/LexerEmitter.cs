@@ -10,20 +10,21 @@ namespace W5Logic.GrammarGen.Emit;
 /// automaton is a label, every transition a <c>case</c> of a <c>switch</c> on the character
 /// followed by a <c>goto</c> (no tables). The lexer agrees with <see cref="Dfa.Match"/>.
 /// </summary>
-internal sealed class LexerEmitter(LexerAutomaton automaton, string @namespace)
+internal sealed class LexerEmitter(LexerAutomaton automaton, string @namespace, IReadOnlyList<string> nodes)
 {
-    /// <summary>The fixed kinds before the tokens.</summary>
-    public static readonly string[] FixedKinds = ["None", "EndOfFile", "BadToken"];
+    /// <summary>The fixed kinds before the tokens (the same numbers as <c>W5Logic.Syntax.FixedKinds</c>).</summary>
+    public static readonly string[] FixedKinds = ["None", "EndOfFile", "BadToken", "Error"];
 
     public string EmitKinds()
     {
         var w = new CodeWriter();
         _ = w.Line(CodeWriter.Header).Line().Line($"namespace {@namespace};").Line();
-        _ = w.Line("/// <summary>The kinds of tokens (and, later in the file, of syntax nodes).</summary>");
+        _ = w.Line("/// <summary>The kinds of tokens and syntax nodes.</summary>");
         _ = w.Open("public enum SyntaxKind");
         _ = w.Line("/// <summary>No kind (default value).</summary>").Line("None,");
         _ = w.Line("/// <summary>The end of the input; has no text.</summary>").Line("EndOfFile,");
         _ = w.Line("/// <summary>Text no token matches (an unknown character, an unterminated string or comment).</summary>").Line("BadToken,");
+        _ = w.Line("/// <summary>A node with the tokens the parser skipped after a syntax error.</summary>").Line("Error,");
         foreach (var token in automaton.Tokens)
         {
             var what = token.Literal is { } literal
@@ -31,6 +32,8 @@ internal sealed class LexerEmitter(LexerAutomaton automaton, string @namespace)
                 : $"{Role(token.Role)} {token.Name}";
             _ = w.Line($"/// <summary>{what}</summary>").Line($"{token.Name},");
         }
+        foreach (var node in nodes)
+            _ = w.Line($"/// <summary>node {node}</summary>").Line($"{node},");
         _ = w.Close();
         return w.ToString();
     }

@@ -176,7 +176,7 @@ internal sealed class GrammarAnalysis
     /// <summary>
     /// FIRST of a sequence of items, and whether all of them are nullable.
     /// </summary>
-    private (TerminalSet First, bool Nullable) FirstOfSequence(IEnumerable<Syntax> items)
+    internal (TerminalSet First, bool Nullable) FirstOfSequence(IEnumerable<Syntax> items)
     {
         var result = new TerminalSet();
         foreach (var item in items)
@@ -189,7 +189,7 @@ internal sealed class GrammarAnalysis
         return (result, true);
     }
 
-    private (TerminalSet First, bool Nullable) FirstOf(Syntax syntax)
+    internal (TerminalSet First, bool Nullable) FirstOf(Syntax syntax)
     {
         switch (syntax)
         {
@@ -289,7 +289,7 @@ internal sealed class GrammarAnalysis
     /// The first tokens of the operators of a Pratt rule (infix and postfix): they can come
     /// right after any operand.
     /// </summary>
-    private TerminalSet OperatorFirst(IReadOnlyList<PrattAlternative> pratt)
+    internal TerminalSet OperatorFirst(IReadOnlyList<PrattAlternative> pratt)
         => new(pratt.Where(x => x.Shape is AlternativeShape.Infix or AlternativeShape.Postfix)
             .SelectMany(x => FirstOfSequence(x.Operator).First));
 
