@@ -404,13 +404,18 @@ internal sealed class Resolver(GrammarFile file, DiagnosticBag diagnostics)
             }
             if (alternatives.Any(x => x.Node is not null))
             {
-                // a union: every alternative names its node or passes another rule through
+                // a union: every alternative names its node or passes another rule through; several
+                // alternatives may name the same node (e.g. one Binary node for all operator levels)
                 foreach (var alternative in alternatives)
                 {
                     if (alternative.Node is { } node)
                     {
-                        Declare(node, "node");
-                        grammar.Nodes.Add(new NodeDef(node.Text, rule, Fields(rule, [alternative.Body])));
+                        var fields = Fields(rule, [alternative.Body]);
+                        var existing = grammar.Nodes.FindIndex(x => x.Name == node.Text);
+                        if (existing >= 0 && grammar.Nodes[existing].Rule == rule)
+                            grammar.Nodes[existing] = grammar.Nodes[existing] with { Fields = Merge(grammar.Nodes[existing], fields, node) };
+                        else if (Declare(node, "node"))
+                            grammar.Nodes.Add(new NodeDef(node.Text, rule, fields));
                     }
                     else if (!(alternative.Body is SyntaxReference reference && grammar.Symbols.TryGetValue(reference, out var symbol) && symbol is RuleSymbol))
                         diagnostics.Error("GG0112", alternative.Span, $"this alternative of '{rule.Name}' needs a node name (@Name), or must be a single rule");
@@ -423,6 +428,21 @@ internal sealed class Resolver(GrammarFile file, DiagnosticBag diagnostics)
                 grammar.Nodes.Add(new NodeDef(rule.Name, rule, Fields(rule, alternatives.Select(x => x.Body))));
             }
         }
+    }
+
+    /// <summary>The fields of a node named by several alternatives: each label keeps one type.</summary>
+    private List<FieldType> Merge(NodeDef node, List<FieldType> more, Name place)
+    {
+        var result = node.Fields.ToList();
+        foreach (var field in more)
+        {
+            var existing = result.FirstOrDefault(x => x.Label == field.Label);
+            if (existing is null)
+                result.Add(field);
+            else if (existing != field)
+                diagnostics.Error("GG0106", place.Span, $"label '{field.Label}' of node '{node.Name}' has two different types in its alternatives");
+        }
+        return result;
     }
 
     private List<FieldType> Fields(RuleDef rule, IEnumerable<Syntax> bodies)
@@ -450,6 +470,8 @@ internal sealed class Resolver(GrammarFile file, DiagnosticBag diagnostics)
                     break;
                 case SyntaxRepeat repeat:
                     Collect(repeat.Item, inList || repeat.Kind != RepeatKind.Optional);
+                    if (repeat.Separator is { } separator)
+                        Collect(separator, true);
                     break;
             }
         }

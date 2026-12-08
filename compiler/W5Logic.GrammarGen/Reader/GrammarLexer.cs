@@ -20,6 +20,10 @@ internal enum GKind
     Question,
     StarQuestion,
     PlusQuestion,
+    /// <summary><c>**</c>: separated list (syntax rules only)</summary>
+    StarStar,
+    /// <summary><c>++</c>: non-empty separated list (syntax rules only)</summary>
+    PlusPlus,
     OpenParen,
     CloseParen,
     Tilde,
@@ -88,6 +92,11 @@ internal sealed class GrammarLexer(string text, DiagnosticBag diagnostics)
                 return ReadClass(start);
             case '*':
                 pos++;
+                if (Peek() == '*')
+                {
+                    pos++;
+                    return Make(GKind.StarStar, start);
+                }
                 if (Peek() == '?')
                 {
                     pos++;
@@ -96,6 +105,11 @@ internal sealed class GrammarLexer(string text, DiagnosticBag diagnostics)
                 return Make(GKind.Star, start);
             case '+':
                 pos++;
+                if (Peek() == '+')
+                {
+                    pos++;
+                    return Make(GKind.PlusPlus, start);
+                }
                 if (Peek() == '?')
                 {
                     pos++;

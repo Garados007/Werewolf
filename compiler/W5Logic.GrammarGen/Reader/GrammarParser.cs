@@ -11,8 +11,8 @@ namespace W5Logic.GrammarGen.Reader;
 /// declaration = ('fragment' | 'token' | 'trivia' | 'doc') Name '=' regex ';'
 ///             | ('keyword' | 'contextual') word+ ';'
 ///             | Name '^'? '=' alternative ('|' alternative)* ';'
-/// alternative = item+ ('@' Node ('right' | 'nonassoc')?)?
-/// item        = (label ':')? atom ('*' | '+' | '?')*
+/// alternative = item+ ('@' (Node | flag) flag*)?        flag = 'right' | 'nonassoc' | 'prefer'
+/// item        = (label ':')? atom ('*' | '+' | '?' | '**' atom | '++' atom)*
 /// atom        = 'literal' | Name | '(' item+ ('|' item+)* ')'
 /// regex       = sequence ('|' sequence)*;  sequence = postfix+
 /// postfix     = ratom ('*' | '+' | '?' | '*?' | '+?')*
@@ -185,17 +185,29 @@ internal sealed class GrammarParser
         var body = ParseSequence();
         Name? node = null;
         var associativity = Associativity.Left;
+        var prefer = false;
         if (At(GKind.At))
         {
             _ = Advance();
-            node = ParseName("a node name after '@'");
-            if (AtWord("right") || AtWord("nonassoc"))
+            if (!AtFlag())
+                node = ParseName("a node name or a flag (right, nonassoc, prefer) after '@'");
+            while (AtFlag())
             {
-                associativity = Advance().Text == "right" ? Associativity.Right : Associativity.NonAssoc;
+                switch (Advance().Text)
+                {
+                    case "prefer":
+                        prefer = true;
+                        break;
+                    case var word:
+                        associativity = word == "right" ? Associativity.Right : Associativity.NonAssoc;
+                        break;
+                }
             }
         }
-        return new Alternative(body.Span, body, node, associativity);
+        return new Alternative(body.Span, body, node, associativity, prefer);
     }
+
+    private bool AtFlag() => AtWord("right") || AtWord("nonassoc") || AtWord("prefer");
 
     private Syntax ParseSequence()
     {
@@ -242,6 +254,15 @@ internal sealed class GrammarParser
         else throw Fail("a 'literal', a name or '('");
         while (true)
         {
+            if (At(GKind.StarStar) || At(GKind.PlusPlus))
+            {
+                var separated = Advance().Kind == GKind.StarStar ? RepeatKind.ZeroOrMore : RepeatKind.OneOrMore;
+                if (!At(GKind.String) && !At(GKind.Identifier) && !At(GKind.OpenParen))
+                    throw Fail("a separator after '**' or '++'");
+                var separator = ParseItem();
+                item = new SyntaxRepeat(item.Span.Cover(separator.Span), item, separated, separator);
+                continue;
+            }
             RepeatKind? kind = Current.Kind switch
             {
                 GKind.Question => RepeatKind.Optional,

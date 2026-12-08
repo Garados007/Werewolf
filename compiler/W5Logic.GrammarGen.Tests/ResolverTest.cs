@@ -133,4 +133,24 @@ public class ResolverTest
             (6,1): warning GG0102: rule 'Plain' is never used
             """, diagnostics);
     }
+
+    [TestMethod]
+    public void SameNodeOnSeveralAlternatives()
+    {
+        var (grammar, diagnostics) = Resolve("""
+            token Id = [a-z]+;
+            S = Expr;
+            Expr = left:Expr op:'*' right:Expr @Binary
+                 | left:Expr op:('+' | '-') right:Expr @Binary
+                 | value:Id @Name;
+            Other = x:Id @Name;
+            """);
+        AreEqual("""
+            (6,1): warning GG0102: rule 'Other' is never used
+            (6,15): error GG0101: node 'Name' is declared twice
+            """, diagnostics);
+        var binary = grammar.Nodes.Single(x => x.Name == "Binary");
+        CollectionAssert.AreEqual(new[] { "left", "op", "right" }, binary.Fields.Select(x => x.Label).ToArray());
+        IsTrue(binary.Fields[1].IsToken);
+    }
 }

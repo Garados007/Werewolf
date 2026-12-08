@@ -62,7 +62,10 @@ internal sealed record RuleDeclaration(TextSpan Span, Name Name, bool NoNode, IR
 /// <param name="Body">the sequence of items</param>
 /// <param name="Node">the <c>@Name</c> of the node this alternative creates, if any</param>
 /// <param name="Associativity">for operator alternatives of a Pratt rule</param>
-internal sealed record Alternative(TextSpan Span, Syntax Body, Name? Node, Associativity Associativity);
+/// <param name="Prefer">this alternative wins over the later alternatives of the rule on the
+/// tokens both can start with (<c>@prefer</c>): an explicit, documented resolution of a known
+/// LL(1) conflict</param>
+internal sealed record Alternative(TextSpan Span, Syntax Body, Name? Node, Associativity Associativity, bool Prefer = false);
 
 // ---------------------------------------------------------------- token patterns
 
@@ -114,7 +117,9 @@ internal enum RepeatKind
     OneOrMore,
 }
 
-internal sealed record SyntaxRepeat(TextSpan Span, Syntax Item, RepeatKind Kind) : Syntax(Span);
+/// <param name="Separator">for <c>item ** sep</c> and <c>item ++ sep</c>: the items are separated
+/// by <c>sep</c>, and a separator after the last item is allowed (trailing comma)</param>
+internal sealed record SyntaxRepeat(TextSpan Span, Syntax Item, RepeatKind Kind, Syntax? Separator = null) : Syntax(Span);
 
 internal static class SyntaxExtensions
 {
@@ -135,7 +140,7 @@ internal static class SyntaxExtensions
             SyntaxLabel label => [label.Item],
             SyntaxSequence seq => seq.Items,
             SyntaxChoice choice => choice.Options,
-            SyntaxRepeat repeat => [repeat.Item],
+            SyntaxRepeat repeat => repeat.Separator is { } separator ? [repeat.Item, separator] : [repeat.Item],
             _ => [],
         };
         foreach (var child in children.SelectMany(Descendants))

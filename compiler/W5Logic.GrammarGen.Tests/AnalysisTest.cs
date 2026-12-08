@@ -188,4 +188,40 @@ public class AnalysisTest
             """);
         AreEqual("(2,11): error GG0201: LL(1) conflict: 'b' can start this optional item or follow it", diagnostics);
     }
+
+    [TestMethod]
+    public void SeparatedLists()
+    {
+        var (analysis, diagnostics) = Analyze("""
+            token Id = [a-z]+;
+            S = '(' args:Id ** ',' ')' '{' items:Id ++ ';' '}';
+            """);
+        AreEqual("", diagnostics);
+        // a separated list, an item after a separator, a separator after the last item
+        var (bad, badDiagnostics) = Analyze("""
+            token Id = [a-z]+;
+            S = Id ** ',' ',' | '(' Id ** ';' Id ')';
+            """);
+        AreEqual("""
+            (2,11): error GG0201: LL(1) conflict: ',' can be the separator of this list or follow the list
+            (2,25): error GG0201: LL(1) conflict: Id can start the next item of this list or follow the list
+            """, badDiagnostics);
+    }
+
+    [TestMethod]
+    public void PreferResolvesAKnownConflict()
+    {
+        var text = """
+            token Id = [a-z]+;
+            keyword if;
+            S = (Statement)*;
+            Statement^ = IfStatement @prefer | ExprStatement;
+            IfStatement = 'if' Id '{' '}';
+            ExprStatement = value:Expr ';';
+            Expr = left:Expr '+' right:Expr @Add | 'if' Id '{' '}' @If | value:Id @Name;
+            """;
+        AreEqual("", Analyze(text).diagnostics);
+        // without @prefer the conflict is reported
+        StringAssert.Contains(Analyze(text.Replace(" @prefer", "")).diagnostics, "both start with 'if'");
+    }
 }

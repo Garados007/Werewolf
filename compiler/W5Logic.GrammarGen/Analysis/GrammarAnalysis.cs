@@ -344,6 +344,16 @@ internal sealed class GrammarAnalysis
                 return AddFollow(seq.Items, after);
             case SyntaxChoice choice:
                 return choice.Options.Aggregate(false, (c, o) => AddFollowOf(o, after) | c);
+            case SyntaxRepeat { Separator: { } separator } list:
+                {
+                    // item (sep item)* sep?: an item is followed by a separator or the end, a
+                    // separator by an item or the end
+                    var afterItem = new TerminalSet(after);
+                    afterItem.UnionWith(FirstOf(separator).First);
+                    var afterSeparator = new TerminalSet(after);
+                    afterSeparator.UnionWith(FirstOf(list.Item).First);
+                    return AddFollowOf(list.Item, afterItem) | AddFollowOf(separator, afterSeparator);
+                }
             case SyntaxRepeat repeat:
                 {
                     var inner = new TerminalSet(after);
@@ -454,7 +464,8 @@ internal sealed class GrammarAnalysis
             CheckPratt(rule, pratt, ruleFollow);
             return;
         }
-        CheckChoice($"rule '{rule.Name}'", rule.Declaration.Alternatives.Select(x => (x.Body, x.Span)).ToList(), ruleFollow);
+        CheckChoice($"rule '{rule.Name}'", rule.Declaration.Alternatives.Select(x => (x.Body, x.Span)).ToList(), ruleFollow,
+            [.. rule.Declaration.Alternatives.Select(x => x.Prefer)]);
         foreach (var alternative in rule.Declaration.Alternatives)
             Check(alternative.Body, ruleFollow);
     }
@@ -521,6 +532,28 @@ internal sealed class GrammarAnalysis
                 foreach (var option in choice.Options)
                     Check(option, after);
                 break;
+            case SyntaxRepeat { Separator: { } separator } list:
+                {
+                    var (itemFirst, itemNullable) = FirstOf(list.Item);
+                    var (separatorFirst, separatorNullable) = FirstOf(separator);
+                    if (itemNullable)
+                        diagnostics.Error("GG0203", list.Item.Span, "an item of a separated list can't be empty");
+                    if (separatorNullable)
+                        diagnostics.Error("GG0203", separator.Span, "the separator of a list can't be empty");
+                    var clash = separatorFirst.Intersect(after).ToList();
+                    if (clash.Count > 0)
+                        diagnostics.Error("GG0201", separator.Span, $"LL(1) conflict: {DescribeList(clash)} can be the separator of this list or follow the list");
+                    clash = [.. itemFirst.Intersect(after)];
+                    if (clash.Count > 0)
+                        diagnostics.Error("GG0201", list.Item.Span, $"LL(1) conflict: {DescribeList(clash)} can start the next item of this list or follow the list");
+                    var afterItem = new TerminalSet(after);
+                    afterItem.UnionWith(separatorFirst);
+                    var afterSeparator = new TerminalSet(after);
+                    afterSeparator.UnionWith(itemFirst);
+                    Check(list.Item, afterItem);
+                    Check(separator, afterSeparator);
+                    break;
+                }
             case SyntaxRepeat repeat:
                 {
                     var (bodyFirst, bodyNullable) = FirstOf(repeat.Item);
@@ -560,13 +593,16 @@ internal sealed class GrammarAnalysis
     /// The options of a choice must start with different terminals; at most one may be empty,
     /// and what can follow the choice must not start another option.
     /// </summary>
-    private void CheckChoice(string where, IReadOnlyList<(Syntax Body, TextSpan Span)> options, TerminalSet after)
+    /// <param name="prefer">per option: it wins on the tokens it shares with later options</param>
+    private void CheckChoice(string where, IReadOnlyList<(Syntax Body, TextSpan Span)> options, TerminalSet after, IReadOnlyList<bool>? prefer = null)
     {
         var firsts = options.Select(x => FirstOf(x.Body)).ToList();
         for (int i = 0; i < options.Count; i++)
         {
             for (int j = 0; j < i; j++)
             {
+                if (prefer is not null && prefer[j])
+                    continue;
                 var both = firsts[i].First.Intersect(firsts[j].First).ToList();
                 if (both.Count > 0)
                     diagnostics.Error("GG0200", options[i].Span, $"LL(1) conflict in {where}: this alternative and the one in line {Line(options[j].Span)} both start with {DescribeList(both)}");

@@ -83,18 +83,25 @@ Expr      = left:Expr op:('*' | '/') right:Expr @Binary
 
 - Items: `'literal'` (a keyword, a contextual keyword or punctuation), a token name, a rule name,
   `( … | … )` groups, `?`, `*`, `+`.
+- **Separated lists:** `item ** sep` (zero or more) and `item ++ sep` (one or more) are items
+  separated by `sep`; a separator after the last item is allowed (`f(a, b,)`, `{ A, B, }`).
 - **Literals:** a word must be declared as `keyword` or `contextual`. Punctuation becomes a token
   with a generated name: `==` → `EqualsEqualsToken`, `{` → `OpenBraceToken`, `#if` →
   `HashIfToken`. To choose the name, declare the token (`token EqEq = '==';`); the literal then
   refers to it.
 - **Nodes:** a rule creates a node of its name, unless it has `^`. If an alternative names a node
-  with `@Name`, the rule is a union: every alternative names its node or is a single rule.
+  with `@Name`, the rule is a union: every alternative names its node or is a single rule. Several
+  alternatives of a rule may name the same node (one `Binary` node for all operator levels).
 - **Labels:** `name:item` makes the item a field of the node: a token, a choice of tokens, or one
   rule; under `*` or `+` a list. A label has one type in all alternatives of a node.
 - **Pratt rules:** a rule with an alternative that starts with the rule itself. Its alternatives
   are operands (`value:Name`, prefix `'-' Expr`) or operators (infix `Expr op Expr`, postfix
   `Expr op`). **Earlier operator alternatives bind tighter.** Operators are left-associative;
   `right` and `nonassoc` after the node name change that (`a == b == c` is then an error).
+- **Flags** after `@` (with or without a node name): `right`, `nonassoc`, and `prefer`: the
+  alternative wins over the later alternatives of its rule on the tokens both can start with. It
+  resolves a known LL(1) conflict on purpose and visibly, e.g. a statement-level `if` (no `;`) over
+  an expression statement that could also start with `if`. Every other conflict is an error.
 
 ### Lexing
 
