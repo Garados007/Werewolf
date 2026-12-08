@@ -33,7 +33,8 @@ internal sealed class LineMap
         {
             if (text[i] == '\r' && i + 1 < text.Length && text[i + 1] == '\n')
                 i++;
-            if (text[i] is '\n' or '\r')
+            // the line breaks Roslyn knows
+            if (text[i] is '\n' or '\r' or '\u0085' or '\u2028' or '\u2029')
                 starts.Add(i + 1);
         }
         lineStarts = [.. starts];

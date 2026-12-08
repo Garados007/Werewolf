@@ -29,6 +29,20 @@ internal sealed class GrammarParser
 
     private sealed class SyntaxError : Exception;
 
+    /// <summary>Groups nested deeper than this are an error (protects the compiler's stack).</summary>
+    public const int MaxDepth = 100;
+
+    private int depth;
+
+    private void Enter()
+    {
+        if (++depth > MaxDepth)
+        {
+            diagnostics.Error("GG0006", Current.Span, $"groups are nested deeper than {MaxDepth} levels");
+            throw new SyntaxError();
+        }
+    }
+
     public GrammarParser(string text, DiagnosticBag diagnostics)
     {
         this.diagnostics = diagnostics;
@@ -86,6 +100,7 @@ internal sealed class GrammarParser
         {
             int start = index;
             declarationStart = Current.Span.Start;
+            depth = 0;
             try
             {
                 declarations.Add(ParseDeclaration());
@@ -227,39 +242,13 @@ internal sealed class GrammarParser
             label = ParseName("a label");
             _ = Advance();
         }
-        Syntax item;
-        if (At(GKind.String))
-        {
-            var token = Advance();
-            item = new SyntaxLiteral(token.Span, token.Text);
-        }
-        else if (At(GKind.Identifier) && !AtDeclarationStart())
-        {
-            var name = ParseName("a name");
-            item = new SyntaxReference(name.Span, name);
-        }
-        else if (At(GKind.OpenParen))
-        {
-            var open = Advance();
-            var options = new List<Syntax> { ParseSequence() };
-            while (At(GKind.Pipe))
-            {
-                _ = Advance();
-                options.Add(ParseSequence());
-            }
-            var close = Expect(GKind.CloseParen, "')' or '|'");
-            var span = open.Span.Cover(close.Span);
-            item = options.Count == 1 ? options[0] with { Span = span } : new SyntaxChoice(span, options);
-        }
-        else throw Fail("a 'literal', a name or '('");
+        var item = ParseAtom("a 'literal', a name or '('");
         while (true)
         {
             if (At(GKind.StarStar) || At(GKind.PlusPlus))
             {
                 var separated = Advance().Kind == GKind.StarStar ? RepeatKind.ZeroOrMore : RepeatKind.OneOrMore;
-                if (!At(GKind.String) && !At(GKind.Identifier) && !At(GKind.OpenParen))
-                    throw Fail("a separator after '**' or '++'");
-                var separator = ParseItem();
+                var separator = ParseAtom("a separator after '**' or '++'");
                 item = new SyntaxRepeat(item.Span.Cover(separator.Span), item, separated, separator);
                 continue;
             }
@@ -276,6 +265,35 @@ internal sealed class GrammarParser
             item = new SyntaxRepeat(item.Span.Cover(op.Span), item, kind.Value);
         }
         return label is null ? item : new SyntaxLabel(label.Span.Cover(item.Span), label, item);
+    }
+
+    /// <summary>A literal, a name, or a group.</summary>
+    private Syntax ParseAtom(string expected)
+    {
+        if (At(GKind.String))
+        {
+            var token = Advance();
+            return new SyntaxLiteral(token.Span, token.Text);
+        }
+        if (At(GKind.Identifier) && !AtDeclarationStart())
+        {
+            var name = ParseName("a name");
+            return new SyntaxReference(name.Span, name);
+        }
+        if (!At(GKind.OpenParen))
+            throw Fail(expected);
+        Enter();
+        var open = Advance();
+        var options = new List<Syntax> { ParseSequence() };
+        while (At(GKind.Pipe))
+        {
+            _ = Advance();
+            options.Add(ParseSequence());
+        }
+        var close = Expect(GKind.CloseParen, "')' or '|'");
+        depth--;
+        var span = open.Span.Cover(close.Span);
+        return options.Count == 1 ? options[0] with { Span = span } : new SyntaxChoice(span, options);
     }
 
     // ------------------------------------------------------------ token patterns
@@ -363,9 +381,11 @@ internal sealed class GrammarParser
                 }
             case GKind.OpenParen:
                 {
+                    Enter();
                     _ = Advance();
                     var inner = ParseRegex();
                     var close = Expect(GKind.CloseParen, "')' or '|'");
+                    depth--;
                     return inner with { Span = token.Span.Cover(close.Span) };
                 }
             default:

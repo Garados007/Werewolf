@@ -91,9 +91,28 @@ internal sealed class Resolver(GrammarFile file, DiagnosticBag diagnostics)
     public static ResolvedGrammar Resolve(GrammarFile file, DiagnosticBag diagnostics)
         => new Resolver(file, diagnostics).Run();
 
-    /// <returns>false if the name is already declared (reported)</returns>
+    /// <summary>Names the generated code uses itself.</summary>
+    private static readonly HashSet<string> reservedNames = new(StringComparer.Ordinal) { "None", "EndOfFile", "BadToken" };
+
+    private static readonly HashSet<string> csharpKeywords = new(StringComparer.Ordinal)
+    {
+        "abstract", "as", "base", "bool", "break", "byte", "case", "catch", "char", "checked", "class", "const",
+        "continue", "decimal", "default", "delegate", "do", "double", "else", "enum", "event", "explicit", "extern",
+        "false", "finally", "fixed", "float", "for", "foreach", "goto", "if", "implicit", "in", "int", "interface",
+        "internal", "is", "lock", "long", "namespace", "new", "null", "object", "operator", "out", "override",
+        "params", "private", "protected", "public", "readonly", "ref", "return", "sbyte", "sealed", "short",
+        "sizeof", "stackalloc", "static", "string", "struct", "switch", "this", "throw", "true", "try", "typeof",
+        "uint", "ulong", "unchecked", "unsafe", "ushort", "using", "virtual", "void", "volatile", "while",
+    };
+
+    /// <returns>false if the name is already declared or can't be used (reported)</returns>
     private bool Declare(Name name, string what)
     {
+        if (reservedNames.Contains(name.Text) || csharpKeywords.Contains(name.Text))
+        {
+            diagnostics.Error("GG0113", name.Span, $"'{name.Text}' can't be the name of a {what}: the generated code uses it ({(reservedNames.Contains(name.Text) ? "a fixed token kind" : "a C# keyword")})");
+            return false;
+        }
         if (declared.ContainsKey(name.Text))
         {
             diagnostics.Error("GG0101", name.Span, $"{what} '{name.Text}' is declared twice");

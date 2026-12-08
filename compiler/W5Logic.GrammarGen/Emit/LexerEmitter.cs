@@ -27,7 +27,7 @@ internal sealed class LexerEmitter(LexerAutomaton automaton, string @namespace)
         foreach (var token in automaton.Tokens)
         {
             var what = token.Literal is { } literal
-                ? $"<c>{Escape(literal)}</c>"
+                ? $"<c>{Escape(CodeWriter.String(literal))}</c>"
                 : $"{Role(token.Role)} {token.Name}";
             _ = w.Line($"/// <summary>{what}</summary>").Line($"{token.Name},");
         }
@@ -116,14 +116,22 @@ internal sealed class LexerEmitter(LexerAutomaton automaton, string @namespace)
             else _ = w.Line("if (i >= end) goto Done;");
             _ = w.Open("switch (text[i])");
             foreach (var (target, set) in targets)
-                _ = w.Line($"case {CodeWriter.Pattern(set)}: i++; goto S{target};");
+            {
+                // a set of all characters is the default case (a pattern would always match)
+                _ = w.Line(set.Equals(CharSet.All)
+                    ? $"default: i++; goto S{target};"
+                    : $"case {CodeWriter.Pattern(set)}: i++; goto S{target};");
+            }
             if (!targets.Aggregate(CharSet.Empty, (a, x) => a.Union(x.Set)).Equals(CharSet.All))
                 _ = w.Line("default: goto Done;");
             _ = w.Close();
         }
-        _ = w.Label("Unterminated");
-        _ = w.Line("// the input ends inside a delimited token (e.g. a block comment)");
-        _ = w.Line("if (i > lastEnd) return (SyntaxKind.BadToken, i - position);");
+        if (dfa.Unterminated.Any(x => x))
+        {
+            _ = w.Label("Unterminated");
+            _ = w.Line("// the input ends inside a delimited token (e.g. a block comment)");
+            _ = w.Line("if (i > lastEnd) return (SyntaxKind.BadToken, i - position);");
+        }
         _ = w.Label("Done");
         _ = w.Line("if (lastKind != SyntaxKind.None) return (lastKind, lastEnd - position);");
         _ = w.Line("if (i > position) return (SyntaxKind.BadToken, i - position);");
@@ -135,8 +143,8 @@ internal sealed class LexerEmitter(LexerAutomaton automaton, string @namespace)
 
         var startSet = Transitions(dfa, dfa.Start).Aggregate(CharSet.Empty, (a, x) => a.Union(x.Set));
         _ = w.Line("/// <summary>Whether a token can start with the character.</summary>");
-        _ = w.Line(startSet.IsEmpty
-            ? "public static bool StartsToken(char c) => false;"
+        _ = w.Line(startSet.IsEmpty ? "public static bool StartsToken(char c) => false;"
+            : startSet.Equals(CharSet.All) ? "public static bool StartsToken(char c) => true;"
             : $"public static bool StartsToken(char c) => c is {CodeWriter.Pattern(startSet)};");
         _ = w.Close();
         return w.ToString();

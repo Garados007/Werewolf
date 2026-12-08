@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 
 namespace W5Logic.GrammarGen.Reader;
@@ -167,8 +169,8 @@ internal sealed class GrammarLexer(string text, DiagnosticBag diagnostics)
             case '\\' or '\'' or '"' or ']' or '[' or '-' or '^':
                 return e;
             case 'u':
-                if (pos + 4 <= text.Length
-                    && int.TryParse(text.Substring(pos, 4), System.Globalization.NumberStyles.HexNumber, null, out var code))
+                if (pos + 4 <= text.Length && text.Substring(pos, 4).All(Uri.IsHexDigit)
+                    && int.TryParse(text.Substring(pos, 4), System.Globalization.NumberStyles.AllowHexSpecifier, null, out var code))
                 {
                     pos += 4;
                     return (char)code;

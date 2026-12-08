@@ -122,4 +122,26 @@ public class ReaderTest
         var (_, diagnostics) = Read(text);
         AreEqual("(1,15): error GG0001: unexpected character '$'", Diagnostics(diagnostics, text));
     }
+
+    [TestMethod]
+    public void DeepNestingIsAnErrorNotACrash()
+    {
+        var deep = new string('(', 5000) + "'a'" + new string(')', 5000);
+        var text = $"token A = {deep};\nF = {deep};\ntoken B = 'b';";
+        var (file, diagnostics) = Read(text);
+        AreEqual(2, diagnostics.Items.Count(x => x.Id == "GG0006"));
+        // the reader goes on after the deep declarations
+        IsTrue(file.Declarations.OfType<TokenDeclaration>().Any(x => x.Name.Text == "B"));
+    }
+
+    [TestMethod]
+    public void SeparatorIsOneAtom()
+    {
+        var (file, diagnostics) = Read("F = x:A ** ','? ;");
+        AreEqual("", Diagnostics(diagnostics, ""));
+        // the ? belongs to the list, not to the separator
+        var rule = (RuleDeclaration)file.Declarations[0];
+        var optional = (SyntaxRepeat)((SyntaxLabel)rule.Alternatives[0].Body).Item;
+        AreEqual(RepeatKind.Optional, optional.Kind);
+    }
 }

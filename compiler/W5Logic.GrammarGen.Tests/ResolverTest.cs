@@ -153,4 +153,19 @@ public class ResolverTest
         CollectionAssert.AreEqual(new[] { "left", "op", "right" }, binary.Fields.Select(x => x.Label).ToArray());
         IsTrue(binary.Fields[1].IsToken);
     }
+
+    [TestMethod]
+    public void NamesTheGeneratedCodeCantUse()
+    {
+        var (_, diagnostics) = Resolve("""
+            token None = 'a';
+            token class = 'b';
+            File = class;
+            """);
+        AreEqual("""
+            (1,7): error GG0113: 'None' can't be the name of a token: the generated code uses it (a fixed token kind)
+            (2,7): error GG0113: 'class' can't be the name of a token: the generated code uses it (a C# keyword)
+            (3,8): error GG0100: 'class' is not declared
+            """, diagnostics);
+    }
 }

@@ -454,11 +454,92 @@ internal sealed class GrammarAnalysis
         return null;
     }
 
+    // ------------------------------------------------------------ explanations
+
+    /// <summary>
+    /// An example of why the first clashing token can follow: if it comes from the FOLLOW of the
+    /// current rule, the place where it follows the rule, e.g. " (';' follows Expr in rule Let,
+    /// line 12)", through other rules if needed. Empty if the token comes from the rule itself.
+    /// </summary>
+    private string Explain(IEnumerable<string> clash)
+    {
+        var token = clash.First();
+        if (currentRule is null || !follow[currentRule.Name].Contains(token))
+            return "";
+        var chain = FollowPlace(currentRule.Name, token, new HashSet<string>(StringComparer.Ordinal));
+        return chain is null ? "" : $" ({chain})";
+    }
+
+    private string? FollowPlace(string rule, string token, HashSet<string> visited)
+    {
+        if (!visited.Add(rule))
+            return null;
+        if (rule == grammar.Start.Name && token == EndOfFile)
+            return $"the file can end after {rule}";
+        string? viaOther = null;
+        foreach (var other in grammar.Rules)
+        {
+            foreach (var alternative in other.Declaration.Alternatives)
+            {
+                foreach (var (items, index) in References(alternative.Body, rule))
+                {
+                    var (restFirst, restNullable) = FirstOfSequence(items.Skip(index + 1));
+                    if (restFirst.Contains(token))
+                        return $"{Describe(token)} follows {rule} in rule {other.Name}, line {Line(items[index].Span)}";
+                    if (restNullable && viaOther is null && follow[other.Name].Contains(token)
+                        && FollowPlace(other.Name, token, visited) is { } deeper)
+                        viaOther = $"{rule} ends rule {other.Name}, line {Line(items[index].Span)}; {deeper}";
+                }
+            }
+        }
+        return viaOther;
+    }
+
+    /// <summary>Every sequence (with the index) that has a reference to the rule as an item.</summary>
+    private IEnumerable<(IReadOnlyList<Syntax> Items, int Index)> References(Syntax syntax, string rule)
+    {
+        var items = syntax.AsSequence();
+        for (int i = 0; i < items.Count; i++)
+        {
+            var item = Unlabel(items[i]);
+            while (item is SyntaxRepeat { Separator: null } repeat)
+                item = Unlabel(repeat.Item);
+            if (IsRule(item, rule))
+                yield return (items, i);
+            else if (item is not SyntaxReference and not SyntaxLiteral)
+                foreach (var nested in NestedBodies(item).SelectMany(x => References(x, rule)))
+                    yield return nested;
+        }
+    }
+
+    private static IEnumerable<Syntax> NestedBodies(Syntax syntax) => syntax switch
+    {
+        SyntaxChoice choice => choice.Options,
+        SyntaxSequence seq => [seq],
+        SyntaxRepeat repeat => repeat.Separator is { } separator ? [repeat.Item, separator] : [repeat.Item],
+        SyntaxLabel label => [label.Item],
+        _ => [],
+    };
+
     // ------------------------------------------------------------ LL(1) conflicts
+
+    /// <summary>The rule being checked, for the explanation of FOLLOW conflicts.</summary>
+    private RuleDef? currentRule;
 
     private void CheckRule(RuleDef rule)
     {
+        currentRule = rule;
         var ruleFollow = follow[rule.Name];
+        var alternatives = rule.Declaration.Alternatives;
+        for (int i = 0; i < alternatives.Count; i++)
+        {
+            if (!alternatives[i].Prefer)
+                continue;
+            if (Pratt.ContainsKey(rule.Name))
+                diagnostics.Warning("GG0205", alternatives[i].Span, "prefer has no effect in a Pratt rule");
+            else if (i == alternatives.Count - 1)
+                diagnostics.Warning("GG0205", alternatives[i].Span, "prefer has no effect on the last alternative");
+        }
         if (Pratt.TryGetValue(rule.Name, out var pratt))
         {
             CheckPratt(rule, pratt, ruleFollow);
@@ -494,7 +575,7 @@ internal sealed class GrammarAnalysis
             seen.Add((op, opFirst));
             var clash = opFirst.Intersect(ruleFollow).ToList();
             if (clash.Count > 0)
-                diagnostics.Error("GG0201", op.Alternative.Span, $"LL(1) conflict in the Pratt rule '{rule.Name}': {DescribeList(clash)} can continue the expression (this operator) or follow it");
+                diagnostics.Error("GG0201", op.Alternative.Span, $"LL(1) conflict in the Pratt rule '{rule.Name}': {DescribeList(clash)} can continue the expression (this operator) or follow it{Explain(clash)}");
         }
         var afterOperand = new TerminalSet(ruleFollow);
         afterOperand.UnionWith(OperatorFirst(pratt));
@@ -542,10 +623,10 @@ internal sealed class GrammarAnalysis
                         diagnostics.Error("GG0203", separator.Span, "the separator of a list can't be empty");
                     var clash = separatorFirst.Intersect(after).ToList();
                     if (clash.Count > 0)
-                        diagnostics.Error("GG0201", separator.Span, $"LL(1) conflict: {DescribeList(clash)} can be the separator of this list or follow the list");
+                        diagnostics.Error("GG0201", separator.Span, $"LL(1) conflict: {DescribeList(clash)} can be the separator of this list or follow the list{Explain(clash)}");
                     clash = [.. itemFirst.Intersect(after)];
                     if (clash.Count > 0)
-                        diagnostics.Error("GG0201", list.Item.Span, $"LL(1) conflict: {DescribeList(clash)} can start the next item of this list or follow the list");
+                        diagnostics.Error("GG0201", list.Item.Span, $"LL(1) conflict: {DescribeList(clash)} can start the next item of this list or follow the list{Explain(clash)}");
                     var afterItem = new TerminalSet(after);
                     afterItem.UnionWith(separatorFirst);
                     var afterSeparator = new TerminalSet(after);
@@ -561,7 +642,7 @@ internal sealed class GrammarAnalysis
                         diagnostics.Error("GG0203", repeat.Span, "the repeated or optional item can be empty, so the parser can't decide whether to enter it");
                     var clash = bodyFirst.Intersect(after).ToList();
                     if (clash.Count > 0)
-                        diagnostics.Error("GG0201", repeat.Span, $"LL(1) conflict: {DescribeList(clash)} can start this {Kind(repeat.Kind)} item or follow it");
+                        diagnostics.Error("GG0201", repeat.Span, $"LL(1) conflict: {DescribeList(clash)} can start this {Kind(repeat.Kind)} item or follow it{Explain(clash)}");
                     var inner = new TerminalSet(after);
                     if (repeat.Kind != RepeatKind.Optional)
                         inner.UnionWith(bodyFirst);
@@ -619,7 +700,7 @@ internal sealed class GrammarAnalysis
                     continue;
                 var clash = firsts[i].First.Intersect(after).ToList();
                 if (clash.Count > 0)
-                    diagnostics.Error("GG0201", options[i].Span, $"LL(1) conflict in {where}: {DescribeList(clash)} can start this alternative or follow the empty alternative in line {Line(options[empty[0]].Span)}");
+                    diagnostics.Error("GG0201", options[i].Span, $"LL(1) conflict in {where}: {DescribeList(clash)} can start this alternative or follow the empty alternative in line {Line(options[empty[0]].Span)}{Explain(clash)}");
             }
         }
     }

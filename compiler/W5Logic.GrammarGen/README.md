@@ -110,9 +110,10 @@ then the tokens in file order, then punctuation. A token with a non-greedy patte
 shortest match; other tokens can still match longer text. A contextual keyword is lexed as an
 ordinary token (e.g. `Name`); where a rule expects the contextual keyword, the parser checks the
 text first, so the keyword wins over a plain `Name` at the same place. Text no token matches
-becomes a `BadToken`: unknown characters in a row together, an unfinished token (an unterminated
-string) up to where the lexer stopped, and, if the input ends inside a token with a non-greedy
-pattern (an unterminated block comment), the rest of the input.
+becomes a `BadToken`: unknown characters in a row together, and an unfinished token up to where the
+lexer stopped. A string that can't contain a line break stops at the line break, so an unterminated
+string is one bad token on its line. Only if the input ends inside a token with a non-greedy pattern
+(an unterminated block comment) does the bad token run to the end of the input.
 
 The token patterns become one automaton: character classes, Thompson NFA, subset construction,
 Hopcroft minimization. The lexer is direct-coded from the minimal automaton (one label per state,
@@ -124,7 +125,7 @@ a `switch` on the character per state, no tables).
 |-|-|
 | GG0001–GG0005 | reading the file: unexpected character, unterminated string or class, invalid escape, syntax, empty or invalid class |
 | GG0100–GG0112 | names: undeclared, declared twice, unused (warning), undeclared word literal, fragment cycle, fragment or trivia in a rule, labels and nodes |
-| GG0200–GG0204 | LL(1): alternatives that start alike, items whose start can also follow them, two empty alternatives, empty repetition, left recursion, Pratt operators |
+| GG0200–GG0204 | LL(1): alternatives that start alike, items whose start can also follow them (with an example of where the token follows), two empty alternatives, empty repetition, left recursion, Pratt operators |
 | GG0300–GG0302 | tokens: never produced (shadowed), can match the empty text, contextual keyword not lexed as one token |
 
 ## Tests

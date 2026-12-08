@@ -153,19 +153,29 @@ internal sealed class LexerAutomaton
         Tokens = [.. grammar.Tokens.OrderBy(x => x.Priority)];
     }
 
-    public static LexerAutomaton Build(ResolvedGrammar grammar, DiagnosticBag diagnostics)
+    /// <summary>More states than this after the subset construction is an error (some patterns
+    /// grow exponentially, e.g. <c>(a|b)* a (a|b)(a|b)...</c>).</summary>
+    public const int MaxStates = 20000;
+
+    public static LexerAutomaton Build(ResolvedGrammar grammar, DiagnosticBag diagnostics, System.Threading.CancellationToken cancellation = default)
     {
         var automaton = new LexerAutomaton(grammar, diagnostics);
-        automaton.Run();
+        automaton.Run(cancellation);
         return automaton;
     }
 
-    private void Run()
+    private void Run(System.Threading.CancellationToken cancellation)
     {
         var classes = CharSet.Partition(Tokens.SelectMany(x => CharSets(x.Pattern, 0)));
         var nonGreedy = Tokens.Select(x => HasNonGreedy(x.Pattern, 0)).ToList();
         var nfa = BuildNfa(classes);
-        Unminimized = Determinize(nfa, classes, nonGreedy);
+        if (Determinize(nfa, classes, nonGreedy, cancellation) is not { } dfa)
+        {
+            diagnostics.Error("GG0303", Tokens.Count > 0 ? Tokens[0].Span : default, $"the token patterns need more than {MaxStates} automaton states; simplify them");
+            Unminimized = Dfa = new Dfa { Classes = classes, Next = [new int[classes.Count]], Accept = [-1], Start = 0 };
+            return;
+        }
+        Unminimized = dfa;
         Dfa = Minimize(Unminimized);
         Unminimized.Unterminated = Unterminated(Unminimized, nonGreedy);
         Dfa.Unterminated = Unterminated(Dfa, nonGreedy);
@@ -355,7 +365,8 @@ internal sealed class LexerAutomaton
 
     // ------------------------------------------------------------ DFA
 
-    private static Dfa Determinize(Nfa nfa, List<CharSet> classes, List<bool> nonGreedy)
+    /// <returns><c>null</c> if the automaton gets more than <see cref="MaxStates"/> states</returns>
+    private static Dfa? Determinize(Nfa nfa, List<CharSet> classes, List<bool> nonGreedy, System.Threading.CancellationToken cancellation)
     {
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var sets = new List<SortedSet<int>>();
@@ -377,6 +388,9 @@ internal sealed class LexerAutomaton
         _ = Add(nfa.Closure([0]));
         for (int d = 0; d < sets.Count; d++)
         {
+            cancellation.ThrowIfCancellationRequested();
+            if (sets.Count > MaxStates)
+                return null;
             // a non-greedy token ends as soon as it accepts: its paths stop here
             var finished = new HashSet<int>(sets[d]
                 .Where(x => nfa.Accept.TryGetValue(x, out var t) && nonGreedy[t])

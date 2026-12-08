@@ -24,13 +24,13 @@ internal static class GrammarCompiler
     /// <param name="text">the grammar file</param>
     /// <param name="namespace">the namespace of the generated code</param>
     /// <param name="name">the grammar name, used for the file names of the generated code</param>
-    public static GrammarResult Compile(string text, string @namespace, string name)
+    public static GrammarResult Compile(string text, string @namespace, string name, System.Threading.CancellationToken cancellation = default)
     {
         var diagnostics = new DiagnosticBag();
         var file = GrammarParser.Parse(text, diagnostics);
         var grammar = Resolver.Resolve(file, diagnostics);
         _ = GrammarAnalysis.Analyze(grammar, diagnostics, new LineMap(text));
-        var automaton = LexerAutomaton.Build(grammar, diagnostics);
+        var automaton = LexerAutomaton.Build(grammar, diagnostics, cancellation);
         var sorted = diagnostics.Sorted().ToList();
         if (diagnostics.HasErrors)
             return new GrammarResult(sorted, []);

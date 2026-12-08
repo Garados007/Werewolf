@@ -62,8 +62,9 @@ public class GeneratorTest
     {
         var (compilation, diagnostics, result) = Run(AutomatonTest.Language);
         AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics));
-        CollectionAssert.AreEqual(new[] { "test.Lexer.g.cs", "test.SyntaxKind.g.cs" },
-            result.GeneratedTrees.Select(x => Path.GetFileName(x.FilePath)).Order().ToArray());
+        CollectionAssert.AreEqual(new[] { "Lexer.g.cs", "SyntaxKind.g.cs" },
+            result.GeneratedTrees.Select(x => string.Join(".", Path.GetFileName(x.FilePath).Split('.')[2..])).Order().ToArray());
+        IsTrue(result.GeneratedTrees.All(x => Path.GetFileName(x.FilePath).StartsWith("test.", StringComparison.Ordinal)));
         var errors = compilation.GetDiagnostics().Where(x => x.Severity >= DiagnosticSeverity.Warning).ToList();
         AreEqual(0, errors.Count, string.Join("\n", errors));
     }
@@ -126,6 +127,29 @@ public class GeneratorTest
             string.Join(", ", steps.Select(x => x.Reason)));
     }
 
+    private static IEnumerable<IncrementalStepRunReason> OutputReasons(GeneratorDriver driver)
+        => driver.GetRunResult().Results[0].TrackedOutputSteps.SelectMany(x => x.Value).SelectMany(x => x.Outputs).Select(x => x.Reason);
+
+    [TestMethod]
+    public void SameGrammarTextInANewFileObjectIsCached()
+    {
+        var grammar = new GrammarText("/src/test.grammar", AutomatonTest.Language);
+        var driver = CSharpGeneratorDriver.Create(
+            generators: [new GrammarGenerator().AsSourceGenerator()],
+            additionalTexts: [grammar],
+            parseOptions: new CSharpParseOptions(LanguageVersion.Latest),
+            optionsProvider: new OptionsProvider(new() { ["build_property.RootNamespace"] = "Test.Lang" }),
+            driverOptions: new GeneratorDriverOptions(IncrementalGeneratorOutputKind.None, trackIncrementalGeneratorSteps: true))
+            .RunGenerators(EmptyCompilation());
+        var same = new GrammarText("/src/test.grammar", AutomatonTest.Language);
+        driver = driver.ReplaceAdditionalText(grammar, same).RunGenerators(EmptyCompilation());
+        IsTrue(OutputReasons(driver).All(x => x is IncrementalStepRunReason.Cached or IncrementalStepRunReason.Unchanged),
+            string.Join(", ", OutputReasons(driver)));
+        driver = driver.ReplaceAdditionalText(same, new GrammarText("/src/test.grammar", AutomatonTest.Language + "\ntoken Extra = '§';"))
+            .RunGenerators(EmptyCompilation());
+        IsTrue(OutputReasons(driver).Any(x => x == IncrementalStepRunReason.Modified), string.Join(", ", OutputReasons(driver)));
+    }
+
     [TestMethod]
     public void OutputIsDeterministic()
     {
@@ -154,4 +178,33 @@ public class GeneratorTest
 
     private static string SnapshotDirectory([CallerFilePath] string file = "")
         => Path.Combine(Path.GetDirectoryName(file)!, "Snapshots");
+
+    /// <summary>
+    /// Grammars that once produced C# with errors or warnings (found by a review): a literal with
+    /// a line break character, a class of all characters, no delimited token at all.
+    /// </summary>
+    [TestMethod]
+    [DataRow("token A = 'a';\nF = A;")]
+    [DataRow("token Any = .;\nF = Any;")]
+    [DataRow("token Ls = '\\u2028';\ntoken Nl = '\\n';\nF = Ls Nl;")]
+    public void GeneratedCodeHasNoWarnings(string grammar)
+    {
+        var (compilation, diagnostics, result) = Run(grammar);
+        AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics));
+        AreEqual(2, result.GeneratedTrees.Length);
+        var problems = compilation.GetDiagnostics().Where(x => x.Severity >= DiagnosticSeverity.Warning).ToList();
+        AreEqual(0, problems.Count, string.Join(" | ", problems));
+    }
+
+    [TestMethod]
+    public void InvalidNamespaceIsReported()
+    {
+        var driver = CSharpGeneratorDriver.Create(
+            generators: [new GrammarGenerator().AsSourceGenerator()],
+            additionalTexts: [new GrammarText("/src/test.grammar", "token A = 'a';\nF = A;")],
+            optionsProvider: new OptionsProvider(new() { ["build_property.RootNamespace"] = "Not a namespace" }))
+            .RunGeneratorsAndUpdateCompilation(EmptyCompilation(), out _, out var diagnostics);
+        AreEqual("GG0010", diagnostics.Single().Id);
+        AreEqual(0, driver.GetRunResult().GeneratedTrees.Length);
+    }
 }

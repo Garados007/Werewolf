@@ -146,7 +146,7 @@ public class AnalysisTest
             """);
         AreEqual("""
             (4,8): error GG0200: LL(1) conflict in the Pratt rule 'Expr': this operator and the one in line 3 both start with '*'
-            (4,8): error GG0201: LL(1) conflict in the Pratt rule 'Expr': '+' can continue the expression (this operator) or follow it
+            (4,8): error GG0201: LL(1) conflict in the Pratt rule 'Expr': '+' can continue the expression (this operator) or follow it ('+' follows Expr in rule S, line 2)
             (5,8): error GG0204: the operator of this alternative of 'Expr' can be empty
             (5,29): error GG0202: left recursion: Expr -> Expr; only an alternative of a Pratt rule may start with the rule itself (R op R)
             """, diagnostics);
@@ -223,5 +223,32 @@ public class AnalysisTest
         AreEqual("", Analyze(text).diagnostics);
         // without @prefer the conflict is reported
         StringAssert.Contains(Analyze(text.Replace(" @prefer", "")).diagnostics, "both start with 'if'");
+    }
+
+    [TestMethod]
+    public void ExplainsWhereAFollowingTokenComesFrom()
+    {
+        var (_, diagnostics) = Analyze("""
+            keyword a b;
+            S = T 'a';
+            T = U;
+            U = 'b' 'a'?;
+            """);
+        AreEqual("(4,9): error GG0201: LL(1) conflict: 'a' can start this optional item or follow it (U ends rule T, line 3; 'a' follows T in rule S, line 2)", diagnostics);
+    }
+
+    [TestMethod]
+    public void PreferWithoutEffectIsAWarning()
+    {
+        var (_, diagnostics) = Analyze("""
+            token N = [0-9]+;
+            S = E F;
+            E = l:E '+' r:E @Add prefer | v:N @V;
+            F = N @prefer;
+            """);
+        AreEqual("""
+            (3,5): warning GG0205: prefer has no effect in a Pratt rule
+            (4,5): warning GG0205: prefer has no effect on the last alternative
+            """, diagnostics);
     }
 }

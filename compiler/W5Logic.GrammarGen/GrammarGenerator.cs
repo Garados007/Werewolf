@@ -84,10 +84,27 @@ public sealed class GrammarGenerator : IIncrementalGenerator
         });
     }
 
+    private static bool IsIdentifier(string text)
+        => text.Length > 0 && (char.IsLetter(text[0]) || text[0] == '_') && text.All(c => char.IsLetterOrDigit(c) || c == '_');
+
     internal static GeneratorOutput Run(GrammarInput input, System.Threading.CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        var result = GrammarCompiler.Compile(input.Text, input.Namespace, input.Name);
+        if (!input.Namespace.Split('.').All(IsIdentifier))
+            return Failure(input, "GG0010", $"GrammarNamespace '{input.Namespace}' is not a valid namespace");
+        GrammarResult result;
+        try
+        {
+            result = GrammarCompiler.Compile(input.Text, input.Namespace, input.Name, cancellation);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            return Failure(input, "GG9999", $"internal error of the grammar generator: {e.GetType().Name}: {e.Message}");
+        }
         var lines = new LineMap(input.Text);
         var diagnostics = result.Diagnostics.Select(d =>
         {
@@ -96,10 +113,26 @@ public sealed class GrammarGenerator : IIncrementalGenerator
             return new DiagnosticInfo(d.Id, d.Severity == Severity.Error, d.Message, d.Span.Start, d.Span.Length,
                 startLine, startColumn, endLine, endColumn);
         });
+        // hint names: the grammar name made safe, plus a hash of the path, so two grammars with the
+        // same name don't clash
+        var prefix = new string([.. input.Name.Select(c => char.IsLetterOrDigit(c) || c == '_' ? c : '_')]);
+        var hash = StableHash(input.Path).ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
         return new GeneratorOutput(input.Path,
             new([.. diagnostics]),
-            new([.. result.Sources.Select(x => new GeneratedFile(x.HintName, x.Source))]));
+            new([.. result.Sources.Select(x => new GeneratedFile($"{prefix}.{hash}.{x.HintName.Substring(input.Name.Length + 1)}", x.Source))]));
     }
+
+    /// <summary>FNV-1a over the path (string.GetHashCode differs between processes).</summary>
+    private static uint StableHash(string text)
+    {
+        uint hash = 2166136261;
+        foreach (var c in text.Replace('\\', '/'))
+            hash = (hash ^ c) * 16777619;
+        return hash;
+    }
+
+    private static GeneratorOutput Failure(GrammarInput input, string id, string message)
+        => new(input.Path, new([new DiagnosticInfo(id, true, message, 0, 0, 1, 1, 1, 1)]), new([]));
 
     private static readonly Dictionary<(string, bool), DiagnosticDescriptor> descriptors = [];
 

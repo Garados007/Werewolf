@@ -166,7 +166,7 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '\u0000' and <= '\uFFFF'): i++; goto S2;
+            default: i++; goto S2;
         }
     S12:
         if (i >= end) goto Unterminated;

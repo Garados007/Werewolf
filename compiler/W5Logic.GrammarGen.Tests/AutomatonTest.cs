@@ -185,4 +185,13 @@ public class AutomatonTest
         AreEqual("O:/**/x", Lex(second, "/**/x"));
         AreEqual("B:/* */", Lex(second, "/* */"));
     }
+
+    [TestMethod]
+    public void TooManyStatesIsAnError()
+    {
+        // (a|b)* a (a|b){16}: the deterministic automaton has 2^17 states
+        var text = "token T = ('a' | 'b')* 'a'" + string.Concat(Enumerable.Repeat(" ('a' | 'b')", 16)) + ";\nFile = T;";
+        var (_, diagnostics) = Build(text);
+        StringAssert.Contains(diagnostics, "error GG0303: the token patterns need more than 20000 automaton states");
+    }
 }
