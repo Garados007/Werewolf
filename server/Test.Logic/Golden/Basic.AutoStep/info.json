@@ -1,0 +1,40 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "First": {
+      "Target": "Character"
+    },
+    "Fourth": {
+      "Target": "Character"
+    },
+    "Second": {
+      "Target": "Character"
+    },
+    "Third": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Scene"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {
+    "Mixed": {
+      "Steps": [
+        "first",
+        "third"
+      ]
+    }
+  },
+  "Votings": {},
+  "Options": [],
+  "Events": []
+}

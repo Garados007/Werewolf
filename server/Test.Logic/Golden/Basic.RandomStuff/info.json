@@ -1,0 +1,27 @@
+{
+  "Modes": [
+    "Random"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "SelGroup": {
+      "Target": "Character"
+    },
+    "SelSingle": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Random"
+  ],
+  "Phases": [
+    "Random"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": []
+}

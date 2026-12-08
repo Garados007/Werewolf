@@ -1,0 +1,93 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "A": {
+      "Target": "Character"
+    },
+    "B": {
+      "Target": "Character"
+    },
+    "Check_Empty": {
+      "Target": "Mode"
+    },
+    "Check_Filter_Char1": {
+      "Target": "Mode"
+    },
+    "Check_Filter_Char2": {
+      "Target": "Mode"
+    },
+    "Check_Filter_Char3": {
+      "Target": "Mode"
+    },
+    "Check_Filter_Has": {
+      "Target": "Mode"
+    },
+    "Check_Filter_Has2": {
+      "Target": "Mode"
+    },
+    "Check_Filter_HasNot": {
+      "Target": "Mode"
+    },
+    "Check_Filter_HasNot2": {
+      "Target": "Mode"
+    },
+    "Check_Filter_NotChar1": {
+      "Target": "Mode"
+    },
+    "Check_Filter_NotChar2": {
+      "Target": "Mode"
+    },
+    "Check_Filter_NotChar3": {
+      "Target": "Mode"
+    },
+    "Check_Piped_Char1": {
+      "Target": "Mode"
+    },
+    "Check_Piped_Char2": {
+      "Target": "Mode"
+    },
+    "Check_Piped_Char3": {
+      "Target": "Mode"
+    },
+    "Check_Piped_Has": {
+      "Target": "Mode"
+    },
+    "Check_Piped_Has2": {
+      "Target": "Mode"
+    },
+    "Check_Piped_HasNot": {
+      "Target": "Mode"
+    },
+    "Check_Piped_HasNot2": {
+      "Target": "Mode"
+    },
+    "Check_Piped_NotChar1": {
+      "Target": "Mode"
+    },
+    "Check_Piped_NotChar2": {
+      "Target": "Mode"
+    },
+    "Check_Piped_NotChar3": {
+      "Target": "Mode"
+    }
+  },
+  "Scenes": [
+    "Check",
+    "Setup"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User",
+    "User2",
+    "User3"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": []
+}
