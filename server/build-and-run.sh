@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the werewolf logic plugin and start a local game server on port 8015.
+# Build the mode groups (plugins) and start a local game server on port 8015.
 # Run it from server/Werewolf: `../build-and-run.sh` (all paths are relative to that directory).
 #
 # The server is configured with environment variables only. The repo's .env is NOT read: it belongs
@@ -13,20 +13,16 @@
 
 set -e
 
-dotnet run --project ../../tools/LogicCompiler/LogicCompiler.csproj -- \
-    -s ../../logic/werewolf/ \
-    -t ../../tools/bin \
-    -n "Theme.werewolf" \
-    --write-ast --write-docs --write-info
-if [ ! -f "../../tools/bin/bin.csproj" ]; then
-    pushd ../../tools/bin
-    # pin the TFM to the server's, otherwise the newest installed SDK decides
-    dotnet new classlib -f net11.0
-    rm Class1.cs
-    dotnet add reference ../../server/Werewolf.Theme.Base/Werewolf.Theme.Base.csproj
-    popd
-fi
-dotnet build ../../tools/bin -o bin/Debug/net11.0
+# build every mode group (modes/<group> -> Theme.<group>.dll) and copy it next to the server
+bash ../../modes/generate-projects.sh
+plugins=""
+for proj in ../../modes/*/Theme.*.csproj; do
+    name="$(basename "$proj" .csproj)"
+    dotnet build "$proj"
+    mkdir -p bin/Debug/net11.0
+    cp "$(dirname "$proj")/bin/Debug/net11.0/$name.dll" "$(dirname "$proj")/bin/Debug/net11.0/$name.pdb" bin/Debug/net11.0/
+    plugins="$plugins $name.dll"
+done
 
 if [ -f .env.local ]; then
     set -a && source .env.local && set +a
@@ -35,7 +31,7 @@ export PRONTO_URL="${PRONTO_URL:-http://localhost:5000}"
 export PRONTO_TOKEN="${PRONTO_TOKEN:-local-dev-token}"
 export PRONTO_DEVELOPER="${PRONTO_DEVELOPER:-true}"
 export GAME_SERVER_NAME="${GAME_SERVER_NAME:-LOCAL dev}"
-export GAME_SERVER_PLUGINS=bin.dll
+export GAME_SERVER_PLUGINS="${plugins# }"
 export GAME_SERVER_WEBSERVER_PORT="${GAME_SERVER_WEBSERVER_PORT:-8015}"
 export GAME_SERVER_DOMAIN="${GAME_SERVER_DOMAIN:-http://localhost:$GAME_SERVER_WEBSERVER_PORT}"
 dotnet run

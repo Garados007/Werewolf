@@ -15,8 +15,15 @@ elm-stuff
 TestResults
 node_modules
 content/lang/**/*.json
-logic/info/
+# written by modes/generate-projects.sh
+/modes/*/Theme.*.csproj
 !/content/lang/raw/index.schema.json
+!/content/lang/raw/mode.schema.json
+# written by the mode packer (tools/LangConv) from modes/<group>/img and modes/<group>/lang
+/content/img/roles/Theme.*
+/content/img/stage/Theme.*
+/content/img/system/icons/Theme.*
+/modes/*/lang/**/schema.json
 # runtime stuff
 .litedb
 .env

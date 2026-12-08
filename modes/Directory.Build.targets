@@ -1,0 +1,44 @@
+<Project>
+  <!--
+    Compiles logic/**/*.w5logic of the mode group into obj/ and adds the result to the build.
+    Outputs:
+      $(IntermediateOutputPath)w5logic/Logic.cs   the generated code (compiled into the assembly)
+      obj/w5logic/<group>.json                    the info JSON (for the language validation and
+                                                  the scenario tests; the file name is the group;
+                                                  the same path for every configuration)
+  -->
+  <PropertyGroup>
+    <W5LogicCode>$(IntermediateOutputPath)w5logic/Logic.cs</W5LogicCode>
+    <W5LogicInfo>$(BaseIntermediateOutputPath)w5logic/$(ModeGroup).json</W5LogicInfo>
+    <!-- the list of source files; it changes when a file is added, deleted or renamed -->
+    <W5LogicSourceList>$(IntermediateOutputPath)w5logic/sources.txt</W5LogicSourceList>
+  </PropertyGroup>
+
+  <Target Name="W5LogicSourceList" DependsOnTargets="ResolveProjectReferences">
+    <WriteLinesToFile File="$(W5LogicSourceList)" Lines="@(W5LogicSource->'%(Identity)'->Distinct())"
+      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <!-- the compiler and every DLL next to it (LogicTools, ANTLR runtime, ...) -->
+      <W5LogicCompilerFiles Include="@(W5LogicCompiler->'%(RootDir)%(Directory)*.dll')" />
+      <FileWrites Include="$(W5LogicSourceList)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Design-time builds (IDE) only add the code of the last real build. -->
+  <Target Name="W5LogicCompile"
+    BeforeTargets="CoreCompile"
+    DependsOnTargets="W5LogicSourceList"
+    Condition="'$(DesignTimeBuild)' != 'true'"
+    Inputs="@(W5LogicSource);$(W5LogicSourceList);@(W5LogicCompilerFiles)"
+    Outputs="$(W5LogicCode);$(W5LogicInfo)">
+    <Error Condition="'@(W5LogicCompiler)' == ''" Text="The path of the logic compiler is unknown (ProjectReference with OutputItemType W5LogicCompiler)." />
+    <Exec Command="dotnet &quot;@(W5LogicCompiler->'%(FullPath)')&quot; -s &quot;$(MSBuildProjectDirectory)/logic&quot; -t &quot;$(IntermediateOutputPath)w5logic&quot; -n $(RootNamespace) --write-info-path &quot;$(W5LogicInfo)&quot;" />
+  </Target>
+
+  <Target Name="W5LogicAddCode" BeforeTargets="CoreCompile" AfterTargets="W5LogicCompile">
+    <ItemGroup>
+      <Compile Include="$(W5LogicCode)" Condition="Exists('$(W5LogicCode)')" />
+      <FileWrites Include="$(W5LogicCode);$(W5LogicInfo)" />
+    </ItemGroup>
+  </Target>
+</Project>

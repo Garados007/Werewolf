@@ -1,7 +1,7 @@
 module ReviewConfig exposing (config)
 
 {-| Rules for `elm-review`, run by CI (.github/workflows/tests.yml) and locally with
-`npx elm-review@2.13.5` from the repository root.
+`npx elm-review@2.13.5` in `ui/`.
 
 All rules of the installed review packages are enabled, except NoConfusingPrefixOperator: the
 project prepends with `|> (++) prefix`, which that rule reports.
@@ -34,8 +34,8 @@ config : List Rule
 config =
     [ NoDebug.Log.rule
     , NoDebug.TodoOrToString.rule
-        -- debug helpers and test programs; the optimized build strips ui/common/Debug
-        |> Rule.ignoreErrorsForDirectories [ "ui/common/Debug/", "ui/dev/" ]
+        -- debug helpers and test programs; the optimized build strips common/Debug
+        |> Rule.ignoreErrorsForDirectories [ "common/Debug/", "dev/" ]
     , NoDeprecated.rule NoDeprecated.defaults
     , NoExposingEverything.rule
     , NoImportingEverything.rule []
@@ -45,12 +45,12 @@ config =
     , NoPrematureLetComputation.rule
     , NoUnused.CustomTypeConstructorArgs.rule
         -- shows the parsed tokens with Debug.toString, which the rule can't see
-        |> Rule.ignoreErrorsForFiles [ "ui/dev/Test/SystemChatParser.elm" ]
+        |> Rule.ignoreErrorsForFiles [ "dev/Test/SystemChatParser.elm" ]
     , NoUnused.CustomTypeConstructors.rule []
     , NoUnused.Dependencies.rule
     , NoUnused.Exports.rule
         -- vendored library (bburdette/websocket): keep its API as published
-        |> Rule.ignoreErrorsForDirectories [ "ui/vendor/" ]
+        |> Rule.ignoreErrorsForDirectories [ "vendor/" ]
     , NoUnused.Modules.rule
     , NoUnused.Parameters.rule
     , NoUnused.Patterns.rule
@@ -59,5 +59,5 @@ config =
 
     -- own rule: elm-format can't be configured to write multi-line `<|` chains as `|>`
     , NoMultilineLeftPipe.rule
-        |> Rule.ignoreErrorsForDirectories [ "ui/vendor/" ]
+        |> Rule.ignoreErrorsForDirectories [ "vendor/" ]
     ]

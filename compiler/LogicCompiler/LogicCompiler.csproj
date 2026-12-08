@@ -25,6 +25,11 @@
   <Target Name="AntlrBuild" BeforeTargets="BeforeBuild" Inputs="@(AntlrInput)" Outputs="@(AntlrOutput)">
     <Message Text="Rebuild Antlr targets" Importance="high" />
     <Exec WorkingDirectory="grammar" Command="java -jar ../antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4" />
+    <!-- the Compile glob was evaluated before the parser was generated -->
+    <ItemGroup>
+      <Compile Remove="grammar\W5LogicLexer.cs;grammar\W5LogicParser.cs" />
+      <Compile Include="grammar\W5LogicLexer.cs;grammar\W5LogicParser.cs" />
+    </ItemGroup>
   </Target>
 
   <Target Name="AntlrClean" BeforeTargets="CoreClean">

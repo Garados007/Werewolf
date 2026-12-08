@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\LogicTools\LogicTools.csproj" />
+    <ProjectReference Include="..\..\compiler\LogicTools\LogicTools.csproj" />
   </ItemGroup>
 
   <ItemGroup>

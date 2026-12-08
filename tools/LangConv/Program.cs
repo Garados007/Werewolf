@@ -5,7 +5,7 @@ namespace LangConv;
 
 internal sealed record Configuration
 {
-    [Option('d', "directory", HelpText = "The path of the language directory. This holds all the target files and the yml source files as well.")]
+    [Option('d', "directory", HelpText = "The path of the language directory (content/lang). This holds all the target files and the yml source files of the game texts as well. The modes are read from ../../modes (modes/<group>/lang/<Mode> with mode.yml, modes/<group>/img/<Mode>); their images are copied to ../img.")]
     public DirectoryInfo Directory { get; set; } = new(Environment.CurrentDirectory);
 
     [Option('m', "mode", HelpText = "A mode information file. The mode group key is derived from the file name.")]
@@ -70,11 +70,13 @@ public static class Program
     private static async Task Run(Configuration config)
     {
         Console.WriteLine("INFO: Loading files");
+        var modeSources = FindModeSources(config);
         await Task.WhenAll(
             Task.WhenAll(config.Modes.Select(x => LoadMode(x))),
             LoadIndexFile(config.Directory),
-            LoadAllLanguageFiles(config.Directory)
+            LoadAllLanguageFiles(config.Directory, modeSources)
         );
+        await AddModesToIndex(modeSources);
         Console.WriteLine("INFO: Analyze files");
         var data = GetData(config);
         if (data is null)
@@ -110,13 +112,112 @@ public static class Program
                 })
             )
         );
+        Console.WriteLine("INFO: Copy mode images");
+        CopyModeImages(config, modeSources);
         Console.WriteLine("INFO: OK");
+    }
+
+    /// <summary>
+    /// The source folders of one real mode in a mode group.
+    /// </summary>
+    /// <param name="Id">The mode id, e.g. <c>Theme.werewolf.Mode_BasicWerewolf</c></param>
+    /// <param name="Lang">Texts: <c>modes/&lt;group&gt;/lang/&lt;Mode&gt;</c> with <c>mode.yml</c></param>
+    /// <param name="Images">Images: <c>modes/&lt;group&gt;/img/&lt;Mode&gt;</c></param>
+    internal sealed record ModeSource(string Id, DirectoryInfo Lang, DirectoryInfo Images);
+
+    private const string ModeIndexFile = "mode.yml";
+
+    private static List<ModeSource> FindModeSources(Configuration config)
+    {
+        var root = new DirectoryInfo(Path.Combine(config.Directory.FullName, "..", "..", "modes"));
+        if (!root.Exists)
+            throw new AbortException(AbortCode.FileNotFound, $"Mode directory not found: {root.FullName}");
+        var result = new List<ModeSource>();
+        foreach (var group in root.EnumerateDirectories().OrderBy(x => x.Name, StringComparer.Ordinal))
+        {
+            var lang = new DirectoryInfo(Path.Combine(group.FullName, "lang"));
+            if (!lang.Exists)
+                continue;
+            foreach (var mode in lang.EnumerateDirectories().OrderBy(x => x.Name, StringComparer.Ordinal))
+            {
+                var id = config.ModePackagePattern.Replace("{package}", group.Name).Replace("{mode}", mode.Name);
+                result.Add(new ModeSource(id, mode, new DirectoryInfo(Path.Combine(group.FullName, "img", mode.Name))));
+            }
+        }
+        return result;
+    }
+
+    private static async Task AddModesToIndex(List<ModeSource> modeSources)
+    {
+        foreach (var source in modeSources)
+        {
+            var file = new FileInfo(Path.Combine(source.Lang.FullName, ModeIndexFile));
+            if (!file.Exists)
+                throw new AbortException(AbortCode.FileNotFound, $"Cannot read file {file.FullName}");
+            var mode = await LangIndex.ReadMode(file);
+            if (!LangIndex!.Modes.TryAdd(source.Id, mode))
+                throw new AbortException(AbortCode.CannotParseData, $"Mode {source.Id} is defined twice ({file.FullName})");
+        }
+    }
+
+    private static readonly (string From, string To)[] imageFolders =
+        [("roles", "roles"), ("stage", "stage"), ("icons", Path.Combine("system", "icons"))];
+
+    /// <summary>
+    /// Copy the images of each mode to the folders the UI loads them from:
+    /// <c>roles/</c>, <c>stage/</c> and <c>system/icons/</c> with a subfolder per mode id, and the
+    /// mode icon <c>mode.png</c> as <c>system/icons/&lt;mode id&gt;.png</c>. Everything named
+    /// <c>Theme.*</c> in these folders is written by this method only, and is deleted first.
+    /// </summary>
+    private static void CopyModeImages(Configuration config, List<ModeSource> modeSources)
+    {
+        var target = new DirectoryInfo(Path.Combine(config.Directory.FullName, "..", "img"));
+        foreach (var (_, to) in imageFolders)
+        {
+            var dir = new DirectoryInfo(Path.Combine(target.FullName, to));
+            if (!dir.Exists)
+                continue;
+            foreach (var old in dir.EnumerateFileSystemInfos("Theme.*"))
+            {
+                if (old is DirectoryInfo oldDir)
+                    oldDir.Delete(recursive: true);
+                else old.Delete();
+            }
+        }
+        foreach (var source in modeSources)
+        {
+            if (!source.Images.Exists)
+                continue;
+            foreach (var (from, to) in imageFolders)
+            {
+                var dir = new DirectoryInfo(Path.Combine(source.Images.FullName, from));
+                if (dir.Exists)
+                    CopyDirectory(dir, new DirectoryInfo(Path.Combine(target.FullName, to, source.Id)));
+            }
+            var icon = new FileInfo(Path.Combine(source.Images.FullName, "mode.png"));
+            if (icon.Exists)
+            {
+                var dest = Path.Combine(target.FullName, "system", "icons", $"{source.Id}.png");
+                _ = Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                _ = icon.CopyTo(dest, overwrite: true);
+            }
+        }
+    }
+
+    private static void CopyDirectory(DirectoryInfo source, DirectoryInfo target)
+    {
+        target.Create();
+        foreach (var file in source.EnumerateFiles())
+            _ = file.CopyTo(Path.Combine(target.FullName, file.Name), overwrite: true);
+        foreach (var dir in source.EnumerateDirectories())
+            CopyDirectory(dir, new DirectoryInfo(Path.Combine(target.FullName, dir.Name)));
     }
 
     private static readonly Dictionary<string, Info> infos = [];
     private static LangIndex? LangIndex;
     private static LangNode? LangGame;
     private static readonly Dictionary<string, Dictionary<string, LangNode>> LangModes = [];
+    private static readonly Dictionary<string, DirectoryInfo> ModeLangDirectories = [];
     private static readonly object lockObject = new();
 
     private static Data? GetData(Configuration config)
@@ -136,7 +237,7 @@ public static class Program
                 ).Select(y => y.Value).Append(LangGame)
             )
         );
-        return new Data(config, infos, LangIndex, LangGame, LangModes, modeTrees);
+        return new Data(config, infos, LangIndex, LangGame, LangModes, modeTrees, ModeLangDirectories);
     }
 
     private static readonly System.Text.Json.JsonSerializerOptions jsonSerializerOptions = new()
@@ -169,30 +270,26 @@ public static class Program
         LangIndex = await LangIndex.Read(new FileInfo(fullPath));
     }
 
-    private static async Task LoadAllLanguageFiles(DirectoryInfo directory)
+    private static async Task LoadAllLanguageFiles(DirectoryInfo directory, List<ModeSource> modeSources)
     {
-        var package = new DirectoryInfo(Path.Combine(directory.FullName, "raw/modes"));
-        if (!package.Exists)
-            throw new AbortException(AbortCode.FileNotFound, $"Directory not found: {package.FullName}");
         await Task.WhenAll(
             LoadLanguageFiles(
                 new DirectoryInfo(Path.Combine(directory.FullName, "raw/game")),
                 node => LangGame = node
             ),
             Task.WhenAll(
-                package.EnumerateDirectories()
-                    .Where(x => x.Name is not "." and not "..")
-                    .Select(x => LoadLanguageFilesFromPackage(x))
+                modeSources.Select(x => LoadLanguageFilesFromPackage(x.Lang, x.Id))
             )
         );
     }
 
-    private static async Task LoadLanguageFilesFromPackage(DirectoryInfo directory)
+    private static async Task LoadLanguageFilesFromPackage(DirectoryInfo directory, string modeId)
     {
         var result = new Dictionary<string, LangNode>();
         var lockResult = new object();
         await Task.WhenAll(
             directory.EnumerateFiles("*.yml")
+                .Where(x => x.Name != ModeIndexFile)
                 .Select(x =>
                 {
                     var pos = x.Name.IndexOf('.');
@@ -208,7 +305,10 @@ public static class Program
                 })
         );
         lock (lockObject)
-            LangModes.Add(directory.Name, result);
+        {
+            LangModes.Add(modeId, result);
+            ModeLangDirectories.Add(modeId, directory);
+        }
     }
 
     private static async Task LoadLanguageFiles(DirectoryInfo directory, Action<LangNode> loaded)

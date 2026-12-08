@@ -20,23 +20,21 @@ RUN apt-get -qq update -y && \
     chmod +x elm && \
     mv elm /bin/
 WORKDIR /src
-COPY ./elm.json /src/
 COPY ./ui /src/ui
-COPY ./preprocess-elm.sh /src/
 COPY --from=version /src/version ./version
-RUN chmod +x preprocess-elm.sh && \
-    ./preprocess-elm.sh && \
-    cd bin && \
-    rm -r ui/common/Debug && \
+RUN chmod +x ui/preprocess-elm.sh && \
+    ui/preprocess-elm.sh && \
+    cd ui/bin && \
+    rm -r common/Debug && \
     ver="$(cat /src/version)" && \
-    sed -i "/^version =\$/{n;s/\".*\"/\"$ver\"/}" ui/common/Config.elm && \
-    if ! grep -q "^    \"$ver\"\$" ui/common/Config.elm; then \
+    sed -i "/^version =\$/{n;s/\".*\"/\"$ver\"/}" common/Config.elm && \
+    if ! grep -q "^    \"$ver\"\$" common/Config.elm; then \
         echo "error: version $ver not written to ui/common/Config.elm" >&2; exit 1; \
     fi && \
     mkdir /content && \
     mkdir /content/special && \
-    elm make --optimize --output=/content/index.js ui/game/Main.elm && \
-    elm make --optimize --output=/content/special/translation.html ui/translation/Translation/Main.elm
+    elm make --optimize --output=/content/index.js game/Main.elm && \
+    elm make --optimize --output=/content/special/translation.html translation/Translation/Main.elm
 
 FROM node:26-slim AS js-compressor
 RUN npm install uglify-js --global
@@ -76,41 +74,42 @@ RUN git submodule update --init --recursive
 
 FROM eclipse-temurin:25-jre AS grammar-builder
 WORKDIR /src
-COPY ./tools/LogicCompiler/grammar ./
-COPY ./tools/LogicCompiler/antlr-4.13.1-complete.jar ./
+COPY ./compiler/LogicCompiler/grammar ./
+COPY ./compiler/LogicCompiler/antlr-4.13.1-complete.jar ./
 RUN java -jar antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS logic-builder
 WORKDIR /src
 COPY ./Werewolf.sln ./Werewolf.sln
 # build tools
-COPY ./tools ./tools
-COPY --from=grammar-builder /src ./tools/LogicCompiler/grammar
+COPY ./compiler ./compiler
+COPY --from=grammar-builder /src ./compiler/LogicCompiler/grammar
 RUN mkdir -p /tools && \
     dotnet publish --nologo -c RELEASE -o /tools \
-        tools/LogicCompiler/LogicCompiler.csproj
-# build logic files
-COPY ./logic ./logic
-RUN find /src/logic/ -mindepth 1 -maxdepth 1 -type d | \
-        xargs -I {} basename {} | \
-        while read -r name; do \
+        compiler/LogicCompiler/LogicCompiler.csproj
+# the info JSON of every mode group (a folder in modes/ with a logic/ folder)
+COPY ./modes ./modes
+RUN for logic in /src/modes/*/logic; do \
+            name="$(basename "$(dirname "$logic")")" && \
             dotnet /tools/LogicCompiler.dll \
                 --no-build \
                 --write-info-path /data/themes/${name}.json \
-                --source /src/logic/${name} \
-                --target /src/server/Theme/${name} \
+                --source "$logic" \
+                --target /tmp/logic \
                 --namespace Theme.${name} || exit $?; \
             echo -n " --mode /data/themes/${name}.json" >> /data/themes/call; \
         done
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS lang-builder
 COPY --from=vendor /src/content/vendor/flag-icon-css /src/content/vendor/flag-icon-css
-COPY ./tools/LogicTools /src/tools/LogicTools
+COPY ./compiler/LogicTools /src/compiler/LogicTools
 COPY ./tools/LangConv /src/tools/LangConv
 WORKDIR /src/tools/LangConv
 RUN dotnet build
 COPY --from=logic-builder /data/themes /data/themes
+# texts and images of the modes; the packer writes content/lang and the mode folders in content/img
 COPY ./content/lang/raw /src/content/lang/raw
+COPY ./modes /src/modes
 RUN dotnet run -d /src/content/lang --no-print-missing-lang-string-warning $(cat /data/themes/call) && \
     rm -r /src/content/lang/raw
 
@@ -123,6 +122,7 @@ COPY ./docker/httpd.conf /usr/local/apache2/conf/httpd.conf
 COPY --from=version /src/version /usr/local/apache2/htdocs/content/version
 RUN rm -r /usr/local/apache2/htdocs/content/lang
 COPY --from=lang-builder /src/content/lang /usr/local/apache2/htdocs/content/lang
+COPY --from=lang-builder /src/content/img /usr/local/apache2/htdocs/content/img
 RUN ver="$(cat /usr/local/apache2/htdocs/content/version)" && \
     sed -i "s@/content/index.js\"@/content/index.js?_v=$ver\"@" \
         /usr/local/apache2/htdocs/content/index.html && \

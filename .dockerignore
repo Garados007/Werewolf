@@ -21,3 +21,9 @@ server/Werewolf/keys/
 .env
 maintenance.key
 keyfile/
+# written by the mode packer and modes/generate-projects.sh in a local checkout; the images build their own
+content/img/roles/Theme.*
+content/img/stage/Theme.*
+content/img/system/icons/Theme.*
+modes/*/Theme.*.csproj
+modes/*/lang/**/schema.json
