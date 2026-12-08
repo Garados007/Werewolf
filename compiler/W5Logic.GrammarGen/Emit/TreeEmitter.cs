@@ -149,6 +149,7 @@ internal sealed class DocsEmitter(ResolvedGrammar grammar, string @namespace)
         SyntaxChoice choice => string.Join(" | ", choice.Options.Select(Print)),
         SyntaxRepeat { Separator: { } separator } list => $"{PrintAtom(list.Item)} {(list.Kind == RepeatKind.ZeroOrMore ? "**" : "++")} {PrintAtom(separator)}",
         SyntaxRepeat repeat => PrintAtom(repeat.Item) + repeat.Kind switch { RepeatKind.Optional => "?", RepeatKind.ZeroOrMore => "*", _ => "+" },
+        SyntaxLookahead lookahead => "&" + PrintAtom(lookahead.Item),
         _ => "",
     };
 

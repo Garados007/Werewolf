@@ -316,6 +316,17 @@ public abstract class ParserBase
         return false;
     }
 
+    /// <summary>A lookahead: the current token must be one of <paramref name="kinds"/>; nothing is
+    /// consumed. Otherwise reports it and skips like <see cref="Expect"/>.</summary>
+    protected bool ExpectAhead(TokenSet kinds, string what, TokenSet recovery)
+    {
+        if (kinds.Contains(Current))
+            return true;
+        Expected(what);
+        SkipUntil(recovery | kinds);
+        return kinds.Contains(Current);
+    }
+
     /// <summary>Like <see cref="Expect"/>, for one of several token kinds.</summary>
     protected bool ExpectOneOf(TokenSet kinds, string what, int field, TokenSet recovery)
     {

@@ -107,6 +107,10 @@ internal sealed record SyntaxSequence(TextSpan Span, IReadOnlyList<Syntax> Items
 
 internal sealed record SyntaxChoice(TextSpan Span, IReadOnlyList<Syntax> Options) : Syntax(Span);
 
+/// <summary><c>&amp;item</c>: matches when the current token is one the item starts with, and
+/// consumes nothing. Only tokens, only at the end of a sequence (e.g. <c>(';' | &amp;'}')</c>).</summary>
+internal sealed record SyntaxLookahead(TextSpan Span, Syntax Item) : Syntax(Span);
+
 internal enum RepeatKind
 {
     /// <summary><c>?</c></summary>
@@ -141,6 +145,7 @@ internal static class SyntaxExtensions
             SyntaxSequence seq => seq.Items,
             SyntaxChoice choice => choice.Options,
             SyntaxRepeat repeat => repeat.Separator is { } separator ? [repeat.Item, separator] : [repeat.Item],
+            SyntaxLookahead lookahead => [lookahead.Item],
             _ => [],
         };
         foreach (var child in children.SelectMany(Descendants))

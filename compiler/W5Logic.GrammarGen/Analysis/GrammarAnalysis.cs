@@ -214,6 +214,9 @@ internal sealed class GrammarAnalysis
                     var (f, n) = FirstOf(repeat.Item);
                     return (f, n || repeat.Kind != RepeatKind.OneOrMore);
                 }
+            case SyntaxLookahead lookahead:
+                // the tokens it needs; checked by the parser like an item, so not empty
+                return (FirstOf(lookahead.Item).First, false);
             default:
                 return SymbolOf(syntax) switch
                 {
@@ -361,6 +364,8 @@ internal sealed class GrammarAnalysis
                         inner.UnionWith(FirstOf(repeat.Item).First);
                     return AddFollowOf(repeat.Item, inner);
                 }
+            case SyntaxLookahead:
+                return false;
             default:
                 if (SymbolOf(syntax) is RuleSymbol { Rule.Name: var name })
                 {
@@ -431,6 +436,8 @@ internal sealed class GrammarAnalysis
                 break;
             case SyntaxRepeat repeat:
                 CollectLeadingOf(repeat.Item, list);
+                break;
+            case SyntaxLookahead:
                 break;
             default:
                 if (SymbolOf(syntax) is RuleSymbol { Rule.Name: var name })
@@ -526,29 +533,47 @@ internal sealed class GrammarAnalysis
     /// <summary>The rule being checked, for the explanation of FOLLOW conflicts.</summary>
     private RuleDef? currentRule;
 
+    /// <summary>Inside an alternative with <c>@prefer</c>: a token that can start an optional
+    /// or repeated item or follow it enters the item (greedy) instead of being an error.</summary>
+    private bool greedy;
+
+    /// <summary>The <c>@prefer</c> alternatives that resolved a conflict.</summary>
+    private readonly HashSet<Alternative> preferUsed = [];
+
+    private Alternative? currentAlternative;
+
+    /// <summary>A "start or follow" conflict: resolved (greedy) inside a <c>@prefer</c>
+    /// alternative, otherwise an error.</summary>
+    private bool Greedy()
+    {
+        if (greedy && currentAlternative is not null)
+            _ = preferUsed.Add(currentAlternative);
+        return greedy;
+    }
+
     private void CheckRule(RuleDef rule)
     {
         currentRule = rule;
         var ruleFollow = follow[rule.Name];
         var alternatives = rule.Declaration.Alternatives;
-        for (int i = 0; i < alternatives.Count; i++)
-        {
-            if (!alternatives[i].Prefer)
-                continue;
-            if (Pratt.ContainsKey(rule.Name))
-                diagnostics.Warning("GG0205", alternatives[i].Span, "prefer has no effect in a Pratt rule");
-            else if (i == alternatives.Count - 1)
-                diagnostics.Warning("GG0205", alternatives[i].Span, "prefer has no effect on the last alternative");
-        }
         if (Pratt.TryGetValue(rule.Name, out var pratt))
-        {
             CheckPratt(rule, pratt, ruleFollow);
-            return;
+        else
+        {
+            CheckChoice($"rule '{rule.Name}'", [.. alternatives.Select(x => (x.Body, x.Span))], ruleFollow,
+                [.. alternatives.Select(x => x.Prefer)], alternatives);
+            foreach (var alternative in alternatives)
+                CheckAlternative(alternative, () => Check(alternative.Body, ruleFollow));
         }
-        CheckChoice($"rule '{rule.Name}'", rule.Declaration.Alternatives.Select(x => (x.Body, x.Span)).ToList(), ruleFollow,
-            [.. rule.Declaration.Alternatives.Select(x => x.Prefer)]);
-        foreach (var alternative in rule.Declaration.Alternatives)
-            Check(alternative.Body, ruleFollow);
+        foreach (var alternative in alternatives.Where(x => x.Prefer && !preferUsed.Contains(x)))
+            diagnostics.Warning("GG0205", alternative.Span, "prefer has no effect: this alternative has no conflict to resolve");
+    }
+
+    private void CheckAlternative(Alternative alternative, Action check)
+    {
+        (greedy, currentAlternative) = (alternative.Prefer, alternative);
+        check();
+        (greedy, currentAlternative) = (false, null);
     }
 
     private void CheckPratt(RuleDef rule, IReadOnlyList<PrattAlternative> pratt, TerminalSet ruleFollow)
@@ -574,7 +599,9 @@ internal sealed class GrammarAnalysis
             }
             seen.Add((op, opFirst));
             var clash = opFirst.Intersect(ruleFollow).ToList();
-            if (clash.Count > 0)
+            if (clash.Count > 0 && op.Alternative.Prefer)
+                _ = preferUsed.Add(op.Alternative);
+            else if (clash.Count > 0)
                 diagnostics.Error("GG0201", op.Alternative.Span, $"LL(1) conflict in the Pratt rule '{rule.Name}': {DescribeList(clash)} can continue the expression (this operator) or follow it{Explain(clash)}");
         }
         var afterOperand = new TerminalSet(ruleFollow);
@@ -591,7 +618,7 @@ internal sealed class GrammarAnalysis
                 _ => items,
             };
             var after = alternative.Shape is AlternativeShape.Infix or AlternativeShape.Prefix ? first[rule.Name] : afterOperand;
-            CheckSequence([.. inner], after);
+            CheckAlternative(alternative.Alternative, () => CheckSequence([.. inner], after));
         }
     }
 
@@ -613,6 +640,9 @@ internal sealed class GrammarAnalysis
                 foreach (var option in choice.Options)
                     Check(option, after);
                 break;
+            case SyntaxLookahead lookahead:
+                CheckLookahead(lookahead);
+                break;
             case SyntaxRepeat { Separator: { } separator } list:
                 {
                     var (itemFirst, itemNullable) = FirstOf(list.Item);
@@ -622,10 +652,10 @@ internal sealed class GrammarAnalysis
                     if (separatorNullable)
                         diagnostics.Error("GG0203", separator.Span, "the separator of a list can't be empty");
                     var clash = separatorFirst.Intersect(after).ToList();
-                    if (clash.Count > 0)
+                    if (clash.Count > 0 && !Greedy())
                         diagnostics.Error("GG0201", separator.Span, $"LL(1) conflict: {DescribeList(clash)} can be the separator of this list or follow the list{Explain(clash)}");
                     clash = [.. itemFirst.Intersect(after)];
-                    if (clash.Count > 0)
+                    if (clash.Count > 0 && !Greedy())
                         diagnostics.Error("GG0201", list.Item.Span, $"LL(1) conflict: {DescribeList(clash)} can start the next item of this list or follow the list{Explain(clash)}");
                     var afterItem = new TerminalSet(after);
                     afterItem.UnionWith(separatorFirst);
@@ -640,8 +670,10 @@ internal sealed class GrammarAnalysis
                     var (bodyFirst, bodyNullable) = FirstOf(repeat.Item);
                     if (bodyNullable)
                         diagnostics.Error("GG0203", repeat.Span, "the repeated or optional item can be empty, so the parser can't decide whether to enter it");
+                    if (repeat.Item.Descendants().Any(x => x is SyntaxLookahead))
+                        diagnostics.Error("GG0206", repeat.Span, "a lookahead (&) can't be repeated or optional");
                     var clash = bodyFirst.Intersect(after).ToList();
-                    if (clash.Count > 0)
+                    if (clash.Count > 0 && !Greedy())
                         diagnostics.Error("GG0201", repeat.Span, $"LL(1) conflict: {DescribeList(clash)} can start this {Kind(repeat.Kind)} item or follow it{Explain(clash)}");
                     var inner = new TerminalSet(after);
                     if (repeat.Kind != RepeatKind.Optional)
@@ -650,6 +682,15 @@ internal sealed class GrammarAnalysis
                     break;
                 }
         }
+    }
+
+    /// <summary>A lookahead stands for tokens: a token, a keyword, or a choice of them.</summary>
+    private void CheckLookahead(SyntaxLookahead lookahead)
+    {
+        var parts = lookahead.Item.Descendants().ToList();
+        if (parts.Any(x => x is not (SyntaxChoice or SyntaxLiteral or SyntaxReference))
+            || parts.Any(x => x is SyntaxLiteral or SyntaxReference && SymbolOf(x) is not (TokenSymbol or ContextualSymbol)))
+            diagnostics.Error("GG0206", lookahead.Span, "a lookahead (&) stands for tokens: a token or a choice of tokens");
     }
 
     private static string Kind(RepeatKind kind) => kind switch
@@ -662,6 +703,17 @@ internal sealed class GrammarAnalysis
     {
         for (int i = 0; i < items.Count; i++)
         {
+            if (i < items.Count - 1 && items[i] is SyntaxLookahead lookahead)
+            {
+                // `&x rest`: the next token is x, so x must be able to start the rest
+                var (rest, restEmpty) = FirstOfSequence(items.Skip(i + 1));
+                if (restEmpty)
+                    rest.UnionWith(after);
+                if (FirstOf(lookahead).First.Any(x => !rest.Contains(x)))
+                    diagnostics.Error("GG0206", lookahead.Span, "this lookahead (&) can never match: its tokens can't start what follows it");
+            }
+            else if (i < items.Count - 1 && items[i].Descendants().Any(x => x is SyntaxLookahead))
+                diagnostics.Error("GG0206", items[i].Span, "a lookahead (&) inside a group must be at the end of the sequence");
             var (restFirst, restNullable) = FirstOfSequence(items.Skip(i + 1));
             var itemFollow = new TerminalSet(restFirst);
             if (restNullable)
@@ -675,16 +727,21 @@ internal sealed class GrammarAnalysis
     /// and what can follow the choice must not start another option.
     /// </summary>
     /// <param name="prefer">per option: it wins on the tokens it shares with later options</param>
-    private void CheckChoice(string where, IReadOnlyList<(Syntax Body, TextSpan Span)> options, TerminalSet after, IReadOnlyList<bool>? prefer = null)
+    private void CheckChoice(string where, IReadOnlyList<(Syntax Body, TextSpan Span)> options, TerminalSet after, IReadOnlyList<bool>? prefer = null,
+        IReadOnlyList<Alternative>? alternatives = null)
     {
         var firsts = options.Select(x => FirstOf(x.Body)).ToList();
         for (int i = 0; i < options.Count; i++)
         {
             for (int j = 0; j < i; j++)
             {
-                if (prefer is not null && prefer[j])
-                    continue;
                 var both = firsts[i].First.Intersect(firsts[j].First).ToList();
+                if (prefer is not null && prefer[j])
+                {
+                    if (both.Count > 0 && alternatives is not null)
+                        _ = preferUsed.Add(alternatives[j]);
+                    continue;
+                }
                 if (both.Count > 0)
                     diagnostics.Error("GG0200", options[i].Span, $"LL(1) conflict in {where}: this alternative and the one in line {Line(options[j].Span)} both start with {DescribeList(both)}");
             }

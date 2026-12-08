@@ -32,6 +32,8 @@ internal enum GKind
     Dot,
     Caret,
     At,
+    /// <summary><c>&amp;</c>: lookahead item (syntax rules only)</summary>
+    Ampersand,
 }
 
 internal sealed record GToken(GKind Kind, TextSpan Span, string Text)
@@ -131,6 +133,7 @@ internal sealed class GrammarLexer(string text, DiagnosticBag diagnostics)
             '~' => GKind.Tilde,
             '.' => GKind.Dot,
             '^' => GKind.Caret,
+            '&' => GKind.Ampersand,
             '@' => GKind.At,
             _ => null,
         };

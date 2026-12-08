@@ -12,7 +12,7 @@ namespace W5Logic.GrammarGen.Reader;
 ///             | ('keyword' | 'contextual') word+ ';'
 ///             | Name '^'? '=' alternative ('|' alternative)* ';'
 /// alternative = item+ ('@' (Node | flag) flag*)?        flag = 'right' | 'nonassoc' | 'prefer'
-/// item        = (label ':')? atom ('*' | '+' | '?' | '**' atom | '++' atom)*
+/// item        = '&' atom | (label ':')? atom ('*' | '+' | '?' | '**' atom | '++' atom)*
 /// atom        = 'literal' | Name | '(' item+ ('|' item+)* ')'
 /// regex       = sequence ('|' sequence)*;  sequence = postfix+
 /// postfix     = ratom ('*' | '+' | '?' | '*?' | '+?')*
@@ -193,7 +193,7 @@ internal sealed class GrammarParser
                 && (tokenWords.Contains(Current.Text) || Current.Text is "keyword" or "contextual"));
 
     private bool AtItemStart()
-        => (At(GKind.Identifier) && !AtDeclarationStart()) || At(GKind.String) || At(GKind.OpenParen);
+        => (At(GKind.Identifier) && !AtDeclarationStart()) || At(GKind.String) || At(GKind.OpenParen) || At(GKind.Ampersand);
 
     private Alternative ParseAlternative()
     {
@@ -236,6 +236,12 @@ internal sealed class GrammarParser
 
     private Syntax ParseItem()
     {
+        if (At(GKind.Ampersand))
+        {
+            var amp = Advance();
+            var target = ParseAtom("a 'literal', a token or '(' after '&'");
+            return new SyntaxLookahead(amp.Span.Cover(target.Span), target);
+        }
         Name? label = null;
         if (At(GKind.Identifier) && PeekToken(1).Kind == GKind.Colon)
         {

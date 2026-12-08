@@ -356,7 +356,10 @@ internal sealed class ParserEmitter
                         EmitDecision(options, follow);
                     else
                     {
-                        _ = w.Open($"if ({ContextualFirst(first)}RecoverTo({Set(first)}, {Recovery(Set(follow))}, {CodeWriter.String(DescribeFirst(first))}))");
+                        // a lookahead option is not named in the message: "expected ';'", not "expected ';' or '}'"
+                        var consuming = new TerminalSet(choice.Options.Where(x => x is not SyntaxLookahead).SelectMany(x => analysis.FirstOf(x).First));
+                        var what = DescribeFirst(consuming.Count > 0 ? consuming : first);
+                        _ = w.Open($"if ({ContextualFirst(first)}RecoverTo({Set(first)}, {Recovery(Set(follow))}, {CodeWriter.String(what)}))");
                         EmitDecision(options, follow);
                         _ = w.Close();
                     }
@@ -368,6 +371,12 @@ internal sealed class ParserEmitter
             case SyntaxRepeat repeat:
                 EmitRepeat(repeat, node, field, follow);
                 break;
+            case SyntaxLookahead lookahead:
+                {
+                    var first = analysis.FirstOf(lookahead).First;
+                    _ = w.Line($"ExpectAhead({Set(first)}, {CodeWriter.String(DescribeFirst(first))}, {Recovery(Set(follow))});");
+                    break;
+                }
             default:
                 EmitLeaf(syntax, field, follow);
                 break;

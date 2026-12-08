@@ -246,8 +246,65 @@ public class AnalysisTest
             F = N @prefer;
             """);
         AreEqual("""
-            (3,5): warning GG0205: prefer has no effect in a Pratt rule
-            (4,5): warning GG0205: prefer has no effect on the last alternative
+            (3,5): warning GG0205: prefer has no effect: this alternative has no conflict to resolve
+            (4,5): warning GG0205: prefer has no effect: this alternative has no conflict to resolve
+            """, diagnostics);
+    }
+
+    /// <summary>
+    /// <c>@prefer</c> on a Pratt operator: it continues the expression even when its token could
+    /// follow the expression. On an operand: its optional item is entered (greedy).
+    /// </summary>
+    [TestMethod]
+    public void PreferMakesOperatorsAndOptionalItemsGreedy()
+    {
+        var text = """
+            token Id = [a-z]+;
+            S = (Statement)*;
+            Statement = value:Expr ';'?;
+            Expr = left:Expr '-' right:Expr @Sub prefer
+                 | '-' value:Expr @Neg
+                 | name:Id arguments:Args? @Call prefer
+                 | '(' value:Expr ')' @Group;
+            Args = '(' Expr ')';
+            """;
+        AreEqual("", Analyze(text).diagnostics);
+        var (_, diagnostics) = Analyze(text.Replace(" prefer", ""));
+        StringAssert.Contains(diagnostics, "error GG0201: LL(1) conflict in the Pratt rule 'Expr': '-' can continue the expression (this operator) or follow it");
+        StringAssert.Contains(diagnostics, "error GG0201: LL(1) conflict: '(' can start this optional item or follow it");
+    }
+
+    [TestMethod]
+    public void LookaheadTakesPartInFirstAndFollow()
+    {
+        var (analysis, diagnostics) = Analyze("""
+            token Id = [a-z]+;
+            S = '{' (Statement)* '}';
+            Statement = value:V (';' | &'}');
+            V = Id;
+            """);
+        AreEqual("", diagnostics);
+        AreEqual("CloseBraceToken SemicolonToken", Set(analysis.Follow("V")));
+    }
+
+    [TestMethod]
+    public void LookaheadMisuseIsAnError()
+    {
+        var (_, diagnostics) = Analyze("""
+            token Id = [a-z]+;
+            S = '{' A B C D E '}';
+            A = &'}' Id;
+            E = Id (';' | &'}') Id;
+            B = Id (&';')*;
+            C = Id &(Id ';');
+            D = Id &S;
+            """);
+        AreEqual("""
+            (3,5): error GG0206: this lookahead (&) can never match: its tokens can't start what follows it
+            (4,8): error GG0206: a lookahead (&) inside a group must be at the end of the sequence
+            (5,8): error GG0206: a lookahead (&) can't be repeated or optional
+            (6,8): error GG0206: a lookahead (&) stands for tokens: a token or a choice of tokens
+            (7,8): error GG0206: a lookahead (&) stands for tokens: a token or a choice of tokens
             """, diagnostics);
     }
 }

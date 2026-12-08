@@ -124,6 +124,12 @@ Expr      = left:Expr op:('*' | '/') right:Expr @Binary
 
 - Items: `'literal'` (a keyword, a contextual keyword or punctuation), a token name, a rule name,
   `( … | … )` groups, `?`, `*`, `+`.
+- **Lookahead:** `&item` (a token or a choice of tokens) matches when the current token is one
+  of them and consumes nothing; never repeated. At the end: the last statement of a block needs
+  no `;`: `Statement = value:Expr (';' | &'}');` (the error message names only the consuming
+  tokens: "expected ';'"). At the start it narrows what the alternative starts with:
+  `IfStatement = &('if' | 'for') value:Expr;` starts only with `if` or `for` but reads a whole
+  expression. Its tokens must be able to start what follows it.
 - **Separated lists:** `item ** sep` (zero or more) and `item ++ sep` (one or more) are items
   separated by `sep`; a separator after the last item is allowed (`f(a, b,)`, `{ A, B, }`).
 - **Literals:** a word must be declared as `keyword` or `contextual`. Punctuation becomes a token
@@ -139,10 +145,16 @@ Expr      = left:Expr op:('*' | '/') right:Expr @Binary
   are operands (`value:Name`, prefix `'-' Expr`) or operators (infix `Expr op Expr`, postfix
   `Expr op`). **Earlier operator alternatives bind tighter.** Operators are left-associative;
   `right` and `nonassoc` after the node name change that (`a == b == c` is then an error).
-- **Flags** after `@` (with or without a node name): `right`, `nonassoc`, and `prefer`: the
-  alternative wins over the later alternatives of its rule on the tokens both can start with. It
-  resolves a known LL(1) conflict on purpose and visibly, e.g. a statement-level `if` (no `;`) over
-  an expression statement that could also start with `if`. Every other conflict is an error.
+- **Flags** after `@` (with or without a node name): `right`, `nonassoc`, and `prefer`. `prefer`
+  resolves known LL(1) conflicts on purpose and visibly; every other conflict is an error:
+  - the alternative wins over the later alternatives of its rule on the tokens both can start
+    with (a statement that starts with `if` over an expression statement);
+  - on a Pratt operator: the operator continues the expression even when its token could also
+    follow the expression (`if a { } - 1` is a subtraction, not a statement and `-1`);
+  - its optional and repeated items are greedy: a token that can start the item or follow it
+    enters the item (`name(…)` is a call even where a statement could start with `(`).
+
+  A `prefer` that resolves no conflict is a warning.
 
 ### Lexing
 
@@ -206,6 +218,7 @@ a warning; **with any error nothing is generated**.
 | GG0203 | An optional or repeated item, a list item or a separator that can be empty. |
 | GG0204 | A malformed Pratt rule: no operand alternative, an operator that can be empty, an alternative without operator, `right`/`nonassoc` on an operand, `nonassoc` on a prefix or postfix operator. |
 | GG0205 | Warning: `prefer` without effect. |
+| GG0206 | A misused lookahead (`&`): it doesn't stand for tokens, is repeated or optional, can never match (its tokens can't start what follows it), or stands inside a group but not at its end. |
 
 **Tokens**
 

@@ -214,6 +214,63 @@ public class ParserTest
 
     private static InMemoryParser? operators;
 
+    /// <summary>A lookahead <c>&amp;'}'</c>: the last statement of a block needs no <c>;</c>.</summary>
+    [TestMethod]
+    [DataRow("{ a; b }", 2, "")]
+    [DataRow("{ a; b; }", 2, "")]
+    [DataRow("{ }", 0, "")]
+    [DataRow("{ a b }", 2, "(1,5): error SYN0002: expected ';', found 'b'")]
+    [DataRow("{ a; b", 2, "(1,7): error SYN0002: expected ';', found the end of the file")]
+    public void LookaheadForTheLastStatement(string text, int count, string error)
+    {
+        var tree = Blocks.Parse(text);
+        AreEqual(error, InMemoryParser.Errors(tree));
+        AreEqual(text, tree.Root.ToFullString());
+        AreEqual(count, tree.Root.ChildNodes().Count());
+    }
+
+    private static InMemoryParser Blocks => blocks ??= new InMemoryParser("""
+        token Id = [a-z]+;
+        trivia Space = [ ]+;
+        Block = '{' statements:Statement* '}';
+        Statement = value:Id (';' | &'}');
+        """);
+
+    private static InMemoryParser? blocks;
+
+    /// <summary>
+    /// A statement that starts with <c>if</c> needs no <c>;</c> and is still an expression
+    /// (leading lookahead + greedy <c>@prefer</c>); other expression statements need a <c>;</c>
+    /// unless they are the last one.
+    /// </summary>
+    [TestMethod]
+    [DataRow("{ if a { } b; c }", "Block({ IfStatement(If(if a { })) ExprStatement(Ref(b) ;) ExprStatement(Ref(c)) })", "")]
+    [DataRow("{ if a { } - b }", "Block({ IfStatement(Sub(If(if a { }) - Ref(b))) })", "")]
+    [DataRow("{ if a { }; -b }", "Block({ IfStatement(If(if a { }) ;) ExprStatement(Neg(- Ref(b))) })", "")]
+    [DataRow("{ a - b c }", "Block({ ExprStatement(Sub(Ref(a) - Ref(b))) ExprStatement(Ref(c)) })", "(1,9): error SYN0002: expected ';', found 'c'")]
+    public void StatementsLikeW5Logic(string text, string shape, string error)
+    {
+        var tree = Statements.Parse(text);
+        AreEqual(error, InMemoryParser.Errors(tree));
+        AreEqual(shape, Statements.Shape(tree.Root));
+    }
+
+    private static InMemoryParser Statements => statements ??= new InMemoryParser("""
+        token Id = [a-z]+;
+        trivia Space = [ ]+;
+        keyword if;
+        Block = '{' statements:Statement* '}';
+        Statement^ = IfStatement @prefer | ExprStatement;
+        IfStatement = &'if' value:Expr ';'?;
+        ExprStatement = value:Expr (';' | &'}');
+        Expr = left:Expr '-' right:Expr @Sub prefer
+             | '-' value:Expr @Neg
+             | 'if' cond:Id '{' '}' @If
+             | value:Id @Ref;
+        """);
+
+    private static InMemoryParser? statements;
+
     [TestMethod]
     public void RecoveryKeepsTheFollowingStatements()
     {
