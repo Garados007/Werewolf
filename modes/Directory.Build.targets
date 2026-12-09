@@ -4,7 +4,8 @@
     info JSON of the mode group with the command line compiler:
       obj/w5logic/<group>.json   names of the elements, used options, ... (for the language
                                  validation of tools/LangConv and the scenario tests; the file
-                                 name is the group; the same path for every configuration)
+                                 name is the group; one path for every configuration: the
+                                 info does not depend on it; `dotnet clean` deletes it)
     It runs after the C# compiler, so errors in the logic are reported once (by the source
     generator), and again only when a logic file, the list of logic files or the compiler changes.
   -->
@@ -40,9 +41,11 @@
       IgnoreStandardErrorWarningFormat="true" />
   </Target>
 
-  <Target Name="W5LogicInfoFileWrites" AfterTargets="W5LogicInfo">
-    <ItemGroup>
-      <FileWrites Include="$(W5LogicInfo)" />
-    </ItemGroup>
+  <!--
+    The info JSON is outside the folder of the configuration (CI and the scripts look for it at
+    one path), so the FileWrites of the build don't cover it: Clean deletes it here.
+  -->
+  <Target Name="W5LogicCleanInfo" AfterTargets="Clean">
+    <Delete Files="$(W5LogicInfo)" />
   </Target>
 </Project>
