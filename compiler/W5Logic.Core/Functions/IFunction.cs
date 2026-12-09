@@ -63,14 +63,14 @@ internal static class Registry
     private static Dictionary<string, T> Create<T>()
         where T : IFunction
     {
+        // sorted by name: the docs list the functions in this order
         var dict = new Dictionary<string, T>();
-        foreach (var type in typeof(T).Assembly.GetTypes()
-            .Where(x => typeof(T).IsAssignableFrom(x) && !x.IsAbstract && x.IsClass))
-        {
-            if (Activator.CreateInstance(type) is not IFunction instance)
-                continue;
-            dict.Add(instance.Name, (T)instance);
-        }
+        foreach (var instance in typeof(T).Assembly.GetTypes()
+            .Where(x => typeof(T).IsAssignableFrom(x) && !x.IsAbstract && x.IsClass)
+            .Select(Activator.CreateInstance)
+            .OfType<T>()
+            .OrderBy(x => x.Name, StringComparer.Ordinal))
+            dict.Add(instance.Name, instance);
         return dict;
     }
 
