@@ -228,6 +228,50 @@ public sealed class Scene_Check : Scene
             name: "f||has(B,A)",
             value: (@f || ((@game).Labels.Contains<Label_B>() || (@game).Labels.Contains<Label_A>()))
         ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "-a",
+            value: -(@a)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "-3+b",
+            value: (-3 + @b)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "a- -b",
+            value: (@a - -(@b))
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "-(a+b)",
+            value: -((@a + @b))
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "- -a",
+            value: -(-(@a))
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "a*-b",
+            value: (@a * -(@b))
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "c%3",
+            value: (@c % 3)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "-7%3",
+            value: (-7 % 3)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "7%-3",
+            value: (7 % -3)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "a+c%b*a",
+            value: (@a + ((@c % @b) * @a))
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "-9223372036854775808",
+            value: -9223372036854775808
+        ));
     }
 
     public override void Exit(GameRoom game)

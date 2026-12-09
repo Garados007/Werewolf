@@ -114,6 +114,11 @@ internal static class CodeEmitter
                 EmitOptional(output, x.Value);
                 output.Write(")");
                 break;
+            case BoundNegate x:
+                output.Write("-(");
+                EmitOptional(output, x.Value);
+                output.Write(")");
+                break;
             case BoundCollection x: Collection(output, x); break;
             case BoundGlobal x: x.Global?.Write(output); break;
             case BoundVariable x: output.Write(Variable(x.Name.Text)); break;
@@ -409,6 +414,7 @@ internal static class CodeEmitter
             BinaryOp.Sub => " - ",
             BinaryOp.Mul => " * ",
             BinaryOp.Div => " / ",
+            BinaryOp.Mod => " % ",
             _ => throw new InvalidOperationException($"Unexpected operator {node.Op}"),
         });
         EmitOptional(output, node.Right);

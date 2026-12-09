@@ -3,3 +3,5 @@ invalid-form.w5logic(7,12): error W5L1002: Only up to one target specification w
 invalid-form.w5logic(8,12): error W5L1002: Only up to one target specification was expected but multiple was found.
 invalid-form.w5logic(11,12): error W5L1002: Invalid target `some`. Only `all`, `each` and `multi_each` are supported.
 invalid-form.w5logic(14,26): error W5L1002: The name of an argument must be a plain name.
+invalid-form.w5logic(15,46): error W5L1002: The integer 9223372036854775808 is out of range: an integer is from -9223372036854775808 to 9223372036854775807.
+invalid-form.w5logic(15,91): error W5L1002: The integer -9223372036854775809 is out of range: an integer is from -9223372036854775808 to 9223372036854775807.

@@ -41,4 +41,22 @@ public class ExpressionsTest
         AreEqual(false, bools["has(A,B)&&f"]);
         AreEqual(true, bools["f||has(B,A)"]);
     }
+
+    [TestMethod]
+    public async Task UnaryMinusAndRemainder()
+    {
+        var (ints, _) = await Run();
+        long a = 2, b = 3, c = 4;
+        AreEqual(-a, ints["-a"]);
+        AreEqual(-3 + b, ints["-3+b"]);
+        AreEqual(a - -b, ints["a- -b"]);
+        AreEqual(-(a + b), ints["-(a+b)"]);
+        AreEqual(- -a, ints["- -a"]);
+        AreEqual(a * -b, ints["a*-b"]);
+        AreEqual(c % 3, ints["c%3"]);
+        AreEqual(-7 % 3, ints["-7%3"]);
+        AreEqual(7 % -3, ints["7%-3"]);
+        AreEqual(a + c % b * a, ints["a+c%b*a"]);
+        AreEqual(long.MinValue, ints["-9223372036854775808"]);
+    }
 }

@@ -64,9 +64,7 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("5 % 2 == 1", "5 % 2", "The operator `%`")]
     [DataRow("1 in {1}", "1 in {1}", "The operator `in`")]
-    [DataRow("-1 == 1", "-1", "The unary minus")]
     [DataRow("#t(1)", "#t(1)", "A template call")]
     [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
     [DataRow("@character | filter(x = true) | count() == 1", "x = true", "A named argument in a pipe call")]
@@ -175,6 +173,59 @@ public class CompilationTest
         StringAssert.Contains(code, "    @handled = (true);\n");
         StringAssert.Contains(code, "if (!(@handled))");
         AreEqual(1, code.Split("var @handled").Length - 1, code);
+    }
+
+    /// <summary>The value of a phase's <c>start</c> func in the generated C#.</summary>
+    private static string StartValue(string start)
+    {
+        var result = Compile(("a.w5logic", Phase(start)));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code[0].Text);
+        var code = result.Code[0].Text;
+        var begin = code.IndexOf("public static bool IsStartPhase", StringComparison.Ordinal);
+        var line = code[begin..].Split('\n').First(x => x.TrimStart().StartsWith("return ", StringComparison.Ordinal));
+        return line.Trim()["return ".Length..^1];
+    }
+
+    [TestMethod]
+    [DataRow("-1 < 0", "(-1 < 0)")]
+    [DataRow("- 1 < 0", "(-1 < 0)")]
+    [DataRow("-0 == 0", "(-0 == 0)")]
+    [DataRow("007 == 7", "(7 == 7)")]
+    [DataRow("2 - -1 == 3", "((2 - -1) == 3)")]
+    [DataRow("-(1 + 2) == -3", "(-((1 + 2)) == -3)")]
+    [DataRow("- -1 == 1", "(-(-1) == 1)")]
+    [DataRow("-9223372036854775808 < 9223372036854775807", "(-9223372036854775808 < 9223372036854775807)")]
+    [DataRow("7 % 3 == 1", "((7 % 3) == 1)")]
+    [DataRow("2 + 7 % 3 * 2 == 4", "((2 + ((7 % 3) * 2)) == 4)")]
+    public void WritesTheUnaryMinusAndTheRemainder(string start, string expected)
+    {
+        AreEqual(expected, StartValue(start));
+    }
+
+    [TestMethod]
+    [DataRow("9223372036854775808 > 0", "9223372036854775808", "The integer 9223372036854775808 is out of range")]
+    [DataRow("-9223372036854775809 < 0", "-9223372036854775809", "The integer -9223372036854775809 is out of range")]
+    [DataRow("00000000000000000000000000001 > 0", "", "")]
+    public void IntegersMustFitIn64Bits(string start, string part, string message)
+    {
+        var source = Phase(start);
+        var result = Compile(("a.w5logic", source));
+        if (part == "")
+        {
+            AreEqual("", Format(result));
+            return;
+        }
+        var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
+        StringAssert.StartsWith(Format(result), $"a.w5logic(2,{column}): error W5L1002: {message}");
+    }
+
+    [TestMethod]
+    [DataRow("-true")]
+    [DataRow("1 % true == 1")]
+    public void TheUnaryMinusAndTheRemainderNeedIntegers(string start)
+    {
+        StringAssert.Contains(Format(Compile(("a.w5logic", Phase(start)))), "error W5L1201");
     }
 
     [TestMethod]

@@ -47,5 +47,17 @@ scene Check {
         add($game, label Bool, name = "a+b==5&&c>a", value = $a + $b == 5 && $c > $a);
         add($game, label Bool, name = "has(A,B)&&f", value = has($game, label A, label B) && $f);
         add($game, label Bool, name = "f||has(B,A)", value = $f || has($game, label B, label A));
+        // unary minus and remainder
+        add($game, label Int, name = "-a", value = -$a);
+        add($game, label Int, name = "-3+b", value = -3 + $b);
+        add($game, label Int, name = "a- -b", value = $a - -$b);
+        add($game, label Int, name = "-(a+b)", value = -($a + $b));
+        add($game, label Int, name = "- -a", value = - -$a);
+        add($game, label Int, name = "a*-b", value = $a * -$b);
+        add($game, label Int, name = "c%3", value = $c % 3);
+        add($game, label Int, name = "-7%3", value = -7 % 3);
+        add($game, label Int, name = "7%-3", value = 7 % -3);
+        add($game, label Int, name = "a+c%b*a", value = $a + $c % $b * $a);
+        add($game, label Int, name = "-9223372036854775808", value = -9223372036854775808);
     }
 }

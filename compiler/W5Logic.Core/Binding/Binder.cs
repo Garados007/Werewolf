@@ -483,18 +483,20 @@ internal sealed class Binder
                         Location = Loc(node),
                         Value = Expression(Req(node.Operand, node, "operand")),
                     },
-                    "-" => Unsupported(node, "The unary minus"),
+                    "-" => Req(node.Operand, node, "operand") is IntegerLiteralSyntax literal
+                        ? Integer(literal, node, negative: true)
+                        : new BoundNegate
+                        {
+                            Syntax = node.UnderlyingNode,
+                            Location = Loc(node),
+                            Value = Expression(Req(node.Operand, node, "operand")),
+                        },
                     var other => throw new InvalidOperationException($"Unexpected unary operator {other}"),
                 };
             case BinarySyntax node:
                 return Binary(node);
             case IntegerLiteralSyntax node:
-                return new BoundInteger
-                {
-                    Syntax = node.UnderlyingNode,
-                    Location = Loc(node),
-                    Value = GetId(node.Value, node, "value"),
-                };
+                return Integer(node, node, negative: false);
             case StringLiteralSyntax node:
                 return new BoundString
                 {
@@ -590,6 +592,30 @@ internal sealed class Binder
     }
 
     /// <summary>
+    /// An integer literal; with <paramref name="negative"/> the literal after a <c>-</c>
+    /// (<paramref name="node"/> is the <c>-</c> with the literal). The value must fit into the
+    /// integer type of the logic (64 bit).
+    /// </summary>
+    private BoundInteger Integer(IntegerLiteralSyntax literal, ITypedSyntax node, bool negative)
+    {
+        var token = Req(literal.Value, literal, "value");
+        var digits = token.Text.TrimStart('0');
+        var limit = negative ? "9223372036854775808" : "9223372036854775807";
+        if (digits.Length > limit.Length
+            || (digits.Length == limit.Length && string.CompareOrdinal(digits, limit) > 0))
+            diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(node),
+                $"The integer {(negative ? "-" : "")}{token.Text} is out of range: an integer is from -9223372036854775808 to 9223372036854775807.");
+        if (digits.Length == 0)
+            digits = "0";
+        return new BoundInteger
+        {
+            Syntax = node.UnderlyingNode,
+            Location = Loc(node),
+            Value = new Identifier(negative ? "-" + digits : digits, Loc(node), token),
+        };
+    }
+
+    /// <summary>
     /// <c>a | f() | g()</c> nests to the left in the syntax tree; the bound tree has one node with
     /// all calls.
     /// </summary>
@@ -661,7 +687,7 @@ internal sealed class Binder
     private IBoundExpression Binary(BinarySyntax node)
     {
         var op = Req(node.Op, node, "op").Text;
-        if (op is "%" or "in")
+        if (op is "in")
             return Unsupported(node, $"The operator `{op}`");
         var left = Expression(Req(node.Left, node, "left"));
         var right = Expression(Req(node.Right, node, "right"));
@@ -695,6 +721,7 @@ internal sealed class Binder
             "-" => Other(BinaryOp.Sub),
             "*" => Other(BinaryOp.Mul),
             "/" => Other(BinaryOp.Div),
+            "%" => Other(BinaryOp.Mod),
             _ => throw new InvalidOperationException($"Unexpected binary operator {op}"),
         };
     }

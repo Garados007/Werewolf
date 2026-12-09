@@ -681,11 +681,13 @@ internal enum BinaryOp
     Sub,
     Mul,
     Div,
+    Mod,
 }
 
 /// <summary>
 /// <c>left op right</c> with a logical (<c>||</c>, <c>&amp;&amp;</c>: bool) or an arithmetic
-/// operator (<c>+ - * /</c>: int).
+/// operator (<c>+ - * / %</c>: int; <c>%</c> is the remainder of the division with the sign of
+/// the left side, as in C#).
 /// </summary>
 internal sealed class BoundBinary : BoundExpression
 {
@@ -733,6 +735,29 @@ internal sealed class BoundNot : BoundExpression
     {
         _ = Value?.GetPreType(context);
         return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Value is not null)
+            yield return Value;
+    }
+}
+
+/// <summary><c>-value</c> (an integer literal after <c>-</c> is a negative <see cref="BoundInteger"/>)</summary>
+internal sealed class BoundNegate : BoundExpression
+{
+    public IBoundExpression? Value { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Value?.SetPostType(context, ValueType.Int);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Value?.GetPreType(context);
+        return ValueType.Int;
     }
 
     public override IEnumerable<ISourceNode> GetChildren()
@@ -989,7 +1014,7 @@ internal sealed class BoundString : BoundExpression
     }
 }
 
-/// <summary>An integer literal.</summary>
+/// <summary>An integer literal; negative if it follows a <c>-</c> (<c>-5</c>).</summary>
 internal sealed class BoundInteger : BoundExpression
 {
     public Identifier Value { get; init; } = new("");
