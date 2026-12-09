@@ -787,7 +787,8 @@ internal enum BinaryOp
 /// <summary>
 /// <c>left op right</c> with a logical (<c>||</c>, <c>&amp;&amp;</c>: bool) or an arithmetic
 /// operator (<c>+ - * / %</c>: int; <c>%</c> is the remainder of the division with the sign of
-/// the left side, as in C#).
+/// the left side, as in C#). As in C#: <c>x / 0</c> and <c>x % 0</c> fail at runtime
+/// (DivideByZeroException), the other operators wrap around on an overflow of the 64 bits.
 /// </summary>
 internal sealed class BoundBinary : BoundExpression
 {
@@ -844,7 +845,10 @@ internal sealed class BoundNot : BoundExpression
     }
 }
 
-/// <summary><c>-value</c> (an integer literal after <c>-</c> is a negative <see cref="BoundInteger"/>)</summary>
+/// <summary>
+/// <c>-value</c> (an integer literal after <c>-</c> is a negative <see cref="BoundInteger"/>).
+/// The negation of the smallest integer (-9223372036854775808) is that integer again (overflow).
+/// </summary>
 internal sealed class BoundNegate : BoundExpression
 {
     public IBoundExpression? Value { get; init; }

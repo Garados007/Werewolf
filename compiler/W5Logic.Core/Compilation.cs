@@ -174,12 +174,14 @@ public static class Compilation
             var functions = new Output();
             Functions.Registry.WriteDoc(functions);
             docs.Add(new GeneratedFile("Functions.md", functions.ToString()));
-            docs.Add(new GeneratedFile(DocWriter.FileName, DocWriter.Write(program)));
         }
         var methods = options.WriteDocs ? new Output() : null;
         _ = new Validator(program, methods).Validate();
         if (methods is not null)
             docs.Add(new GeneratedFile("Node-Methods.md", methods.ToString()));
+        // after the checks: they resolve the inheritance
+        if (options.WriteDocs)
+            docs.Add(new GeneratedFile(DocWriter.FileName, DocWriter.Write(program)));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();

@@ -741,6 +741,8 @@ internal sealed class Binder
             if (expr is not NameRefSyntax { Arguments: null } nameRef)
             {
                 diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(expr), "The name of an argument must be a plain name.");
+                // kept at its place, so the number of arguments is right
+                positional.Add(value);
                 continue;
             }
             var argName = GetId(nameRef.Name, nameRef, "name");

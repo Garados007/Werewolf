@@ -149,6 +149,35 @@ public class DocCommentTest
     }
 
     [TestMethod]
+    public void TheElementsPageKeepsCodeAndUnknownLinksAndFindsBaseDocs()
+    {
+        var result = Compile("""
+            /// See `[label L]` and [character Missing] and [character a].
+            ///
+            /// ```
+            /// [character A]
+            /// ```
+            character A : Base { func create { } }
+            /// The small a.
+            character a { }
+            abstract character Base {
+                /// Created.
+                func create { }
+            }
+            """, docs: true);
+        // only the link outside of code to an unknown element is reported
+        StringAssert.Contains(Format(result), "warning W5L1902: The link names character `Missing`");
+        AreEqual(1, result.Diagnostics.Count, Format(result));
+        var page = result.Docs.Single(x => x.HintName == "Elements.md").Text;
+        StringAssert.Contains(page, "See `[label L]` and [character Missing] and [character a](#character-a-1).");
+        StringAssert.Contains(page, "```\n[character A]\n```");
+        StringAssert.Contains(page, "| [A](#character-a) |");
+        StringAssert.Contains(page, "| [a](#character-a-1) | The small a. |");
+        // the func without a doc shows the doc of the base
+        StringAssert.Contains(page, "#### `func create`\n\nCreated.");
+    }
+
+    [TestMethod]
     public void WritesTheElementsPage()
     {
         var result = Compile("""

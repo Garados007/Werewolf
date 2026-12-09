@@ -308,6 +308,13 @@ public class CompilationTest
     }
 
     [TestMethod]
+    public void AnArgumentWithAWrongNameIsReportedOnce()
+    {
+        var result = Compile(("a.w5logic", Phase() + "character C { func view { if let $c = @character | get(1 = 0) { character C } else { character C } } }\n"));
+        AreEqual("a.w5logic(7,56): error W5L1002: The name of an argument must be a plain name.", Format(result));
+    }
+
+    [TestMethod]
     public void TrueAndFalseAreNoNames()
     {
         // a name argument (the member of get_with) can't be a literal
@@ -773,9 +780,9 @@ public class CompilationTest
         var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
         AreEqual("", Format(result));
         AreEqual(0, result.Code.Count);
-        AreEqual("Functions.md Elements.md Node-Methods.md", string.Join(" ", result.Docs.Select(x => x.HintName)));
+        AreEqual("Functions.md Node-Methods.md Elements.md", string.Join(" ", result.Docs.Select(x => x.HintName)));
         StringAssert.StartsWith(result.Docs[0].Text, "# Functions\n");
-        StringAssert.StartsWith(result.Docs[1].Text, "# Elements\n");
-        StringAssert.Contains(result.Docs[2].Text, "### func `start`");
+        StringAssert.StartsWith(result.Docs[2].Text, "# Elements\n");
+        StringAssert.Contains(result.Docs[1].Text, "### func `start`");
     }
 }

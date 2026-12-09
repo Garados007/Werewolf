@@ -30,6 +30,9 @@ internal sealed class DocComment
         @"\[(mode|character|label|phase|scene|voting|option|win|sequence|event) ([A-Za-z_][A-Za-z0-9_]*)\]",
         RegexOptions.CultureInvariant);
 
+    /// <summary>Inline code: links in it are text.</summary>
+    private static readonly Regex CodePattern = new("`[^`]*`", RegexOptions.CultureInvariant);
+
     private static readonly Regex SeePattern = new(
         @"^\[?(mode|character|label|phase|scene|voting|option|win|sequence|event) ([A-Za-z_][A-Za-z0-9_]*)\]?$",
         RegexOptions.CultureInvariant);
@@ -83,6 +86,7 @@ internal sealed class DocComment
                 tags.Add(new Tag(current.Name, current.Text.ToString().Trim(), current.Location));
             tag = null;
         }
+        var fence = false;
         foreach (var (raw, location) in lines)
         {
             // `/// text`: one space after the slashes belongs to the comment syntax
@@ -118,7 +122,11 @@ internal sealed class DocComment
                 continue;
             }
             text.Add(line);
-            FindLinks(line, location.Span.Start + offset, location, links);
+            // a code block (```) has no links
+            if (trimmed.StartsWith("```", StringComparison.Ordinal))
+                fence = !fence;
+            else if (!fence)
+                FindLinks(line, location.Span.Start + offset, location, links);
         }
         EndTag();
         foreach (var see in tags.Where(x => x.Name == "see"))
@@ -141,9 +149,17 @@ internal sealed class DocComment
             new Location(first.File, Syntax.TextSpan.FromBounds(first.Span.Start, last.Span.End)));
     }
 
+    /// <summary>The links of a line outside of inline code.</summary>
+    private static IEnumerable<Match> LinkMatches(string line)
+    {
+        var code = CodePattern.Matches(line).Cast<Match>().ToList();
+        return LinkPattern.Matches(line).Cast<Match>()
+            .Where(x => !code.Any(y => x.Index >= y.Index && x.Index < y.Index + y.Length));
+    }
+
     private static void FindLinks(string line, int start, Location location, List<Link> links)
     {
-        foreach (Match match in LinkPattern.Matches(line))
+        foreach (var match in LinkMatches(line))
             links.Add(new Link(
                 match.Groups[1].Value,
                 match.Groups[2].Value,
@@ -170,16 +186,38 @@ internal sealed class DocComment
     }
 
     /// <summary>
-    /// The Markdown of <paramref name="text"/> with the links <c>[kind Name]</c> as links to the
-    /// sections of the elements page (<see cref="Anchor"/>).
+    /// The Markdown of <paramref name="text"/> with the links <c>[kind Name]</c> as links to
+    /// <c>#anchor</c>; a link without an anchor (<paramref name="anchor"/> gives <c>null</c>: the
+    /// element doesn't exist) and a link in code stay as written.
     /// </summary>
-    public static string WithLinks(string text)
-        => LinkPattern.Replace(text, x => $"[{x.Groups[1].Value} {x.Groups[2].Value}](#{Anchor(x.Groups[1].Value, x.Groups[2].Value)})");
+    public static string WithLinks(string text, Func<string, string, string?> anchor)
+    {
+        var fence = false;
+        return string.Join("\n", text.Split('\n').Select(line =>
+        {
+            if (line.TrimStart().StartsWith("```", StringComparison.Ordinal))
+            {
+                fence = !fence;
+                return line;
+            }
+            if (fence)
+                return line;
+            var result = new StringBuilder();
+            var position = 0;
+            foreach (var match in LinkMatches(line))
+            {
+                var (kind, name) = (match.Groups[1].Value, match.Groups[2].Value);
+                _ = result.Append(line, position, match.Index - position);
+                _ = anchor(kind, name) is { } target
+                    ? result.Append($"[{kind} {name}](#{target})")
+                    : result.Append(match.Value);
+                position = match.Index + match.Length;
+            }
+            return result.Append(line, position, line.Length - position).ToString();
+        }));
+    }
 
     /// <summary>The text of <c>@see</c>: a link with or without brackets, or any text.</summary>
-    public static string SeeText(string text)
-        => WithLinks(SeePattern.IsMatch(text) && !text.StartsWith("[", StringComparison.Ordinal) ? $"[{text}]" : text);
-
-    /// <summary>The anchor of the heading <c>kind Name</c> (as GitHub creates it).</summary>
-    public static string Anchor(string kind, string name) => $"{kind}-{name}".ToLowerInvariant();
+    public static string SeeText(string text, Func<string, string, string?> anchor)
+        => WithLinks(SeePattern.IsMatch(text) && !text.StartsWith("[", StringComparison.Ordinal) ? $"[{text}]" : text, anchor);
 }
