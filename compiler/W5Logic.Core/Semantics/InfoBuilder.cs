@@ -3,9 +3,20 @@ using W5Logic.Binding;
 
 namespace W5Logic;
 
-/// <summary>The info of the sources: the names of the elements, the used options, ... (sorted).</summary>
+/// <summary>
+/// The info of the sources: the names of the elements, the used options, ... (sorted). Only the
+/// elements with code: abstract elements are no part of a game, they need no texts.
+/// </summary>
 internal static class InfoBuilder
 {
+    private static IEnumerable<KeyValuePair<string, T>> Concrete<T>(Dictionary<string, T> dict)
+        where T : Symbol
+        => dict.Where(x => !x.Value.IsAbstract);
+
+    private static IEnumerable<string> Names<T>(Dictionary<string, T> dict)
+        where T : Symbol
+        => Concrete(dict).Select(x => x.Key).Order(StringComparer.Ordinal);
+
     public static Info Build(BoundProgram program)
     {
         static IEnumerable<string> SearchForUsedOptions(BoundBlock block)
@@ -19,19 +30,19 @@ internal static class InfoBuilder
         }
         return new Info
         {
-            Modes = { program.Modes.Keys.Order(StringComparer.Ordinal) },
-            Phases = { program.Phases.Keys.Order(StringComparer.Ordinal) },
-            Scenes = { program.Scenes.Keys.Order(StringComparer.Ordinal) },
+            Modes = { Names(program.Modes) },
+            Phases = { Names(program.Phases) },
+            Scenes = { Names(program.Scenes) },
             Labels =
             {
-                program.Labels
+                Concrete(program.Labels)
                     .Select(x => (x.Key, new LogicTools.LabelInfo { Target = x.Value.Target }))
                     .OrderBy(x => x.Key, StringComparer.Ordinal)
             },
-            Characters = { program.Characters.Keys.Order(StringComparer.Ordinal) },
+            Characters = { Names(program.Characters) },
             Votings =
             {
-                program.Votings.Select(x =>
+                Concrete(program.Votings).Select(x =>
                     (x.Key, new VotingInfo
                     {
                         UsedOptions =
@@ -44,11 +55,11 @@ internal static class InfoBuilder
                     })
                 ).OrderBy(x => x.Key, StringComparer.Ordinal)
             },
-            Options = { program.Options.Keys.Order(StringComparer.Ordinal) },
+            Options = { Names(program.Options) },
             Sequences =
             {
                 // auto steps and sequences with only auto steps are never shown, they need no texts
-                program.Sequences
+                Concrete(program.Sequences)
                 .Where(x => x.Value.Steps.Count == 0 || x.Value.Steps.Any(y => !y.IsAuto))
                 .Select(x =>
                     (x.Key, new SequenceInfo
@@ -58,7 +69,7 @@ internal static class InfoBuilder
                 )
                 .OrderBy(x => x.Key, StringComparer.Ordinal)
             },
-            Events = { program.Events.Keys.Order(StringComparer.Ordinal) },
+            Events = { Names(program.Events) },
             PlayerNotification =
             {
                 new List<BoundBlock>

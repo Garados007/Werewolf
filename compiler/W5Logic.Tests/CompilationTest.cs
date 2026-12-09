@@ -459,6 +459,34 @@ public class CompilationTest
         AreEqual("M", string.Join(" ", result.Info!.Modes));
     }
 
+    /// <summary>Abstract elements have no class: no start phase, no event and no info.</summary>
+    [TestMethod]
+    public void AbstractPhasesEventsAndLabelsHaveNoCodeAndNoInfo()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract phase A {
+                func start { false }
+                func next { phase P }
+                func background { "b" }
+                func theme { "#000000" }
+            }
+            abstract event E { func enable { true } func finished { true } target now { step s { } } }
+            event F : E { }
+            abstract label L { target { character } }
+            label M : L { }
+            mode X { }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        CSharpCheck.Compiles(code);
+        IsFalse(code.Contains("Phase_A", StringComparison.Ordinal), code);
+        IsFalse(code.Contains("Event_E", StringComparison.Ordinal), code);
+        StringAssert.Contains(code, "typeof(Event_F)");
+        AreEqual("P", string.Join(" ", result.Info!.Phases));
+        AreEqual("F", string.Join(" ", result.Info.Events));
+        AreEqual("M", string.Join(" ", result.Info.Labels.Keys));
+    }
+
     /// <summary>Some errors are only found when the inheritance is resolved (after the other
     /// checks); they must be reported without code as well.</summary>
     [TestMethod]

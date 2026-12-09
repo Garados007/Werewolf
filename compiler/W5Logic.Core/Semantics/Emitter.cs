@@ -83,7 +83,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine("public override Phase? GetStartPhase(GameRoom game)");
         output.WriteBlockBegin();
         output.WriteLine("var phases = new List<Phase>();");
-        foreach (var (phase, _) in Phases)
+        foreach (var (phase, _) in Phases.Where(x => !x.Value.IsAbstract))
         {
             output.WriteLine($"if (Phase_{phase}.IsStartPhase(game))");
             output.Push();
@@ -109,7 +109,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
 
         output.Write("private static readonly Type[] events = ");
-        output.WriteCommaSeparatedList("{", Events.Keys.Select(x => $"typeof(Event_{x})"), "}");
+        output.WriteCommaSeparatedList("{", Events.Where(x => !x.Value.IsAbstract).Select(x => $"typeof(Event_{x.Key})"), "}");
         output.WriteLine(";");
         output.WriteLine();
         output.WriteLine("public override ReadOnlySpan<Type> GetEvents()");
