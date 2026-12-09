@@ -30,10 +30,8 @@ public class ResolverTest
             Cond = '#if' Ident;
             """);
         AreEqual("", diagnostics);
-        CollectionAssert.AreEqual(
-            new[] { "LetKeyword", "Ident", "Space", "HashIf", "EqualsEqualsToken", "SemicolonToken" },
-            grammar.Tokens.Select(x => x.Name).ToArray());
-        CollectionAssert.AreEqual(new[] { 0, 1, 2, 3, 4, 5 }, grammar.Tokens.Select(x => x.Priority).ToArray());
+        AreEqual("LetKeyword Ident Space HashIf EqualsEqualsToken SemicolonToken", string.Join(" ", grammar.Tokens.Select(x => x.Name)));
+        AreEqual("0 1 2 3 4 5", string.Join(" ", grammar.Tokens.Select(x => x.Priority)));
         IsTrue(grammar.Contextual.Contains("step"));
         var cond = grammar.Rule("Cond")!.Declaration.Alternatives[0].Body.AsSequence()[0];
         AreEqual("HashIf", ((TokenSymbol)grammar.Symbols[cond]).Token.Name);
@@ -102,7 +100,7 @@ public class ResolverTest
                  | Let;
             """);
         AreEqual("", diagnostics);
-        CollectionAssert.AreEqual(new[] { "File", "Let", "Binary", "Name" }, grammar.Nodes.Select(x => x.Name).ToArray());
+        AreEqual("File Let Binary Name", string.Join(" ", grammar.Nodes.Select(x => x.Name)));
         var let = grammar.Nodes.Single(x => x.Name == "Let").Fields;
         AreEqual(new FieldType("name", false, true, null), let[0]);
         AreEqual(new FieldType("value", false, false, "Expr"), let[1]);
@@ -150,7 +148,7 @@ public class ResolverTest
             (6,15): error GG0101: node 'Name' is declared twice
             """, diagnostics);
         var binary = grammar.Nodes.Single(x => x.Name == "Binary");
-        CollectionAssert.AreEqual(new[] { "left", "op", "right" }, binary.Fields.Select(x => x.Label).ToArray());
+        AreEqual("left op right", string.Join(" ", binary.Fields.Select(x => x.Label)));
         IsTrue(binary.Fields[1].IsToken);
     }
 

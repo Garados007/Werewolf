@@ -124,9 +124,8 @@ public class AnalysisTest
             """);
         AreEqual("", diagnostics);
         var pratt = analysis.Pratt["Expr"];
-        CollectionAssert.AreEqual(
-            new[] { "Infix 1", "Infix 2", "Infix 3", "Prefix 4", "Postfix 5", "Infix 6", "Primary 0", "Primary 0" },
-            pratt.Select(x => $"{x.Shape} {x.Precedence}").ToArray());
+        AreEqual("Infix 1, Infix 2, Infix 3, Prefix 4, Postfix 5, Infix 6, Primary 0, Primary 0",
+            string.Join(", ", pratt.Select(x => $"{x.Shape} {x.Precedence}")));
         AreEqual("Id MinusToken OpenParenToken", Set(analysis.First("Expr")));
         // the operators are not in FOLLOW: the Pratt loop takes them
         AreEqual("CloseParenToken SemicolonToken", Set(analysis.Follow("Expr")));

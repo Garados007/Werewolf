@@ -43,7 +43,7 @@ public class GeneratorTest
                 .Select(x => MetadataReference.CreateFromFile(x.Location)),
             options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 
-    private static GeneratorDriver Driver(string grammar, string path = "/src/test.grammar")
+    private static CSharpGeneratorDriver Driver(string grammar, string path = "/src/test.grammar")
         => CSharpGeneratorDriver.Create(
             generators: [new GrammarGenerator().AsSourceGenerator()],
             additionalTexts: [new GrammarText(path, grammar)],
@@ -62,8 +62,8 @@ public class GeneratorTest
     {
         var (compilation, diagnostics, result) = Run(AutomatonTest.Language);
         AreEqual(0, diagnostics.Length, string.Join("\n", diagnostics));
-        CollectionAssert.AreEqual(new[] { "Lexer.g.cs", "SyntaxKind.g.cs" },
-            result.GeneratedTrees.Select(x => string.Join(".", Path.GetFileName(x.FilePath).Split('.')[2..])).Order().ToArray());
+        AreEqual("Lexer.g.cs SyntaxKind.g.cs",
+            string.Join(" ", result.GeneratedTrees.Select(x => string.Join(".", Path.GetFileName(x.FilePath).Split('.')[2..])).Order()));
         IsTrue(result.GeneratedTrees.All(x => Path.GetFileName(x.FilePath).StartsWith("test.", StringComparison.Ordinal)));
         var errors = compilation.GetDiagnostics().Where(x => x.Severity >= DiagnosticSeverity.Warning).ToList();
         AreEqual(0, errors.Count, string.Join("\n", errors));

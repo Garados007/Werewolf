@@ -51,7 +51,7 @@ public class ReaderTest
         var doc = (TokenDeclaration)file.Declarations[4];
         AreEqual(TokenRole.Doc, doc.Role);
         var keywords = (KeywordDeclaration)file.Declarations[5];
-        CollectionAssert.AreEqual(new[] { "let", "if" }, keywords.Words.Select(x => x.Text).ToArray());
+        AreEqual("let if", string.Join(" ", keywords.Words.Select(x => x.Text)));
         IsTrue(((KeywordDeclaration)file.Declarations[6]).Contextual);
         IsTrue(((RuleDeclaration)file.Declarations[8]).NoNode);
         var expr = (RuleDeclaration)file.Declarations[11];
