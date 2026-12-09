@@ -276,7 +276,9 @@ public class CompilationTest
     [TestMethod]
     [DataRow("1 in 1", "The right side of `in` must be a collection")]
     [DataRow("1 in {\"a\"}", "A value of type")]
-    [DataRow("{1} in {1}", "A value of type")]
+    [DataRow("{1} in {1}", "The left side of `in` can't be a collection")]
+    [DataRow("{1} in {{1}, {2}}", "The left side of `in` can't be a collection")]
+    [DataRow("{1} in {}", "The left side of `in` can't be a collection")]
     [DataRow("phase P in {1}", "A value of type")]
     [DataRow("1 in {{1}}", "A value of type")]
     public void TheInOperatorNeedsAMatchingCollection(string start, string message)

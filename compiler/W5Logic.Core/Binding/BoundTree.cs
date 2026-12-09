@@ -744,6 +744,12 @@ internal sealed class BoundIn : BoundExpression
     {
         var left = Left?.GetPreType(context) ?? ValueType.Void;
         var right = Right?.GetPreType(context) ?? ValueType.Void;
+        // collections would be compared by reference
+        if (left.CollectionDepth > 0)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, $"The left side of `in` can't be a collection. (returned: {left})");
+            return ValueType.Bool;
+        }
         if (right.CollectionDepth == 0)
         {
             context.Diagnostics.Error(DiagnosticCodes.Type, this, $"The right side of `in` must be a collection. (returned: {right})");
