@@ -3,8 +3,8 @@ using System.Reflection;
 namespace W5Logic.Tests;
 
 /// <summary>
-/// Small inputs with semantic errors (<c>Semantics/Errors/*.w5logic</c>): each one is compiled
-/// alone and its diagnostics are compared with the snapshot next to it (<c>.txt</c>, one
+/// Small inputs with semantic errors (<c>Semantics/Errors/*.w5logic</c>, or a folder of files that
+/// are compiled together): each one is compiled alone and its diagnostics are compared with the snapshot next to it (<c>.txt</c>, one
 /// diagnostic per line; regenerate with <c>WW_GOLDEN_UPDATE=1</c>). Together the inputs produce
 /// every semantic diagnostic code.
 /// </summary>
@@ -15,14 +15,22 @@ public class DiagnosticSnapshotTest
 
     public static IEnumerable<object[]> Inputs
         => System.IO.Directory.EnumerateFiles(Directory, "*.w5logic")
+            .Concat(System.IO.Directory.EnumerateDirectories(Directory))
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal)
             .Select(x => new object[] { x! });
 
+    /// <summary>A file alone or the files of a folder together (paths <c>folder/file.w5logic</c>).</summary>
     private static CompileResult Compile(string input)
     {
-        var text = File.ReadAllText(Path.Combine(Directory, input)).ReplaceLineEndings("\n");
-        return Compilation.Compile([(input, text)], new CompileOptions { Namespace = "Test" });
+        var path = Path.Combine(Directory, input);
+        List<string> files = System.IO.Directory.Exists(path)
+            ? [.. System.IO.Directory.EnumerateFiles(path, "*.w5logic").Order(StringComparer.Ordinal)]
+            : [path];
+        var sources = files.Select(x => (
+            Path.GetRelativePath(Directory, x).Replace('\\', '/'),
+            File.ReadAllText(x).ReplaceLineEndings("\n")));
+        return Compilation.Compile(sources, new CompileOptions { Namespace = "Test" });
     }
 
     private static string Format(CompileResult result)
@@ -42,6 +50,11 @@ public class DiagnosticSnapshotTest
         Repo.Snapshot(Path.Combine(Directory, Path.ChangeExtension(input, ".txt")), Format(result));
     }
 
+    /// <summary>
+    /// Every code has an input, except <see cref="DiagnosticCodes.Internal"/>: an internal error is
+    /// a bug of the compiler, an input for it (<c>internal.w5logic</c>) only lasts until the bug is
+    /// fixed.
+    /// </summary>
     [TestMethod]
     public void EverySemanticCodeIsCovered()
     {
@@ -49,6 +62,7 @@ public class DiagnosticSnapshotTest
             .GetFields(BindingFlags.Public | BindingFlags.Static)
             .Where(x => x.IsLiteral)
             .Select(x => (string)x.GetRawConstantValue()!)
+            .Where(x => x != DiagnosticCodes.Internal)
             .Order(StringComparer.Ordinal)
             .ToList();
         var covered = Inputs
@@ -62,7 +76,7 @@ public class DiagnosticSnapshotTest
     [TestMethod]
     public void EverySnapshotHasAnInput()
     {
-        var inputs = Inputs.Select(x => Path.ChangeExtension((string)x[0], ".txt")).ToList();
+        var inputs = Inputs.Select(x => Path.ChangeExtension((string)x[0], ".txt")).Order(StringComparer.Ordinal).ToList();
         var snapshots = System.IO.Directory.EnumerateFiles(Directory, "*.txt")
             .Select(Path.GetFileName)
             .Order(StringComparer.Ordinal)

@@ -1,0 +1,5 @@
+// a label inherits a member of a label of the other file with another type
+abstract label Base {
+    target { character }
+    with int x;
+}

@@ -1,0 +1,3 @@
+// a redefinition and an inheritance loop between two files
+character C { }
+character X : Y { }
