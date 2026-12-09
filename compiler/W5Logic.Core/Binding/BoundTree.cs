@@ -129,15 +129,16 @@ internal sealed class BoundBlock : BoundNode, IBoundStatement
     }
 
     /// <summary>
-    /// The merged block of a func or step and the ones of the same name of its bases
-    /// (<paramref name="blocks"/>: the own one first, then the bases'): its parts run one after
-    /// the other, the bases' first, and the last one gives the value. A part that is reached on
-    /// two ways (a diamond of bases) runs once. The parts keep their own types.
+    /// The merged block of a func or step and the ones of the same name of its bases:
+    /// <paramref name="blocks"/> in the order of <see cref="Inheritance.Order"/>. Its parts run
+    /// one after the other in this order and the last one gives the value. A part that is
+    /// reached on two ways (a diamond of bases) runs once, at its first place. The parts keep
+    /// their own types.
     /// </summary>
     public static BoundBlock Combine(IEnumerable<BoundBlock> blocks)
     {
         var result = new BoundBlock();
-        foreach (var block in blocks.Reverse())
+        foreach (var block in blocks)
         {
             foreach (var part in block.Parts.Count > 0 ? block.Parts : [block])
             {

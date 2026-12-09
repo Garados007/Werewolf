@@ -34,6 +34,21 @@ internal static class SymbolExtensions
         => symbol.IsResolved ? (T)symbol.Resolved : symbol;
 }
 
+/// <summary>The order in which the members of an element and of its bases run.</summary>
+internal static class Inheritance
+{
+    /// <summary>
+    /// Declaration order: the members of the bases in the order the bases are listed (each base
+    /// with its own bases first, depth first), then the own members. With
+    /// <c>D : B, C</c>, <c>B : A</c> and <c>C : A</c> the code of a func runs A, B, C, D (a base
+    /// reached twice runs once, at its first place: see <see cref="BoundBlock.Combine"/>).
+    /// <paramref name="bases"/> are the members of the resolved bases, so they are already in
+    /// this order.
+    /// </summary>
+    public static IEnumerable<T> Order<T>(IEnumerable<T> own, IEnumerable<IEnumerable<T>> bases)
+        => bases.SelectMany(x => x).Concat(own);
+}
+
 internal enum SymbolKind
 {
     Mode,
@@ -108,7 +123,7 @@ internal abstract class CodeSymbol(SymbolKind kind, Identifier name, bool isAbst
     public BoundFunc? Get(string name) => Funcs.Find(x => x.Name.Text == name);
 
     protected void MergeFuncs(CodeSymbol result, IReadOnlyList<Symbol> bases)
-        => result.Funcs.AddRange(BoundFunc.Combine(Funcs.Concat(bases.Cast<CodeSymbol>().SelectMany(x => x.Funcs))));
+        => result.Funcs.AddRange(BoundFunc.Combine(Inheritance.Order(Funcs, bases.Cast<CodeSymbol>().Select(x => x.Funcs))));
 }
 
 internal sealed class ModeSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
@@ -287,8 +302,8 @@ internal sealed class EventSymbol(Identifier name, bool isAbstract, Location loc
         var result = new EventSymbol(Name, IsAbstract, Location!, Declaration);
         MergeFuncs(result, bases);
         var all = bases.Cast<EventSymbol>().ToList();
-        // one target per scope and name, the ones of the bases first
-        var targets = all.SelectMany(x => x.Targets).Concat(Targets)
+        // one target per scope and name
+        var targets = Inheritance.Order(Targets, all.Select(x => x.Targets))
             .GroupBy(x => (x.TargetSpecifier, x.Target.Text));
         foreach (var group in targets)
         {
@@ -377,14 +392,18 @@ internal sealed class BoundFunc(Identifier name, BoundBlock body, Location? loca
     public DocComment? Doc { get; init; }
 
     /// <summary>
-    /// One func per name (in the order of the first one, the own funcs first); a name with
-    /// several funcs gets a merged body (<see cref="BoundBlock.Combine"/>).
+    /// One func per name (<paramref name="funcs"/> in the order of <see cref="Inheritance.Order"/>);
+    /// a name with several funcs gets a merged body (<see cref="BoundBlock.Combine"/>) and the
+    /// doc of the nearest func that has one.
     /// </summary>
     public static IEnumerable<BoundFunc> Combine(IEnumerable<BoundFunc> funcs)
     {
-        return funcs.GroupBy(x => x.Name.Text)
+        return funcs.Distinct().GroupBy(x => x.Name.Text)
             .Select(x => x.Count() == 1 ? x.First()
-                : new BoundFunc(new Identifier(x.Key), BoundBlock.Combine(x.Select(x => x.Body)), null, null) { Doc = x.First().Doc });
+                : new BoundFunc(new Identifier(x.Key), BoundBlock.Combine(x.Select(x => x.Body)), null, null)
+                {
+                    Doc = x.Reverse().Select(x => x.Doc).FirstOrDefault(x => x is not null),
+                });
     }
 }
 
@@ -408,21 +427,22 @@ internal sealed class BoundStep(Identifier name, bool isAuto, BoundBlock body, L
     public DocComment? Doc { get; init; }
 
     /// <summary>
-    /// One step per name, the steps of the bases first (<paramref name="steps"/>: the own ones
-    /// first, then the bases'). A name with several steps gets a merged body
+    /// One step per name, in the order of <see cref="Inheritance.Order"/> (a step keeps the place
+    /// of its first part). A name with several steps gets a merged body
     /// (<see cref="BoundBlock.Combine"/>); it is an auto step only if every part is one, otherwise
     /// it would hide a step that needs the players.
     /// </summary>
     public static IEnumerable<BoundStep> Combine(IEnumerable<BoundStep> own, IEnumerable<IEnumerable<BoundStep>> bases)
     {
-        var all = own.ToList();
-        var order = bases.SelectMany(x => x).Concat(all).Select(x => x.Name.Text).Distinct().ToList();
-        var byName = all.Concat(bases.SelectMany(x => x)).GroupBy(x => x.Name.Text).ToDictionary(x => x.Key, x => x.ToList());
-        foreach (var name in order)
+        foreach (var group in Inheritance.Order(own, bases).Distinct().GroupBy(x => x.Name.Text))
         {
-            var steps = byName[name];
-            yield return steps.Count == 1 ? steps[0]
-                : new BoundStep(steps[0].Name, steps.All(x => x.IsAuto), BoundBlock.Combine(steps.Select(x => x.Body)), steps[0].Location!, steps[0].Syntax) { Doc = steps[0].Doc };
+            var steps = group.ToList();
+            var last = steps[^1];
+            yield return steps.Count == 1 ? last
+                : new BoundStep(last.Name, steps.All(x => x.IsAuto), BoundBlock.Combine(steps.Select(x => x.Body)), last.Location!, last.Syntax)
+                {
+                    Doc = steps.AsEnumerable().Reverse().Select(x => x.Doc).FirstOrDefault(x => x is not null),
+                };
         }
     }
 }

@@ -570,6 +570,43 @@ public class CompilationTest
         StringAssert.Contains(code, "out var @y1, out _");
     }
 
+    /// <summary>The notifications of a class in the order of the code.</summary>
+    private static string Notifications(string code)
+        => string.Join(" ", System.Text.RegularExpressions.Regex.Matches(code, "CoreNotification\\(null, \"([a-z0-9]+)\"\\)").Select(x => x.Groups[1].Value));
+
+    /// <summary>
+    /// The parts of a merged func run in declaration order: the bases as listed, each with its
+    /// own bases first, a base reached twice once, then the own part. Steps the same.
+    /// </summary>
+    [TestMethod]
+    public void MergedCodeRunsInDeclarationOrder()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract scene A { phase P; func start { notify a; } }
+            abstract scene B : A { func start { notify b; } }
+            abstract scene C : A { func start { notify c; } }
+            scene D : B, C { func start { notify d; } }
+            scene E : C, B { }
+            abstract scene F { func start { notify f; } }
+            scene G : F, A { after { D, E } }
+            abstract sequence SA { step x { notify xa; } step y { notify ya; } }
+            abstract sequence SB { step y { notify yb; } step z { notify zb; } }
+            sequence S : SA, SB { step x { notify xs; } step w { notify ws; } }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        CSharpCheck.Compiles(code);
+        AreEqual("a b c d", Notifications(Class(code, "Scene_D")));
+        AreEqual("a c b", Notifications(Class(code, "Scene_E")));
+        AreEqual("f a", Notifications(Class(code, "Scene_G")));
+        var s = Class(code, "Sequence_S");
+        AreEqual("xa xs ya yb zb ws", Notifications(s));
+        StringAssert.Contains(s, "0 => \"x\",");
+        StringAssert.Contains(s, "1 => \"y\",");
+        StringAssert.Contains(s, "2 => \"z\",");
+        StringAssert.Contains(s, "3 => \"w\",");
+    }
+
     /// <summary>The checks and the info use the members of the bases.</summary>
     [TestMethod]
     public void ChecksUseTheMembersOfTheBases()
