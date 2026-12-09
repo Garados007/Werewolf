@@ -24,7 +24,7 @@ internal sealed class Output(bool lineDirectives = false)
     /// of inner statements) is mapped to the place of <paramref name="node"/> in its source. A
     /// node without a place keeps the mapping of the outer statement.
     /// </summary>
-    public void BeginStatement(Ast.ISourceNode node)
+    public void BeginStatement(Binding.ISourceNode node)
     {
         if (LineDirectives)
             spans.Push(Span(node) ?? (spans.Count > 0 ? spans.Peek() : null));
@@ -37,7 +37,7 @@ internal sealed class Output(bool lineDirectives = false)
             _ = spans.Pop();
     }
 
-    private static SourceSpan? Span(Ast.ISourceNode node)
+    private static SourceSpan? Span(Binding.ISourceNode node)
     {
         if (node.Location is not { } location)
             return null;

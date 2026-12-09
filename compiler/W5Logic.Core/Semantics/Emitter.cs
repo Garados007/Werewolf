@@ -1,137 +1,17 @@
-using W5Logic.Ast;
 using LogicTools;
+using W5Logic.Binding;
 
 namespace W5Logic;
 
-internal sealed class Generator
+/// <summary>
+/// Writes the C# code of the elements. Reads the bound tree with its types (after the
+/// <see cref="Validator"/>) and the resolved inheritance (<see cref="Binder.ResolveInheritance"/>).
+/// </summary>
+internal sealed class Emitter(BoundProgram program)
 {
-    public Dictionary<string, ModeNode> Modes { get; } = [];
-    public Dictionary<string, PhaseNode> Phases { get; } = [];
-    public Dictionary<string, SceneNode> Scenes { get; } = [];
-    public Dictionary<string, LabelNode> Labels { get; } = [];
-    public Dictionary<string, CharacterNode> Characters { get; } = [];
-    public Dictionary<string, VotingNode> Votings { get; } = [];
-    public Dictionary<string, OptionNode> Options { get; } = [];
-    public Dictionary<string, WinNode> Wins { get; } = [];
-    public Dictionary<string, SequenceNode> Sequences { get; } = [];
-    public Dictionary<string, EventNode> Events { get; } = [];
+    private Dictionary<string, PhaseSymbol> Phases => program.Phases;
 
-    public Flow? Flow { get; set; }
-
-    public DiagnosticBag Diagnostics { get; }
-
-    public Generator(IEnumerable<Ast.File> files, DiagnosticBag diagnostics)
-    {
-        Diagnostics = diagnostics;
-        foreach (var file in files)
-        {
-            Move(Modes, file.Modes);
-            Move(Phases, file.Phases);
-            Move(Scenes, file.Scenes);
-            Move(Labels, file.Labels);
-            Move(Characters, file.Characters);
-            Move(Votings, file.Votings);
-            Move(Options, file.Options);
-            Move(Wins, file.Wins);
-            Move(Sequences, file.Sequences);
-            Move(Events, file.Events);
-        }
-    }
-
-    private void Move<T>(Dictionary<string, T> target, List<T> source)
-        where T : NodeBase
-    {
-        foreach (var item in source)
-        {
-            var name = item.Name.Text;
-            if (!target.TryAdd(name, item))
-            {
-                Diagnostics.Error(DiagnosticCodes.Redefinition, item, $"Redefinition of {typeof(T).Name} `{name}`.");
-            }
-        }
-    }
-
-    public IReadOnlyList<LogicDiagnostic> Validate(Output? docs)
-    {
-        return new Validator(this, docs).Validate();
-    }
-
-    public Info GetInfo()
-    {
-        static IEnumerable<string> SearchForUsedOptions(CodeBlock block)
-        {
-            return ((IAstQueryable)block)
-                .GetAll(x => x is TypedNameExpression)
-                .Cast<TypedNameExpression>()
-                .Where(x => x.Type == NameType.Option)
-                .Select(x => x.Name.Text)
-                .Distinct();
-        }
-        return new Info
-        {
-            Modes = { Modes.Keys.Order(StringComparer.Ordinal) },
-            Phases = { Phases.Keys.Order(StringComparer.Ordinal) },
-            Scenes = { Scenes.Keys.Order(StringComparer.Ordinal) },
-            Labels =
-            {
-                Labels
-                    .Select(x => (x.Key, new LogicTools.LabelInfo { Target = x.Value.Target }))
-                    .OrderBy(x => x.Key, StringComparer.Ordinal)
-            },
-            Characters = { Characters.Keys.Order(StringComparer.Ordinal) },
-            Votings =
-            {
-                Votings.Select(x =>
-                    (x.Key, new VotingInfo
-                    {
-                        UsedOptions =
-                        {
-                            x.Value.Funcs.Select(x => x.Code)
-                            .SelectMany(x => SearchForUsedOptions(x))
-                            .Distinct()
-                            .Order(StringComparer.Ordinal)
-                        }
-                    })
-                ).OrderBy(x => x.Key, StringComparer.Ordinal)
-            },
-            Options = { Options.Keys.Order(StringComparer.Ordinal) },
-            Sequences =
-            {
-                // auto steps and sequences with only auto steps are never shown, they need no texts
-                Sequences
-                .Where(x => x.Value.Steps.Count == 0 || x.Value.Steps.Any(y => !y.IsAuto))
-                .Select(x =>
-                    (x.Key, new SequenceInfo
-                    {
-                        Steps = { x.Value.Steps.Where(y => !y.IsAuto).Select(y => y.Id.Text).Order(StringComparer.Ordinal) }
-                    })
-                )
-                .OrderBy(x => x.Key, StringComparer.Ordinal)
-            },
-            Events = { Events.Keys.Order(StringComparer.Ordinal) },
-            PlayerNotification =
-            {
-                new List<CodeBlock>
-                {
-                    Phases.SelectMany(x => x.Value.Funcs.Select(y => y.Code)),
-                    Scenes.SelectMany(x => x.Value.Funcs.Select(y => y.Code)),
-                    Labels.SelectMany(x => x.Value.Funcs.Select(y => y.Code)),
-                    Characters.SelectMany(x => x.Value.Funcs.Select(y => y.Code)),
-                    Votings.SelectMany(x => x.Value.Funcs.Select(y => y.Code)),
-                    Wins.SelectMany(x => x.Value.Funcs.Select(y => y.Code)),
-                    Sequences.SelectMany(x => x.Value.Steps.Select(y => y.Code)),
-                    Events.SelectMany(x => x.Value.Funcs.Select(y => y.Code)),
-                    Events.SelectMany(x => x.Value.Targets.SelectMany(y => y.Steps.Select(z => z.Code))),
-                }
-                .Cast<IAstQueryable>()
-                .SelectMany(x => x.GetAll(y => y is NotifyPlayerStatement))
-                .Cast<NotifyPlayerStatement>()
-                .Select(x => x.Name.Text)
-                .Distinct()
-                .Order(StringComparer.Ordinal)
-            }
-        };
-    }
+    private Dictionary<string, EventSymbol> Events => program.Events;
 
     public void Write(string? @namespace, Output output)
     {
@@ -141,34 +21,34 @@ internal sealed class Generator
             output.WriteLine($"namespace {@namespace};");
             output.WriteLine();
         }
-        foreach (var (_, mode) in Modes)
+        foreach (var (_, mode) in program.Modes)
             if (!mode.IsAbstract)
                 Write(output, mode);
-        foreach (var (_, phase) in Phases)
+        foreach (var (_, phase) in program.Phases)
             if (!phase.IsAbstract)
                 Write(output, phase);
-        foreach (var (_, scene) in Scenes)
+        foreach (var (_, scene) in program.Scenes)
             if (!scene.IsAbstract)
                 Write(output, scene);
-        foreach (var (_, label) in Labels)
+        foreach (var (_, label) in program.Labels)
             if (!label.IsAbstract)
                 Write(output, label);
-        foreach (var (_, character) in Characters)
+        foreach (var (_, character) in program.Characters)
             if (!character.IsAbstract)
                 Write(output, character);
-        foreach (var (_, voting) in Votings)
+        foreach (var (_, voting) in program.Votings)
             if (!voting.IsAbstract)
                 Write(output, voting);
-        foreach (var (_, option) in Options)
+        foreach (var (_, option) in program.Options)
             if (!option.IsAbstract)
                 Write(output, option);
-        foreach (var (_, win) in Wins)
+        foreach (var (_, win) in program.Wins)
             if (!win.IsAbstract)
                 Write(output, win);
-        foreach (var (_, sequence) in Sequences)
+        foreach (var (_, sequence) in program.Sequences)
             if (!sequence.IsAbstract)
                 Write(output, sequence);
-        foreach (var (_, @event) in Events)
+        foreach (var (_, @event) in program.Events)
             if (!@event.IsAbstract)
                 Write(output, @event);
     }
@@ -190,9 +70,9 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private void Write(Output output, Ast.ModeNode mode)
+    private void Write(Output output, ModeSymbol symbol)
     {
-        mode = mode.Resolve(Modes, Diagnostics);
+        var mode = symbol.Resolved;
         output.WriteLine($"public sealed class Mode_{mode.Name.Text} : GameMode");
         output.WriteBlockBegin();
         output.WriteLine($"public Mode_{mode.Name.Text}(GameRoom? game, Werewolf.User.UserFactory users) : base(game, users)");
@@ -215,7 +95,7 @@ internal sealed class Generator
 
         output.Write("private static readonly List<string> character = new()");
         output.WriteBlockBegin();
-        foreach (var character in mode.Character)
+        foreach (var character in mode.Characters)
         {
             output.WriteLine($"\"{character.Text}\",");
         }
@@ -242,7 +122,7 @@ internal sealed class Generator
         output.Push();
         output.WriteLine("=> name switch");
         output.WriteBlockBegin();
-        foreach (var character in mode.Character)
+        foreach (var character in mode.Characters)
         {
             output.WriteLine($"\"{character.Text}\" => new Character_{character.Text}(this),");
         }
@@ -254,7 +134,7 @@ internal sealed class Generator
 
         output.WriteLine("public override string? GetCharacterName(Type type)");
         output.WriteBlockBegin();
-        foreach (var character in mode.Character)
+        foreach (var character in mode.Characters)
         {
             output.WriteLine($"if (type == typeof(Character_{character.Text}))");
             output.Push();
@@ -267,9 +147,9 @@ internal sealed class Generator
 
         output.WriteLine("public override IEnumerable<WinConditionCheck> GetWinConditions()");
         output.WriteBlockBegin();
-        if (mode.Win.Count == 0)
+        if (mode.Wins.Count == 0)
             output.WriteLine("return [];");
-        foreach (var win in mode.Win)
+        foreach (var win in mode.Wins)
         {
             output.WriteLine($"yield return Win_{win.Text}.Check;");
         }
@@ -280,7 +160,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         output.Write("return Game is not null");
         output.Push();
-        foreach (var character in mode.Character)
+        foreach (var character in mode.Characters)
         {
             output.WriteLine();
             output.Write($"&& (!Game.AllCharacters.Any(x => x is Character_{character.Text}) || Character_{character.Text}.IsEnabled(Game))");
@@ -302,7 +182,7 @@ internal sealed class Generator
         output.Pop();
         output.WriteLine("switch (character)");
         output.WriteBlockBegin();
-        foreach (var character in mode.Character)
+        foreach (var character in mode.Characters)
         {
             output.WriteLine($"case \"{character.Text}\":");
             output.Push();
@@ -321,9 +201,9 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private void Write(Output output, Ast.PhaseNode phase)
+    private void Write(Output output, PhaseSymbol symbol)
     {
-        phase = phase.Resolve(Phases, Diagnostics);
+        var phase = symbol.Resolved;
         output.WriteLine($"public sealed class Phase_{phase.Name.Text} : Phase");
         output.WriteBlockBegin();
         output.WriteLine("private readonly GameRoom game;");
@@ -331,7 +211,7 @@ internal sealed class Generator
         output.WriteLine($"public Phase_{phase.Name.Text}(GameRoom game)");
         output.WriteBlockBegin();
         output.WriteLine("this.game = game;");
-        var scenes = Flow?.GetSceneOrder(phase.Name.Text) ?? [];
+        var scenes = program.Flow?.GetSceneOrder(phase.Name.Text) ?? [];
         foreach (var scene in scenes)
         {
             output.WriteLine($"if (Scene_{scene}.Enabled(game))");
@@ -348,7 +228,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         output.WriteLine("get");
         output.WriteBlockBegin();
-        phase.Get("background")?.Code.Write(output, true);
+        output.EmitBlock(phase.Get("background")?.Body, true);
         output.WriteBlockEnd();
         output.WriteBlockEnd();
         output.WriteLine();
@@ -356,7 +236,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         output.WriteLine("get");
         output.WriteBlockBegin();
-        phase.Get("theme")?.Code.Write(output, true);
+        output.EmitBlock(phase.Get("theme")?.Body, true);
         output.WriteBlockEnd();
         output.WriteBlockEnd();
 
@@ -364,7 +244,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         var func = phase.Get("start");
         if (func is not null)
-            func.Code.Write(output, true);
+            output.EmitBlock(func.Body, true);
         else output.WriteLine("return false;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -376,7 +256,7 @@ internal sealed class Generator
         output.WriteLine();
         output.WriteLine("private Type GetNextPhaseType(GameRoom game)");
         output.WriteBlockBegin();
-        phase.Get("next")?.Code.Write(output, true);
+        output.EmitBlock(phase.Get("next")?.Body, true);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -384,9 +264,9 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private void Write(Output output, Ast.SceneNode scene)
+    private void Write(Output output, SceneSymbol symbol)
     {
-        scene = scene.Resolve(Scenes, Diagnostics);
+        var scene = symbol.Resolved;
         output.WriteLine($"public sealed class Scene_{scene.Name.Text} : Scene");
         output.WriteBlockBegin();
 
@@ -394,7 +274,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         var func = scene.Get("enable");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -403,7 +283,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = scene.Get("run_on");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -412,7 +292,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = scene.Get("can_message");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -422,7 +302,7 @@ internal sealed class Generator
         output.WriteLine("base.Init(game);");
         func = scene.Get("start");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -431,7 +311,7 @@ internal sealed class Generator
         output.WriteLine("base.Exit(game);");
         func = scene.Get("stop");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -440,9 +320,9 @@ internal sealed class Generator
         output.WriteBlockEnd();
         output.WriteLine();
     }
-    private void Write(Output output, Ast.LabelNode label)
+    private void Write(Output output, LabelSymbol symbol)
     {
-        label = label.Resolve(Labels, Diagnostics);
+        var label = symbol.Resolved;
         output.Write($"public sealed class Label_{label.Name.Text} : Werewolf.Theme.Labels.ILabel");
         if (label.Target.HasFlag(LabelTarget.Character))
             output.Write(", Werewolf.Theme.Labels.ICharacterLabel");
@@ -460,7 +340,7 @@ internal sealed class Generator
             foreach (var with in label.Withs)
             {
                 output.Write("public ");
-                with.GetValueType().Write(output);
+                output.WriteType(with.GetValueType());
                 output.WriteLine($" Member_{with.Name.Text} {{ get; }}");
             }
             output.WriteLine();
@@ -471,7 +351,7 @@ internal sealed class Generator
                 if (first)
                     first = false;
                 else output.Write(", ");
-                with.GetValueType().Write(output);
+                output.WriteType(with.GetValueType());
                 output.Write($" {with.Name.Text}");
             }
             output.WriteLine(")");
@@ -532,7 +412,7 @@ internal sealed class Generator
             output.Pop();
             var func = label.Get("view");
             if (func is not null)
-                Write(output, func.Code);
+                output.EmitBlock(func.Body);
             else output.WriteLine("return false;");
             output.WriteBlockEnd();
             output.WriteLine();
@@ -559,7 +439,7 @@ internal sealed class Generator
             output.WriteBlockBegin();
             var func = label.Get($"attach_{name}");
             if (func is not null)
-                Write(output, func.Code);
+                output.EmitBlock(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
 
@@ -570,7 +450,7 @@ internal sealed class Generator
             output.WriteBlockBegin();
             func = label.Get($"detach_{name}");
             if (func is not null)
-                Write(output, func.Code);
+                output.EmitBlock(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -579,9 +459,9 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private void Write(Output output, Ast.CharacterNode character)
+    private void Write(Output output, CharacterSymbol symbol)
     {
-        character = character.Resolve(Characters, Diagnostics);
+        var character = symbol.Resolved;
         output.WriteLine($"public sealed class Character_{character.Name.Text} : Character");
         output.WriteBlockBegin();
         output.WriteLine($"public override string Name => \"{character.Name.Text}\";");
@@ -595,7 +475,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         var func = character.Get("view");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return GetType();");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -604,7 +484,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = character.Get("enable");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -634,7 +514,7 @@ internal sealed class Generator
 
             output.WriteLine("private static long ValidUsage(long count, long old)");
             output.WriteBlockBegin();
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         }
         else
         {
@@ -649,7 +529,7 @@ internal sealed class Generator
         output.WriteLine("base.Init(game);");
         func = character.Get("create");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -657,9 +537,9 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private void Write(Output output, Ast.VotingNode voting)
+    private void Write(Output output, VotingSymbol symbol)
     {
-        voting = voting.Resolve(Votings, Diagnostics);
+        var voting = symbol.Resolved;
         output.WriteLine($"public sealed class Voting_{voting.Name.Text} : Voting");
         output.WriteBlockBegin();
         output.WriteLine("private readonly Dictionary<int, VoteOption> options = new();");
@@ -780,7 +660,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         var func = voting.Get("targets");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return Enumerable.Empty<Character>();");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -789,7 +669,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = voting.Get("voting_option");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return Enumerable.Empty<VoteOption>();");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -809,7 +689,7 @@ internal sealed class Generator
         output.Pop();
         func = voting.Get("can_view");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -829,7 +709,7 @@ internal sealed class Generator
         output.Pop();
         func = voting.Get("can_vote");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -838,7 +718,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = voting.Get("create");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -848,7 +728,7 @@ internal sealed class Generator
             output.WriteBlockBegin();
             func = voting.Get("can_finish");
             if (func is not null)
-                Write(output, func.Code);
+                output.EmitBlock(func.Body);
             else output.WriteLine("return true;");
             output.WriteBlockEnd();
             output.WriteLine();
@@ -871,7 +751,7 @@ internal sealed class Generator
             output.WriteBlockBegin();
             func = voting.Get("choice");
             if (func is not null)
-                Write(output, func.Code);
+                output.EmitBlock(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -894,7 +774,7 @@ internal sealed class Generator
             output.WriteBlockBegin();
             func = voting.Get("choice");
             if (func is not null)
-                Write(output, func.Code);
+                output.EmitBlock(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -931,7 +811,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = voting.Get("empty");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -941,7 +821,7 @@ internal sealed class Generator
             output.WriteBlockBegin();
             func = voting.Get("unanimous");
             if (func is not null)
-                Write(output, func.Code);
+                output.EmitBlock(func.Body);
             else
             {
                 // default: vote again with only the tied options, same target, voters and viewers
@@ -969,7 +849,7 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private static void Write(Output output, Ast.OptionNode option)
+    private static void Write(Output output, OptionSymbol option)
     {
         output.WriteLine($"public sealed class Option_{option.Name.Text} : VoteOption");
         output.WriteBlockBegin();
@@ -980,7 +860,7 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private static void Write(Output output, Ast.WinNode win)
+    private static void Write(Output output, WinSymbol win)
     {
         output.WriteLine($"public static class Win_{win.Name.Text}");
         output.WriteBlockBegin();
@@ -996,7 +876,7 @@ internal sealed class Generator
 
             output.WriteLine($"private static IEnumerable<Character> HasOne(GameRoom game)");
             output.WriteBlockBegin();
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
             output.WriteBlockEnd();
 
             output.WriteBlockEnd();
@@ -1018,7 +898,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = win.Get("check");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return false;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -1027,7 +907,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = win.Get("winner");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return Enumerable.Empty<Character>();");
         output.WriteBlockEnd();
 
@@ -1035,7 +915,7 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private static void Write(Output output, Ast.SequenceNode sequence)
+    private static void Write(Output output, SequenceSymbol sequence)
     {
         output.WriteLine($"public sealed class Sequence_{sequence.Name.Text} : Sequence");
         output.WriteBlockBegin();
@@ -1064,7 +944,7 @@ internal sealed class Generator
         output.WriteLine();
     }
 
-    private static void Write(Output output, List<Step> steps)
+    private static void Write(Output output, List<BoundStep> steps)
     {
         output.WriteLine($"public override int MaxStep => {steps.Count};");
         output.WriteLine();
@@ -1076,7 +956,7 @@ internal sealed class Generator
             output.WriteBlockBegin();
             for (int i = 0; i < steps.Count; i++)
             {
-                output.WriteLine($"case {i}: Do{steps[i].Id.Text}(game); break;");
+                output.WriteLine($"case {i}: Do{steps[i].Name.Text}(game); break;");
             }
             output.WriteBlockEnd();
         }
@@ -1107,7 +987,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         for (int i = 0; i < steps.Count; i++)
         {
-            output.WriteLine($"{i} => \"{steps[i].Id.Text}\",");
+            output.WriteLine($"{i} => \"{steps[i].Name.Text}\",");
         }
         output.WriteLine("_ => null,");
         output.Pop();
@@ -1117,14 +997,14 @@ internal sealed class Generator
         for (int i = 0; i < steps.Count; i++)
         {
             output.WriteLine();
-            output.WriteLine($"private void Do{steps[i].Id.Text}(GameRoom game)");
+            output.WriteLine($"private void Do{steps[i].Name.Text}(GameRoom game)");
             output.WriteBlockBegin();
-            Write(output, steps[i].Code);
+            output.EmitBlock(steps[i].Body);
             output.WriteBlockEnd();
         }
     }
 
-    private static void Write(Output output, Ast.EventNode @event)
+    private static void Write(Output output, EventSymbol @event)
     {
         output.WriteLine($"public sealed class Event_{@event.Name.Text} : Event");
         output.WriteBlockBegin();
@@ -1132,7 +1012,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         var func = @event.Get("enable");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
 
@@ -1140,7 +1020,7 @@ internal sealed class Generator
         output.WriteBlockBegin();
         func = @event.Get("finished");
         if (func is not null)
-            Write(output, func.Code);
+            output.EmitBlock(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
 
@@ -1199,10 +1079,5 @@ internal sealed class Generator
 
         output.WriteBlockEnd();
         output.WriteLine();
-    }
-
-    private static void Write(Output output, Ast.CodeBlock code)
-    {
-        code.Write(output);
     }
 }

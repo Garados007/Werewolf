@@ -1,8 +1,8 @@
 namespace W5Logic.Tests;
 
 /// <summary>
-/// <see cref="Compilation.Compile"/> on small sources: the mapping of the syntax tree to the AST
-/// and the diagnostics. The output of the real logic is checked by <see cref="GoldenTest"/>.
+/// <see cref="Compilation.Compile"/> on small sources: the binding of the syntax tree and the
+/// diagnostics. The output of the real logic is checked by <see cref="GoldenTest"/>.
 /// </summary>
 [TestClass]
 public class CompilationTest
@@ -86,7 +86,7 @@ public class CompilationTest
     }
 
     [TestMethod]
-    public void MapsElseIfToANestedIf()
+    public void BindsElseIfToANestedIf()
     {
         var result = Compile(("a.w5logic", Phase("if false { false } else if true { true } else { false }")));
         AreEqual("", Format(result));
@@ -96,7 +96,7 @@ public class CompilationTest
     }
 
     [TestMethod]
-    public void MapsConditionalStatements()
+    public void BindsConditionalStatements()
     {
         var result = Compile(("a.w5logic", Phase() + """
             scene S {
@@ -138,7 +138,7 @@ public class CompilationTest
     [DataRow("notify sequence S \"x\";", "CoreNotification(\"S\", \"x\")")]
     [DataRow("let $x = \"a\"; notify sequence S $x;", "CoreNotification(\"S\", @x)")]
     [DataRow("spawn event *;", "game.AddRandomEvent();")]
-    public void MapsStatements(string statements, string expected)
+    public void BindsStatements(string statements, string expected)
     {
         var result = Compile(("a.w5logic", Scene(statements)));
         AreEqual("", Format(result));
@@ -211,8 +211,8 @@ public class CompilationTest
         AreEqual("M", string.Join(" ", result.Info!.Modes));
     }
 
-    /// <summary>Some errors are only found while the code is written (the inheritance is
-    /// resolved there); they must be reported without code as well.</summary>
+    /// <summary>Some errors are only found when the inheritance is resolved (after the other
+    /// checks); they must be reported without code as well.</summary>
     [TestMethod]
     [DataRow(true)]
     [DataRow(false)]

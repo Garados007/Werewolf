@@ -19,10 +19,4 @@ internal static class Extensions
     {
         return index < 0 || index >= list.Count ? default : list[index];
     }
-
-    public static Ast.Func? Get<T>(this T container, string name)
-        where T : Ast.ICodeContainer
-    {
-        return container.Funcs.Find(x => x.Id.Text == name);
-    }
 }

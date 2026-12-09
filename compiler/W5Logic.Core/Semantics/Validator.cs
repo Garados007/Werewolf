@@ -1,37 +1,33 @@
-using W5Logic.Ast;
+using W5Logic.Binding;
 
 namespace W5Logic;
 
-internal sealed class Validator(Generator data, Output? docs)
+/// <summary>
+/// The semantic checks: the inheritance, the funcs and steps of the elements with the types of
+/// their code (see <see cref="BoundBlock"/>), the references and the scene order (<see cref="Flow"/>).
+/// Writes the docs of the funcs if <c>docs</c> is given.
+/// </summary>
+internal sealed class Validator(BoundProgram data, Output? docs)
 {
-    private readonly Generator data = data;
+    private readonly BoundProgram data = data;
 
     private readonly Output? docs = docs;
 
     public IReadOnlyList<LogicDiagnostic> Validate()
     {
-        CheckReferences(data.Modes, data.Diagnostics);
-        CheckReferences(data.Phases, data.Diagnostics);
-        CheckReferences(data.Scenes, data.Diagnostics);
-        CheckReferences(data.Labels, data.Diagnostics);
-        CheckReferences(data.Characters, data.Diagnostics);
-        CheckReferences(data.Votings, data.Diagnostics);
-        CheckReferences(data.Options, data.Diagnostics);
-        CheckReferences(data.Wins, data.Diagnostics);
-        CheckReferences(data.Sequences, data.Diagnostics);
-        CheckReferences(data.Events, data.Diagnostics);
+        Binder.CheckInheritance(data);
 
         RestrictNames(data.Phases, [
-            new Method(this, "start", Ast.ValueType.Bool)
+            new Method(this, "start", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if this is the current start phase. Exactly one phase has to return
                     true and all other ones has to return false. If this is not the case the mode is
                     not allowed to start in this configuration.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Phase),
-            new Method(this, "next", Ast.ValueType.PhaseType)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Phase),
+            new Method(this, "next", Binding.ValueType.PhaseType)
                 .Doc(
                     """
                     Returns the type of the next phase that will be executed after this one. There
@@ -42,58 +38,58 @@ internal sealed class Validator(Generator data, Output? docs)
                     conditions. Win conditions are checked **before** any phase `next` call.
                     """)
                 .Required()
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Phase),
-            new Method(this, "background", Ast.ValueType.String)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Phase),
+            new Method(this, "background", Binding.ValueType.String)
                 .Doc("The resource path to the background image for the current phase.")
                 .Required()
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Phase),
-            new Method(this, "theme", Ast.ValueType.String)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Phase),
+            new Method(this, "theme", Binding.ValueType.String)
                 .Doc("The current color theme for this phase. Must be in the rgb format '#abcdef'.")
                 .Required()
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Phase),
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Phase),
         ]);
         RestrictNames(data.Scenes, [
-            new Method(this, "enable", Ast.ValueType.Bool)
+            new Method(this, "enable", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if this scene is enabled for this game mode and configuration at
                     all. This is only evaluated once before the start of the game.
                     """)
-                .Add("$game", Ast.ValueType.Mode),
-            new Method(this, "run_on", Ast.ValueType.Bool)
+                .Add("$game", Binding.ValueType.Mode),
+            new Method(this, "run_on", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Checks if this scene can be executed right now. If not the game cycle will check
                     the next scene and so on.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Scene),
-            new Method(this, "can_message", Ast.ValueType.Bool)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Scene),
+            new Method(this, "can_message", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if `$character` can send a message in the current scene.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Scene)
-                .Add("$character", Ast.ValueType.Character),
-            new Method(this, "start", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Scene)
+                .Add("$character", Binding.ValueType.Character),
+            new Method(this, "start", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc("Executed everytime when this scene starts")
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Scene),
-            new Method(this, "stop", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Scene),
+            new Method(this, "stop", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     Executed everytime when this scene is finished and transitioned to the next one.
                     This wont be executed if the game was finished in this scene.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Scene),
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Scene),
         ]);
         RestrictNames(data.Labels, [
-            new Method(this, "view", Ast.ValueType.Bool)
+            new Method(this, "view", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true, if this label can be seen by `$viewer`. This label is attached to
@@ -104,11 +100,11 @@ internal sealed class Validator(Generator data, Output? docs)
 
                     This method is only available if target is set to `character`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$current", Ast.ValueType.Character)
-                .Add("$viewer", Ast.ValueType.Character | Ast.ValueType.Optional),
-            new Method(this, "attach_character", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$current", Binding.ValueType.Character)
+                .Add("$viewer", Binding.ValueType.Character | Binding.ValueType.Optional),
+            new Method(this, "attach_character", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is attached to the character
@@ -116,40 +112,40 @@ internal sealed class Validator(Generator data, Output? docs)
 
                     This method is only available if target is set to `character`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Character),
-            new Method(this, "attach_phase", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Character),
+            new Method(this, "attach_phase", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is attached to the phase `$target`.
 
                     This method is only available if target is set to `phase`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Phase),
-            new Method(this, "attach_scene", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Phase),
+            new Method(this, "attach_scene", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is attached to the scene `$target`.
 
                     This method is only available if target is set to `scene`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Scene),
-            new Method(this, "attach_voting", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Scene),
+            new Method(this, "attach_voting", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is attached to the voting `$target`.
 
                     This method is only available if target is set to `voting`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Voting),
-            new Method(this, "detach_character", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Voting),
+            new Method(this, "detach_character", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is detached from the character
@@ -157,42 +153,42 @@ internal sealed class Validator(Generator data, Output? docs)
 
                     This method is only available if target is set to `character`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Character),
-            new Method(this, "detach_phase", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Character),
+            new Method(this, "detach_phase", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is detached from the phase `$target`.
 
                     This method is only available if target is set to `phase`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Phase),
-            new Method(this, "detach_scene", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Phase),
+            new Method(this, "detach_scene", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is detached from the scene `$target`.
 
                     This method is only available if target is set to `scene`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Scene),
-            new Method(this, "detach_voting", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Scene),
+            new Method(this, "detach_voting", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     The action that is executed if this label is detached from the voting `$target`.
 
                     This method is only available if target is set to `voting`.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Label)
-                .Add("$target", Ast.ValueType.Voting),
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Label)
+                .Add("$target", Binding.ValueType.Voting),
         ]);
         RestrictNames(data.Characters, [
-            new Method(this, "enable", Ast.ValueType.Bool)
+            new Method(this, "enable", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if the current character configuration is allowed and the game can
@@ -202,8 +198,8 @@ internal sealed class Validator(Generator data, Output? docs)
                     If this method is not defined, the current configuration will always be
                     accepted.
                     """)
-                .Add("$game", Ast.ValueType.Mode),
-            new Method(this, "valid_usage", Ast.ValueType.Int)
+                .Add("$game", Binding.ValueType.Mode),
+            new Method(this, "valid_usage", Binding.ValueType.Int)
                 .Doc(
                     """
                     Similar to `enable` is this executed before the game to check if the
@@ -216,17 +212,17 @@ internal sealed class Validator(Generator data, Output? docs)
                     reported and the number will be changed to the returned one. `$old` will contain
                     the value before any change was done.
                     """)
-                .Add("$count", Ast.ValueType.Int)
-                .Add("$old", Ast.ValueType.Int),
-            new Method(this, "create", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$count", Binding.ValueType.Int)
+                .Add("$old", Binding.ValueType.Int),
+            new Method(this, "create", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     Will be executed when this character is part of the game and the game starts.
                     At this point is this character always enabled.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Character),
-            new Method(this, "view", Ast.ValueType.CharacterType)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Character),
+            new Method(this, "view", Binding.ValueType.CharacterType)
                 .Doc(
                     """
                     Returns the character type that is visible to the respective viewer. By default
@@ -239,22 +235,22 @@ internal sealed class Validator(Generator data, Output? docs)
                     itself can always see the true character type. Guests that just joined the lobby
                     can never see the real character.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Character)
-                .Add("$viewer", Ast.ValueType.Character),
-            new Method(this, "attach", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Character)
+                .Add("$viewer", Binding.ValueType.Character),
+            new Method(this, "attach", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc("Will be executed if `$label` is added to this character.")
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Character)
-                .Add("$label", Ast.ValueType.Label),
-            new Method(this, "detach", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Character)
+                .Add("$label", Binding.ValueType.Label),
+            new Method(this, "detach", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc("Will be executed if `$label` is removed from this character.")
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Character)
-                .Add("$label", Ast.ValueType.Label),
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Character)
+                .Add("$label", Binding.ValueType.Label),
         ]);
         RestrictNames(data.Votings, [
-            new Method(this, "targets", Ast.ValueType.Character | Ast.ValueType.Collection)
+            new Method(this, "targets", Binding.ValueType.Character | Binding.ValueType.Collection)
                 .Doc(
                     """
                     The list of character that are used as a target for this voting. Only used if
@@ -269,17 +265,17 @@ internal sealed class Validator(Generator data, Output? docs)
                     }
                     ```
                     """)
-                .Add("$game", Ast.ValueType.Mode),
-            new Method(this, "voting_option", Ast.ValueType.Character | Ast.ValueType.OptionType | Ast.ValueType.Collection)
+                .Add("$game", Binding.ValueType.Mode),
+            new Method(this, "voting_option", Binding.ValueType.Character | Binding.ValueType.OptionType | Binding.ValueType.Collection)
                 .Doc(
                     """
                     Returns a list of options that will be displayed if not otherwise specified at
                     spawn.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach),
-            new Method(this, "can_vote", Ast.ValueType.Bool)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("$target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach),
+            new Method(this, "can_vote", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if the character `$voter` is allowed to vote in this voting
@@ -287,11 +283,11 @@ internal sealed class Validator(Generator data, Output? docs)
                     contain the target character for this voting. Otherwise, is the variable
                     `$target` not available.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
-                .Add("$voter", Ast.ValueType.Character),
-            new Method(this, "can_view", Ast.ValueType.Bool)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("$target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
+                .Add("$voter", Binding.ValueType.Character),
+            new Method(this, "can_view", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if the character `$viewer` is allowed to view this voting instance.
@@ -302,27 +298,27 @@ internal sealed class Validator(Generator data, Output? docs)
                     The game master (if he has no character) can always view any voting. Guests that
                     just joined the lobby and have no character can never see any voting.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
-                .Add("$viewer", Ast.ValueType.Character),
-            new Method(this, "create", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("$target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
+                .Add("$viewer", Binding.ValueType.Character),
+            new Method(this, "create", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc("Executed when this voting is created and attached to the game.")
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach),
-            new Method(this, "can_finish", Ast.ValueType.Bool)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("$target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach),
+            new Method(this, "can_finish", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Checks if the current voting can be finished. Only used if `target multi_each`
                     was set. This function will be called everytime the submit button was pressed.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add("$target", Ast.ValueType.Character)
-                .Add("$characters", Ast.ValueType.Character | Ast.ValueType.Collection)
-                .Add("$choices", Ast.ValueType.Option | Ast.ValueType.Collection),
-            new Method(this, "choice", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add("$target", Binding.ValueType.Character)
+                .Add("$characters", Binding.ValueType.Character | Binding.ValueType.Collection)
+                .Add("$choices", Binding.ValueType.Option | Binding.ValueType.Collection),
+            new Method(this, "choice", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     **Required.** Executed with the result of the voting.
@@ -344,14 +340,14 @@ internal sealed class Validator(Generator data, Output? docs)
                     available.
                     """)
                 .Required()
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
-                .Add<VotingNode>("$character", Ast.ValueType.Character | Ast.ValueType.Optional, x => x.Target is not VotingTarget.MultiEach)
-                .Add<VotingNode>("$choice", Ast.ValueType.Option | Ast.ValueType.Character, x => x.Target is not VotingTarget.MultiEach)
-                .Add<VotingNode>("$characters", Ast.ValueType.Character | Ast.ValueType.Collection, x => x.Target is VotingTarget.MultiEach)
-                .Add<VotingNode>("$choices", Ast.ValueType.Option | Ast.ValueType.Collection, x => x.Target is VotingTarget.MultiEach),
-            new Method(this, "unanimous", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("$target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
+                .Add<VotingSymbol>("$character", Binding.ValueType.Character | Binding.ValueType.Optional, x => x.Target is not VotingTarget.MultiEach)
+                .Add<VotingSymbol>("$choice", Binding.ValueType.Option | Binding.ValueType.Character, x => x.Target is not VotingTarget.MultiEach)
+                .Add<VotingSymbol>("$characters", Binding.ValueType.Character | Binding.ValueType.Collection, x => x.Target is VotingTarget.MultiEach)
+                .Add<VotingSymbol>("$choices", Binding.ValueType.Option | Binding.ValueType.Collection, x => x.Target is VotingTarget.MultiEach),
+            new Method(this, "unanimous", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     Executed if several options got the most votes (a tie). `$choices` contains
@@ -365,12 +361,12 @@ internal sealed class Validator(Generator data, Output? docs)
                     If `target each` was set, `$target` will contain the target character for this
                     voting. Otherwise, is the variable `$target` not available.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
-                .Add("$characters", Ast.ValueType.Character | Ast.ValueType.Collection)
-                .Add("$choices", Ast.ValueType.Option | Ast.ValueType.Collection),
-            new Method(this, "empty", Ast.ValueType.Void | Ast.ValueType.Mutable)
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("$target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
+                .Add("$characters", Binding.ValueType.Character | Binding.ValueType.Collection)
+                .Add("$choices", Binding.ValueType.Option | Binding.ValueType.Collection),
+            new Method(this, "empty", Binding.ValueType.Void | Binding.ValueType.Mutable)
                 .Doc(
                     """
                     **Required.** Executed if nobody voted, e.g. when the voting timed out or the
@@ -383,33 +379,33 @@ internal sealed class Validator(Generator data, Output? docs)
                     available.
                     """)
                 .Required()
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Voting)
-                .Add<VotingNode>("$target", Ast.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach),
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("$target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach),
         ]);
         foreach (var (_, voting) in data.Votings)
         {
             if (voting.Target is not VotingTarget.MultiEach)
                 continue;
-            foreach (var func in voting.Funcs.Where(x => x.Id.Text == "unanimous"))
-                data.Diagnostics.Error(DiagnosticCodes.Member, func.Id,
+            foreach (var func in voting.Funcs.Where(x => x.Name.Text == "unanimous"))
+                data.Diagnostics.Error(DiagnosticCodes.Member, func.Name,
                     "`func unanimous` is not allowed with `target multi_each`; `func choice` gets all results");
         }
         RestrictNames(data.Wins, [
-            new Method(this, "check", Ast.ValueType.Bool)
+            new Method(this, "check", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if the win condition is successfull and the game is now finished.
                     """)
-                .Add("$game", Ast.ValueType.Mode),
-            new Method(this, "winner", Ast.ValueType.Character | Ast.ValueType.Collection)
+                .Add("$game", Binding.ValueType.Mode),
+            new Method(this, "winner", Binding.ValueType.Character | Binding.ValueType.Collection)
                 .Doc(
                     """
                     Returns a collection of all character that won this game right now. If this
                     function is not defined, no winner is selected.
                     """)
-                .Add("$game", Ast.ValueType.Mode),
-            new Method(this, "has_one", Ast.ValueType.Character | Ast.ValueType.Collection)
+                .Add("$game", Binding.ValueType.Mode),
+            new Method(this, "has_one", Binding.ValueType.Character | Binding.ValueType.Collection)
                 .Doc(
                     """
                     Checks if there is one or more winner. The winner will be returned using this
@@ -419,21 +415,21 @@ internal sealed class Validator(Generator data, Output? docs)
                     If this function is defined, it replaces the functions `check` and `winner`.
                     Those two will be ignored and only this will be handled.
                     """)
-                .Add("$game", Ast.ValueType.Mode),
+                .Add("$game", Binding.ValueType.Mode),
         ]);
         RestrictNames(data.Events, [
-            new Method(this, "enable", Ast.ValueType.Bool)
+            new Method(this, "enable", Binding.ValueType.Bool)
                 .Doc("Returns true if this event is allowed to be triggered at this time.")
-                .Add("$game", Ast.ValueType.Mode),
-            new Method(this, "finished", Ast.ValueType.Bool)
+                .Add("$game", Binding.ValueType.Mode),
+            new Method(this, "finished", Binding.ValueType.Bool)
                 .Doc(
                     """
                     Returns true if this event is finished and can be removed from the current event
                     list. As long as an event is still contained in the event list, all listed
                     sequences will trigger as long as the specified phase or scene is entered.
                     """)
-                .Add("$game", Ast.ValueType.Mode)
-                .Add("$this", Ast.ValueType.Event),
+                .Add("$game", Binding.ValueType.Mode)
+                .Add("$this", Binding.ValueType.Event),
         ]);
         RestrictNames(data.Events, ["now"]);
 
@@ -446,63 +442,13 @@ internal sealed class Validator(Generator data, Output? docs)
         return data.Diagnostics.Items;
     }
 
-    private static void CheckReferences<T>(Dictionary<string, T> dict, DiagnosticBag diagnostics)
-        where T : Ast.NodeBase
-    {
-        HashSet<string> finished = [];
-        foreach (var (name, data) in dict)
-        {
-            if (data.Inherits.Count == 0 || finished.Contains(name))
-            {
-                _ = finished.Add(name);
-                continue;
-            }
-            HashSet<string> active = [];
-            Stack<(string, T)> jobs = [];
-            jobs.Push((name, data));
-            while (jobs.TryPop(out var jobInfo))
-            {
-                var (jobName, jobData) = jobInfo;
-                // check if finished
-                if (active.Remove(jobName))
-                {
-                    _ = finished.Add(jobName);
-                    continue;
-                }
-
-                _ = active.Add(jobName);
-                jobs.Push((jobName, jobData));
-                // add dependencies
-                foreach (var @base in jobData.Inherits)
-                {
-                    if (!dict.TryGetValue(@base.Text, out var depenData))
-                    {
-                        diagnostics.Error(DiagnosticCodes.Inheritance, @base, $"Base type `{@base.Text}` not found");
-                        continue;
-                    }
-                    if (active.Contains(@base.Text))
-                    {
-                        diagnostics.Error(DiagnosticCodes.Inheritance, @base, $"Dependency loop found: {string.Join(" -> ", active)} -> {@base.Text}");
-                        continue;
-                    }
-                    if (depenData.Inherits.Count == 0)
-                    {
-                        _ = finished.Add(@base.Text);
-                        continue;
-                    }
-                    jobs.Push((@base.Text, depenData));
-                }
-
-            }
-        }
-    }
-
     private void RestrictNames<T>(Dictionary<string, T> dict, List<Method> methods)
-        where T : ICodeContainer, ISourceNode
+        where T : CodeSymbol
     {
         if (docs != null)
         {
-            docs.WriteLine($"## {typeof(T).Name}");
+            // the published docs name the sections PhaseNode, SceneNode, ...
+            docs.WriteLine($"## {typeof(T).Name.Replace("Symbol", "Node")}");
             docs.WriteLine();
             foreach (var method in methods)
                 method.WriteDoc(docs);
@@ -511,25 +457,25 @@ internal sealed class Validator(Generator data, Output? docs)
         {
             foreach (var func in item.Funcs)
             {
-                var method = methods.Find(x => x.Name == func.Id.Text);
+                var method = methods.Find(x => x.Name == func.Name.Text);
                 if (method is null)
                 {
-                    data.Diagnostics.Error(DiagnosticCodes.Member, func.Id,
-                        $"Unsupported name `{func.Id.Text}`. Expected: {string.Join(", ", methods.Select(x => $"`{x.Name}`"))}");
+                    data.Diagnostics.Error(DiagnosticCodes.Member, func.Name,
+                        $"Unsupported name `{func.Name.Text}`. Expected: {string.Join(", ", methods.Select(x => $"`{x.Name}`"))}");
                     continue;
                 }
-                HandleCodeBlock(func, func.Code, method.GetContext(item), method.Type);
+                HandleCodeBlock(func, func.Body, method.GetContext(item), method.Type);
             }
             foreach (var method in methods.Where(x => x.IsRequired))
             {
-                if (item.Funcs.Any(x => x.Id.Text == method.Name))
+                if (item.Funcs.Any(x => x.Name.Text == method.Name))
                     continue;
                 data.Diagnostics.Error(DiagnosticCodes.Member, item, $"required function `{method.Name}` not defined");
             }
         }
     }
 
-    private void RestrictNames(Dictionary<string, EventNode> dict, HashSet<string> allowedNames)
+    private void RestrictNames(Dictionary<string, EventSymbol> dict, HashSet<string> allowedNames)
     {
         foreach (var (_, @event) in dict)
         {
@@ -563,33 +509,33 @@ internal sealed class Validator(Generator data, Output? docs)
         }
     }
 
-    private void CheckSteps(Dictionary<string, SequenceNode> sequences)
+    private void CheckSteps(Dictionary<string, SequenceSymbol> sequences)
     {
         var context = new Context(data);
-        context.Add("$game", Ast.ValueType.Mode);
-        context.Add("$this", Ast.ValueType.Sequence);
-        context.Add("$target", Ast.ValueType.Character);
+        context.Add("$game", Binding.ValueType.Mode);
+        context.Add("$this", Binding.ValueType.Sequence);
+        context.Add("$target", Binding.ValueType.Character);
         foreach (var (_, node) in sequences)
         {
             foreach (var step in node.Steps)
             {
-                HandleCodeBlock(step, step.Code, context, Ast.ValueType.Void);
+                HandleCodeBlock(step, step.Body, context, Binding.ValueType.Void);
                 CheckAutoStep(step, data.Diagnostics);
             }
         }
     }
 
-    private void CheckSteps(Dictionary<string, EventNode> events)
+    private void CheckSteps(Dictionary<string, EventSymbol> events)
     {
         var context = new Context(data);
-        context.Add("$game", Ast.ValueType.Mode);
-        context.Add("$this", Ast.ValueType.Sequence);
+        context.Add("$game", Binding.ValueType.Mode);
+        context.Add("$this", Binding.ValueType.Sequence);
         foreach (var (_, @event) in events)
             foreach (var target in @event.Targets)
             {
                 foreach (var step in target.Steps)
                 {
-                    HandleCodeBlock(step, step.Code, context, Ast.ValueType.Void);
+                    HandleCodeBlock(step, step.Body, context, Binding.ValueType.Void);
                     CheckAutoStep(step, data.Diagnostics);
                 }
             }
@@ -600,42 +546,41 @@ internal sealed class Validator(Generator data, Output? docs)
     /// waits for the players, otherwise the sequence would continue while a voting or another
     /// sequence is still running.
     /// </summary>
-    private static void CheckAutoStep(Step step, DiagnosticBag diagnostics)
+    private static void CheckAutoStep(BoundStep step, DiagnosticBag diagnostics)
     {
         if (!step.IsAuto)
             return;
-        foreach (var node in ((IAstQueryable)step.Code)
-            .GetAll(x => x is VotingSpawnStatement or SequenceSpawnStatement))
+        foreach (var node in step.Body.GetAll(x => x is BoundSpawnVoting or BoundSpawnSequence))
         {
-            var what = node is VotingSpawnStatement ? "voting" : "sequence";
-            diagnostics.Error(DiagnosticCodes.Call, node, $"auto step `{step.Id.Text}` must not spawn a {what}");
+            var what = node is BoundSpawnVoting ? "voting" : "sequence";
+            diagnostics.Error(DiagnosticCodes.Call, node, $"auto step `{step.Name.Text}` must not spawn a {what}");
         }
     }
 
-    private static void HandleCodeBlock(Ast.ISourceNode source, CodeBlock code, Context context, Ast.Type expected)
+    private static void HandleCodeBlock(ISourceNode source, BoundBlock code, Context context, Binding.Type expected)
     {
         var ctx = new Context(context);
         var result = code.GetPreType(ctx);
         ctx.Check();
         // An empty body of a function without result is an explicit "do nothing" (e.g.
         // `func empty { }`), not a statement without effect.
-        if (code.Statements.Count > 0 || !expected.Flag.HasFlag(Ast.ValueType.Void))
-            Ast.TypeHelper.Check(context.Diagnostics, source, result, expected);
+        if (code.Statements.Count > 0 || !expected.Flag.HasFlag(Binding.ValueType.Void))
+            TypeHelper.Check(context.Diagnostics, source, result, expected);
         code.SetPostType(ctx, expected);
     }
 
-    private void HandleModes(Dictionary<string, ModeNode> modes)
+    private void HandleModes(Dictionary<string, ModeSymbol> modes)
     {
         foreach (var (_, mode) in modes)
         {
-            foreach (var character in mode.Character)
+            foreach (var character in mode.Characters)
             {
                 if (!data.Characters.ContainsKey(character.Text))
                 {
                     data.Diagnostics.Error(DiagnosticCodes.UnknownReference, character, $"Character {character.Text} not found");
                 }
             }
-            foreach (var win in mode.Win)
+            foreach (var win in mode.Wins)
             {
                 if (!data.Wins.ContainsKey(win.Text))
                 {
@@ -645,11 +590,11 @@ internal sealed class Validator(Generator data, Output? docs)
         }
     }
 
-    private sealed class Method(Validator validator, string name, Ast.Type type)
+    private sealed class Method(Validator validator, string name, Binding.Type type)
     {
         public string Name { get; } = name;
 
-        public Ast.Type Type { get; } = type;
+        public Binding.Type Type { get; } = type;
 
         public string? DocText { get; set; }
 
@@ -671,13 +616,13 @@ internal sealed class Validator(Generator data, Output? docs)
             return ctx;
         }
 
-        public Method Add(string name, Ast.ValueType type)
+        public Method Add(string name, Binding.ValueType type)
         {
             context.Add(name, type);
             return this;
         }
 
-        public Method Add<T>(string name, Ast.ValueType type, Func<T, bool> condition)
+        public Method Add<T>(string name, Binding.ValueType type, Func<T, bool> condition)
         {
             context.Add(name, type);
             Conditions.Add(name, x => x is T value && condition(value));

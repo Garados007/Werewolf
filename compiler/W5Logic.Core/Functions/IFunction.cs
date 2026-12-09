@@ -1,4 +1,4 @@
-using W5Logic.Ast;
+using W5Logic.Binding;
 
 namespace W5Logic.Functions;
 
@@ -13,29 +13,29 @@ internal interface ICustomArgumentHandler : IFunction
 
 internal interface ICallFunction : IFunction
 {
-    Ast.Type GetPreType(Id name, Context context, List<Ast.Argument> Args);
+    Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args);
 
-    void SetPostType(Id name, Context context, List<Ast.Argument> Args, Ast.Type expected);
+    void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected);
 
-    void Write(Output output, List<Ast.Argument> Args, Ast.Type expected);
+    void Write(Output output, List<BoundArgument> Args, Binding.Type expected);
 
     void WriteCallDoc(Output output);
 }
 
 internal interface IPipedFunction : IFunction
 {
-    Ast.Type GetPreType(Id name, Context context, Ast.Type consumedType, List<Ast.IExpression> Args);
+    Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args);
 
-    Ast.Type SetPostType(Id name, Context context, Ast.Type consumedType, List<Ast.IExpression> Args, Ast.Type expected);
+    Binding.Type SetPostType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected);
 
-    void Write(Output output, Ast.Type consumedType, List<Ast.IExpression> Args, Ast.Type expected);
+    void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected);
 
     void WritePipedDoc(Output output);
 }
 
 internal interface IGlobal : IFunction
 {
-    Ast.Type GetPreType(Id name, Context context);
+    Binding.Type GetPreType(Identifier name, Context context);
 
     void Write(Output output);
 
@@ -43,7 +43,7 @@ internal interface IGlobal : IFunction
 }
 
 internal interface ICustomChildrenIterator<T>
-    where T : IStatement
+    where T : IBoundStatement
 {
     public IEnumerable<ISourceNode> GetChildren(List<T> args);
 }
@@ -92,7 +92,7 @@ internal static class Registry
             func.WritePipedDoc(output);
     }
 
-    public static void WriteGlobalDoc(Output output, string signature, Ast.Type type, string doc)
+    public static void WriteGlobalDoc(Output output, string signature, Binding.Type type, string doc)
     {
         output.WriteLine($"### `{signature}`");
         output.WriteLine();
@@ -106,7 +106,7 @@ internal static class Registry
         output.WriteLine();
     }
 
-    public static void WriteCallDoc(Output output, string signature, List<(string name, Ast.Type type)> args, Ast.Type returnType, string doc)
+    public static void WriteCallDoc(Output output, string signature, List<(string name, Binding.Type type)> args, Binding.Type returnType, string doc)
     {
         output.WriteLine($"### `{signature}`");
         output.WriteLine();
@@ -126,7 +126,7 @@ internal static class Registry
         output.WriteLine();
     }
 
-    public static void WritePipeDoc(Output output, string signature, Ast.Type expectedType, List<(string name, Ast.Type type)> args, Ast.Type returnType, string doc)
+    public static void WritePipeDoc(Output output, string signature, Binding.Type expectedType, List<(string name, Binding.Type type)> args, Binding.Type returnType, string doc)
     {
         output.WriteLine($"### `<col> | {signature}`");
         output.WriteLine();

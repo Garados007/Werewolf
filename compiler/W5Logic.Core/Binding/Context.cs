@@ -1,24 +1,25 @@
-namespace W5Logic.Ast;
+namespace W5Logic.Binding;
 
+/// <summary>The variables of a scope while the types of a code block are computed.</summary>
 internal sealed class Context
 {
     public Context? Parent { get; }
 
-    public Generator Generator { get; }
+    public BoundProgram Program { get; }
 
-    public DiagnosticBag Diagnostics => Generator.Diagnostics;
+    public DiagnosticBag Diagnostics => Program.Diagnostics;
 
     public Dictionary<string, VariableInfo> Variables { get; } = [];
 
-    public Context(Generator generator)
+    public Context(BoundProgram program)
     {
-        Generator = generator;
+        Program = program;
     }
 
     public Context(Context parent)
     {
         Parent = parent;
-        Generator = parent.Generator;
+        Program = parent.Program;
     }
 
     public VariableInfo? Get(string name)
@@ -40,7 +41,11 @@ internal sealed class Context
         Variables.Add(name, new VariableInfo(name, type, null));
     }
 
-    public void Add(LetStatement statement)
+    /// <summary>
+    /// Declares the variable of a <c>let</c>. A variable of the same name and type that a
+    /// <c>let</c> declared in an outer scope is assigned instead (<see cref="BoundLet.Redefinition"/>).
+    /// </summary>
+    public void Add(BoundLet statement)
     {
         var type = statement.Value?.PreType.Flag == ValueType.None ?
             statement.Value?.GetPreType(this) : statement.Value?.PreType;
@@ -51,7 +56,7 @@ internal sealed class Context
                 Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {statement.Name.Text} with new type {type} when former type was {info.Type}.");
                 return;
             }
-            if (info.Definition is not LetStatement)
+            if (info.Definition is not BoundLet)
             {
                 Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {statement.Name.Text}");
                 return;
@@ -65,7 +70,7 @@ internal sealed class Context
         }
     }
 
-    public void Add(IfLetStatement statement)
+    public void Add(BoundIfLet statement)
     {
         var type = (statement.Value?.PreType.Flag == ValueType.None ?
             statement.Value?.GetPreType(this) : statement.Value?.PreType) ?? ValueType.Void;
@@ -77,7 +82,7 @@ internal sealed class Context
             statement));
     }
 
-    public void Add(ForLetStatement statement)
+    public void Add(BoundFor statement)
     {
         var type = (statement.Value?.PreType.Flag == ValueType.None ?
             statement.Value?.GetPreType(this) : statement.Value?.PreType) ?? ValueType.Void;
@@ -96,15 +101,6 @@ internal sealed class Context
         foreach (var (_, variable) in Variables)
             variable.Check(Diagnostics);
     }
-
-    public void Flatten(Dictionary<string, Type> target)
-    {
-        Parent?.Flatten(target);
-        foreach (var (name, info) in Variables)
-            if (info.Deleted)
-                _ = target.Remove(name);
-            else target[name] = info.Type;
-    }
 }
 
 internal sealed record VariableInfo(
@@ -113,7 +109,7 @@ internal sealed record VariableInfo(
     ISourceNode? Definition
 )
 {
-    public List<IStatement> Use { get; set; } = [];
+    public List<IBoundStatement> Use { get; set; } = [];
 
     public bool Deleted { get; set; }
 

@@ -1,5 +1,6 @@
-namespace W5Logic.Ast;
+namespace W5Logic.Binding;
 
+/// <summary>The order of the scenes of each phase (from <c>before</c> and <c>after</c>) and its checks.</summary>
 internal sealed class Flow
 {
     private readonly Dictionary<string, HashSet<string>> nextScenes = [];
@@ -8,46 +9,46 @@ internal sealed class Flow
 
     private readonly Dictionary<string, HashSet<string>> scenesByPhase = [];
 
-    public Flow(Generator generator)
+    public Flow(BoundProgram program)
     {
-        AddAll(generator);
-        CheckCircles(generator);
+        AddAll(program);
+        CheckCircles(program);
     }
 
-    private void AddAll(Generator generator)
+    private void AddAll(BoundProgram program)
     {
-        foreach (var (name, _) in generator.Scenes)
+        foreach (var (name, _) in program.Scenes)
         {
             nextScenes.Add(name, []);
             _ = roots.Add(name);
         }
-        foreach (var (_, scene) in generator.Scenes)
+        foreach (var (_, scene) in program.Scenes)
         {
             if (scene.Phase is null)
             {
-                generator.Diagnostics.Error(DiagnosticCodes.SceneFlow, scene.Name, $"No phase associated for {scene.Name.Text}");
+                program.Diagnostics.Error(DiagnosticCodes.SceneFlow, scene.Name, $"No phase associated for {scene.Name.Text}");
                 continue;
             }
             if (!scenesByPhase.TryGetValue(scene.Phase.Text, out var sceneSet))
                 scenesByPhase.Add(scene.Phase.Text, sceneSet = []);
             _ = sceneSet.Add(scene.Name.Text);
             foreach (var source in scene.After)
-                Link(generator, source, source, scene.Name);
+                Link(program, source, source, scene.Name);
             foreach (var target in scene.Before)
-                Link(generator, target, scene.Name, target);
+                Link(program, target, scene.Name, target);
         }
     }
 
-    private void Link(Generator generator, Id refName, Id source, Id target)
+    private void Link(BoundProgram program, Identifier refName, Identifier source, Identifier target)
     {
-        if (!generator.Scenes.TryGetValue(source.Text, out var sourceScene))
+        if (!program.Scenes.TryGetValue(source.Text, out var sourceScene))
         {
-            generator.Diagnostics.Error(DiagnosticCodes.SceneFlow, source, $"Scene {source.Text} is not defined");
+            program.Diagnostics.Error(DiagnosticCodes.SceneFlow, source, $"Scene {source.Text} is not defined");
             return;
         }
-        if (!generator.Scenes.TryGetValue(target.Text, out var targetScene))
+        if (!program.Scenes.TryGetValue(target.Text, out var targetScene))
         {
-            generator.Diagnostics.Error(DiagnosticCodes.SceneFlow, target, $"Scene {target.Text} is not defined");
+            program.Diagnostics.Error(DiagnosticCodes.SceneFlow, target, $"Scene {target.Text} is not defined");
             return;
         }
         if (sourceScene.Phase is null || targetScene.Phase is null)
@@ -57,7 +58,7 @@ internal sealed class Flow
         }
         if (sourceScene.Phase!.Text != targetScene.Phase!.Text)
         {
-            generator.Diagnostics.Error(DiagnosticCodes.SceneFlow, refName, $"Invalid referenced phases. {source.Text} references to {sourceScene.Phase!.Text} and {target.Text} references to {targetScene.Phase!.Text}.");
+            program.Diagnostics.Error(DiagnosticCodes.SceneFlow, refName, $"Invalid referenced phases. {source.Text} references to {sourceScene.Phase!.Text} and {target.Text} references to {targetScene.Phase!.Text}.");
             return;
         }
         _ = roots.Remove(target.Text);
@@ -65,7 +66,7 @@ internal sealed class Flow
         _ = nextScenes[source.Text].Add(target.Text);
     }
 
-    private void CheckCircles(Generator generator)
+    private void CheckCircles(BoundProgram program)
     {
         var allMarked = new HashSet<string>();
         foreach (var root in roots)
@@ -83,12 +84,12 @@ internal sealed class Flow
                     {
                         if (refs.close.HasValue)
                             continue;
-                        var scene = generator.Scenes[job.name];
+                        var scene = program.Scenes[job.name];
                         var path = ids.Where(x => !x.Value.close.HasValue)
                             .Where(x => x.Value.open >= refs.open)
                             .OrderBy(x => x.Value.open)
                             .Select(x => x.Key);
-                        generator.Diagnostics.Error(DiagnosticCodes.SceneFlow, scene.Name, $"Reference circle at scene {job.name} found: {string.Join(" -> ", path)} -> {job.name}");
+                        program.Diagnostics.Error(DiagnosticCodes.SceneFlow, scene.Name, $"Reference circle at scene {job.name} found: {string.Join(" -> ", path)} -> {job.name}");
                         continue;
                     }
                     ids.Add(job.name, (nextId++, null));
@@ -107,8 +108,8 @@ internal sealed class Flow
         foreach (var (name, _) in nextScenes)
             if (!allMarked.Contains(name))
             {
-                var scene = generator.Scenes[name];
-                generator.Diagnostics.Error(DiagnosticCodes.SceneFlow, scene.Name, $"Scene {name} is not reachable from any root scene and therefore part of a cycle!");
+                var scene = program.Scenes[name];
+                program.Diagnostics.Error(DiagnosticCodes.SceneFlow, scene.Name, $"Scene {name} is not reachable from any root scene and therefore part of a cycle!");
             }
     }
 

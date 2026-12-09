@@ -159,13 +159,15 @@ public static class Compilation
         if (diagnostics.HasErrors)
             return null;
 
-        // map to the AST
-        var asts = trees.Select(x => Ast.SyntaxMapper.Map(x.file, x.tree, diagnostics)).ToList();
+        // bind the declarations and code blocks
+        var symbols = new List<Binding.Symbol>();
+        foreach (var (file, tree) in trees)
+            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();
 
-        var generator = new Generator(asts, diagnostics);
+        var program = new Binding.BoundProgram(symbols, diagnostics);
         if (options.WriteDocs)
         {
             var functions = new Output();
@@ -173,18 +175,21 @@ public static class Compilation
             docs.Add(new GeneratedFile("Functions.md", functions.ToString()));
         }
         var methods = options.WriteDocs ? new Output() : null;
-        _ = generator.Validate(methods);
+        _ = new Validator(program, methods).Validate();
         if (methods is not null)
             docs.Add(new GeneratedFile("Node-Methods.md", methods.ToString()));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();
 
-        var info = generator.GetInfo();
-        // writing resolves the inheritance, which finds more errors (e.g. a `with` of a label
-        // redefined with another type): it runs without EmitCode as well
+        var info = InfoBuilder.Build(program);
+        // the inheritance is resolved after the checks; it finds more errors (e.g. a `with` of a
+        // label redefined with another type)
+        Binding.Binder.ResolveInheritance(program);
+        // the code is written without EmitCode as well (and thrown away): an error while writing
+        // fails an info-only run too
         var output = new Output(options.LineDirectives);
-        generator.Write(options.Namespace, output);
+        new Emitter(program).Write(options.Namespace, output);
         if (options.EmitCode)
             code.Add(new GeneratedFile(CodeFileName, output.ToString()));
         return info;

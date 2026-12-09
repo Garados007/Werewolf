@@ -1,4 +1,4 @@
-namespace W5Logic.Ast;
+namespace W5Logic.Binding;
 
 internal record struct Type(
     ValueType Flag,
@@ -86,7 +86,7 @@ internal record struct Type(
 }
 
 [Flags]
-public enum ValueType : ulong
+internal enum ValueType : ulong
 {
     // General types
 
@@ -150,7 +150,7 @@ public enum ValueType : ulong
     LABEL_TARGET = 0x1f_0000_0000,
 }
 
-public enum NameType : byte
+internal enum NameType : byte
 {
     Mode,
     Character,
@@ -193,72 +193,6 @@ internal static class TypeHelper
         return result;
     }
 
-    public static void Write(this Type type, Output output, bool concrete = false)
-    {
-        // output.Write($"/* {type} */ ");
-
-        if (type.HasFlag(ValueType.Optional))
-            output.Write("OneOf.OneOf<");
-
-        if (type.CollectionDepth > 0)
-            output.Write(concrete ? "List<" : "IEnumerable<");
-        for (var i = 1; i < type.CollectionDepth; i++)
-            output.Write("List<");
-
-        if (type.HasFlag(ValueType.Void))
-            output.Write("void");
-        else if (type.HasFlag(ValueType.Character | ValueType.OptionType))
-            output.Write("Werewolf.Theme.VoteOption");
-        else
-        {
-            var matches = new List<(ValueType, string)>
-            {
-                (ValueType.Bool, "bool"),
-                (ValueType.Int, "long"),
-                (ValueType.String, "string"),
-                (ValueType.Mode, "Werewolf.Theme.GameRoom"),
-                (ValueType.Phase, "Werewolf.Theme.Phase"),
-                (ValueType.Scene, "Werewolf.Theme.Scene"),
-                (ValueType.Label, "Werewolf.Theme.Labels.ILabel"),
-                (ValueType.Character, "Werewolf.Theme.Character"),
-                (ValueType.Voting, "Werewolf.Theme.Voting"),
-                (ValueType.Option, "Werewolf.Theme.VoteOption"),
-                (ValueType.Win, ""),
-                (ValueType.Sequence, "Werewolf.Theme.Sequence"),
-                (ValueType.Event, "Werewolf.Theme.Event"),
-                (ValueType.GLOBAL_TYPE_INFO, "System.Type"),
-            }
-                .Where(x => (type.Flag & x.Item1) != ValueType.None)
-                .ToList();
-            output.Write(matches.Count switch
-            {
-                0 => "void",
-                1 => matches[0].Item2,
-                _ => $"OneOf<{string.Join(", ", matches.Select(x => x.Item2))}>",
-            });
-        }
-
-        for (var i = 0; i < type.CollectionDepth; i++)
-            output.Write(">");
-
-        if (type.HasFlag(ValueType.Optional))
-            output.Write(", OneOf.Types.None>");
-    }
-
-    public static void WriteHostLabelInterfaceType(Output output, ValueType type)
-    {
-        var labelType = new List<(Ast.ValueType, string)>
-        {
-            (Ast.ValueType.Mode, "Werewolf.Theme.Labels.IGameRoomLabel"),
-            (Ast.ValueType.Character, "Werewolf.Theme.Labels.ICharacterLabel"),
-            (Ast.ValueType.Scene, "Werewolf.Theme.Labels.ISceneLabel"),
-            (Ast.ValueType.Phase, "Werewolf.Theme.Labels.IPhaseLabel"),
-            (Ast.ValueType.Voting, "Werewolf.Theme.Labels.IVotingLabel"),
-        }.Where(x => (type & x.Item1) != Ast.ValueType.None)
-            .Select(x => x.Item2);
-        output.Write(string.Join(", ", labelType));
-    }
-
     private static int PopCount(ulong value)
     {
         var count = 0;
@@ -267,7 +201,7 @@ internal static class TypeHelper
         return count;
     }
 
-    public static void CheckIfOnlyOneSet(DiagnosticBag diagnostics, ISourceNode source, Ast.ValueType type, Ast.ValueType expected)
+    public static void CheckIfOnlyOneSet(DiagnosticBag diagnostics, ISourceNode source, ValueType type, ValueType expected)
     {
         bool isCol = expected.HasFlag(ValueType.Collection);
         type &= expected & ~ValueType.Collection;
@@ -318,7 +252,7 @@ internal static class TypeHelper
             );
         }
         // conflicting general types
-        if (!expected.HasFlag(ValueType.Void) && ((expected.Flag & Ast.ValueType.GENERAL) != (preType.Flag & Ast.ValueType.GENERAL)))
+        if (!expected.HasFlag(ValueType.Void) && ((expected.Flag & ValueType.GENERAL) != (preType.Flag & ValueType.GENERAL)))
         {
             diagnostics.Error(DiagnosticCodes.Type, source,
                 $"type {preType.Flag} was returned but {expected.Flag} was expected"

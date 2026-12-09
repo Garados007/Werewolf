@@ -2,8 +2,8 @@
 
   <!--
     The w5logic compiler. The grammar generator builds the lexer, the parser and the syntax tree
-    from w5logic.grammar while this project compiles; the rest maps the syntax tree to the AST,
-    checks it and generates the C# code (no file IO, no console: it runs in a Roslyn source
+    from w5logic.grammar while this project compiles; the rest binds the syntax tree, checks
+    it and generates the C# code (no file IO, no console: it runs in a Roslyn source
     generator as well as in the CLI W5Logic.Cli).
   -->
   <PropertyGroup>

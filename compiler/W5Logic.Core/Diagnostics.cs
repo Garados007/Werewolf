@@ -129,12 +129,12 @@ internal sealed class DiagnosticBag
     public void Error(string code, Location? location, string message)
         => Add(LogicDiagnostic.Create(code, DiagnosticSeverity.Error, location, message));
 
-    public void Error(string code, Ast.ISourceNode source, string message)
+    public void Error(string code, Binding.ISourceNode source, string message)
         => Error(code, source.Location, message);
 
     public void Warning(string code, Location? location, string message)
         => Add(LogicDiagnostic.Create(code, DiagnosticSeverity.Warning, location, message));
 
-    public void Warning(string code, Ast.ISourceNode source, string message)
+    public void Warning(string code, Binding.ISourceNode source, string message)
         => Warning(code, source.Location, message);
 }

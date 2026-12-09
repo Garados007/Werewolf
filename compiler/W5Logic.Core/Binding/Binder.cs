@@ -1,34 +1,126 @@
 using W5Logic.Parsing;
 using W5Logic.Syntax;
 
-namespace W5Logic.Ast;
+namespace W5Logic.Binding;
 
 /// <summary>
-/// Maps the syntax tree of a file without syntax errors to the AST. Syntax that the AST can't
-/// express yet is reported as <see cref="DiagnosticCodes.NotSupported"/>; the AST is then
-/// incomplete and must not be compiled.
+/// Binds the syntax trees: the declarations become <see cref="Symbol"/>s with their members, the
+/// code blocks become the bound tree (<see cref="BoundBlock"/>; its types are computed by the
+/// <see cref="Validator"/>). Syntax that the compiler can't translate yet is reported as
+/// <see cref="DiagnosticCodes.NotSupported"/>; the symbols are then incomplete and must not be
+/// compiled. The inheritance of the elements is checked and resolved once
+/// (<see cref="CheckInheritance"/>, <see cref="ResolveInheritance"/>).
 /// </summary>
-internal sealed class SyntaxMapper
+internal sealed class Binder
 {
     private readonly SourceFile source;
     private readonly DiagnosticBag diagnostics;
-    private readonly File file;
+    private readonly List<Symbol> symbols = [];
 
-    private SyntaxMapper(SourceFile source, DiagnosticBag diagnostics)
+    private Binder(SourceFile source, DiagnosticBag diagnostics)
     {
         this.source = source;
         this.diagnostics = diagnostics;
-        file = new File(source.Path);
     }
 
-    public static File Map(SourceFile source, SyntaxTree tree, DiagnosticBag diagnostics)
+    /// <summary>The elements of one file without syntax errors, in declaration order.</summary>
+    public static IReadOnlyList<Symbol> BindFile(SourceFile source, SyntaxTree tree, DiagnosticBag diagnostics)
     {
-        var mapper = new SyntaxMapper(source, diagnostics);
+        var binder = new Binder(source, diagnostics);
         var root = SyntaxNodes.Wrap(tree.Root) as FileSyntax
             ?? throw new InvalidOperationException("The root of the syntax tree is no file");
         foreach (var declaration in root.Declarations)
-            mapper.Declaration(declaration);
-        return mapper.file;
+            binder.Declaration(declaration);
+        return binder.symbols;
+    }
+
+    // ------------------------------------------------------------------------ inheritance
+
+    /// <summary>Reports the bases that are not defined and the inheritance loops.</summary>
+    public static void CheckInheritance(BoundProgram program)
+    {
+        foreach (var kind in Enum.GetValues(typeof(SymbolKind)).Cast<SymbolKind>())
+            CheckInheritance(program.Table(kind), program.Diagnostics);
+    }
+
+    private static void CheckInheritance(IReadOnlyDictionary<string, Symbol> dict, DiagnosticBag diagnostics)
+    {
+        HashSet<string> finished = [];
+        foreach (var (name, data) in dict.Select(x => (x.Key, x.Value)))
+        {
+            if (data.Bases.Count == 0 || finished.Contains(name))
+            {
+                _ = finished.Add(name);
+                continue;
+            }
+            HashSet<string> active = [];
+            Stack<(string, Symbol)> jobs = [];
+            jobs.Push((name, data));
+            while (jobs.TryPop(out var jobInfo))
+            {
+                var (jobName, jobData) = jobInfo;
+                // check if finished
+                if (active.Remove(jobName))
+                {
+                    _ = finished.Add(jobName);
+                    continue;
+                }
+
+                _ = active.Add(jobName);
+                jobs.Push((jobName, jobData));
+                // add dependencies
+                foreach (var @base in jobData.Bases)
+                {
+                    if (!dict.TryGetValue(@base.Text, out var depenData))
+                    {
+                        diagnostics.Error(DiagnosticCodes.Inheritance, @base, $"Base type `{@base.Text}` not found");
+                        continue;
+                    }
+                    if (active.Contains(@base.Text))
+                    {
+                        diagnostics.Error(DiagnosticCodes.Inheritance, @base, $"Dependency loop found: {string.Join(" -> ", active)} -> {@base.Text}");
+                        continue;
+                    }
+                    if (depenData.Bases.Count == 0)
+                    {
+                        _ = finished.Add(@base.Text);
+                        continue;
+                    }
+                    jobs.Push((@base.Text, depenData));
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Merges the members of the bases into every element that is not abstract (and into its
+    /// bases), each element once (<see cref="Symbol.Resolved"/>). Needs bases without errors
+    /// (<see cref="CheckInheritance"/>). Reports the conflicts between the members (a
+    /// <c>with</c> of a label with two types).
+    /// </summary>
+    public static void ResolveInheritance(BoundProgram program)
+    {
+        foreach (var symbol in program.All)
+            if (!symbol.IsAbstract)
+                _ = Resolve(program, symbol);
+    }
+
+    private static Symbol Resolve(BoundProgram program, Symbol symbol)
+    {
+        // the depth is the length of the inheritance chain
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (symbol.IsResolved)
+            return symbol.Resolved;
+        if (symbol.Bases.Count == 0)
+        {
+            symbol.SetResolved(symbol);
+            return symbol;
+        }
+        var table = program.Table(symbol.Kind);
+        var bases = symbol.Bases.Select(x => Resolve(program, table[x.Text])).ToList();
+        var resolved = symbol.Merge(bases, program.Diagnostics) ?? symbol;
+        symbol.SetResolved(resolved);
+        return resolved;
     }
 
     // ------------------------------------------------------------------------ helpers
@@ -41,19 +133,15 @@ internal sealed class SyntaxMapper
         where T : class
         => value ?? throw new InvalidOperationException($"{parent.GetType().Name} without {field}");
 
-    private Id GetId(SyntaxToken token) => new()
-    {
-        Location = Loc(token),
-        Text = token.Text,
-    };
+    private Identifier GetId(SyntaxToken token) => new(token.Text, Loc(token), token);
 
-    private Id GetId(SyntaxToken? token, ITypedSyntax parent, string field)
+    private Identifier GetId(SyntaxToken? token, ITypedSyntax parent, string field)
         => GetId(Req(token, parent, field));
 
     private void NotSupported(ITypedSyntax node, string what)
         => diagnostics.Error(DiagnosticCodes.NotSupported, Loc(node), $"{what} is not supported yet.");
 
-    private IEnumerable<Id> Bases(BaseListSyntax? bases)
+    private IEnumerable<Identifier> Bases(BaseListSyntax? bases)
         => bases is null ? [] : bases.Bases.Select(GetId);
 
     // ------------------------------------------------------------------------ declarations
@@ -84,86 +172,68 @@ internal sealed class SyntaxMapper
     private void Element(ITypedSyntax element, ITypedSyntax declaration, bool isAbstract)
     {
         var location = Loc(declaration);
+        Symbol symbol;
         switch (element)
         {
             case ModeSyntax node:
-                file.Modes.Add(new ModeNode
-                {
-                    Location = location,
-                    IsAbstract = isAbstract,
-                    Name = GetId(node.Name, node, "name"),
-                    Inherits = { Bases(node.Bases) },
-                    Character = { node.Members.Where(x => x.Kind?.Text == "character").SelectMany(x => x.Names.Select(GetId)) },
-                    Win = { node.Members.Where(x => x.Kind?.Text == "win").SelectMany(x => x.Names.Select(GetId)) },
-                });
+                var mode = new ModeSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
+                mode.Characters.AddRange(node.Members.Where(x => x.Kind?.Text == "character").SelectMany(x => x.Names.Select(GetId)));
+                mode.Wins.AddRange(node.Members.Where(x => x.Kind?.Text == "win").SelectMany(x => x.Names.Select(GetId)));
+                symbol = WithBases(mode, node.Bases);
                 break;
             case PhaseSyntax node:
-                file.Phases.Add(new PhaseNode
-                {
-                    Location = location,
-                    IsAbstract = isAbstract,
-                    Name = GetId(node.Name, node, "name"),
-                    Inherits = { Bases(node.Bases) },
-                    Funcs = { CodeMembers(node.Members) },
-                });
+                symbol = WithFuncs(new PhaseSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration), node.Bases, node.Members);
                 break;
             case SceneSyntax node:
-                file.Scenes.Add(Scene(node, location, isAbstract));
+                symbol = Scene(node, location, declaration, isAbstract);
                 break;
             case LabelSyntax node:
-                file.Labels.Add(Label(node, location, isAbstract));
+                symbol = Label(node, location, declaration, isAbstract);
                 break;
             case CharacterSyntax node:
-                file.Characters.Add(new CharacterNode
-                {
-                    Location = location,
-                    IsAbstract = isAbstract,
-                    Name = GetId(node.Name, node, "name"),
-                    Inherits = { Bases(node.Bases) },
-                    Funcs = { CodeMembers(node.Members) },
-                });
+                symbol = WithFuncs(new CharacterSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration), node.Bases, node.Members);
                 break;
             case VotingSyntax node:
-                file.Votings.Add(Voting(node, location, isAbstract));
+                symbol = Voting(node, location, declaration, isAbstract);
                 break;
             case OptionSyntax node:
-                file.Options.Add(new OptionNode
-                {
-                    Location = location,
-                    IsAbstract = isAbstract,
-                    Name = GetId(node.Name, node, "name"),
-                });
+                symbol = new OptionSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
                 break;
             case WinSyntax node:
-                file.Wins.Add(new WinNode
-                {
-                    Location = location,
-                    IsAbstract = isAbstract,
-                    Name = GetId(node.Name, node, "name"),
-                    Inherits = { Bases(node.Bases) },
-                    Funcs = { CodeMembers(node.Members) },
-                });
+                symbol = WithFuncs(new WinSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration), node.Bases, node.Members);
                 break;
             case SequenceSyntax node:
-                file.Sequences.Add(new SequenceNode
-                {
-                    Location = location,
-                    IsAbstract = isAbstract,
-                    Name = GetId(node.Name, node, "name"),
-                    Inherits = { Bases(node.Bases) },
-                    Steps = { SequenceMembers(node.Members) },
-                });
+                var sequence = new SequenceSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
+                sequence.Steps.AddRange(SequenceMembers(node.Members));
+                symbol = WithBases(sequence, node.Bases);
                 break;
             case EventSyntax node:
-                file.Events.Add(Event(node, location, isAbstract));
+                var @event = new EventSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
+                @event.Targets.AddRange(node.Members.OfType<EventTargetSyntax>().Select(EventTarget));
+                symbol = WithFuncs(@event, node.Bases, node.Members);
                 break;
             default:
                 throw new InvalidOperationException($"Unexpected declaration {element.GetType().Name}");
         }
+        symbols.Add(symbol);
+    }
+
+    private T WithBases<T>(T symbol, BaseListSyntax? bases)
+        where T : Symbol
+    {
+        symbol.Bases.AddRange(Bases(bases));
+        return symbol;
+    }
+
+    private T WithFuncs<T>(T symbol, BaseListSyntax? bases, IEnumerable<ITypedSyntax> members)
+        where T : CodeSymbol
+    {
+        symbol.Funcs.AddRange(CodeMembers(members));
+        return WithBases(symbol, bases);
     }
 
     /// <summary>The funcs of the members; a template is reported as not supported.</summary>
-    private IEnumerable<Func> CodeMembers(IEnumerable<ITypedSyntax> members)
+    private IEnumerable<BoundFunc> CodeMembers(IEnumerable<ITypedSyntax> members)
     {
         foreach (var member in members)
         {
@@ -174,7 +244,7 @@ internal sealed class SyntaxMapper
         }
     }
 
-    private IEnumerable<Step> SequenceMembers(IEnumerable<ISequenceMemberSyntax> members)
+    private IEnumerable<BoundStep> SequenceMembers(IEnumerable<ISequenceMemberSyntax> members)
     {
         foreach (var member in members)
         {
@@ -185,25 +255,21 @@ internal sealed class SyntaxMapper
         }
     }
 
-    private SceneNode Scene(SceneSyntax node, Location location, bool isAbstract)
+    private SceneSymbol Scene(SceneSyntax node, Location location, ITypedSyntax declaration, bool isAbstract)
     {
         var phases = node.Members.OfType<ScenePhaseSyntax>().ToList();
         foreach (var extra in phases.Skip(1))
             diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(extra), "Only one phase can be set for a scene.");
-        return new SceneNode
+        var scene = new SceneSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
         {
-            Location = location,
-            IsAbstract = isAbstract,
-            Name = GetId(node.Name, node, "name"),
-            Inherits = { Bases(node.Bases) },
             Phase = phases.Count == 0 ? null : GetId(phases[0].Name, phases[0], "name"),
-            Before = { node.Members.OfType<CycleSyntax>().Where(x => x.Kind?.Text == "before").SelectMany(x => x.Names.Select(GetId)) },
-            After = { node.Members.OfType<CycleSyntax>().Where(x => x.Kind?.Text == "after").SelectMany(x => x.Names.Select(GetId)) },
-            Funcs = { CodeMembers(node.Members) },
         };
+        scene.Before.AddRange(node.Members.OfType<CycleSyntax>().Where(x => x.Kind?.Text == "before").SelectMany(x => x.Names.Select(GetId)));
+        scene.After.AddRange(node.Members.OfType<CycleSyntax>().Where(x => x.Kind?.Text == "after").SelectMany(x => x.Names.Select(GetId)));
+        return WithFuncs(scene, node.Bases, node.Members);
     }
 
-    private LabelNode Label(LabelSyntax node, Location location, bool isAbstract)
+    private LabelSymbol Label(LabelSyntax node, Location location, ITypedSyntax declaration, bool isAbstract)
     {
         LogicTools.LabelTarget target = 0;
         foreach (var targets in node.Members.OfType<LabelTargetSyntax>())
@@ -223,19 +289,15 @@ internal sealed class SyntaxMapper
                 };
             }
         }
-        return new LabelNode
+        var label = new LabelSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
         {
-            Location = location,
-            IsAbstract = isAbstract,
-            Name = GetId(node.Name, node, "name"),
-            Inherits = { Bases(node.Bases) },
             Target = target,
-            Withs = { node.Members.OfType<WithSyntax>().Select(With) },
-            Funcs = { CodeMembers(node.Members) },
         };
+        label.Withs.AddRange(node.Members.OfType<WithSyntax>().Select(With));
+        return WithFuncs(label, node.Bases, node.Members);
     }
 
-    private VotingNode Voting(VotingSyntax node, Location location, bool isAbstract)
+    private VotingSymbol Voting(VotingSyntax node, Location location, ITypedSyntax declaration, bool isAbstract)
     {
         var targets = node.Members.OfType<VotingTargetSyntax>()
             .Select(x => GetId(x.Name, x, "name"))
@@ -258,91 +320,52 @@ internal sealed class SyntaxMapper
                     break;
             }
         }
-        return new VotingNode
+        var voting = new VotingSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
         {
             Target = target,
-            Location = location,
-            IsAbstract = isAbstract,
-            Name = GetId(node.Name, node, "name"),
-            Inherits = { Bases(node.Bases) },
-            Funcs = { CodeMembers(node.Members) },
         };
+        return WithFuncs(voting, node.Bases, node.Members);
     }
 
-    private EventNode Event(EventSyntax node, Location location, bool isAbstract)
+    private BoundEventTarget EventTarget(EventTargetSyntax node)
     {
-        return new EventNode
+        var scope = node.Scope?.Text switch
         {
-            Location = location,
-            IsAbstract = isAbstract,
-            Name = GetId(node.Name, node, "name"),
-            Inherits = { Bases(node.Bases) },
-            Targets = { node.Members.OfType<EventTargetSyntax>().Select(EventTarget) },
-            Funcs = { CodeMembers(node.Members) },
+            null => (TypeSpecifier?)null,
+            "phase" => TypeSpecifier.Phase,
+            "scene" => TypeSpecifier.Scene,
+            var other => throw new InvalidOperationException($"Unexpected event target scope {other}"),
         };
+        var target = new BoundEventTarget(GetId(node.Name, node, "name"), scope, Loc(node), node);
+        target.Steps.AddRange(node.Steps.Select(Step));
+        return target;
     }
 
-    private EventTarget EventTarget(EventTargetSyntax node)
-    {
-        return new EventTarget
-        {
-            Location = Loc(node),
-            TargetSpecifier = node.Scope?.Text switch
-            {
-                null => null,
-                "phase" => TypeSpecifier.Phase,
-                "scene" => TypeSpecifier.Scene,
-                var other => throw new InvalidOperationException($"Unexpected event target scope {other}"),
-            },
-            Target = GetId(node.Name, node, "name"),
-            Steps = { node.Steps.Select(Step) },
-        };
-    }
+    private BoundFunc Func(FuncSyntax node)
+        => new(GetId(node.Name, node, "name"), Block(Req(node.Body, node, "body")), Loc(node), node);
 
-    private Func Func(FuncSyntax node)
-    {
-        return new Func
-        {
-            Location = Loc(node),
-            Id = GetId(node.Name, node, "name"),
-            Code = Block(Req(node.Body, node, "body")),
-        };
-    }
+    private BoundWith With(WithSyntax node)
+        => new(GetId(node.Type, node, "type"), GetId(node.Name, node, "name"), Loc(node), node);
 
-    private With With(WithSyntax node)
-    {
-        return new With
-        {
-            Location = Loc(node),
-            Type = GetId(node.Type, node, "type"),
-            Name = GetId(node.Name, node, "name"),
-        };
-    }
-
-    private Step Step(StepSyntax node)
-    {
-        return new Step
-        {
-            Location = Loc(node),
-            Id = GetId(node.Name, node, "name"),
-            IsAuto = node.Auto is not null,
-            Code = Block(Req(node.Body, node, "body")),
-        };
-    }
+    private BoundStep Step(StepSyntax node)
+        => new(GetId(node.Name, node, "name"), node.Auto is not null, Block(Req(node.Body, node, "body")), Loc(node), node);
 
     // ------------------------------------------------------------------------ statements
 
-    private CodeBlock Block(BlockSyntax node)
+    private BoundBlock Block(BlockSyntax node)
     {
-        return new CodeBlock
+        var block = new BoundBlock
         {
+            Syntax = node.UnderlyingNode,
             Location = Loc(node),
-            Statements = { node.Statements.Select(Statement) },
         };
+        block.Statements.AddRange(node.Statements.Select(Statement));
+        return block;
     }
 
-    private IStatement Statement(IStatementSyntax statement)
+    private IBoundStatement Statement(IStatementSyntax statement)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (statement)
         {
             case ExpressionStatementSyntax node:
@@ -350,8 +373,9 @@ internal sealed class SyntaxMapper
             case BlockExpressionStatementSyntax node:
                 return Expression(Req(node.Value, node, "value"));
             case LetSyntax node:
-                return new LetStatement
+                return new BoundLet
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                     Value = Expression(Req(node.Value, node, "value")),
@@ -361,44 +385,48 @@ internal sealed class SyntaxMapper
             case NotifySyntax node:
                 return Notify(node);
             case CondStatementSyntax node:
-                return new ConditionalIfStatement
+                var conditional = new BoundConditional
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Expression = Expression(Req(node.Condition, node, "condition")),
-                    Success = { node.Statements.Select(Statement) },
-                    Fail = { node.Else is null ? [] : node.Else.Statements.Select(Statement) },
                 };
+                conditional.Success.AddRange(node.Statements.Select(Statement));
+                if (node.Else is not null)
+                    conditional.Fail.AddRange(node.Else.Statements.Select(Statement));
+                return conditional;
             default:
                 throw new InvalidOperationException($"Unexpected statement {statement.GetType().Name}");
         }
     }
 
-    private IStatement Spawn(SpawnSyntax node)
+    private IBoundStatement Spawn(SpawnSyntax node)
     {
         switch (Req(node.Kind, node, "kind").Text)
         {
             case "voting":
-                return new VotingSpawnStatement
+                var voting = new BoundSpawnVoting
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
-                    With =
-                    {
-                        node.Withs.Select(x => (
-                            Req(x.Name, x, "name").Text,
-                            Expression(Req(x.Value, x, "value"))))
-                    },
                 };
+                // a second clause of the same name is ignored
+                foreach (var with in node.Withs)
+                    _ = voting.With.TryAdd(Req(with.Name, with, "name").Text, Expression(Req(with.Value, with, "value")));
+                return voting;
             case "sequence":
-                return new SequenceSpawnStatement
+                return new BoundSpawnSequence
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                     Value = Expression(Req(node.Value, node, "value")),
                 };
             case "event":
-                return new AnyEventSpawnStatement
+                return new BoundSpawnEvent
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                 };
             case var other:
@@ -406,33 +434,39 @@ internal sealed class SyntaxMapper
         }
     }
 
-    private IStatement Notify(NotifySyntax node)
+    private IBoundStatement Notify(NotifySyntax node)
     {
         if (node.Kind?.Text == "character")
-            return new NotifyPlayerStatement
+            return new BoundNotifyCharacters
             {
+                Syntax = node.UnderlyingNode,
                 Location = Loc(node),
                 Name = GetId(node.Id, node, "id"),
                 Value = Expression(Req(node.Players, node, "players")),
             };
-        return new NotifyStatement
+        var id = GetId(node.Id, node, "id");
+        return new BoundNotify
         {
+            Syntax = node.UnderlyingNode,
             Location = Loc(node),
             Sequence = node.Kind?.Text == "sequence" ? GetId(node.Sequence, node, "sequence") : null,
-            Name = GetId(node.Id, node, "id"),
+            Name = id,
+            Variable = id.Text.StartsWith('$')
+                ? new BoundVariable { Syntax = id.Token, Location = id.Location, Name = id }
+                : null,
         };
     }
 
     // ------------------------------------------------------------------------ expressions
 
     /// <summary>A placeholder for an expression that was reported as not supported.</summary>
-    private IExpression Unsupported(ITypedSyntax node, string what)
+    private BoundName Unsupported(ITypedSyntax node, string what)
     {
         NotSupported(node, what);
-        return new IdExpression { Location = Loc(node) };
+        return new BoundName { Syntax = node.UnderlyingNode, Location = Loc(node) };
     }
 
-    private IExpression Expression(IExprSyntax expression)
+    private IBoundExpression Expression(IExprSyntax expression)
     {
         // the parser limits the depth; this guards the stack of a host with less of it
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
@@ -443,8 +477,9 @@ internal sealed class SyntaxMapper
             case UnarySyntax node:
                 return Req(node.Op, node, "op").Text switch
                 {
-                    "!" => new NegateExpression
+                    "!" => new BoundNot
                     {
+                        Syntax = node.UnderlyingNode,
                         Location = Loc(node),
                         Value = Expression(Req(node.Operand, node, "operand")),
                     },
@@ -454,54 +489,63 @@ internal sealed class SyntaxMapper
             case BinarySyntax node:
                 return Binary(node);
             case IntegerLiteralSyntax node:
-                return new IntExpression
+                return new BoundInteger
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Value = GetId(node.Value, node, "value"),
                 };
             case StringLiteralSyntax node:
-                return new StringExpression
+                return new BoundString
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Value = GetId(node.Value, node, "value"),
                 };
             case BoolLiteralSyntax node:
-                // the AST knows `true` and `false` as names
-                return new IdExpression
+                // `true` and `false` are names of the type bool
+                return new BoundName
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Value, node, "value"),
                 };
             case VariableRefSyntax node:
-                return new VariableExpression
+                return new BoundVariable
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                 };
             case GlobalRefSyntax node:
-                return new GlobalExpression
+                return new BoundGlobal
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                 };
             case NameRefSyntax node:
                 if (node.Arguments is null)
-                    return new IdExpression
+                    return new BoundName
                     {
+                        Syntax = node.UnderlyingNode,
                         Location = Loc(node),
                         Name = GetId(node.Name, node, "name"),
                     };
-                return new CallExpression
+                var call = new BoundCall
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
-                    Values = { node.Arguments.Arguments.Select(Argument) },
                 };
+                call.Values.AddRange(node.Arguments.Arguments.Select(Argument));
+                return call;
             case TemplateCallSyntax node:
                 return Unsupported(node, "A template call");
             case TypeRefSyntax node:
-                return new TypedNameExpression
+                return new BoundTypedName
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Type = Req(node.Kind, node, "kind").Text switch
                     {
@@ -520,18 +564,21 @@ internal sealed class SyntaxMapper
                     Name = GetId(node.Name, node, "name"),
                 };
             case CollectionSyntax node:
-                return new GroupExpression
+                var collection = new BoundCollection
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
-                    Values = { node.Items.Select(Expression) },
                 };
+                collection.Values.AddRange(node.Items.Select(Expression));
+                return collection;
             case GroupSyntax node:
                 return Expression(Req(node.Value, node, "value"));
             case IfSyntax node:
                 return If(node);
             case ForSyntax node:
-                return new ForLetStatement
+                return new BoundFor
                 {
+                    Syntax = node.UnderlyingNode,
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                     Value = Expression(Req(node.Collection, node, "collection")),
@@ -543,10 +590,10 @@ internal sealed class SyntaxMapper
     }
 
     /// <summary>
-    /// <c>a | f() | g()</c> nests to the left in the syntax tree; the AST has one node with all
-    /// calls.
+    /// <c>a | f() | g()</c> nests to the left in the syntax tree; the bound tree has one node with
+    /// all calls.
     /// </summary>
-    private IExpression Pipe(PipeSyntax node)
+    private BoundPipe Pipe(PipeSyntax node)
     {
         var calls = new List<PipeCallSyntax>();
         IExprSyntax current = node;
@@ -556,79 +603,98 @@ internal sealed class SyntaxMapper
             current = Req(pipe.Left, pipe, "left");
         }
         calls.Reverse();
-        return new PipeExpression
+        var result = new BoundPipe
         {
+            Syntax = node.UnderlyingNode,
             Location = Loc(node),
             Left = Expression(current),
-            Right = { calls.Select(PipeCall) },
         };
+        result.Right.AddRange(calls.Select(PipeCall));
+        return result;
     }
 
-    private PipeCall PipeCall(PipeCallSyntax node)
+    private BoundPipeCall PipeCall(PipeCallSyntax node)
     {
         var name = Req(node.Name, node, "name");
         if (name.Text.StartsWith('#'))
             NotSupported(node, "A template call");
-        var args = new List<IExpression>();
+        var call = new BoundPipeCall
+        {
+            Syntax = node.UnderlyingNode,
+            Location = Loc(node),
+            Name = GetId(name),
+        };
         foreach (var arg in Req(node.Arguments, node, "arguments").Arguments)
         {
             if (arg.Value is not null)
                 NotSupported(arg, "A named argument in a pipe call");
-            args.Add(Expression(Req(arg.Expr, arg, "expr")));
+            call.Args.Add(Expression(Req(arg.Expr, arg, "expr")));
         }
-        return new PipeCall
-        {
-            Location = Loc(node),
-            Name = GetId(name),
-            Args = { args },
-        };
+        return call;
     }
 
     /// <summary><c>expr</c> or <c>name = value</c></summary>
-    private Argument Argument(ArgumentSyntax node)
+    private BoundArgument Argument(ArgumentSyntax node)
     {
         var expr = Req(node.Expr, node, "expr");
         if (node.Value is null)
-            return new Argument
+            return new BoundArgument
             {
+                Syntax = node.UnderlyingNode,
                 Location = Loc(node),
                 Value = Expression(expr),
             };
-        Id? name = null;
+        Identifier? name = null;
         if (expr is NameRefSyntax { Arguments: null } nameRef)
             name = GetId(nameRef.Name, nameRef, "name");
         else
             diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(expr), "The name of an argument must be a plain name.");
-        return new Argument
+        return new BoundArgument
         {
+            Syntax = node.UnderlyingNode,
             Location = Loc(node),
             Name = name,
             Value = Expression(node.Value),
         };
     }
 
-    private IExpression Binary(BinarySyntax node)
+    private IBoundExpression Binary(BinarySyntax node)
     {
-        var location = Loc(node);
         var op = Req(node.Op, node, "op").Text;
         if (op is "%" or "in")
             return Unsupported(node, $"The operator `{op}`");
         var left = Expression(Req(node.Left, node, "left"));
         var right = Expression(Req(node.Right, node, "right"));
+        BoundExpression Comparison(CompOp compOp) => new BoundComparison
+        {
+            Syntax = node.UnderlyingNode,
+            Location = Loc(node),
+            Left = left,
+            Op = compOp,
+            Right = right,
+        };
+        BoundExpression Other(BinaryOp binaryOp) => new BoundBinary
+        {
+            Syntax = node.UnderlyingNode,
+            Location = Loc(node),
+            Left = left,
+            Op = binaryOp,
+            Right = right,
+        };
         return op switch
         {
-            "==" => new CompExpression { Location = location, Left = left, Op = CompOp.Equal, Right = right },
-            "!=" => new CompExpression { Location = location, Left = left, Op = CompOp.Unequal, Right = right },
-            ">=" => new CompExpression { Location = location, Left = left, Op = CompOp.GreaterOrEqual, Right = right },
-            "<=" => new CompExpression { Location = location, Left = left, Op = CompOp.LowerOrEqual, Right = right },
-            ">" => new CompExpression { Location = location, Left = left, Op = CompOp.Greater, Right = right },
-            "<" => new CompExpression { Location = location, Left = left, Op = CompOp.Lower, Right = right },
-            "||" => new OrExpression { Location = location, Left = left, Right = right },
-            "&&" => new AndExpression { Location = location, Left = left, Right = right },
-            "+" => new AddExpression { Location = location, Left = left, Right = right },
-            "-" => new SubExpression { Location = location, Left = left, Right = right },
-            "*" => new MulExpression { Location = location, Left = left, Right = right },
-            "/" => new DivExpression { Location = location, Left = left, Right = right },
+            "==" => Comparison(CompOp.Equal),
+            "!=" => Comparison(CompOp.Unequal),
+            ">=" => Comparison(CompOp.GreaterOrEqual),
+            "<=" => Comparison(CompOp.LowerOrEqual),
+            ">" => Comparison(CompOp.Greater),
+            "<" => Comparison(CompOp.Lower),
+            "||" => Other(BinaryOp.Or),
+            "&&" => Other(BinaryOp.And),
+            "+" => Other(BinaryOp.Add),
+            "-" => Other(BinaryOp.Sub),
+            "*" => Other(BinaryOp.Mul),
+            "/" => Other(BinaryOp.Div),
             _ => throw new InvalidOperationException($"Unexpected binary operator {op}"),
         };
     }
@@ -637,10 +703,11 @@ internal sealed class SyntaxMapper
     /// <c>if</c> and <c>if let</c>; <c>else if</c> becomes an <c>else</c> block with the inner
     /// <c>if</c> as its only statement.
     /// </summary>
-    private IExpression If(IfSyntax node)
+    private IBoundExpression If(IfSyntax node)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         var success = Block(Req(node.Then, node, "then"));
-        CodeBlock? fail = null;
+        BoundBlock? fail = null;
         if (node.Else is { } @else)
         {
             if (@else.Body is { } body)
@@ -648,25 +715,28 @@ internal sealed class SyntaxMapper
             else
             {
                 var inner = Req(@else.If, @else, "if");
-                fail = new CodeBlock
+                fail = new BoundBlock
                 {
+                    Syntax = inner.UnderlyingNode,
                     Location = Loc(inner),
-                    Statements = { If(inner) },
                 };
+                fail.Statements.Add(If(inner));
             }
         }
         var condition = Req(node.Condition, node, "condition");
         if (condition is LetConditionSyntax let)
-            return new IfLetStatement
+            return new BoundIfLet
             {
+                Syntax = node.UnderlyingNode,
                 Location = Loc(node),
                 Name = GetId(let.Name, let, "name"),
                 Value = Expression(Req(let.Value, let, "value")),
                 Success = success,
                 Fail = fail,
             };
-        return new IfStatement
+        return new BoundIf
         {
+            Syntax = node.UnderlyingNode,
             Location = Loc(node),
             Expression = Expression((IExprSyntax)condition),
             Success = success,

@@ -1,4 +1,4 @@
-using W5Logic.Ast;
+using W5Logic.Binding;
 
 namespace W5Logic.Functions.Globals;
 
@@ -6,9 +6,9 @@ internal sealed class EnabledCharacter : IGlobal
 {
     public string Name => "@character";
 
-    public Ast.Type GetPreType(Id name, Context context)
+    public Binding.Type GetPreType(Identifier name, Context context)
     {
-        return Ast.ValueType.Character | Ast.ValueType.Collection;
+        return Binding.ValueType.Character | Binding.ValueType.Collection;
     }
 
     public void Write(Output output)
@@ -21,7 +21,7 @@ internal sealed class EnabledCharacter : IGlobal
         Registry.WriteGlobalDoc(
             output,
             Name,
-            Ast.ValueType.Character | Ast.ValueType.Collection,
+            Binding.ValueType.Character | Binding.ValueType.Collection,
             """
             The full collection of all character that are enabled at the current moment.
             """
@@ -33,9 +33,9 @@ internal sealed class AllCharacter : IGlobal
 {
     public string Name => "@all_character";
 
-    public Ast.Type GetPreType(Id name, Context context)
+    public Binding.Type GetPreType(Identifier name, Context context)
     {
-        return Ast.ValueType.Character | Ast.ValueType.Collection;
+        return Binding.ValueType.Character | Binding.ValueType.Collection;
     }
 
     public void Write(Output output)
@@ -48,7 +48,7 @@ internal sealed class AllCharacter : IGlobal
         Registry.WriteGlobalDoc(
             output,
             Name,
-            Ast.ValueType.Character | Ast.ValueType.Collection,
+            Binding.ValueType.Character | Binding.ValueType.Collection,
             """
             The full collection of all characters.
             """
@@ -60,9 +60,9 @@ internal sealed class Voting : IGlobal
 {
     public string Name => "@voting";
 
-    public Ast.Type GetPreType(Id name, Context context)
+    public Binding.Type GetPreType(Identifier name, Context context)
     {
-        return Ast.ValueType.Voting | Ast.ValueType.Collection;
+        return Binding.ValueType.Voting | Binding.ValueType.Collection;
     }
 
     public void Write(Output output)
@@ -75,7 +75,7 @@ internal sealed class Voting : IGlobal
         Registry.WriteGlobalDoc(
             output,
             Name,
-            Ast.ValueType.Voting | Ast.ValueType.Collection,
+            Binding.ValueType.Voting | Binding.ValueType.Collection,
             """
             The full collection of all currently existing votings.
             """
@@ -87,9 +87,9 @@ internal sealed class Event : IGlobal
 {
     public string Name => "@event";
 
-    public Ast.Type GetPreType(Id name, Context context)
+    public Binding.Type GetPreType(Identifier name, Context context)
     {
-        return Ast.ValueType.Event | Ast.ValueType.Collection;
+        return Binding.ValueType.Event | Binding.ValueType.Collection;
     }
 
     public void Write(Output output)
@@ -102,7 +102,7 @@ internal sealed class Event : IGlobal
         Registry.WriteGlobalDoc(
             output,
             Name,
-            Ast.ValueType.Event | Ast.ValueType.Collection,
+            Binding.ValueType.Event | Binding.ValueType.Collection,
             """
             The full collection of all currently existing events.
             """
@@ -114,9 +114,9 @@ internal sealed class Sequence : IGlobal
 {
     public string Name => "@sequence";
 
-    public Ast.Type GetPreType(Id name, Context context)
+    public Binding.Type GetPreType(Identifier name, Context context)
     {
-        return Ast.ValueType.Sequence | Ast.ValueType.Collection;
+        return Binding.ValueType.Sequence | Binding.ValueType.Collection;
     }
 
     public void Write(Output output)
@@ -129,7 +129,7 @@ internal sealed class Sequence : IGlobal
         Registry.WriteGlobalDoc(
             output,
             Name,
-            Ast.ValueType.Sequence | Ast.ValueType.Collection,
+            Binding.ValueType.Sequence | Binding.ValueType.Collection,
             """
             The full collection of all currently existing sequences.
             """
