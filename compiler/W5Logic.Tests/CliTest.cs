@@ -115,48 +115,6 @@ public class CliTest
     }
 
     [TestMethod]
-    public void TestCompilesEveryFixtureInPlace()
-    {
-        var temp = Directory.CreateTempSubdirectory("ww-cli-");
-        try
-        {
-            var root = temp.CreateSubdirectory("Root");
-            var nested = root.CreateSubdirectory("A").CreateSubdirectory("B");
-            File.WriteAllText(Path.Combine(nested.FullName, "a.w5logic"), Source);
-            // a fixture includes its subfolders
-            File.WriteAllText(Path.Combine(nested.CreateSubdirectory("more").FullName, "b.w5logic"), "character X { }");
-            var broken = root.CreateSubdirectory("C");
-            File.WriteAllText(Path.Combine(broken.FullName, "a.w5logic"), "phase P {");
-
-            var (exitCode, output) = Run("--test", "-s", root.FullName);
-
-            AreEqual(1, exitCode, output);
-            StringAssert.Contains(output, "error W5L0");
-            var code = File.ReadAllText(Path.Combine(nested.FullName, "Logic.cs"));
-            StringAssert.Contains(code, "namespace Root.A.B;");
-            StringAssert.Contains(code, "class Character_X");
-            StringAssert.Contains(File.ReadAllText(Path.Combine(nested.FullName, "BTest.cs")), "namespace Root.A.B;");
-            IsFalse(File.Exists(Path.Combine(broken.FullName, "Logic.cs")));
-            IsFalse(File.Exists(Path.Combine(nested.FullName, "more", "Logic.cs")));
-        }
-        finally
-        {
-            temp.Delete(recursive: true);
-        }
-    }
-
-    [TestMethod]
-    [DataRow("--write-info-path")]
-    [DataRow("--emit")]
-    [DataRow("--emit-file")]
-    public void TestRejectsASingleOutputPath(string option)
-    {
-        var (exitCode, output) = Run("--test", option, "x");
-        AreEqual(1, exitCode);
-        StringAssert.Contains(output, "can't be used with it");
-    }
-
-    [TestMethod]
     public void LineDirectivesPointToTheAbsoluteSourcePath()
     {
         var temp = CreateSource();

@@ -20,7 +20,7 @@ internal static class Repo
     public static IReadOnlyList<string> LogicFiles()
     {
         var root = Root();
-        return [.. new[] { "modes", Path.Combine("server", "Test.Logic") }
+        return [.. new[] { "modes", Path.Combine("compiler", "W5Logic.Fixtures.Tests") }
             .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(root, dir), "*.w5logic", SearchOption.AllDirectories))
             .Select(x => Path.GetRelativePath(root, x).Replace('\\', '/'))
             .Where(x => !x.Split('/').Any(part => part is "bin" or "obj"))

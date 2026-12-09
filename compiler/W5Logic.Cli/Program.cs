@@ -36,9 +36,6 @@ public sealed record Options
 
     [Option("write-editor", HelpText = "Regenerate the TextMate grammar of the VS Code extension below this repository root and exit.")]
     public string? WriteEditor { get; set; }
-
-    [Option("test", HelpText = "Compile every folder below the source directory that contains *.w5logic files in place (Logic.cs, namespace from the folder names; --write-info writes info.json there) and add a test class stub if there is none.")]
-    public bool Test { get; set; }
 }
 
 public static class Program
@@ -68,13 +65,6 @@ public static class Program
             errors.WriteLine($"error: Cannot find source directory: {source}");
             return 1;
         }
-        if (options.Test && (options.WriteInfoPath ?? options.EmitDir ?? options.EmitFile) is not null)
-        {
-            errors.WriteLine("error: --test writes into every fixture folder; --write-info-path, --emit and --emit-file can't be used with it");
-            return 1;
-        }
-        if (options.Test)
-            return RunTest(options, new DirectoryInfo(source).Name, source, errors) ? 0 : 1;
         return Compile(options, source, errors) ? 0 : 1;
     }
 
@@ -124,56 +114,6 @@ public static class Program
             Directory.CreateDirectory(dir);
             foreach (var file in result.Code)
                 File.WriteAllText(Path.Combine(dir, file.HintName), file.Text);
-        }
-        return true;
-    }
-
-    /// <summary>
-    /// Compiles <paramref name="directory"/> in place if it has *.w5logic files, otherwise each
-    /// subdirectory (the namespace gets the name of the subdirectory).
-    /// </summary>
-    private static bool RunTest(Options options, string @namespace, string directory, TextWriter errors)
-    {
-        if (!Directory.EnumerateFiles(directory, "*.w5logic").Any())
-        {
-            var success = true;
-            foreach (var dir in Directory.EnumerateDirectories(directory).Order(StringComparer.Ordinal))
-                success &= RunTest(options, $"{@namespace}.{Path.GetFileName(dir)}", dir, errors);
-            return success;
-        }
-        if (!Compile(options with
-        {
-            Namespace = @namespace,
-            TargetDir = directory,
-            Test = false,
-        }, directory, errors))
-            return false;
-        var testName = $"{Path.GetFileName(directory)}Test";
-        var testFile = Path.Combine(directory, $"{testName}.cs");
-        if (!File.Exists(testFile))
-        {
-            File.WriteAllText(testFile,
-                $$"""
-                using Test.Tools;
-
-                namespace {{@namespace}};
-
-                [TestClass]
-                public class {{testName}}
-                {
-                    [TestMethod]
-                    public async Task TestMethod()
-                    {
-                        // setup
-                        var runner = new Runner<...>();
-                        var game = runner.GameRoom;
-
-                        // execute
-                        await game.StartGameAsync();
-                        IsNotNull(game.Phase);
-                    }
-                }
-                """);
         }
         return true;
     }

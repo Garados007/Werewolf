@@ -23,14 +23,15 @@ public partial class GoldenTest
     private static string SnapshotRoot => Path.Combine(Repo.TestDirectory(), "Golden");
 
     /// <summary>
-    /// The mode logic and every <c>Basic/*</c> fixture, with the namespace the build uses for it.
+    /// The mode logic and every <c>Basic/*</c> fixture of W5Logic.Fixtures.Tests, with the namespace
+    /// the build uses for it.
     /// </summary>
     public static IEnumerable<object[]> Cases
     {
         get
         {
             yield return ["werewolf", Path.Combine("modes", "werewolf", "logic"), "Theme.werewolf"];
-            var basic = Path.Combine(RepoRoot, "server", "Test.Logic", "Basic");
+            var basic = Path.Combine(RepoRoot, "compiler", "W5Logic.Fixtures.Tests", "Basic");
             foreach (var dir in Directory.GetDirectories(basic).Order(StringComparer.Ordinal))
             {
                 if (!Directory.EnumerateFiles(dir, "*.w5logic", SearchOption.AllDirectories).Any())
@@ -39,7 +40,7 @@ public partial class GoldenTest
                 yield return
                 [
                     $"Basic.{name}",
-                    Path.Combine("server", "Test.Logic", "Basic", name),
+                    Path.Combine("compiler", "W5Logic.Fixtures.Tests", "Basic", name),
                     $"Test.Logic.Basic.{name}",
                 ];
             }
