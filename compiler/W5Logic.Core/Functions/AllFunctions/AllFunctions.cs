@@ -1314,9 +1314,10 @@ internal sealed class Get2 : ICallFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
-        output.Write("Werewolf.Theme.Tools.GetCol(");
+        // the index of the runtime is an int, the integers of the logic are 64 bit
+        output.Write("Werewolf.Theme.Tools.GetCol((int)(");
         output.Emit(Args[0]);
-        output.Write(", ");
+        output.Write("), ");
         output.Emit(Args[1]);
         output.Write(")");
     }

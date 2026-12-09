@@ -178,15 +178,15 @@ public sealed class Scene_Setup : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0)).TryPickT0(out var @first, out _))
+        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @first, out _))
         {
             // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 1)).TryPickT0(out var @second, out _))
+            if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 1L)).TryPickT0(out var @second, out _))
             {
                 // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 2)).TryPickT0(out var @third, out _))
+                if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 2L)).TryPickT0(out var @third, out _))
                 {
                     // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -237,7 +237,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x).Labels.Contains<Label_A>();
             })
-        ).Count() == 2))
+        ).Count() == 2L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -249,7 +249,7 @@ public sealed class Scene_Check : Scene
             {
                 return ((@x).Labels.Contains<Label_A>() || (@x).Labels.Contains<Label_B>());
             })
-        ).Count() == 3))
+        ).Count() == 3L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -261,7 +261,7 @@ public sealed class Scene_Check : Scene
             {
                 return !(@x).Labels.Contains<Label_A>();
             })
-        ).Count() == 3))
+        ).Count() == 3L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -273,7 +273,7 @@ public sealed class Scene_Check : Scene
             {
                 return !((@x).Labels.Contains<Label_A>() || (@x).Labels.Contains<Label_B>());
             })
-        ).Count() == 2))
+        ).Count() == 2L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -285,7 +285,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x) is Character_User;
             })
-        ).Count() == 3))
+        ).Count() == 3L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -297,7 +297,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x) is Character_User2;
             })
-        ).Count() == 1))
+        ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -309,7 +309,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x) is Character_User3;
             })
-        ).Count() == 1))
+        ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -321,7 +321,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x) is not Character_User;
             })
-        ).Count() == 2))
+        ).Count() == 2L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -333,7 +333,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x) is not Character_User2;
             })
-        ).Count() == 4))
+        ).Count() == 4L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -345,7 +345,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x) is not Character_User3;
             })
-        ).Count() == 4))
+        ).Count() == 4L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -357,7 +357,7 @@ public sealed class Scene_Check : Scene
             {
                 return (@x) is not (Character_User or Character_User2);
             })
-        ).Count() == 1))
+        ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -366,7 +366,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x.Labels.Contains<Label_A>())
-        ).Count() == 2))
+        ).Count() == 2L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -375,7 +375,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x.Labels.Contains<Label_A>() || _x.Labels.Contains<Label_B>())
-        ).Count() == 3))
+        ).Count() == 3L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -384,7 +384,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => !_x.Labels.Contains<Label_A>())
-        ).Count() == 3))
+        ).Count() == 3L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -393,7 +393,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => !_x.Labels.Contains<Label_A>() && !_x.Labels.Contains<Label_B>())
-        ).Count() == 2))
+        ).Count() == 2L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -402,7 +402,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x is Character_User)
-        ).Count() == 3))
+        ).Count() == 3L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -411,7 +411,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x is Character_User2)
-        ).Count() == 1))
+        ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -420,7 +420,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x is Character_User3)
-        ).Count() == 1))
+        ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -429,7 +429,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x is  not Character_User)
-        ).Count() == 2))
+        ).Count() == 2L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -438,7 +438,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x is  not Character_User2)
-        ).Count() == 4))
+        ).Count() == 4L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -447,7 +447,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x is  not Character_User3)
-        ).Count() == 4))
+        ).Count() == 4L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -456,7 +456,7 @@ public sealed class Scene_Check : Scene
         ;
         if (((game.EnabledCharacters
             .Where(_x => _x is not (Character_User or Character_User2))
-        ).Count() == 1))
+        ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }

@@ -58,6 +58,8 @@ public class ExpressionsTest
         AreEqual(7 % -3, ints["7%-3"]);
         AreEqual(a + c % b * a, ints["a+c%b*a"]);
         AreEqual(long.MinValue, ints["-9223372036854775808"]);
+        AreEqual(3000000000L, ints["big"]);
+        AreEqual(4000000000L, ints["a*2000000000"]);
     }
 
     [TestMethod]

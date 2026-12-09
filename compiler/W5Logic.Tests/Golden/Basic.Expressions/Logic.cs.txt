@@ -163,9 +163,9 @@ public sealed class Scene_Check : Scene
         // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         Werewolf.Theme.Tools.Add(@game, new Label_A());
-        var @a = (2);
-        var @b = (3);
-        var @c = (4);
+        var @a = (2L);
+        var @b = (3L);
+        var @c = (4L);
         var @t = (true);
         var @f = (false);
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
@@ -218,7 +218,7 @@ public sealed class Scene_Check : Scene
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Bool(
             name: "a+b==5&&c>a",
-            value: (((@a + @b) == 5) && (@c > @a))
+            value: (((@a + @b) == 5L) && (@c > @a))
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Bool(
             name: "has(A,B)&&f",
@@ -234,7 +234,7 @@ public sealed class Scene_Check : Scene
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "-3+b",
-            value: (-3 + @b)
+            value: (-3L + @b)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "a- -b",
@@ -254,15 +254,15 @@ public sealed class Scene_Check : Scene
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "c%3",
-            value: (@c % 3)
+            value: (@c % 3L)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "-7%3",
-            value: (-7 % 3)
+            value: (-7L % 3L)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "7%-3",
-            value: (7 % -3)
+            value: (7L % -3L)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "a+c%b*a",
@@ -270,24 +270,34 @@ public sealed class Scene_Check : Scene
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "-9223372036854775808",
-            value: -9223372036854775808
+            value: -9223372036854775808L
+        ));
+        var @big = (2L);
+        @big = (3000000000L);
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "big",
+            value: @big
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "a*2000000000",
+            value: (@a * 2000000000L)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Bool(
             name: "a in {1,2,3}",
             value: System.Linq.Enumerable.Contains(new List<long>()
             {
-                1,
-                2,
-                3,
+                1L,
+                2L,
+                3L,
             }, @a)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Bool(
             name: "c in {1,2,3}",
             value: System.Linq.Enumerable.Contains(new List<long>()
             {
-                1,
-                2,
-                3,
+                1L,
+                2L,
+                3L,
             }, @c)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Bool(
@@ -308,7 +318,7 @@ public sealed class Scene_Check : Scene
             value: (System.Linq.Enumerable.Contains(new List<long>()
             {
                 @b,
-            }, (@a + 1)) && @t)
+            }, (@a + 1L)) && @t)
         ));
         Werewolf.Theme.Tools.Add(@game, new Label_Bool(
             name: "!(a in {b})",
@@ -317,7 +327,7 @@ public sealed class Scene_Check : Scene
                 @b,
             }, @a))
         ));
-        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0)).TryPickT0(out var @user, out _))
+        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @user, out _))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -344,11 +354,11 @@ public sealed class Scene_Check : Scene
             name: "else if",
             value: (new Func<long>(() =>
             {
-                if ((@a > 3))
+                if ((@a > 3L))
                 {
                     // pre:  Type { Flag = Int, CollectionDepth = 0 }
                     // post: Type { Flag = Int, CollectionDepth = 0 }
-                    return 1;
+                    return 1L;
                 }
                 else
                 {
@@ -356,17 +366,17 @@ public sealed class Scene_Check : Scene
                     // post: Type { Flag = Int, CollectionDepth = 0 }
                     return (new Func<long>(() =>
                     {
-                        if ((@a > 1))
+                        if ((@a > 1L))
                         {
                             // pre:  Type { Flag = Int, CollectionDepth = 0 }
                             // post: Type { Flag = Int, CollectionDepth = 0 }
-                            return 2;
+                            return 2L;
                         }
                         else
                         {
                             // pre:  Type { Flag = Int, CollectionDepth = 0 }
                             // post: Type { Flag = Int, CollectionDepth = 0 }
-                            return 3;
+                            return 3L;
                         }
                     }
                     ))();

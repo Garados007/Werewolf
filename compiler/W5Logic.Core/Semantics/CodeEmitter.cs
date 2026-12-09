@@ -149,7 +149,8 @@ internal static class CodeEmitter
             case BoundCall x: x.Function?.Write(output, x.Values, x.PostType); break;
             case BoundString x: output.Write(x.Value.Text); break;
             case BoundBool x: output.Write(x.Value ? "true" : "false"); break;
-            case BoundInteger x: output.Write(x.Value.Text); break;
+            // the integers of the logic are 64 bit
+            case BoundInteger x: output.Write(x.Value.Text + "L"); break;
             case BoundTypedName x: TypedName(output, x); break;
             default:
                 throw new InvalidOperationException($"Unexpected node {node.GetType().Name}");

@@ -59,6 +59,11 @@ scene Check {
         add($game, label Int, name = "7%-3", value = 7 % -3);
         add($game, label Int, name = "a+c%b*a", value = $a + $c % $b * $a);
         add($game, label Int, name = "-9223372036854775808", value = -9223372036854775808);
+        // 64-bit integers
+        let $big = 2;
+        let $big = 3000000000;
+        add($game, label Int, name = "big", value = $big);
+        add($game, label Int, name = "a*2000000000", value = $a * 2000000000);
         // membership
         add($game, label Bool, name = "a in {1,2,3}", value = $a in {1, 2, 3});
         add($game, label Bool, name = "c in {1,2,3}", value = $c in {1, 2, 3});

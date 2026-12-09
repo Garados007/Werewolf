@@ -163,7 +163,7 @@ public sealed class Scene_Check : Scene
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            var @x = (1);
+            var @x = (1L);
             Werewolf.Theme.Tools.Add(@game, new Label_FromBase(
                 value: @x
             ));
@@ -171,7 +171,7 @@ public sealed class Scene_Check : Scene
         {
             // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            var @x = (2);
+            var @x = (2L);
             if ((@game).Labels.Contains<Label_FromBase>())
             {
                 // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
