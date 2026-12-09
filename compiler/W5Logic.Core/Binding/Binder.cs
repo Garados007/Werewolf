@@ -471,9 +471,12 @@ internal sealed class Binder
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                 };
-                // a second clause of the same name is ignored
                 foreach (var with in node.Withs)
-                    _ = voting.With.TryAdd(Req(with.Name, with, "name").Text, Expression(Req(with.Value, with, "value")));
+                {
+                    var name = GetId(with.Name, with, "name");
+                    if (!voting.With.TryAdd(name.Text, Expression(Req(with.Value, with, "value"))))
+                        diagnostics.Error(DiagnosticCodes.InvalidForm, name, $"The with clause `{name.Text}` is given twice.");
+                }
                 return voting;
             case "sequence":
                 return new BoundSpawnSequence
