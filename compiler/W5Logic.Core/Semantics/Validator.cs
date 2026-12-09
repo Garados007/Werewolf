@@ -462,6 +462,8 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             foreach (var method in methods)
                 method.WriteDoc(docs);
         }
+        // the element that declares a func body
+        var owners = new Dictionary<BoundBlock, T>();
         foreach (var (_, item) in dict)
         {
             foreach (var func in item.Funcs)
@@ -473,16 +475,48 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                         $"Unsupported name `{func.Name.Text}`. Expected: {string.Join(", ", methods.Select(x => $"`{x.Name}`"))}");
                     continue;
                 }
-                HandleCodeBlock(func, func.Body, method.GetContext(item.IsAbstract ? item : item.Merged()), method.Type);
+                owners[func.Body] = item;
+                HandleCodeBlock(func, func.Body, method.GetContext(item.Merged()), method.Type);
             }
+        }
+        foreach (var (_, item) in dict)
+        {
             // an abstract element is only a base: the elements that use it need the funcs
             if (item.IsAbstract)
                 continue;
+            CheckInheritedFuncs(item, methods, owners);
             foreach (var method in methods.Where(x => x.IsRequired))
             {
                 if (item.Merged().Funcs.Any(x => x.Name.Text == method.Name))
                     continue;
                 data.Diagnostics.Error(DiagnosticCodes.Member, item, $"required function `{method.Name}` not defined");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A func of a base is also code of the element that inherits it, whose variables may differ
+    /// (a voting with another target has no <c>$target</c>): every inherited part is checked again
+    /// in the context of the element. The types of the part are then computed again in the
+    /// context of the base that declares it (the code is written with them).
+    /// </summary>
+    private void CheckInheritedFuncs<T>(T item, List<Method> methods, Dictionary<BoundBlock, T> owners)
+        where T : CodeSymbol
+    {
+        foreach (var func in item.Merged().Funcs)
+        {
+            if (methods.Find(x => x.Name == func.Name.Text) is not { } method)
+                continue;
+            foreach (var part in func.Body.Parts.Count > 0 ? func.Body.Parts : [func.Body])
+            {
+                if (!owners.TryGetValue(part, out var owner) || owner == item)
+                    continue;
+                var count = data.Diagnostics.Items.Count;
+                HandleCodeBlock(part, part, method.GetContext(item.Merged()), method.Type);
+                if (data.Diagnostics.Items.Skip(count).Any(x => x.IsError))
+                    data.Diagnostics.Error(DiagnosticCodes.Inheritance, item.Name,
+                        $"`func {func.Name.Text}` of {owner.KindName} {owner.Name.Text} doesn't fit {item.KindName} {item.Name.Text}; see the errors there.");
+                HandleCodeBlock(part, part, method.GetContext(owner.Merged()), method.Type);
             }
         }
     }

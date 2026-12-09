@@ -104,9 +104,9 @@ public class BinderTest
         // the declared members stay as they are
         AreEqual(LogicTools.LabelTarget.Character, program.Labels["A"].Target);
         AreEqual(1, program.Labels["D"].Withs.Count);
-        // abstract elements are only resolved as a base
+        // abstract elements are resolved as well
         IsTrue(program.Labels["A"].IsResolved);
-        IsFalse(program.Labels["U"].IsResolved);
+        IsTrue(program.Labels["U"].IsResolved);
     }
 
     /// <summary>

@@ -547,6 +547,9 @@ internal sealed class BoundLet : BoundStatement, IVariableDeclaration
 
     protected override Type CalcPreType(Context context)
     {
+        // the types of a func of a base are computed for each element that inherits it
+        Redefinition = false;
+        Target = null;
         if (Name.Text is "$game" || Name.Text.StartsWith("$_"))
         {
             context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{Name.Text}`");

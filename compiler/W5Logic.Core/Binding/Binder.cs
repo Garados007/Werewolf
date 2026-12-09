@@ -143,16 +143,15 @@ internal sealed class Binder
     }
 
     /// <summary>
-    /// Merges the members of the bases into every element that is not abstract (and into its
-    /// bases), each element once (<see cref="Symbol.Resolved"/>). Needs bases without errors
+    /// Merges the members of the bases into every element (abstract ones too: the code of an
+    /// abstract element is checked with the members of its bases), each element once (<see cref="Symbol.Resolved"/>). Needs bases without errors
     /// (<see cref="CheckInheritance"/>). Reports the conflicts between the members (a
     /// <c>with</c> of a label with two types).
     /// </summary>
     public static void ResolveInheritance(BoundProgram program)
     {
         foreach (var symbol in program.All)
-            if (!symbol.IsAbstract)
-                _ = Resolve(program, symbol);
+            _ = Resolve(program, symbol);
     }
 
     private static Symbol Resolve(BoundProgram program, Symbol symbol)

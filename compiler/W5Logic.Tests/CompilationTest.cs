@@ -607,6 +607,40 @@ public class CompilationTest
         StringAssert.Contains(s, "3 => \"w\",");
     }
 
+    /// <summary>
+    /// A func of a base is checked again in the context of every element that inherits it: a
+    /// voting without target has no <c>$target</c>.
+    /// </summary>
+    [TestMethod]
+    public void InheritedFuncsAreCheckedInTheContextOfTheElement()
+    {
+        var source = Phase() + """
+            abstract voting Base { target each; func can_vote { $target == $voter } func can_view { true } }
+            voting W : Base { target all; func voting_option { @character } func choice { } func empty { } }
+            """;
+        var result = Compile(("a.w5logic", source));
+        AreEqual(string.Join("\n",
+            "a.w5logic(7,53): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None",
+            "a.w5logic(7,53): error W5L1202: Variable $target not defined",
+            "a.w5logic(8,8): error W5L1102: `func can_vote` of voting Base doesn't fit voting W; see the errors there."),
+            Format(result));
+    }
+
+    [TestMethod]
+    public void AnAbstractElementIsCheckedWithTheMembersOfItsBases()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract voting A { target each; }
+            abstract voting Base : A { func can_vote { $target == $voter } func choice { } func empty { } }
+            voting V : Base { }
+            abstract voting B { func can_view { true } }
+            voting X : B { target each; func choice { } func empty { } }
+            character C { func create { spawn voting V; spawn voting X; } }
+            """));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code[0].Text);
+    }
+
     /// <summary>The checks and the info use the members of the bases.</summary>
     [TestMethod]
     public void ChecksUseTheMembersOfTheBases()
