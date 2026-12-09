@@ -525,6 +525,51 @@ public class CompilationTest
         StringAssert.Contains(e, "\"e\"");
     }
 
+    /// <summary>
+    /// w5logic allows the same name for variables in blocks after each other, C# doesn't when one
+    /// block is inside the other or the scope is the whole block (out var of an if let): such
+    /// variables get another name in C#.
+    /// </summary>
+    [TestMethod]
+    [DataRow("for let $c = @character { if let $x = get(0, @character) { notify a; } } if let $x = get(0, @character) { notify b; }")]
+    [DataRow("if let $x = get(0, @character) { notify a; } if let $x = get(1, @character) { notify b; }")]
+    [DataRow("if let $x = get(0, @character) { notify a; } let $x = 1; notify character N(@character | filter($c, $x == 1));")]
+    [DataRow("for let $x = @character { let $y = 1; notify character N(@character | filter($c, $y == 1)); } let $y = 2; for let $x = @character { notify b; } notify character N(@character | filter($c, $y == 2));")]
+    [DataRow("for let $c = @character { let $c2 = $c; notify character N({ $c2 }); } let $c = 1; notify character N(@character | filter($d, $c == 1));")]
+    [DataRow("for let $_ = @character { for let $_ = @character { notify a; } }")]
+    [DataRow("if let $x = get(0, @character) { if let $y = get(1, @character) { notify a; } } if let $y = get(0, @character) { if let $x = get(1, @character) { notify b; } }")]
+    [DataRow("let $x1 = 1; if let $x = get(0, @character) { notify a; } if let $x = get(1, @character) { notify b; } notify character N(@character | filter($c, $x1 == 1));")]
+    public void VariablesOfTheSameNameInBlocksAfterEachOther(string statements)
+    {
+        var source = Phase() + "character C { func create { " + statements + " } }\n";
+        // the uses of the variables are left out, the warnings don't matter here
+        var result = Compile(("a.w5logic", source));
+        IsFalse(result.HasErrors, Format(result));
+        CSharpCheck.Compiles(result.Code[0].Text);
+    }
+
+    [TestMethod]
+    public void AVariableKeepsItsNameWithoutAConflict()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            character C {
+                func create {
+                    if length(@character) > 0 { let $x = 1; notify character N(@character | filter($c, $x == 1)); }
+                    else { let $x = 2; notify character N(@character | filter($c, $x == 2)); }
+                    if let $y = get(0, @character) { notify a; }
+                    if let $y = get(1, @character) { notify b; }
+                }
+            }
+            """));
+        var code = Class(result.Code[0].Text, "Character_C");
+        CSharpCheck.Compiles(result.Code[0].Text);
+        // two blocks side by side: no conflict
+        AreEqual(2, Count(code, "var @x = "));
+        // the second out var of the same block gets a number
+        StringAssert.Contains(code, "out var @y, out _");
+        StringAssert.Contains(code, "out var @y1, out _");
+    }
+
     /// <summary>The checks and the info use the members of the bases.</summary>
     [TestMethod]
     public void ChecksUseTheMembersOfTheBases()

@@ -382,9 +382,11 @@ internal sealed class BoundConditional : BoundStatement
 }
 
 /// <summary><c>if let $name = value { } else { }</c></summary>
-internal sealed class BoundIfLet : BoundExpression
+internal sealed class BoundIfLet : BoundExpression, IVariableDeclaration
 {
     public Identifier Name { get; init; } = new("");
+
+    public string? CSharpName { get; set; }
 
     public IBoundExpression? Value { get; init; }
 
@@ -473,9 +475,11 @@ internal sealed class BoundIf : BoundExpression
 }
 
 /// <summary><c>for let $name = collection { }</c>: the value is the collection of the block values.</summary>
-internal sealed class BoundFor : BoundExpression
+internal sealed class BoundFor : BoundExpression, IVariableDeclaration
 {
     public Identifier Name { get; init; } = new("");
+
+    public string? CSharpName { get; set; }
 
     public IBoundExpression? Value { get; init; }
 
@@ -516,9 +520,14 @@ internal sealed class BoundFor : BoundExpression
 /// <c>let $name = value;</c>. A second <c>let</c> of the same name and type in an inner scope
 /// assigns the variable of the outer one (<see cref="Redefinition"/>, see <see cref="Context.Add(BoundLet)"/>).
 /// </summary>
-internal sealed class BoundLet : BoundStatement
+internal sealed class BoundLet : BoundStatement, IVariableDeclaration
 {
     public Identifier Name { get; init; } = new("");
+
+    public string? CSharpName { get; set; }
+
+    /// <summary>The <c>let</c> whose variable this one assigns (<see cref="Redefinition"/>).</summary>
+    public BoundLet? Target { get; set; }
 
     public IBoundExpression? Value { get; init; }
 
@@ -909,6 +918,9 @@ internal sealed class BoundVariable : BoundExpression
 {
     public Identifier Name { get; init; } = new("");
 
+    /// <summary>The <c>let</c>, <c>if let</c> or <c>for let</c> of the variable; <c>null</c> for the variables of the context.</summary>
+    public IVariableDeclaration? Declaration { get; private set; }
+
     protected override void CalcPostType(Context context, Type type)
     {
     }
@@ -927,6 +939,7 @@ internal sealed class BoundVariable : BoundExpression
             return ValueType.Void;
         }
         info.Use.Add(this);
+        Declaration = info.Definition as IVariableDeclaration;
         return info.Type;
     }
 

@@ -144,7 +144,7 @@ internal static class CodeEmitter
                 break;
             case BoundCollection x: Collection(output, x); break;
             case BoundGlobal x: x.Global?.Write(output); break;
-            case BoundVariable x: output.Write(Variable(x.Name.Text)); break;
+            case BoundVariable x: output.Write(Variable(x)); break;
             case BoundName x: Name(output, x); break;
             case BoundCall x: x.Function?.Write(output, x.Values, x.PostType); break;
             case BoundString x: output.Write(x.Value.Text); break;
@@ -163,7 +163,30 @@ internal static class CodeEmitter
     }
 
     /// <summary>The C# name of a variable.</summary>
-    private static string Variable(string name) => name == "$this" ? "this" : $"@{name[1..]}";
+    private static string Variable(BoundVariable variable)
+        => variable.Declaration is { } declaration ? Name(declaration, variable.Name.Text)
+            : variable.Name.Text == "$this" ? "this"
+            : $"@{variable.Name.Text[1..]}";
+
+    /// <summary>The C# name of a declared variable (see <see cref="VariableNames"/>).</summary>
+    private static string Name(IVariableDeclaration declaration, string name)
+        => (declaration.CSharpName ?? name[1..]) is var csharp && csharp == "_" ? csharp : "@" + csharp;
+
+    /// <summary>
+    /// Writes the body of a func or step: a block with the C# names of its variables
+    /// (<see cref="VariableNames"/>).
+    /// </summary>
+    public static void EmitBody(this Output output, BoundBlock? block, bool hasReturn)
+    {
+        if (block is null)
+            return;
+        VariableNames.Assign(block);
+        output.EmitBlock(block, hasReturn);
+    }
+
+    /// <inheritdoc cref="EmitBody(Output, BoundBlock?, bool)"/>
+    public static void EmitBody(this Output output, BoundBlock? block)
+        => output.EmitBody(block, block is not null && !block.PostType.HasFlag(ValueType.Void));
 
     private static void SpawnVoting(Output output, BoundSpawnVoting node)
     {
@@ -286,7 +309,7 @@ internal static class CodeEmitter
         EmitOptional(output, node.Value);
         if (node.Name.Text == "$_")
             output.WriteLine($").TryPickT0(out _, out _))");
-        else output.WriteLine($").TryPickT0(out var @{node.Name.Text[1..]}, out _))");
+        else output.WriteLine($").TryPickT0(out var {Name(node, node.Name.Text)}, out _))");
         output.WriteBlockBegin();
         output.EmitBlock(node.Success, hasReturn);
         output.WriteBlockEnd();
@@ -343,15 +366,11 @@ internal static class CodeEmitter
             EmitOptional(output, node.Value);
             output.WriteLine(")");
             output.Push();
-            if (node.Name.Text == "$_")
-                output.WriteLine($".Select(_ =>");
-            else output.WriteLine($".Select(@{node.Name.Text[1..]} =>");
+            output.WriteLine($".Select({Name(node, node.Name.Text)} =>");
         }
         else
         {
-            if (node.Name.Text == "$_")
-                output.Write($"foreach (var _ in ");
-            else output.Write($"foreach (var @{node.Name.Text[1..]} in ");
+            output.Write($"foreach (var {Name(node, node.Name.Text)} in ");
             EmitOptional(output, node.Value);
             output.WriteLine(")");
         }
@@ -373,7 +392,7 @@ internal static class CodeEmitter
     {
         if (!node.Redefinition)
             output.Write("var ");
-        output.Write($"@{node.Name.Text[1..]} = (");
+        output.Write($"{Name(node.Redefinition && node.Target is { } target ? target : node, node.Name.Text)} = (");
         EmitOptional(output, node.Value);
         if (node.Value?.PostType.HasFlag(ValueType.Collection) ?? false)
             output.Write(").AsList(");
