@@ -69,11 +69,13 @@ internal abstract class Statement : AstNode, IStatement
 
     public Type GetPreType(Context context)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         return PreType = CalcPreType(context);
     }
 
     public void SetPostType(Context context, Type type)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         context.Flatten(ContextVariables);
         PostType = type;
         TypeHelper.Check(context.Diagnostics, this, PreType, type);
@@ -82,6 +84,7 @@ internal abstract class Statement : AstNode, IStatement
 
     public void Write(Output output)
     {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         uint rewrap = PreType.CollectionDepth < PostType.CollectionDepth ? PostType.CollectionDepth - PreType.CollectionDepth : 0u;
         bool mapCharacterInOption = PostType.HasFlag(ValueType.OptionType) && !PreType.HasFlag(ValueType.OptionType)
             && PreType.HasFlag(ValueType.Character);

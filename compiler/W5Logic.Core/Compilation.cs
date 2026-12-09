@@ -65,6 +65,10 @@ public static class Compilation
         {
             info = Run(sources, options, diagnostics, code, docs);
         }
+        catch (InsufficientExecutionStackException)
+        {
+            diagnostics.Error(DiagnosticCodes.Internal, (Location?)null, "The logic is nested too deep for the stack of the compiler.");
+        }
         catch (Exception e)
         {
             diagnostics.Error(DiagnosticCodes.Internal, (Location?)null, $"Internal compiler error: {e.Message}");

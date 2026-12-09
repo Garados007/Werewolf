@@ -434,6 +434,8 @@ internal sealed class SyntaxMapper
 
     private IExpression Expression(IExprSyntax expression)
     {
+        // the parser limits the depth; this guards the stack of a host with less of it
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (expression)
         {
             case PipeSyntax node:

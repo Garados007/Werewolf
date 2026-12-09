@@ -137,6 +137,18 @@ public class CompilationTest
     }
 
     [TestMethod]
+    [Timeout(60000)]
+    [DataRow(1000)]
+    [DataRow(30000)]
+    public void ALongChainIsAnErrorNotACrash(int count)
+    {
+        var chain = string.Concat(Enumerable.Repeat("1 + ", count)) + "1";
+        var result = Compile(("a.w5logic", $"character A {{ func valid_usage {{ {chain} }} }}"));
+        AreEqual(1, result.Diagnostics.Count, Format(result));
+        AreEqual("W5L0005", result.Diagnostics[0].Code, Format(result));
+    }
+
+    [TestMethod]
     public void WritesTheDocs()
     {
         var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
