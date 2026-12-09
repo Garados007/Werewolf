@@ -126,6 +126,7 @@ internal static class CodeEmitter
             case BoundName x: Name(output, x); break;
             case BoundCall x: x.Function?.Write(output, x.Values, x.PostType); break;
             case BoundString x: output.Write(x.Value.Text); break;
+            case BoundBool x: output.Write(x.Value ? "true" : "false"); break;
             case BoundInteger x: output.Write(x.Value.Text); break;
             case BoundTypedName x: TypedName(output, x); break;
             default:
@@ -471,11 +472,6 @@ internal static class CodeEmitter
 
     private static void Name(Output output, BoundName node)
     {
-        if (node.IsBool)
-        {
-            output.Write(node.Name.Text);
-            return;
-        }
         if (node.CalculatedType is not null)
             output.Emit(node.CalculatedType);
     }

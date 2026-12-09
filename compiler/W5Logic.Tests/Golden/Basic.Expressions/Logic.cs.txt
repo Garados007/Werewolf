@@ -160,7 +160,7 @@ public sealed class Scene_Check : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         Werewolf.Theme.Tools.Add(@game, new Label_A());
         var @a = (2);
@@ -336,6 +336,52 @@ public sealed class Scene_Check : Scene
             ));
         }
         ;
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "true&&!false",
+            value: (true && !(false))
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "else if",
+            value: (new Func<long>(() =>
+            {
+                if ((@a > 3))
+                {
+                    // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, CollectionDepth = 0 }
+                    return 1;
+                }
+                else
+                {
+                    // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, CollectionDepth = 0 }
+                    return (new Func<long>(() =>
+                    {
+                        if ((@a > 1))
+                        {
+                            // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                            // post: Type { Flag = Int, CollectionDepth = 0 }
+                            return 2;
+                        }
+                        else
+                        {
+                            // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                            // post: Type { Flag = Int, CollectionDepth = 0 }
+                            return 3;
+                        }
+                    }
+                    ))();
+                }
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "{a,b,}",
+            value: (new List<long>()
+            {
+                @a,
+                @b,
+            }).Count()
+        ));
     }
 
     public override void Exit(GameRoom game)

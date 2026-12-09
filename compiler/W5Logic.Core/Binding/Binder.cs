@@ -505,12 +505,11 @@ internal sealed class Binder
                     Value = GetId(node.Value, node, "value"),
                 };
             case BoolLiteralSyntax node:
-                // `true` and `false` are names of the type bool
-                return new BoundName
+                return new BoundBool
                 {
                     Syntax = node.UnderlyingNode,
                     Location = Loc(node),
-                    Name = GetId(node.Value, node, "value"),
+                    Value = Req(node.Value, node, "value").Text == "true",
                 };
             case VariableRefSyntax node:
                 return new BoundVariable

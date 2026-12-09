@@ -904,17 +904,15 @@ internal sealed class BoundVariable : BoundExpression
 }
 
 /// <summary>
-/// A plain name: <c>true</c>, <c>false</c> or the name of an element of any kind. The element is
-/// looked up by the name; it must be unique among all kinds (<see cref="CalculatedType"/>).
+/// A plain name: the name of an element of any kind. The element is looked up by the name; it
+/// must be unique among all kinds (<see cref="CalculatedType"/>).
 /// </summary>
 internal sealed class BoundName : BoundExpression
 {
     public Identifier Name { get; init; } = new("");
 
-    /// <summary>The element of the name; <c>null</c> for <c>true</c> and <c>false</c> or if it is not unique.</summary>
+    /// <summary>The element of the name; <c>null</c> if it is not unique.</summary>
     public BoundTypedName? CalculatedType { get; private set; }
-
-    public bool IsBool => Name.Text is "true" or "false";
 
     protected override void CalcPostType(Context context, Type type)
     {
@@ -924,8 +922,6 @@ internal sealed class BoundName : BoundExpression
     protected override Type CalcPreType(Context context)
     {
         CalculatedType = null;
-        if (IsBool)
-            return ValueType.Bool;
         (ValueType, NameType)? Check<T>(ValueType type, NameType name, Dictionary<string, T> dict)
         {
             return dict.ContainsKey(Name.Text) ? (type, name) : null;
@@ -1039,6 +1035,26 @@ internal sealed class BoundArgument : BoundNode, IBoundStatement
     {
         Value?.SetPostType(context, type);
         PostType = Value?.PostType ?? ValueType.None;
+    }
+}
+
+/// <summary><c>true</c> or <c>false</c></summary>
+internal sealed class BoundBool : BoundExpression
+{
+    public bool Value { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        return [];
     }
 }
 

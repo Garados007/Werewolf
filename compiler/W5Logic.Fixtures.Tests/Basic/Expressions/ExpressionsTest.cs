@@ -73,4 +73,13 @@ public class ExpressionsTest
         IsTrue(bools["user in @character"]);
         IsFalse(bools["user in {}"]);
     }
+
+    [TestMethod]
+    public async Task LiteralsElseIfAndTrailingCommas()
+    {
+        var (ints, bools) = await Run();
+        IsTrue(bools["true&&!false"]);
+        AreEqual(2L, ints["else if"]);
+        AreEqual(2L, ints["{a,b,}"]);
+    }
 }

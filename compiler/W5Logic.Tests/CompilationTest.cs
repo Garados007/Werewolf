@@ -296,6 +296,58 @@ public class CompilationTest
     }
 
     [TestMethod]
+    [DataRow("true", "true")]
+    [DataRow("!false", "!(false)")]
+    [DataRow("true == false", "(true == false)")]
+    public void TrueAndFalseAreLiterals(string start, string expected)
+    {
+        AreEqual(expected, StartValue(start));
+    }
+
+    [TestMethod]
+    public void TrueAndFalseAreNoNames()
+    {
+        // a name argument (the member of get_with) can't be a literal
+        var result = Compile(("a.w5logic", Phase() + """
+            label L { target { character } with bool true_; }
+            character C { func view { if let $v = get_with($this, label L, true) { character C } else { character C } } }
+            """));
+        StringAssert.Contains(Format(result), "error W5L1301: This kind of expression is not allowed. You are only allowed to specify a name.");
+        StringAssert.Contains(Format(Compile(("a.w5logic", "character true { }"))), "error W5L0002");
+    }
+
+    /// <summary>
+    /// Trailing commas in every list and block comments don't change the code. The sources have
+    /// the same lines, so the line mapping is the same.
+    /// </summary>
+    [TestMethod]
+    public void TrailingCommasAndBlockComments()
+    {
+        const string Plain = """
+            mode M : N { character { C, D } win { W } }
+            abstract mode N { }
+            label L { target { character } with int x; }
+            character C : B { func create { add($this, label L, x = 1); } }
+            abstract character B { }
+            character D { func view { if let $c = {$this, $this} | get(0) { if $c == $this { character C } else { character D } } else { character D } } }
+            win W { func check { length({1, 2}) == 2 } }
+            """;
+        const string Commas = """
+            mode M : N, { character { C, D, } win { W, } }
+            abstract mode N { }
+            label L { target { character, } with int x; }
+            character C : B, { func create { add($this, label L, x = 1,); } }
+            abstract character B { }
+            character D { func view { if let $c = {$this, $this,} | get(0,) { if $c == $this { character C } else { character D } } else { character D } } }
+            win W { func check { length({1, /* 3, */ 2,},) == /* * / */ 2 } }
+            """;
+        var plain = Compile(("a.w5logic", Phase() + Plain));
+        var commas = Compile(("a.w5logic", Phase() + Commas));
+        AreEqual("", Format(commas));
+        AreEqual(plain.Code[0].Text, commas.Code[0].Text);
+    }
+
+    [TestMethod]
     public void ParenthesesAreOnlyAGroup()
     {
         var plain = Compile(("a.w5logic", Phase("true && false")));
