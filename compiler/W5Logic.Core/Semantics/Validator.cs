@@ -574,19 +574,20 @@ internal sealed class Validator(BoundProgram data, Output? docs)
     {
         foreach (var (_, mode) in modes)
         {
+            // an abstract element has no class: it can't be played
             foreach (var character in mode.Characters)
             {
-                if (!data.Characters.ContainsKey(character.Text))
-                {
+                if (!data.Characters.TryGetValue(character.Text, out var symbol))
                     data.Diagnostics.Error(DiagnosticCodes.UnknownReference, character, $"Character {character.Text} not found");
-                }
+                else if (symbol.IsAbstract)
+                    data.Diagnostics.Error(DiagnosticCodes.UnknownReference, character, $"Character {character.Text} is abstract and can't be part of a mode");
             }
             foreach (var win in mode.Wins)
             {
-                if (!data.Wins.ContainsKey(win.Text))
-                {
+                if (!data.Wins.TryGetValue(win.Text, out var symbol))
                     data.Diagnostics.Error(DiagnosticCodes.UnknownReference, win, $"Win {win.Text} not found");
-                }
+                else if (symbol.IsAbstract)
+                    data.Diagnostics.Error(DiagnosticCodes.UnknownReference, win, $"Win {win.Text} is abstract and can't be part of a mode");
             }
         }
     }
