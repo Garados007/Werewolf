@@ -18,7 +18,7 @@
     <WriteLinesToFile File="$(W5LogicSourceList)" Lines="@(W5LogicSource->'%(Identity)'->Distinct())"
       Overwrite="true" WriteOnlyWhenDifferent="true" />
     <ItemGroup>
-      <!-- the compiler and every DLL next to it (LogicTools, ANTLR runtime, ...) -->
+      <!-- the compiler and every DLL next to it (W5Logic.Core, LogicTools, ...) -->
       <W5LogicCompilerFiles Include="@(W5LogicCompiler->'%(RootDir)%(Directory)*.dll')" />
       <FileWrites Include="$(W5LogicSourceList)" />
     </ItemGroup>

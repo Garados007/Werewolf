@@ -86,12 +86,12 @@ COPY ./compiler ./compiler
 COPY --from=grammar-builder /src ./compiler/LogicCompiler/grammar
 RUN mkdir -p /tools && \
     dotnet publish --nologo -c RELEASE -o /tools \
-        compiler/LogicCompiler/LogicCompiler.csproj
+        compiler/W5Logic.Cli/W5Logic.Cli.csproj
 # the info JSON of every mode group (a folder in modes/ with a logic/ folder)
 COPY ./modes ./modes
 RUN for logic in /src/modes/*/logic; do \
             name="$(basename "$(dirname "$logic")")" && \
-            dotnet /tools/LogicCompiler.dll \
+            dotnet /tools/W5Logic.Cli.dll \
                 --no-build \
                 --write-info-path /data/themes/${name}.json \
                 --source "$logic" \

@@ -18,7 +18,7 @@
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../server/Werewolf.Theme.Base/Werewolf.Theme.Base.csproj" />
     <!-- the compiler is run as a built DLL; its path arrives as item W5LogicCompiler -->
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../compiler/LogicCompiler/LogicCompiler.csproj"
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../compiler/W5Logic.Cli/W5Logic.Cli.csproj"
       ReferenceOutputAssembly="false" Private="false" OutputItemType="W5LogicCompiler" />
   </ItemGroup>
 
