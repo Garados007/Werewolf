@@ -45,6 +45,23 @@ internal static class Repo
         AreEqual(File.ReadAllText(path).ReplaceLineEndings("\n"), actual, path);
     }
 
+    /// <summary>The depth of a green tree (without recursion, so a deep tree can be measured).</summary>
+    public static int Depth(GreenElement root)
+    {
+        var max = 0;
+        var stack = new Stack<(GreenElement Element, int Depth)>();
+        stack.Push((root, 1));
+        while (stack.Count > 0)
+        {
+            var (element, depth) = stack.Pop();
+            max = Math.Max(max, depth);
+            if (element is GreenNode node)
+                foreach (var child in node.Children)
+                    stack.Push((child.Element, depth + 1));
+        }
+        return max;
+    }
+
     public static string Errors(SyntaxTree tree)
         => string.Join("\n", tree.Diagnostics.Select(x => x.Format(tree.Lines)));
 

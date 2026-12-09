@@ -82,6 +82,8 @@ public class CorpusTest
     [DataRow("{", "1", "}")]
     [DataRow("-", "1", "")]
     [DataRow("if a { ", "1", " }")]
+    [DataRow("1 + ", "1", "")]
+    [DataRow("f() | ", "g()", "")]
     public void DeepNestingEnds(string open, string inner, string close)
     {
         foreach (var count in new[] { 1000, 30000 })
@@ -92,6 +94,7 @@ public class CorpusTest
             AreEqual(text, tree.Root.ToFullString());
             StringAssert.Contains(Repo.Errors(tree), "error W5L0005: the text is nested too deep");
             IsTrue(tree.Diagnostics.Count <= 3, Repo.Errors(tree));
+            IsTrue(Repo.Depth(tree.Root.Green) <= 2 * ParserBase.MaxDepth + 50, Repo.Depth(tree.Root.Green).ToString());
         }
     }
 

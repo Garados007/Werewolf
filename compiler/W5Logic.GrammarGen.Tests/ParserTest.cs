@@ -326,6 +326,8 @@ public class ParserTest
     [DataRow("(", "", "")]
     [DataRow("-", "1", "")]
     [DataRow("- (", "1", ")")]
+    [DataRow("1 + ", "1", "")]
+    [DataRow("1 * ", "1", "")]
     public void DeepNestingIsAnErrorNotACrash(string open, string inner, string close)
     {
         foreach (var count in new[] { 1000, 30000 })

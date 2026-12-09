@@ -181,6 +181,24 @@ public abstract class ParserBase
         Builder.FinishNode();
     }
 
+    /// <summary>
+    /// Before an operator loop wraps the left operand in one more node: the loop has already
+    /// wrapped it <paramref name="wrapped"/> times. A long chain like <c>1 + 1 + ...</c> grows the
+    /// tree without nesting rules, so the rule depth and the wraps together are limited to
+    /// <see cref="MaxDepth"/>. Too deep: reports it once per loop and returns false; the loop then keeps
+    /// the operator and its right operand in an error node, so the tree stays lossless and
+    /// its depth bounded.
+    /// </summary>
+    protected bool CanWrap(int wrapped)
+    {
+        if (depth + wrapped < MaxDepth)
+            return true;
+        // the loop calls this with one more wrap each time: it crosses the limit only once
+        if (depth + wrapped == MaxDepth && !deepReported)
+            Report("0005", "the text is nested too deep");
+        return false;
+    }
+
     protected void Exit()
     {
         if (--depth < MaxDepth / 2)

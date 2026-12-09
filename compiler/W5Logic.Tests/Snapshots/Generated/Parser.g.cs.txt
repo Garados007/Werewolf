@@ -1875,6 +1875,7 @@ public sealed partial class Parser : ParserBase
             return;
         }
         var checkpoint = Builder.Checkpoint();
+        var wrapped = 0;
         switch (Current)
         {
             case (int)SyntaxKind.ExclamationToken:
@@ -2009,7 +2010,10 @@ public sealed partial class Parser : ParserBase
                 {
                     if (14 < minPower) return;
                     chained = -1;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Pipe, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Pipe, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     Expect((int)SyntaxKind.BarToken, -1, recovery | Set68);
                     ParsePipeCall(1, recovery | Set64);
                     Builder.FinishNode();
@@ -2021,7 +2025,10 @@ public sealed partial class Parser : ParserBase
                 {
                     if (10 < minPower) return;
                     chained = -1;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     ExpectOneOf(Set69, "one of '*', '%', '/'", 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 11);
                     Builder.FinishNode();
@@ -2032,7 +2039,10 @@ public sealed partial class Parser : ParserBase
                 {
                     if (8 < minPower) return;
                     chained = -1;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     ExpectOneOf(Set70, "one of '-', '+'", 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 9);
                     Builder.FinishNode();
@@ -2049,7 +2059,10 @@ public sealed partial class Parser : ParserBase
                     if (6 < minPower) return;
                     if (chained == 5) ReportError("0004", "these operators can't be chained; use parentheses");
                     chained = 5;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     ExpectOneOf(Set71, "one of '==', '!=', '>=', '>', \u2026", 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 7);
                     Builder.FinishNode();
@@ -2059,7 +2072,10 @@ public sealed partial class Parser : ParserBase
                 {
                     if (4 < minPower) return;
                     chained = -1;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     Expect((int)SyntaxKind.AmpersandAmpersandToken, 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 5);
                     Builder.FinishNode();
@@ -2069,7 +2085,10 @@ public sealed partial class Parser : ParserBase
                 {
                     if (2 < minPower) return;
                     chained = -1;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     Expect((int)SyntaxKind.BarBarToken, 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 3);
                     Builder.FinishNode();

@@ -476,6 +476,7 @@ internal sealed class ParserEmitter
         _ = w.Line("return;");
         _ = w.Close();
         _ = w.Line("var checkpoint = Builder.Checkpoint();");
+        _ = w.Line("var wrapped = 0;");
         var operatorFirst = analysis.OperatorFirst(pratt);
         var afterOperand = new TerminalSet(operatorFirst);
 
@@ -553,9 +554,14 @@ internal sealed class ParserEmitter
         else if (anyNonAssoc)
             _ = w.Line("chained = -1;");
         var leftField = items[0] is SyntaxLabel left ? Field(node, left.Label.Text, "-1") : "-1";
+        // a long chain wraps the left operand again and again; beyond the depth limit the
+        // operator and its right operand go into an error node beside it
+        _ = w.Line("if (CanWrap(wrapped++))");
         _ = w.Line(node is null
-            ? $"Builder.StartNodeAt(checkpoint, {Kind("Error")}, field, -1);"
-            : $"Builder.StartNodeAt(checkpoint, {Kind(node.Name)}, field, {leftField});");
+            ? $"    Builder.StartNodeAt(checkpoint, {Kind("Error")}, field, -1);"
+            : $"    Builder.StartNodeAt(checkpoint, {Kind(node.Name)}, field, {leftField});");
+        _ = w.Line("else");
+        _ = w.Line($"    Builder.StartNode({Kind("Error")}, -1);");
         var operandFirst = analysis.First(rule.Name);
         if (op.Shape == AlternativeShape.Infix)
         {
