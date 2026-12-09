@@ -145,6 +145,38 @@ public class CompilationTest
         StringAssert.Contains(result.Code[0].Text, expected);
     }
 
+    /// <summary>
+    /// A second <c>let</c> of the same name and type in an inner block assigns the variable of the
+    /// outer block: a flag that the branches set.
+    /// </summary>
+    [TestMethod]
+    public void ASecondLetOfTheSameTypeAssigns()
+    {
+        var result = Compile(("a.w5logic", """
+            label Major { target { character } }
+            sequence MajorInheritance { step a { notify x; } }
+            label Killed {
+                target { character }
+                func attach_character {
+                    let $handled = false;
+                    if has($target, label Major) {
+                        let $handled = true;
+                        spawn sequence MajorInheritance($target);
+                    }
+                    if !$handled {
+                        enabled($target, false);
+                    }
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        StringAssert.Contains(code, "var @handled = (false);\n");
+        StringAssert.Contains(code, "    @handled = (true);\n");
+        StringAssert.Contains(code, "if (!(@handled))");
+        AreEqual(1, code.Split("var @handled").Length - 1, code);
+    }
+
     [TestMethod]
     public void ParenthesesAreOnlyAGroup()
     {
