@@ -1,36 +1,26 @@
 // Golden tests for the logic compiler.
 //
-// Each case runs the compiler CLI on one source folder and compares the generated `Logic.cs` and
-// the info JSON byte by byte with the snapshots in `Golden/<case>/` (`Logic.cs.txt`, `info.json`;
-// `.txt` so the snapshot isn't compiled). A difference means the compiler or the logic changed the
-// generated code.
+// Each case runs the compiler (the CLI, in process) on one source folder and compares the generated
+// `Logic.cs` and the info JSON byte by byte with the snapshots in `Golden/<case>/` (`Logic.cs.txt`,
+// `info.json`; `.txt` so the snapshot isn't compiled). A difference means the compiler or the
+// logic changed the generated code.
 //
 // If the change is intended, regenerate the snapshots and commit them together with the change:
 //
-//     WW_GOLDEN_UPDATE=1 dotnet test server/Test.Logic --filter FullyQualifiedName~GoldenTest
+//     WW_GOLDEN_UPDATE=1 dotnet test compiler/W5Logic.Tests --filter FullyQualifiedName~GoldenTest
 //
 // (PowerShell: `$env:WW_GOLDEN_UPDATE=1; dotnet test ...`). The test then writes the snapshots and
 // reports itself as inconclusive, so an update run is never green.
-using System.Diagnostics;
-using System.Reflection;
+using System.Text.RegularExpressions;
 
-namespace Test.Logic.Golden;
+namespace W5Logic.Tests;
 
 [TestClass]
-public class GoldenTest
+public partial class GoldenTest
 {
-    private const string UpdateVariable = "WW_GOLDEN_UPDATE";
+    private static string RepoRoot => Repo.Root();
 
-    private static string Metadata(string key)
-        => typeof(GoldenTest).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-            .Single(x => x.Key == key).Value
-            ?? throw new InvalidOperationException($"assembly metadata {key} is missing");
-
-    private static string RepoRoot => Path.GetFullPath(Metadata("RepoRoot"));
-
-    private static string CompilerPath => Path.GetFullPath(Metadata("LogicCompiler"));
-
-    private static string SnapshotRoot => Path.Combine(RepoRoot, "server", "Test.Logic", "Golden");
+    private static string SnapshotRoot => Path.Combine(Repo.TestDirectory(), "Golden");
 
     /// <summary>
     /// The mode logic and every <c>Basic/*</c> fixture, with the namespace the build uses for it.
@@ -63,19 +53,20 @@ public class GoldenTest
         var temp = Directory.CreateTempSubdirectory("ww-golden-");
         try
         {
+            var code = Path.Combine(temp.FullName, "Logic.cs");
             var info = Path.Combine(temp.FullName, "info.json");
             var (exitCode, output) = RunCompiler(
                 "-s", Path.Combine(RepoRoot, source),
-                "-t", temp.FullName,
                 "-n", @namespace,
+                "--emit-file", code,
                 "--write-info-path", info);
             AreEqual(0, exitCode, $"compiler failed:\n{output}");
+            AreEqual("", output, "the compiler reported diagnostics");
 
             var snapshots = Path.Combine(SnapshotRoot, name);
-            var update = Environment.GetEnvironmentVariable(UpdateVariable) == "1";
-            Compare(Path.Combine(temp.FullName, "Logic.cs"), Path.Combine(snapshots, "Logic.cs.txt"), update);
-            Compare(info, Path.Combine(snapshots, "info.json"), update);
-            if (update)
+            Compare(code, Path.Combine(snapshots, "Logic.cs.txt"));
+            Compare(info, Path.Combine(snapshots, "info.json"));
+            if (Repo.Update)
                 Inconclusive($"snapshots of {name} written");
         }
         finally
@@ -95,6 +86,9 @@ public class GoldenTest
             "every folder in Golden/ must belong to a compiled source folder; remove stale snapshots");
     }
 
+    [GeneratedRegex(@"^(?<file>/[a-z/]+\.w5logic)\((?<line>\d+),(?<column>\d+)\): error W5L\d{4}: ")]
+    private static partial Regex DiagnosticLine();
+
     [TestMethod]
     public void DiagnosticsAreSortedByFileLineAndColumn()
     {
@@ -111,9 +105,8 @@ public class GoldenTest
             var (exitCode, output) = RunCompiler("-s", source.FullName, "-t", Path.Combine(temp.FullName, "out"));
 
             AreEqual(1, exitCode, output);
-            var pattern = new System.Text.RegularExpressions.Regex(@"^(?<file>/[a-z/]+\.w5logic)\((?<line>\d+),(?<column>\d+)\): error: ");
             var entries = output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(x => pattern.Match(x.Replace(source.FullName, "").Replace('\\', '/')))
+                .Select(x => DiagnosticLine().Match(x.Replace(source.FullName, "").Replace('\\', '/')))
                 .ToList();
             IsTrue(entries.Count >= 3, output);
             IsTrue(entries.All(x => x.Success), output);
@@ -135,43 +128,25 @@ public class GoldenTest
         }
     }
 
-    /// <summary>
-    /// Runs the compiler with the same dotnet host that runs the tests and returns its exit code and
-    /// stdout + stderr.
-    /// </summary>
+    /// <summary>Runs the CLI in process and returns its exit code and the diagnostics it wrote.</summary>
     private static (int exitCode, string output) RunCompiler(params string[] args)
     {
-        var start = new ProcessStartInfo(Environment.GetEnvironmentVariable("DOTNET_HOST_PATH") ?? "dotnet")
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            WorkingDirectory = RepoRoot,
-        };
-        start.ArgumentList.Add(CompilerPath);
-        foreach (var arg in args)
-            start.ArgumentList.Add(arg);
-        using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        if (!process.WaitForExit(TimeSpan.FromMinutes(2)))
-        {
-            process.Kill(entireProcessTree: true);
-            Fail("compiler did not finish within 2 minutes");
-        }
-        return (process.ExitCode, stdout.Result + stderr.Result);
+        using var errors = new StringWriter();
+        var exitCode = Cli.Program.Run(args, errors);
+        return (exitCode, errors.ToString());
     }
 
-    private static void Compare(string actualPath, string snapshotPath, bool update)
+    private static void Compare(string actualPath, string snapshotPath)
     {
         var actual = File.ReadAllBytes(actualPath);
-        if (update)
+        if (Repo.Update)
         {
             _ = Directory.CreateDirectory(Path.GetDirectoryName(snapshotPath)!);
             File.WriteAllBytes(snapshotPath, actual);
             return;
         }
         IsTrue(File.Exists(snapshotPath),
-            $"snapshot {snapshotPath} is missing; create it with {UpdateVariable}=1");
+            $"snapshot {snapshotPath} is missing; create it with WW_GOLDEN_UPDATE=1");
         var expected = File.ReadAllBytes(snapshotPath);
         if (expected.AsSpan().SequenceEqual(actual))
             return;
@@ -186,6 +161,6 @@ public class GoldenTest
         Fail($"{Path.GetFileName(snapshotPath)} differs from the snapshot (first difference in line {line + 1}):\n"
             + $"  expected: {expectedLines.ElementAtOrDefault(line) ?? "<end of file>"}\n"
             + $"  actual:   {actualLines.ElementAtOrDefault(line) ?? "<end of file>"}\n"
-            + $"Regenerate with {UpdateVariable}=1 if the change is intended.");
+            + "Regenerate with WW_GOLDEN_UPDATE=1 if the change is intended.");
     }
 }

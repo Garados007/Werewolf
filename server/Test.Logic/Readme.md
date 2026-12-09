@@ -15,12 +15,8 @@ generated if none was found.
 
 ## Golden snapshots
 
-The directory `Golden` contains the generated `Logic.cs` (as `Logic.cs.txt`) and the info JSON
-of the mode logic and of every `Basic` fixture. `GoldenTest` runs the compiler and compares its
-output byte by byte with these snapshots, so every change of the generated code is visible in a
-review. After an intended change, regenerate them with
-`WW_GOLDEN_UPDATE=1 dotnet test server/Test.Logic --filter FullyQualifiedName~GoldenTest` and
-commit them with the change.
+The generated code of the mode logic and of every `Basic` fixture is compared byte by byte with
+the snapshots in `compiler/W5Logic.Tests/Golden` (see `GoldenTest` there).
 
 ## Scenario tests
 
