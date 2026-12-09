@@ -1,0 +1,149 @@
+namespace W5Logic.Tests;
+
+/// <summary>
+/// <see cref="Compilation.Compile"/> on small sources: the mapping of the syntax tree to the AST
+/// and the diagnostics. The output of the real logic is checked by <see cref="GoldenTest"/>.
+/// </summary>
+[TestClass]
+public class CompilationTest
+{
+    /// <summary>A phase with every required func; <c>start</c> is <paramref name="start"/>.</summary>
+    private static string Phase(string start = "true") => $$"""
+        phase P {
+            func start { {{start}} }
+            func next { phase P }
+            func background { "b" }
+            func theme { "#000000" }
+        }
+
+        """;
+
+    private static CompileResult Compile(params (string Path, string Text)[] sources)
+        => Compilation.Compile(sources, new CompileOptions { Namespace = "Test" });
+
+    private static string Format(CompileResult result)
+        => string.Join("\n", result.Diagnostics);
+
+    [TestMethod]
+    public void CompilesValidSources()
+    {
+        var result = Compile(("a.w5logic", Phase()));
+        AreEqual("", Format(result));
+        AreEqual(1, result.Code.Count);
+        AreEqual(Compilation.CodeFileName, result.Code[0].HintName);
+        StringAssert.Contains(result.Code[0].Text, "namespace Test;");
+        StringAssert.Contains(result.Code[0].Text, "public sealed class Phase_P");
+        IsNotNull(result.Info);
+        CollectionAssert.AreEqual(new[] { "P" }, result.Info.Phases);
+    }
+
+    [TestMethod]
+    public void TheOrderOfTheSourcesDoesNotMatter()
+    {
+        (string, string) a = ("dir/a.w5logic", Phase());
+        (string, string) b = ("dir/b.w5logic", "character B { }\ncharacter A { }\n");
+        var forward = Compile(a, b);
+        var backward = Compile(b, a);
+        AreEqual("", Format(forward));
+        AreEqual(forward.Code[0].Text, backward.Code[0].Text);
+    }
+
+    [TestMethod]
+    [DataRow("template func t($a) { $a }", 1, "A template function")]
+    [DataRow("invariant i { true }", 1, "An invariant")]
+    [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
+    [DataRow("character C { template func t() { 1 } }", 15, "A template function")]
+    [DataRow("label L { target { } }", 11, "An empty label target")]
+    public void ReportsUnsupportedDeclarations(string declaration, int column, string what)
+    {
+        var result = Compile(("a.w5logic", Phase() + declaration + "\n"));
+        AreEqual($"a.w5logic(7,{column}): error W5L1001: {what} is not supported yet.",
+            Format(result));
+        AreEqual(0, result.Code.Count);
+        IsNull(result.Info);
+    }
+
+    [TestMethod]
+    [DataRow("5 % 2 == 1", "5 % 2", "The operator `%`")]
+    [DataRow("1 in {1}", "1 in {1}", "The operator `in`")]
+    [DataRow("-1 == 1", "-1", "The unary minus")]
+    [DataRow("#t(1)", "#t(1)", "A template call")]
+    [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
+    [DataRow("@character | filter(x = true) | count() == 1", "x = true", "A named argument in a pipe call")]
+    public void ReportsUnsupportedExpressions(string start, string part, string what)
+    {
+        var source = Phase(start);
+        var result = Compile(("a.w5logic", source));
+        var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
+        AreEqual($"a.w5logic(2,{column}): error W5L1001: {what} is not supported yet.", Format(result));
+    }
+
+    [TestMethod]
+    public void TheNameOfAnArgumentMustBeAName()
+    {
+        var result = Compile(("a.w5logic", Phase("labels(1 = 2)")));
+        StringAssert.Contains(Format(result), "a.w5logic(2,25): error W5L1002: The name of an argument must be a plain name.");
+    }
+
+    [TestMethod]
+    public void MapsElseIfToANestedIf()
+    {
+        var result = Compile(("a.w5logic", Phase("if false { false } else if true { true } else { false }")));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        var start = code.IndexOf("IsStartPhase", StringComparison.Ordinal);
+        var body = code[start..code.IndexOf("public override", start, StringComparison.Ordinal)];
+        AreEqual(2, body.Split("if (").Length - 1, body);
+        AreEqual(2, body.Split("else").Length - 1, body);
+    }
+
+    [TestMethod]
+    public void MapsConditionalStatements()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            scene S {
+                phase P;
+                func start {
+                    #if (true)
+                        notify A;
+                    #else
+                        notify B;
+                    #end
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        StringAssert.Contains(code, "if (true)");
+        StringAssert.Contains(code, "CoreNotification(null, \"A\")");
+        StringAssert.Contains(code, "CoreNotification(null, \"B\")");
+    }
+
+    [TestMethod]
+    public void ReportsSemanticErrorsWithCodeAndPosition()
+    {
+        var result = Compile(("dir/a.w5logic", Phase("phase Q == phase P")));
+        StringAssert.Contains(Format(result), "dir/a.w5logic(2,24): error W5L1105: Phase Q not found");
+        AreEqual(0, result.Code.Count);
+        IsNull(result.Info);
+    }
+
+    [TestMethod]
+    public void ReportsSyntaxErrorsWithThePath()
+    {
+        var result = Compile(("a.w5logic", "phase P {"));
+        IsTrue(result.HasErrors);
+        IsTrue(result.Diagnostics.All(x => x.Path == "a.w5logic" && x.Code.StartsWith("W5L0", StringComparison.Ordinal)), Format(result));
+    }
+
+    [TestMethod]
+    public void WritesTheDocs()
+    {
+        var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
+        AreEqual("", Format(result));
+        AreEqual(0, result.Code.Count);
+        CollectionAssert.AreEqual(new[] { "Functions.md", "Node-Methods.md" }, result.Docs.Select(x => x.HintName).ToList());
+        StringAssert.StartsWith(result.Docs[0].Text, "# Functions\n");
+        StringAssert.Contains(result.Docs[1].Text, "### func `start`");
+    }
+}
