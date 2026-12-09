@@ -121,12 +121,64 @@ a `switch` on the character per state, no tables).
 
 ## Checks
 
+Every problem is reported at its place in the grammar file. All codes are errors unless marked as
+a warning; **with any error nothing is generated**.
+
+**Reading the file**
+
 | Code | Problem |
 |-|-|
-| GG0001–GG0005 | reading the file: unexpected character, unterminated string or class, invalid escape, syntax, empty or invalid class |
-| GG0100–GG0112 | names: undeclared, declared twice, unused (warning), undeclared word literal, fragment cycle, fragment or trivia in a rule, labels and nodes |
-| GG0200–GG0204 | LL(1): alternatives that start alike, items whose start can also follow them (with an example of where the token follows), two empty alternatives, empty repetition, left recursion, Pratt operators |
-| GG0300–GG0302 | tokens: never produced (shadowed), can match the empty text, contextual keyword not lexed as one token |
+| GG0001 | A character that starts no token of the grammar format. |
+| GG0002 | An unterminated string (`'…`) or character class (`[…`). |
+| GG0003 | An invalid escape sequence in a string or character class. |
+| GG0004 | A syntax error: something else was expected here. The reader skips to the next `;`. |
+| GG0005 | An empty string, an empty character class, or a range whose start is after its end (`[z-a]`). |
+| GG0006 | Groups nested too deep. |
+
+**Names**
+
+| Code | Problem |
+|-|-|
+| GG0100 | A name (token, rule or fragment) that is not declared. |
+| GG0101 | A name or keyword declared twice, or punctuation whose generated name is already taken. |
+| GG0102 | Warning: a rule that no other rule uses (except the start rule). |
+| GG0103 | Warning: a token, keyword or fragment that no rule uses. |
+| GG0105 | A rule with `^` (no node) that has labels, or whose alternatives name a node. |
+| GG0106 | A label with two different types, or a label that doesn't stand for a token, a choice of tokens or one rule. |
+| GG0107 | A word literal (`'let'`) that is not declared as `keyword` or `contextual`, or punctuation that gets no generated name. |
+| GG0108 | Fragments that refer to each other in a cycle. |
+| GG0109 | The grammar has no syntax rules. |
+| GG0110 | A fragment used in a syntax rule, or a token used where a fragment is expected. |
+| GG0111 | A trivia or doc token used in a syntax rule. |
+| GG0112 | An alternative that needs a node name (`@Name`): in a rule where other alternatives name one, or with `right`/`nonassoc`. |
+| GG0113 | A name the generated code can't use: a fixed token kind (`EndOfFile`, …) or a C# keyword. |
+
+**LL(1) analysis**
+
+| Code | Problem |
+|-|-|
+| GG0200 | Two alternatives (or two Pratt operators) that start with the same token. |
+| GG0201 | A token that can start an item (optional, repeated, list item or separator, Pratt operator, alternative next to an empty one) and also follow it; the message names where the token follows. Also two alternatives that can both be empty. |
+| GG0202 | Left recursion that is not the leading operand of a Pratt rule. |
+| GG0203 | An optional or repeated item, a list item or a separator that can be empty. |
+| GG0204 | A malformed Pratt rule: no operand alternative, an operator that can be empty, an alternative without operator, `right`/`nonassoc` on an operand, `nonassoc` on a prefix or postfix operator. |
+| GG0205 | Warning: `prefer` without effect. |
+
+**Tokens**
+
+| Code | Problem |
+|-|-|
+| GG0300 | A token that is never produced: every text it matches is matched by a token with a higher priority. |
+| GG0301 | A token that can match the empty text. |
+| GG0302 | A contextual keyword that is not lexed as one token of a non-keyword kind (e.g. an identifier). |
+| GG0303 | The token patterns need more than 20000 automaton states. |
+
+**Generator**
+
+| Code | Problem |
+|-|-|
+| GG0010 | The `GrammarNamespace` metadata is not a valid namespace. |
+| GG9999 | An internal error of the generator (a bug): the message names the exception. |
 
 ## Tests
 
@@ -134,5 +186,22 @@ a `switch` on the character per state, no tables).
 on textbook grammars and every conflict kind, the automaton (priority, longest match, non-greedy,
 bad tokens, minimality, minimized vs. unminimized), the generator in a `CSharpGeneratorDriver`
 (compilable output, emitted lexer = reference automaton on random inputs, diagnostics in the
-grammar file, no output on errors, caching, determinism) and a snapshot of the generated lexer
-(`Snapshots/`, regenerate with `WW_GOLDEN_UPDATE=1`).
+grammar file, no output on errors, caching, determinism) and a snapshot of the generated lexer.
+
+### Snapshots
+
+`compiler/W5Logic.GrammarGen.Tests/Snapshots/*.g.cs.txt` hold the code the generator writes for the
+test language (`AutomatonTest.Language`), so every change of the generated code shows up as a diff
+in review. `GeneratorTest.LexerSnapshot` fails when the generated code differs from the snapshot.
+After an intended change of the generator, write the snapshots again and check the diff before
+committing:
+
+```bash
+cd compiler/W5Logic.GrammarGen.Tests
+WW_GOLDEN_UPDATE=1 dotnet test --filter "FullyQualifiedName~Snapshot"   # writes the snapshots
+git diff Snapshots/                                                           # review the change
+dotnet test                                                                   # passes again
+```
+
+With `WW_GOLDEN_UPDATE=1` the test writes the files instead of comparing them, so it always passes;
+never commit snapshots written that way without reading the diff.
