@@ -157,10 +157,24 @@ public class CliTest
     }
 
     [TestMethod]
-    public void LineDirectivesAreNotSupportedYet()
+    public void LineDirectivesPointToTheAbsoluteSourcePath()
     {
-        var (exitCode, output) = Run("--line-directives");
-        AreEqual(1, exitCode);
-        StringAssert.Contains(output, "not supported yet");
+        var temp = CreateSource();
+        try
+        {
+            var source = Path.Combine(temp.FullName, "src");
+            var code = Path.Combine(temp.FullName, "Logic.cs");
+            var (exitCode, output) = Run("-s", source, "--emit-file", code, "--line-directives");
+            AreEqual(0, exitCode, output);
+            var lines = File.ReadAllLines(code);
+            var path = Path.Combine(source, "a.w5logic");
+            // `func start { true }`: the statement `true` in line 2, columns 18 to 22
+            CollectionAssert.Contains(lines, $"#line (2,18)-(2,22) 9 \"{path}\"");
+            CollectionAssert.Contains(lines, "#line default");
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
     }
 }

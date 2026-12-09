@@ -387,14 +387,20 @@ internal sealed class ConditionalIfStatement : Statement
         output.WriteLine(")");
         output.WriteBlockBegin();
         foreach (var stmt in Success)
+        {
+            output.MapLine(stmt);
             stmt.Write(output);
+        }
         output.WriteBlockEnd();
         if (Fail.Count > 0)
         {
             output.WriteLine("else");
             output.WriteBlockBegin();
             foreach (var stmt in Fail)
+            {
+                output.MapLine(stmt);
                 stmt.Write(output);
+            }
             output.WriteBlockEnd();
         }
     }

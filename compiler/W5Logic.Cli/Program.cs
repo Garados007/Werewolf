@@ -19,7 +19,7 @@ public sealed record Options
     [Option("emit-file", HelpText = "Write all generated C# code into this single file.")]
     public string? EmitFile { get; set; }
 
-    [Option("line-directives", HelpText = "Add #line directives that point to the w5logic sources (not supported yet).")]
+    [Option("line-directives", HelpText = "Add #line directives that map the generated statements to the w5logic sources (absolute paths).")]
     public bool LineDirectives { get; set; }
 
     [Option("no-build", HelpText = "Do not write any code; check the sources and write the info only.")]
@@ -62,11 +62,6 @@ public static class Program
             EditorGrammar.Write(options.WriteEditor);
             return 0;
         }
-        if (options.LineDirectives)
-        {
-            errors.WriteLine("error: --line-directives is not supported yet");
-            return 1;
-        }
         var source = Path.GetFullPath(options.SourceDir ?? Environment.CurrentDirectory);
         if (!Directory.Exists(source))
         {
@@ -94,6 +89,7 @@ public static class Program
             Namespace = options.Namespace,
             EmitCode = !options.NoBuild,
             WriteDocs = options.WriteDocs,
+            LineDirectives = options.LineDirectives,
         });
         foreach (var diagnostic in result.Diagnostics)
             errors.WriteLine(diagnostic);

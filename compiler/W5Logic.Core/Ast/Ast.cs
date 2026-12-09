@@ -482,8 +482,10 @@ internal sealed class CodeBlock : AstNode, IStatement
     {
         output.WriteLine($"// pre:  {PreType}");
         output.WriteLine($"// post: {PostType}");
+        output.BeginMapping();
         for (int i = 0; i < Statements.Count; i++)
         {
+            output.MapLine(Statements[i]);
             if (hasReturn && i + 1 == Statements.Count)
                 output.Write("return ");
             Statements[i].Write(output);
@@ -493,6 +495,7 @@ internal sealed class CodeBlock : AstNode, IStatement
             )
                 output.WriteLine(";");
         }
+        output.EndMapping();
     }
 
     public void Write(Output output)

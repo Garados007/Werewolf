@@ -2,7 +2,7 @@ using W5Logic.Parsing;
 
 namespace W5Logic;
 
-/// <summary>The options of <see cref="Compilation.Compile"/>.</summary>
+/// <summary>The options of <see cref="Compilation.Compile(IEnumerable{ParsedSource}, CompileOptions?, CancellationToken)"/>.</summary>
 public sealed record CompileOptions
 {
     /// <summary>The namespace of the generated code; <c>null</c> for none.</summary>
@@ -13,13 +13,20 @@ public sealed record CompileOptions
 
     /// <summary>Create the docs of the functions and the element methods (Markdown).</summary>
     public bool WriteDocs { get; init; }
+
+    /// <summary>
+    /// Map the statements of the generated code to the w5logic sources with <c>#line</c>
+    /// directives (<c>#line (line,column)-(line,column) offset "path"</c>, the path as given to
+    /// the compiler). For the debugger and the coverage tools the paths should be absolute.
+    /// </summary>
+    public bool LineDirectives { get; init; }
 }
 
 /// <summary>A generated text: C# code or a doc.</summary>
 /// <param name="HintName">the file name, e.g. <c>Logic.cs</c></param>
 public sealed record GeneratedFile(string HintName, string Text);
 
-/// <summary>The result of <see cref="Compilation.Compile"/>.</summary>
+/// <summary>The result of <see cref="Compilation.Compile(IEnumerable{ParsedSource}, CompileOptions?, CancellationToken)"/>.</summary>
 public sealed class CompileResult(
     IReadOnlyList<LogicDiagnostic> diagnostics,
     IReadOnlyList<GeneratedFile> code,
@@ -42,6 +49,37 @@ public sealed class CompileResult(
 }
 
 /// <summary>
+/// A parsed source file. Two instances are equal if their paths and texts are equal (the syntax
+/// tree follows from the text), so a source generator can cache the parse of a file.
+/// </summary>
+public sealed class ParsedSource : IEquatable<ParsedSource>
+{
+    internal ParsedSource(SourceFile file, Syntax.SyntaxTree tree)
+    {
+        File = file;
+        Tree = tree;
+    }
+
+    public string Path => File.Path;
+
+    public string Text => File.Text;
+
+    internal SourceFile File { get; }
+
+    internal Syntax.SyntaxTree Tree { get; }
+
+    public bool Equals(ParsedSource? other)
+        => other is not null
+            && string.Equals(Path, other.Path, StringComparison.Ordinal)
+            && string.Equals(Text, other.Text, StringComparison.Ordinal);
+
+    public override bool Equals(object? obj) => Equals(obj as ParsedSource);
+
+    public override int GetHashCode()
+        => unchecked(StringComparer.Ordinal.GetHashCode(Path) * 31 + StringComparer.Ordinal.GetHashCode(Text));
+}
+
+/// <summary>
 /// Compiles w5logic sources to C#. Pure: no file IO, no console and no shared state, so the CLI
 /// and a source generator use the same code path.
 /// </summary>
@@ -51,10 +89,24 @@ public static class Compilation
     public const string CodeFileName = "Logic.cs";
 
     /// <summary>
+    /// Parses one source file. Its syntax errors are reported by
+    /// <see cref="Compile(IEnumerable{ParsedSource}, CompileOptions?, CancellationToken)"/>.
+    /// </summary>
+    public static ParsedSource Parse(string path, string text)
+        => new(new SourceFile(path, text), Parser.Parse(text));
+
+    /// <summary>
     /// Compiles all sources together. The order of the sources doesn't matter: they are sorted by
     /// path (ordinal, with <c>/</c> separators), which sets the order of the generated code.
     /// </summary>
     public static CompileResult Compile(IEnumerable<(string Path, string Text)> sources, CompileOptions? options = null)
+        => Compile(sources.Select(x => Parse(x.Path, x.Text)), options);
+
+    /// <summary>
+    /// Compiles all parsed sources together (see <see cref="Compile(IEnumerable{ValueTuple{string, string}}, CompileOptions?)"/>).
+    /// </summary>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellation"/> was canceled</exception>
+    public static CompileResult Compile(IEnumerable<ParsedSource> sources, CompileOptions? options = null, CancellationToken cancellation = default)
     {
         options ??= new CompileOptions();
         var diagnostics = new DiagnosticBag();
@@ -63,7 +115,11 @@ public static class Compilation
         LogicTools.Info? info = null;
         try
         {
-            info = Run(sources, options, diagnostics, code, docs);
+            info = Run(sources, options, diagnostics, code, docs, cancellation);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            throw;
         }
         catch (InsufficientExecutionStackException)
         {
@@ -82,19 +138,20 @@ public static class Compilation
     }
 
     private static LogicTools.Info? Run(
-        IEnumerable<(string Path, string Text)> sources,
+        IEnumerable<ParsedSource> sources,
         CompileOptions options,
         DiagnosticBag diagnostics,
         List<GeneratedFile> code,
-        List<GeneratedFile> docs)
+        List<GeneratedFile> docs,
+        CancellationToken cancellation)
     {
-        var files = sources
-            .Select(x => new SourceFile(x.Path, x.Text))
+        var trees = sources
             .OrderBy(x => x.Path.Replace('\\', '/'), StringComparer.Ordinal)
+            .Select(x => (file: x.File, tree: x.Tree))
             .ToList();
+        cancellation.ThrowIfCancellationRequested();
 
-        // parse
-        var trees = files.Select(file => (file, tree: Parser.Parse(file.Text))).ToList();
+        // syntax errors
         foreach (var (file, tree) in trees)
             foreach (var diagnostic in tree.Diagnostics)
                 diagnostics.Add(LogicDiagnostic.Create(
@@ -106,6 +163,7 @@ public static class Compilation
         var asts = trees.Select(x => Ast.SyntaxMapper.Map(x.file, x.tree, diagnostics)).ToList();
         if (diagnostics.HasErrors)
             return null;
+        cancellation.ThrowIfCancellationRequested();
 
         var generator = new Generator(asts, diagnostics);
         if (options.WriteDocs)
@@ -120,11 +178,12 @@ public static class Compilation
             docs.Add(new GeneratedFile("Node-Methods.md", methods.ToString()));
         if (diagnostics.HasErrors)
             return null;
+        cancellation.ThrowIfCancellationRequested();
 
         var info = generator.GetInfo();
         // writing resolves the inheritance, which finds more errors (e.g. a `with` of a label
         // redefined with another type): it runs without EmitCode as well
-        var output = new Output();
+        var output = new Output(options.LineDirectives);
         generator.Write(options.Namespace, output);
         if (options.EmitCode)
             code.Add(new GeneratedFile(CodeFileName, output.ToString()));
