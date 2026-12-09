@@ -1,15 +1,48 @@
 $schema: https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json
 name: Werewolf Logic
 patterns:
+  - include: "#pragma"
+  - include: "#topLevelCode"
   - include: "#firstLevel"
   - include: "#nestedBlock"
   - include: "#comment"
 repository:
   comment:
-    name: comment.line.double-slash
-    match: //[^\r\n]*
+    patterns:
+      - name: comment.line.documentation.ww-logic
+        match: ///[^\r\n]*
+      - name: comment.line.double-slash.ww-logic
+        match: //[^\r\n]*
+      - name: comment.block.ww-logic
+        begin: /\*
+        end: \*/
+  pragma:
+    # <generated: directives>
+    match: '(#else|#end|#if)(?!\w)'
+    name: keyword.control.directive
+    # </generated: directives>
+  topLevelCode:
+    begin: \b(?:(template)\s+(func)|(invariant))\b
+    beginCaptures:
+      "1":
+        name: storage.modifier
+      "2":
+        name: keyword.other
+      "3":
+        name: keyword.other
+    end: (?<=\})
+    name: meta.top-level-code.ww-logic
+    patterns:
+      - include: "#comment"
+      - include: "#nestedBlock"
+      - match: (\$\w+)\b
+        name: variable.parameter
+      - match: \b(\w+)\b
+        name: entity.name.function
   firstLevel:
-    begin: \b(?:(abstract)|(mode|phase|scene|label|character|voting|option|win|sequence|event))\b
+    # <generated: first-level-begin>
+    begin: '\b(?:(abstract)|(character|event|label|mode|option|phase|scene|sequence|voting|win))\b'
+    # </generated: first-level-begin>
     beginCaptures:
       "1":
         name: storage.modifier
@@ -20,8 +53,10 @@ repository:
     patterns:
       - include: "#comment"
       - include: "#firstLevelBlock"
-      - match: \b(mode|phase|scene|label|character|voting|option|win|sequence|event)\b
+      # <generated: element-kinds>
+      - match: '\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\b'
         name: storage.type
+      # </generated: element-kinds>
       - match: \b\w+\b
         name: entity.name.type
   firstLevelBlock:
@@ -86,9 +121,11 @@ repository:
           - match: \b(\w+)\b
             name: entity.name.type
       - name: meta.func.ww-logic
-        begin: \b(func|step)\b
+        begin: \b(?:(template|auto)\s+)?(func|step)\b
         beginCaptures:
           "1":
+            name: storage.modifier
+          "2":
             name: keyword.other
         end: (?<=(?:[}])|(;))
         endCaptures:
@@ -96,6 +133,8 @@ repository:
             name: keyword.operator
         patterns:
           - include: "#comment"
+          - match: (\$\w+)\b
+            name: variable.parameter
           - match: \b(\w+)\b
             name: entity.name.function
           - include: "#nestedBlock"
@@ -146,6 +185,10 @@ repository:
                   - include: "#nestedBlock"
                   - match: \b(\w+)\b
                     name: entity.name.function
+      # <generated: contextual-keywords>
+      - match: '\b(after|auto|before|bool|int|step|string|target|with)\b'
+        name: keyword.other
+      # </generated: contextual-keywords>
   nestedBlock:
     begin: \s*(\{)
     beginCaptures:
@@ -160,23 +203,34 @@ repository:
       - include: "#comment"
       - include: "#nestedBlock"
       - include: "#strings"
+      - include: "#pragma"
+      - match: (#\w+)\b
+        name: entity.name.function.template.ww-logic
       - match: (\$\w+)\b
         name: variable.parameter
       - match: (@(?:character))\b
         name: support.variable
       - match: (@\w+)\b
         name: variable.other
-      - match: \b(true|false)\b
-        name: variable.language
-      - match: (;|\|\||\||==|=|&&|&|,|\+|-|\*|/|<=|<|>=|>|!=|!|:)
+      # <generated: keywords>
+      - match: '\b(false|true)\b'
+        name: constant.language
+      - match: '\b(in)\b'
+        name: keyword.operator.word
+      - match: '\b(let)\b'
+        name: storage.type
+      - match: '\b(else|for|if|notify|spawn|with)\b'
+        name: keyword.control
+      # </generated: keywords>
+      # <generated: operators>
+      - match: '(!=|&&|<=|==|>=|\|\||!|%|\*|\+|,|-|/|:|;|<|=|>|\|)'
         name: keyword.operator
+      # </generated: operators>
       - match: \b(\d+)\b
         name: constant.numeric
-      - match: \b(let)\b
-        name: storage.type
-      - match: \b(if|else|for|notify|with|spawn)\b
-        name: keyword.control
-      - begin: \b(mode|phase|scene|label|character|voting|option|win|sequence|event)\b
+      # <generated: type-ref-begin>
+      - begin: '\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\b'
+      # </generated: type-ref-begin>
         beginCaptures:
           "1":
             name: storage.type
