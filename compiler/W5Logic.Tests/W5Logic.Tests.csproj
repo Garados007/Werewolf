@@ -13,12 +13,13 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
     <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
-    <PackageReference Include="YamlDotNet" Version="18.1.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\W5Logic.Core\W5Logic.Core.csproj" />
     <ProjectReference Include="..\W5Logic.Syntax\W5Logic.Syntax.csproj" />
+    <!-- the command line: editor grammar, info JSON, golden tests -->
+    <ProjectReference Include="..\W5Logic.Cli\W5Logic.Cli.csproj" />
     <!-- runs the generator itself for the snapshot of the generated code -->
     <ProjectReference Include="..\W5Logic.GrammarGen\W5Logic.GrammarGen.csproj" />
   </ItemGroup>

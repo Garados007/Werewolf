@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using W5Logic.Cli;
 
 namespace W5Logic.Tests;
 

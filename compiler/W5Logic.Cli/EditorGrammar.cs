@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using W5Logic.Parsing;
 using YamlDotNet.RepresentationModel;
 
-namespace W5Logic.Tests;
+namespace W5Logic.Cli;
 
 /// <summary>
 /// Writes the TextMate grammar of the VS Code extension (.vscode/extensions/werewolf-logic).
@@ -41,6 +41,18 @@ public static partial class EditorGrammar
 
     /// <summary>Operators that are no operators for the highlighting: blocks and groups.</summary>
     private static readonly string[] Brackets = ["(", ")", "{", "}"];
+
+    /// <summary>
+    /// Rebuilds the YAML grammar below the repository root <paramref name="root"/> and writes the
+    /// JSON grammar next to it.
+    /// </summary>
+    public static void Write(string root)
+    {
+        var yamlPath = Path.Combine(root, YamlPath);
+        var yaml = UpdateYaml(File.ReadAllText(yamlPath));
+        File.WriteAllText(yamlPath, yaml);
+        File.WriteAllText(Path.Combine(root, JsonPath), ToJson(yaml));
+    }
 
     /// <summary>Rebuilds the generated sections of <paramref name="yaml"/>.</summary>
     public static string UpdateYaml(string yaml)
