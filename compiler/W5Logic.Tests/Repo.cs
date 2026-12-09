@@ -14,13 +14,19 @@ internal static class Repo
     public static string TestDirectory([CallerFilePath] string file = "") => Path.GetDirectoryName(file)!;
 
     /// <summary>
-    /// Every logic file the compilers read (modes and compiler fixtures), relative to the root
-    /// with <c>/</c>, sorted. The highlighting sample of the editor extension is not w5logic.
+    /// Every logic file of the repository (modes, compiler fixtures and the highlighting sample
+    /// of the editor extension, which is only parsed, never compiled), relative to the root with
+    /// <c>/</c>, sorted.
     /// </summary>
     public static IReadOnlyList<string> LogicFiles()
     {
         var root = Root();
-        return [.. new[] { "modes", Path.Combine("compiler", "W5Logic.Fixtures.Tests") }
+        return [.. new[]
+            {
+                "modes",
+                Path.Combine("compiler", "W5Logic.Fixtures.Tests"),
+                Path.Combine(".vscode", "extensions", "werewolf-logic", "test"),
+            }
             .SelectMany(dir => Directory.EnumerateFiles(Path.Combine(root, dir), "*.w5logic", SearchOption.AllDirectories))
             .Select(x => Path.GetRelativePath(root, x).Replace('\\', '/'))
             .Where(x => !x.Split('/').Any(part => part is "bin" or "obj"))

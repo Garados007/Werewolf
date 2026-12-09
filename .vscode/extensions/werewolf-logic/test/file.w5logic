@@ -1,43 +1,193 @@
-mode TestMode {
-    // all defined characters
-    character {
-        Villager, Wolf
-    }
-    // all win conditions
-    win {
-        AllVillager,
-        AllWolf
-    }
-}
-phase Day {
-    after { Night }
-    before { Night }
-    trigger start { has_character(Angle) }
-}
-abstract event HalveOfThePlayerAreAllowedToVote {
-    trigger enable { true }
+// A sample of every construct of the w5logic language, to check the syntax highlighting. It
+// only has to parse: some constructs are not supported by the compiler yet.
+/* block comments
+   span lines */
 
-    // Will be executed right now
+/// Options are switches of a game.
+option FastNights;
+
+/// A mode lists its characters and win conditions.
+mode Village : BaseMode {
+    character { Villager, Werewolf, Witch }
+    win { VillageWins, WerewolvesWin }
+}
+
+abstract mode BaseMode { }
+
+/// The night: the werewolves choose a victim.
+phase Night : BasePhase {
+    func start { empty(@character | has_character(character Angel)) }
+    func next { phase Morning }
+    func background { "/content/img/stage/night.png" }
+    func theme { "#000911" }
+    template func double($x) { $x * 2 }
+}
+
+abstract phase BasePhase {
+    func enabled { true }
+}
+
+abstract scene BaseScene { }
+
+scene WerewolfKill : BaseScene {
+    phase Night;
+    after { Healer, Oracle }
+    before { Witch }
+    func enable { !empty(@character | has_character(character Werewolf)) }
+    func start {
+        spawn voting WerewolfSelect with targets(@character | has_not_character(character Werewolf));
+    }
+    template func alive() { @character | has(label Alive) }
+}
+
+abstract label BaseLabel {
+    template func owner() { $target }
+}
+
+label Killed : BaseLabel {
+    target { character, mode, phase, scene, voting }
+    with character killer;
+    with string reason;
+    with int round;
+    with bool visible;
+    func view { true }
+    func on_attach_character {
+        spawn sequence KillCharacter($target);
+        notify character Killed({$target});
+    }
+}
+
+character Werewolf : BaseCharacter {
+    func view { character Werewolf }
+    func is_enabled { true }
+}
+
+abstract character BaseCharacter {
+    template func is_wolf($c) { $c == character Werewolf }
+}
+
+win VillageWins : BaseWin {
+    func check { empty(@character | has_character(character Werewolf) | has_not(label Killed)) }
+}
+
+abstract win BaseWin { }
+
+voting WerewolfSelect : BaseVoting {
+    target each;
+    func can_vote { $voter | has_character(character Werewolf) | length() > 0 }
+    func choices { #alive() }
+    func execute { add($choice, label Killed) }
+}
+
+abstract voting BaseVoting {
+    template func voters() { @character | has(label Alive) }
+}
+
+sequence KillCharacter : BaseSequence {
+    step inform {
+        notify sequence KillCharacter Inform;
+        notify sequence KillCharacter "Inform";
+    }
+    auto step remove { remove($target, label Alive) }
+    template func last() { 1 }
+}
+
+abstract sequence BaseSequence { }
+
+event FullMoon : BaseEvent {
+    func enable { rand(10) == 0 }
+    func finished { true }
     target now {
-        step init {
-            add({$mode}, {LimitedDailyVoter});
-            let $groups = split(2, shuffle(@character | has(Alive)));
-            add(get(0, $groups), {AllowedToVote})
-        }
+        step init { notify FullMoon; }
     }
-    // Will be executed the next time we have this phase
     target phase Night {
-        step cleanup {
-            remove({$mode}, {LimitedDailyVoter});
-            remove(@character, {AllowedToVote})
-        }
+        auto step cleanup { remove({$mode}, {label FullMoon}) }
     }
+    target scene WerewolfKill {
+        step howl { notify Howl; }
+    }
+    template func strength() { 2 }
 }
-scene TriggerDailyEvent {
-    phase Day;
-    before { MajorVote }
 
-    hook start {
+abstract event BaseEvent { }
+
+/// A template function at the root, called as `#count_alive(...)`.
+template func count_alive($list, $label) {
+    $list | has($label) | length()
+}
+
+/// Checked by the tests at every stable point.
+invariant one_mode {
+    assert(length(@mode) == 1);
+}
+
+#if (has_character(character Witch))
+    option WitchHealsOnce;
+    #if (has_character(character Healer))
+        option HealerAndWitch;
+    #end
+#else
+    option NoWitch;
+#end
+
+phase Statements {
+    func start { true }
+    func next { phase Statements }
+    func background { "b" }
+    func theme { "#000000" }
+    func statements {
+        // let and assignment
+        let $count = 1;
+        let $count = $count + 1;
+        // spawn
+        spawn voting WerewolfSelect with targets(@character) with choices({1, 2});
+        spawn sequence KillCharacter($target);
         spawn event *;
+        // notify
+        notify Started;
+        notify "Started";
+        notify $id;
+        notify sequence KillCharacter Inform;
+        notify sequence KillCharacter $id;
+        notify character Killed(@character | has(label Killed));
+        // conditions on facts of the mode
+        #if (has_character(character Witch))
+            notify Witch;
+        #else
+            notify NoWitch;
+        #end
+        // blocks without `;`
+        if $count > 1 { notify Many; }
+        for let $player = @character { add($player, label Seen); }
+        if let $first = get(0, @character) { notify First; } else { notify Nobody; }
+        if $count == 1 { 1 } else if $count == 2 { 2 } else { 3 } - 1;
+        // a call as a statement
+        shuffle(@character);
+        $count
+    }
+    func expressions {
+        {
+            // literals
+            42, "text with \"escapes\"\n\tä\x41", true, false,
+            // names
+            $variable, @character, Name, call(), call($a, named = $b),
+            // template calls
+            #double(2), @character | #double(),
+            // types
+            mode Village, character Werewolf, win VillageWins, phase Night, scene WerewolfKill,
+            voting WerewolfSelect, sequence KillCharacter, event FullMoon, option FastNights,
+            label Killed,
+            // operators (the earlier one binds tighter: pipe, prefix, * / %, + -, comparisons
+            // and in, &&, ||)
+            -$a, $b && !$a, ($a * $b) + $c, ($a / $b) - $c, $a % 2,
+            ($a + $b) == $c, $a != $b, $a < $b, $a <= $b, $a > $b, $a >= $b, $a in {1, 2},
+            $a && $b || $c, $a == $b && $c,
+            @character | filter($x, enabled($x)) | length() == 0,
+            // groups and collections
+            ($a), {}, {1, 2, 3,},
+            // if and for as values
+            if $a { 1 } else { 2 },
+            for let $x = {1, 2} { $x * 2 }
+        }
     }
 }
