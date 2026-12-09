@@ -31,9 +31,8 @@ public class BinderTest
         var (program, diagnostics) = Bind(text);
         AreEqual("", Format(diagnostics));
         // kind by kind, each kind in declaration order
-        CollectionAssert.AreEqual(
-            new[] { "Character B", "Character A", "Option O" },
-            program.All.Select(x => $"{x.Kind} {x.Name.Text}").ToList());
+        AreEqual("Character B, Character A, Option O",
+            string.Join(", ", program.All.Select(x => $"{x.Kind} {x.Name.Text}")));
         var b = program.Characters["B"];
         IsTrue(b.IsAbstract);
         // the place of an abstract element starts at `abstract`
@@ -99,7 +98,7 @@ public class BinderTest
         AreSame(b.Resolved, program.Labels["B"].Resolved);
         var d = program.Labels["D"].Resolved;
         AreEqual(LogicTools.LabelTarget.Character | LogicTools.LabelTarget.Phase, d.Target);
-        CollectionAssert.AreEqual(new[] { "y", "x" }, d.Withs.Select(x => x.Name.Text).ToList());
+        AreEqual("y x", string.Join(" ", d.Withs.Select(x => x.Name.Text)));
         // a merged func has no syntax of its own
         IsNull(d.Funcs.Single().Syntax);
         // the declared members stay as they are
@@ -129,13 +128,13 @@ public class BinderTest
         Binder.ResolveInheritance(program);
         AreEqual("", Format(diagnostics));
         var repeated = program.Modes["Repeated"].Resolved;
-        CollectionAssert.AreEqual(new[] { "A1", "A3" }, repeated.Characters.Select(x => x.Text).ToList());
-        CollectionAssert.AreEqual(new[] { "W" }, repeated.Wins.Select(x => x.Text).ToList());
+        AreEqual("A1 A3", string.Join(" ", repeated.Characters.Select(x => x.Text)));
+        AreEqual("W", string.Join(" ", repeated.Wins.Select(x => x.Text)));
         var diamond = program.Modes["Diamond"].Resolved;
-        CollectionAssert.AreEqual(new[] { "A1", "A2", "A3", "A4" }, diamond.Characters.Select(x => x.Text).ToList());
-        CollectionAssert.AreEqual(new[] { "W2", "W" }, diamond.Wins.Select(x => x.Text).ToList());
+        AreEqual("A1 A2 A3 A4", string.Join(" ", diamond.Characters.Select(x => x.Text)));
+        AreEqual("W2 W", string.Join(" ", diamond.Wins.Select(x => x.Text)));
         // the declared members stay as they are
-        CollectionAssert.AreEqual(new[] { "A1" }, program.Modes["Repeated"].Characters.Select(x => x.Text).ToList());
+        AreEqual("A1", string.Join(" ", program.Modes["Repeated"].Characters.Select(x => x.Text)));
     }
 
     [TestMethod]
