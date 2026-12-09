@@ -20,6 +20,8 @@
     <ProjectReference Include="..\W5Logic.Syntax\W5Logic.Syntax.csproj" />
     <!-- the command line: editor grammar, info JSON, golden tests -->
     <ProjectReference Include="..\W5Logic.Cli\W5Logic.Cli.csproj" />
+    <!-- the source generator of the logic, run with a generator driver -->
+    <ProjectReference Include="..\W5Logic.Generator\W5Logic.Generator.csproj" />
     <!-- runs the generator itself for the snapshot of the generated code -->
     <ProjectReference Include="..\W5Logic.GrammarGen\W5Logic.GrammarGen.csproj" />
   </ItemGroup>

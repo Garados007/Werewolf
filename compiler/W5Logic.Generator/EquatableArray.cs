@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 
-namespace W5Logic.Generator;
+namespace W5Logic.SourceGenerator;
 
 /// <summary>
 /// An immutable array with value equality, so the incremental pipeline can cache its steps.

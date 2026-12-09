@@ -8,7 +8,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
 
-namespace W5Logic.Generator;
+namespace W5Logic.SourceGenerator;
 
 /// <summary>One <c>*.w5logic</c> file with its settings (value equality).</summary>
 /// <param name="Text"><c>null</c> if the file can't be read</param>
