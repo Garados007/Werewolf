@@ -15,7 +15,7 @@ internal static class Tools
         if (type is null || !context.Program.Labels.TryGetValue(type.Name.Text, out var value))
             // already handled
             return null;
-        return value;
+        return value.Merged();
     }
 
     /// <summary>

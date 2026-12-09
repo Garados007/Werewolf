@@ -23,6 +23,17 @@ internal sealed class Identifier(string text, Location? location = null, SyntaxT
     public override string ToString() => Text;
 }
 
+internal static class SymbolExtensions
+{
+    /// <summary>
+    /// The element with the members of its bases if the inheritance is resolved (it is unless it
+    /// has errors or the element is abstract and no base), otherwise the element itself.
+    /// </summary>
+    public static T Merged<T>(this T symbol)
+        where T : Symbol
+        => symbol.IsResolved ? (T)symbol.Resolved : symbol;
+}
+
 internal enum SymbolKind
 {
     Mode,

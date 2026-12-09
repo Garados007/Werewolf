@@ -525,6 +525,55 @@ public class CompilationTest
         StringAssert.Contains(e, "\"e\"");
     }
 
+    /// <summary>The checks and the info use the members of the bases.</summary>
+    [TestMethod]
+    public void ChecksUseTheMembersOfTheBases()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract scene Night { phase P; func start { notify n; } }
+            scene Wolves : Night { }
+            scene Seer : Night { after { Wolves } }
+            abstract voting Each { target each; func empty { } }
+            voting Kill : Each {
+                func choice { if let $c = $character { if $c == $target { notify k; } } }
+            }
+            abstract label WithBy { target { character } with character by; }
+            label Killed : WithBy { }
+            abstract sequence Base { step a { notify a; } }
+            sequence Death : Base { step b { notify b; } }
+            character C {
+                func create {
+                    add($this, label Killed, by = $this);
+                    spawn voting Kill with targets({ $this });
+                    spawn sequence Death($this);
+                }
+            }
+            mode M { character { C } }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "foreach (var _target in ");
+        StringAssert.Contains(Class(code, "Phase_P"), "new Scene_Wolves()");
+        StringAssert.Contains(Class(code, "Phase_P"), "new Scene_Seer()");
+        IsFalse(code.Contains("Scene_Night", StringComparison.Ordinal), code);
+        var info = result.Info!;
+        AreEqual("Seer Wolves", string.Join(" ", info.Scenes));
+        AreEqual(LogicTools.LabelTarget.Character, info.Labels["Killed"].Target);
+        AreEqual("a b", string.Join(" ", info.Sequences["Death"].Steps));
+    }
+
+    [TestMethod]
+    public void AbstractElementsNeedNoRequiredFuncsButTheirElementsDo()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract voting A { func empty { } }
+            voting B : A { }
+            abstract scene S { }
+            """));
+        AreEqual("a.w5logic(8,1): error W5L1103: required function `choice` not defined", Format(result));
+    }
+
     /// <summary>Abstract elements have no class: no start phase, no event and no info.</summary>
     [TestMethod]
     public void AbstractPhasesEventsAndLabelsHaveNoCodeAndNoInfo()

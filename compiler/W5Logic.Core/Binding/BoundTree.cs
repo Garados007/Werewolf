@@ -194,7 +194,7 @@ internal sealed class BoundSpawnVoting : BoundStatement
     protected override void CalcPostType(Context context, Type type)
     {
         OutputEach = context.Program.Votings.TryGetValue(Name.Text, out var voting)
-            && voting.Target is VotingTarget.Each or VotingTarget.MultiEach;
+            && voting.Merged().Target is VotingTarget.Each or VotingTarget.MultiEach;
         foreach (var (name, exp) in With)
         {
             switch (name)
@@ -1150,7 +1150,7 @@ internal sealed class BoundTypedName : BoundExpression
             }
             if (type.HasFlag(ValueType.LabelNoWith) &&
                 context.Program.Labels.TryGetValue(Name.Text, out var label) &&
-                label.Withs.Count > 0
+                label.Merged().Withs.Count > 0
             )
             {
                 context.Diagnostics.Error(DiagnosticCodes.Type, Name, $"Label `{Name.Text}` cannot be used at this place, because it has additional information attached to it.");
@@ -1161,7 +1161,7 @@ internal sealed class BoundTypedName : BoundExpression
     private ValueType GetLabelTypeFlag(Context context, ValueType type)
     {
         return !type.HasFlag(ValueType.LabelType) ? ValueType.None :
-            context.Program.Labels[Name.Text].Target.ToType();
+            context.Program.Labels[Name.Text].Merged().Target.ToType();
     }
 
     protected override Type CalcPreType(Context context)

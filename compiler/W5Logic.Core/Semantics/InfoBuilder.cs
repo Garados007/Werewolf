@@ -11,7 +11,7 @@ internal static class InfoBuilder
 {
     private static IEnumerable<KeyValuePair<string, T>> Concrete<T>(Dictionary<string, T> dict)
         where T : Symbol
-        => dict.Where(x => !x.Value.IsAbstract);
+        => dict.Where(x => !x.Value.IsAbstract).Select(x => new KeyValuePair<string, T>(x.Key, x.Value.Merged()));
 
     private static IEnumerable<string> Names<T>(Dictionary<string, T> dict)
         where T : Symbol

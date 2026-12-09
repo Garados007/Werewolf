@@ -15,7 +15,12 @@ internal sealed class Validator(BoundProgram data, Output? docs)
 
     public IReadOnlyList<LogicDiagnostic> Validate()
     {
+        // the checks use the members of the bases: the inheritance is resolved first if it has no
+        // errors (resolving finds more, e.g. a `with` of a label redefined with another type)
+        var count = data.Diagnostics.Items.Count;
         Binder.CheckInheritance(data);
+        if (!data.Diagnostics.Items.Skip(count).Any(x => x.IsError))
+            Binder.ResolveInheritance(data);
 
         RestrictNames(data.Phases, [
             new Method(this, "start", Binding.ValueType.Bool)
@@ -385,11 +390,15 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         ]);
         foreach (var (_, voting) in data.Votings)
         {
-            if (voting.Target is not VotingTarget.MultiEach)
+            if (voting.Merged().Target is not VotingTarget.MultiEach)
                 continue;
             foreach (var func in voting.Funcs.Where(x => x.Name.Text == "unanimous"))
                 data.Diagnostics.Error(DiagnosticCodes.Member, func.Name,
                     "`func unanimous` is not allowed with `target multi_each`; `func choice` gets all results");
+            if (!voting.IsAbstract && voting.Funcs.All(x => x.Name.Text != "unanimous")
+                && voting.Merged().Funcs.Any(x => x.Name.Text == "unanimous"))
+                data.Diagnostics.Error(DiagnosticCodes.Member, voting.Name,
+                    "`func unanimous` of a base is not allowed with `target multi_each`; `func choice` gets all results");
         }
         RestrictNames(data.Wins, [
             new Method(this, "check", Binding.ValueType.Bool)
@@ -464,11 +473,14 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                         $"Unsupported name `{func.Name.Text}`. Expected: {string.Join(", ", methods.Select(x => $"`{x.Name}`"))}");
                     continue;
                 }
-                HandleCodeBlock(func, func.Body, method.GetContext(item), method.Type);
+                HandleCodeBlock(func, func.Body, method.GetContext(item.IsAbstract ? item : item.Merged()), method.Type);
             }
+            // an abstract element is only a base: the elements that use it need the funcs
+            if (item.IsAbstract)
+                continue;
             foreach (var method in methods.Where(x => x.IsRequired))
             {
-                if (item.Funcs.Any(x => x.Name.Text == method.Name))
+                if (item.Merged().Funcs.Any(x => x.Name.Text == method.Name))
                     continue;
                 data.Diagnostics.Error(DiagnosticCodes.Member, item, $"required function `{method.Name}` not defined");
             }

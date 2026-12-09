@@ -26,8 +26,5 @@ unknown-reference.w5logic(20,50): error W5L1201: The expected value type is not 
 unknown-reference.w5logic(20,50): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
 unknown-reference.w5logic(20,54): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
 unknown-reference.w5logic(20,54): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-unknown-reference.w5logic(25,1): error W5L1103: required function `background` not defined
-unknown-reference.w5logic(25,1): error W5L1103: required function `next` not defined
-unknown-reference.w5logic(25,1): error W5L1103: required function `theme` not defined
 unknown-reference.w5logic(29,18): error W5L1105: Phase `MissingPhase` not found
 unknown-reference.w5logic(30,18): error W5L1105: Scene `MissingScene` not found
