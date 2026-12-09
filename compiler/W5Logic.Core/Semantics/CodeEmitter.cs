@@ -19,6 +19,26 @@ internal static class CodeEmitter
     {
         if (block is null)
             return;
+        if (block.Parts.Count > 0)
+        {
+            // a merged block: each part in its own C# block (the variables of a part are its
+            // own); the values of the parts of the bases are unused, the last part gives the value
+            for (var i = 0; i < block.Parts.Count; i++)
+            {
+                var part = block.Parts[i];
+                var last = i + 1 == block.Parts.Count;
+                output.WriteBlockBegin();
+                output.EmitBlock(part, hasReturn && last, discard: !last && !part.PostType.HasFlag(ValueType.Void));
+                output.WriteBlockEnd();
+            }
+            return;
+        }
+        output.EmitBlock(block, hasReturn, discard: false);
+    }
+
+    /// <param name="discard">the value of the last statement is not used: <c>_ = value;</c></param>
+    private static void EmitBlock(this Output output, BoundBlock block, bool hasReturn, bool discard)
+    {
         output.WriteLine($"// pre:  {block.PreType}");
         output.WriteLine($"// post: {block.PostType}");
         var statements = block.Statements;
@@ -27,6 +47,8 @@ internal static class CodeEmitter
             output.BeginStatement(statements[i]);
             if (hasReturn && i + 1 == statements.Count)
                 output.Write("return ");
+            else if (discard && i + 1 == statements.Count)
+                output.Write("_ = ");
             output.Emit(statements[i]);
             if (statements[i] is IBoundExpression ||
                 (statements[i] is BoundIfLet ifLet && !ifLet.PostType.HasFlag(ValueType.Void)) ||
@@ -39,7 +61,7 @@ internal static class CodeEmitter
 
     /// <summary>
     /// Writes the statements of a block; the last one is returned unless the block is expected to
-    /// be void (a block that merges the funcs of the bases has no types: it returns).
+    /// be void.
     /// </summary>
     public static void EmitBlock(this Output output, BoundBlock? block)
         => output.EmitBlock(block, block is not null && !block.PostType.HasFlag(ValueType.Void));

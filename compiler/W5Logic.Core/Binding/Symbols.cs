@@ -228,20 +228,33 @@ internal sealed class OptionSymbol(Identifier name, bool isAbstract, Location lo
     internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
 }
 
-/// <summary>A win condition. Its members are not inherited: the code uses its own funcs only.</summary>
 internal sealed class WinSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : CodeSymbol(SymbolKind.Win, name, isAbstract, location, declaration)
 {
-    internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
+    public new WinSymbol Resolved => (WinSymbol)base.Resolved;
+
+    internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
+    {
+        var result = new WinSymbol(Name, IsAbstract, Location!, Declaration);
+        MergeFuncs(result, bases);
+        return result;
+    }
 }
 
-/// <summary>A sequence. Its steps are not inherited: the code uses its own steps only.</summary>
+/// <summary>A sequence: its steps run in order, the steps of the bases first.</summary>
 internal sealed class SequenceSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : Symbol(SymbolKind.Sequence, name, isAbstract, location, declaration)
 {
     public List<BoundStep> Steps { get; } = [];
 
-    internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
+    public new SequenceSymbol Resolved => (SequenceSymbol)base.Resolved;
+
+    internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
+    {
+        var result = new SequenceSymbol(Name, IsAbstract, Location!, Declaration);
+        result.Steps.AddRange(BoundStep.Combine(Steps, bases.Cast<SequenceSymbol>().Select(x => x.Steps)));
+        return result;
+    }
 }
 
 internal enum TypeSpecifier
@@ -250,13 +263,36 @@ internal enum TypeSpecifier
     Scene,
 }
 
-/// <summary>An event. Its members are not inherited: the code uses its own funcs and targets only.</summary>
+/// <summary>An event. Its targets merge with the ones of the bases like the steps of a sequence.</summary>
 internal sealed class EventSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : CodeSymbol(SymbolKind.Event, name, isAbstract, location, declaration)
 {
     public List<BoundEventTarget> Targets { get; } = [];
 
-    internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
+    public new EventSymbol Resolved => (EventSymbol)base.Resolved;
+
+    internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
+    {
+        var result = new EventSymbol(Name, IsAbstract, Location!, Declaration);
+        MergeFuncs(result, bases);
+        var all = bases.Cast<EventSymbol>().ToList();
+        // one target per scope and name, the ones of the bases first
+        var targets = all.SelectMany(x => x.Targets).Concat(Targets)
+            .GroupBy(x => (x.TargetSpecifier, x.Target.Text));
+        foreach (var group in targets)
+        {
+            var own = Targets.Where(x => x.TargetSpecifier == group.Key.TargetSpecifier && x.Target.Text == group.Key.Text).ToList();
+            var first = own.FirstOrDefault() ?? group.First();
+            var target = new BoundEventTarget(first.Target, first.TargetSpecifier, first.Location!, first.Syntax);
+            target.Steps.AddRange(BoundStep.Combine(
+                own.SelectMany(x => x.Steps),
+                all.Select(x => x.Targets
+                    .Where(y => y.TargetSpecifier == group.Key.TargetSpecifier && y.Target.Text == group.Key.Text)
+                    .SelectMany(y => y.Steps))));
+            result.Targets.Add(target);
+        }
+        return result;
+    }
 }
 
 /// <summary><c>target [phase | scene] Name { steps }</c> of an event.</summary>
@@ -330,13 +366,14 @@ internal sealed class BoundFunc(Identifier name, BoundBlock body, Location? loca
     public DocComment? Doc { get; init; }
 
     /// <summary>
-    /// One func per name (in the order of the first one); the body has the statements of all
-    /// funcs of the name, the last one first.
+    /// One func per name (in the order of the first one, the own funcs first); a name with
+    /// several funcs gets a merged body (<see cref="BoundBlock.Combine"/>).
     /// </summary>
     public static IEnumerable<BoundFunc> Combine(IEnumerable<BoundFunc> funcs)
     {
         return funcs.GroupBy(x => x.Name.Text)
-            .Select(x => new BoundFunc(new Identifier(x.Key), BoundBlock.Combine(x.Select(x => x.Body)), null, null));
+            .Select(x => x.Count() == 1 ? x.First()
+                : new BoundFunc(new Identifier(x.Key), BoundBlock.Combine(x.Select(x => x.Body)), null, null) { Doc = x.First().Doc });
     }
 }
 
@@ -358,4 +395,23 @@ internal sealed class BoundStep(Identifier name, bool isAuto, BoundBlock body, L
     public StepSyntax Syntax { get; } = syntax;
 
     public DocComment? Doc { get; init; }
+
+    /// <summary>
+    /// One step per name, the steps of the bases first (<paramref name="steps"/>: the own ones
+    /// first, then the bases'). A name with several steps gets a merged body
+    /// (<see cref="BoundBlock.Combine"/>); it is an auto step only if every part is one, otherwise
+    /// it would hide a step that needs the players.
+    /// </summary>
+    public static IEnumerable<BoundStep> Combine(IEnumerable<BoundStep> own, IEnumerable<IEnumerable<BoundStep>> bases)
+    {
+        var all = own.ToList();
+        var order = bases.SelectMany(x => x).Concat(all).Select(x => x.Name.Text).Distinct().ToList();
+        var byName = all.Concat(bases.SelectMany(x => x)).GroupBy(x => x.Name.Text).ToDictionary(x => x.Key, x => x.ToList());
+        foreach (var name in order)
+        {
+            var steps = byName[name];
+            yield return steps.Count == 1 ? steps[0]
+                : new BoundStep(steps[0].Name, steps.All(x => x.IsAuto), BoundBlock.Combine(steps.Select(x => x.Body)), steps[0].Location!, steps[0].Syntax) { Doc = steps[0].Doc };
+        }
+    }
 }

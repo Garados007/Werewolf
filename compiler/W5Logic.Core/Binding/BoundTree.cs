@@ -103,21 +103,50 @@ internal abstract class BoundExpression : BoundStatement, IBoundExpression
 /// <summary><c>{ statements }</c>: the value is the value of the last statement.</summary>
 internal sealed class BoundBlock : BoundNode, IBoundStatement
 {
+    private Type preType;
+    private Type postType;
+
     public List<IBoundStatement> Statements { get; } = [];
-    public Type PreType { get; set; }
-    public Type PostType { get; set; }
 
     /// <summary>
-    /// A block with the statements of all <paramref name="blocks"/>, the last one first. Its types
-    /// are not computed (the statements keep the types of their own blocks).
+    /// The blocks of a merged func or step (see <see cref="Combine"/>), the one of the bases first;
+    /// empty for a block of the source.
+    /// </summary>
+    public List<BoundBlock> Parts { get; } = [];
+
+    /// <summary>The type of the block; of a merged block the one of its last part.</summary>
+    public Type PreType
+    {
+        get => Parts.Count > 0 ? Parts[^1].PreType : preType;
+        set => preType = value;
+    }
+
+    /// <inheritdoc cref="PreType"/>
+    public Type PostType
+    {
+        get => Parts.Count > 0 ? Parts[^1].PostType : postType;
+        set => postType = value;
+    }
+
+    /// <summary>
+    /// The merged block of a func or step and the ones of the same name of its bases
+    /// (<paramref name="blocks"/>: the own one first, then the bases'): its parts run one after
+    /// the other, the bases' first, and the last one gives the value. A part that is reached on
+    /// two ways (a diamond of bases) runs once. The parts keep their own types.
     /// </summary>
     public static BoundBlock Combine(IEnumerable<BoundBlock> blocks)
     {
         var result = new BoundBlock();
         foreach (var block in blocks.Reverse())
         {
-            result.Location ??= block.Location;
-            result.Statements.AddRange(block.Statements);
+            foreach (var part in block.Parts.Count > 0 ? block.Parts : [block])
+            {
+                if (result.Parts.Contains(part))
+                    continue;
+                result.Location ??= part.Location;
+                result.Parts.Add(part);
+                result.Statements.AddRange(part.Statements);
+            }
         }
         return result;
     }

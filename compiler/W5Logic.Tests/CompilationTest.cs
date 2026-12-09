@@ -459,6 +459,72 @@ public class CompilationTest
         AreEqual("M", string.Join(" ", result.Info!.Modes));
     }
 
+    /// <summary>The C# of one generated class.</summary>
+    private static string Class(string code, string name)
+    {
+        var start = code.IndexOf($"public sealed class {name} ", StringComparison.Ordinal);
+        if (start < 0)
+            start = code.IndexOf($"public static class {name}\n", StringComparison.Ordinal);
+        IsTrue(start >= 0, $"class {name} not found");
+        var end = code.IndexOf("\npublic ", start + 1, StringComparison.Ordinal);
+        return end < 0 ? code[start..] : code[start..end];
+    }
+
+    private static int Count(string text, string part) => text.Split(part).Length - 1;
+
+    /// <summary>
+    /// Funcs, steps and event targets are inherited by every kind; a func or step of the same name
+    /// runs the parts of the bases first, the last part gives the value.
+    /// </summary>
+    [TestMethod]
+    public void InheritsFuncsStepsAndTargets()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract character B {
+                func create { let $x = 1; notify a; if $x == 1 { notify c; } }
+                func view { character C }
+            }
+            character C : B { func create { let $x = "b"; if $x == "b" { notify b; } } }
+            character D : B { func view { character D } }
+            abstract character Z { func create { notify z; } }
+            abstract character X : Z { }
+            abstract character Y : Z { }
+            character Q : X, Y { }
+            abstract win W0 { func check { true } }
+            win W : W0 { }
+            abstract sequence S0 { step a { notify x; } auto step b { } }
+            sequence S : S0 { step b { notify y; } step c { } }
+            abstract event E0 {
+                func enable { true }
+                func finished { true }
+                target now { step s { notify e; } }
+            }
+            event E : E0 { target now { step t { } } }
+            mode M { character { C, D, Q } win { W } }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        CSharpCheck.Compiles(code);
+        var c = Class(code, "Character_C");
+        IsTrue(c.IndexOf("\"a\"", StringComparison.Ordinal) < c.IndexOf("\"b\"", StringComparison.Ordinal), c);
+        StringAssert.Contains(c, "return typeof(Character_C);");
+        var d = Class(code, "Character_D");
+        StringAssert.Contains(d, "_ = typeof(Character_C);");
+        StringAssert.Contains(d, "return typeof(Character_D);");
+        AreEqual(1, Count(Class(code, "Character_Q"), "\"z\""));
+        StringAssert.Contains(Class(code, "Win_W"), "return true;");
+        var s = Class(code, "Sequence_S");
+        StringAssert.Contains(s, "MaxStep => 3;");
+        StringAssert.Contains(s, "0 => \"a\",");
+        StringAssert.Contains(s, "1 => \"b\",");
+        StringAssert.Contains(s, "2 => \"c\",");
+        // the merged step b is a normal step: one of its parts is
+        IsFalse(s.Contains("IsAutoStep", StringComparison.Ordinal), s);
+        var e = Class(code, "Event_E");
+        StringAssert.Contains(e, "MaxStep => 2;");
+        StringAssert.Contains(e, "\"e\"");
+    }
+
     /// <summary>Abstract elements have no class: no start phase, no event and no info.</summary>
     [TestMethod]
     public void AbstractPhasesEventsAndLabelsHaveNoCodeAndNoInfo()

@@ -860,8 +860,9 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
     }
 
-    private static void Write(Output output, WinSymbol win)
+    private static void Write(Output output, WinSymbol symbol)
     {
+        var win = symbol.Resolved;
         output.WriteLine($"public static class Win_{win.Name.Text}");
         output.WriteBlockBegin();
         output.WriteLine($"public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Character>? winner)");
@@ -915,8 +916,9 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
     }
 
-    private static void Write(Output output, SequenceSymbol sequence)
+    private static void Write(Output output, SequenceSymbol symbol)
     {
+        var sequence = symbol.Resolved;
         output.WriteLine($"public sealed class Sequence_{sequence.Name.Text} : Sequence");
         output.WriteBlockBegin();
         output.WriteLine("private readonly Character target;");
@@ -1004,8 +1006,9 @@ internal sealed class Emitter(BoundProgram program)
         }
     }
 
-    private static void Write(Output output, EventSymbol @event)
+    private static void Write(Output output, EventSymbol symbol)
     {
+        var @event = symbol.Resolved;
         output.WriteLine($"public sealed class Event_{@event.Name.Text} : Event");
         output.WriteBlockBegin();
         output.WriteLine("public override bool Enable(GameRoom game)");

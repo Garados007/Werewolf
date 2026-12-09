@@ -99,8 +99,8 @@ public class BinderTest
         var d = program.Labels["D"].Resolved;
         AreEqual(LogicTools.LabelTarget.Character | LogicTools.LabelTarget.Phase, d.Target);
         AreEqual("y x", string.Join(" ", d.Withs.Select(x => x.Name.Text)));
-        // a merged func has no syntax of its own
-        IsNull(d.Funcs.Single().Syntax);
+        // a func of a single base is the func of the base
+        AreSame(program.Labels["A"].Funcs.Single(), d.Funcs.Single());
         // the declared members stay as they are
         AreEqual(LogicTools.LabelTarget.Character, program.Labels["A"].Target);
         AreEqual(1, program.Labels["D"].Withs.Count);
@@ -138,7 +138,7 @@ public class BinderTest
     }
 
     [TestMethod]
-    public void TheMembersOfWinsSequencesAndEventsAreNotInherited()
+    public void WinsSequencesAndEventsInheritTheirMembers()
     {
         var (program, diagnostics) = Bind("""
             abstract win A { func check { true } }
@@ -151,8 +151,8 @@ public class BinderTest
         Binder.CheckInheritance(program);
         Binder.ResolveInheritance(program);
         AreEqual("", Format(diagnostics));
-        AreSame(program.Wins["B"], program.Wins["B"].Resolved);
-        AreSame(program.Sequences["T"], program.Sequences["T"].Resolved);
-        AreSame(program.Events["F"], program.Events["F"].Resolved);
+        AreEqual("check", string.Join(" ", program.Wins["B"].Resolved.Funcs.Select(x => x.Name.Text)));
+        AreEqual("a", string.Join(" ", program.Sequences["T"].Resolved.Steps.Select(x => x.Name.Text)));
+        AreEqual("enable", string.Join(" ", program.Events["F"].Resolved.Funcs.Select(x => x.Name.Text)));
     }
 }
