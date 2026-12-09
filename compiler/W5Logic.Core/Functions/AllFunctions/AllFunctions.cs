@@ -782,7 +782,7 @@ internal sealed class Add : ICallFunction
             output.Push();
             for (int i = 2; i < Args.Count; ++i)
             {
-                output.Write($"{Args[i].Name?.Text}: ");
+                output.Write($"{CSharp.Identifier(Args[i].Name?.Text ?? "")}: ");
                 output.Emit(Args[i]);
                 if (i + 1 < Args.Count)
                     output.WriteLine(",");

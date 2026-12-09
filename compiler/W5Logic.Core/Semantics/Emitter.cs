@@ -352,13 +352,13 @@ internal sealed class Emitter(BoundProgram program)
                     first = false;
                 else output.Write(", ");
                 output.WriteType(with.GetValueType());
-                output.Write($" {with.Name.Text}");
+                output.Write($" {CSharp.Identifier(with.Name.Text)}");
             }
             output.WriteLine(")");
             output.WriteBlockBegin();
             foreach (var with in label.Withs)
             {
-                output.WriteLine($"Member_{with.Name.Text} = {with.Name.Text};");
+                output.WriteLine($"Member_{with.Name.Text} = {CSharp.Identifier(with.Name.Text)};");
             }
             output.WriteBlockEnd();
             output.WriteLine();

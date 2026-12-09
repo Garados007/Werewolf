@@ -347,6 +347,69 @@ public class CompilationTest
         AreEqual(plain.Code[0].Text, commas.Code[0].Text);
     }
 
+    /// <summary>
+    /// The contextual keywords are keywords only where a rule expects them; everywhere else they
+    /// are names: of elements, label members, steps, event targets and names in calls. Names
+    /// that are C# keywords are escaped in the C#.
+    /// </summary>
+    [TestMethod]
+    public void ContextualKeywordsAreNames()
+    {
+        var result = Compile(("a.w5logic", """
+            phase target {
+                func start { true }
+                func next { phase target }
+                func background { "b" }
+                func theme { "#000000" }
+            }
+            mode step { character { auto, with } win { after } }
+            abstract character before { }
+            character auto : before { }
+            character with {
+                func create {
+                    add($this, label string, string = "a", int = 1, bool = true, with = $this, class = 2);
+                    spawn voting with with eligable({ $this });
+                    spawn sequence step($this);
+                    notify after;
+                    notify sequence step step;
+                }
+            }
+            label string {
+                target { character }
+                with string string;
+                with int int;
+                with bool bool;
+                with character with;
+                with int class;
+            }
+            option int;
+            voting with {
+                func voting_option { { option int } }
+                func choice { if let $c = $character { for let $l = labels($c) { if let $string = get_with($l, label string, string) { notify $string; } } } }
+                func empty { }
+            }
+            sequence step {
+                step step { notify bool; }
+                auto step auto { }
+                step target { }
+            }
+            event bool {
+                func enable { true }
+                func finished { true }
+                target phase target { step after { } }
+                target now { step before { } }
+            }
+            scene after { phase target; }
+            scene before { phase target; before { after } }
+            win after { func check { length(@character | has_character(character with)) > 0 } }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        StringAssert.Contains(code, "public Label_string(string @string, long @int, bool @bool, Werewolf.Theme.Character with, long @class)");
+        StringAssert.Contains(code, "@string: \"a\",");
+        CSharpCheck.Compiles(code);
+    }
+
     [TestMethod]
     public void ALabelWithSeveralTargets()
     {
