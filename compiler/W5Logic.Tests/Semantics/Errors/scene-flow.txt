@@ -1,0 +1,6 @@
+scene-flow.w5logic(12,7): error W5L1104: No phase associated for NoPhase
+scene-flow.w5logic(15,14): error W5L1104: Scene Missing is not defined
+scene-flow.w5logic(16,13): error W5L1104: Scene Missing2 is not defined
+scene-flow.w5logic(20,13): error W5L1104: Invalid referenced phases. Unknown references to P1 and Other references to P2.
+scene-flow.w5logic(25,7): error W5L1104: Reference circle at scene Cycle1 found: Cycle1 -> Cycle2 -> Cycle1
+scene-flow.w5logic(33,7): error W5L1104: Scene Self is not reachable from any root scene and therefore part of a cycle!

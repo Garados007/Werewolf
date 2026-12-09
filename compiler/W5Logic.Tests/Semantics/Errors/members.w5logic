@@ -1,0 +1,14 @@
+// funcs, steps and event targets with names that are not allowed; missing required funcs
+phase P {
+    func start { true }
+    func unknown { true }
+}
+voting V {
+    target multi_each;
+    func choice { }
+    func empty { }
+    func unanimous { }
+}
+event E {
+    target unknown { step a { notify x; } }
+}

@@ -1,0 +1,29 @@
+// references to elements, functions and globals that are not defined
+mode M {
+    character { C, Missing }
+    win { MissingWin }
+}
+character C {
+    func create {
+        spawn voting MissingVoting;
+        spawn sequence MissingSequence($this);
+        notify sequence MissingSequence x;
+        let $a = missing_name;
+        let $b = character MissingCharacter;
+        let $c = Twice;
+        let $d = phase Abstract;
+        let $e = missing_function(1);
+        let $f = @character | missing_pipe();
+        let $g = @missing_global;
+        notify character N({ $a, $b, $c, $d, $e, $f, $g });
+    }
+}
+character Twice { }
+option Twice;
+abstract phase Abstract { }
+event E {
+    func enable { true }
+    func finished { true }
+    target phase MissingPhase { step a { notify x; } }
+    target scene MissingScene { step a { notify x; } }
+}

@@ -1,0 +1,6 @@
+members.w5logic(2,1): error W5L1103: required function `background` not defined
+members.w5logic(2,1): error W5L1103: required function `next` not defined
+members.w5logic(2,1): error W5L1103: required function `theme` not defined
+members.w5logic(4,10): error W5L1103: Unsupported name `unknown`. Expected: `start`, `next`, `background`, `theme`
+members.w5logic(10,10): error W5L1103: `func unanimous` is not allowed with `target multi_each`; `func choice` gets all results
+members.w5logic(13,12): error W5L1103: Unsupported name `unknown`. Expected: `now`

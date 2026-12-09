@@ -1,0 +1,15 @@
+// constructs with a form the compiler does not accept
+scene S {
+    phase A;
+    phase B;
+}
+voting V1 {
+    target each;
+    target all;
+}
+voting V2 {
+    target some;
+}
+character C {
+    func enable { labels(1 = 2) }
+}

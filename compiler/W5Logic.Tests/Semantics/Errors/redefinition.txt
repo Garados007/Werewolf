@@ -1,0 +1,2 @@
+redefinition.w5logic(3,1): error W5L1101: Redefinition of CharacterNode `C`.
+redefinition.w5logic(5,1): error W5L1101: Redefinition of OptionNode `O`.

@@ -1,0 +1,13 @@
+// a `with` member redefined with another type; found when the inheritance is resolved
+label A {
+    target { character }
+    with int x;
+}
+abstract label B : A {
+    with string x;
+}
+label C : B { }
+label D : B { }
+abstract label E : A {
+    with bool x;
+}

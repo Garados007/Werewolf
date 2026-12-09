@@ -1,0 +1,6 @@
+not-supported-expressions.w5logic(3,24): error W5L1001: The operator `%` is not supported yet.
+not-supported-expressions.w5logic(4,19): error W5L1001: The operator `in` is not supported yet.
+not-supported-expressions.w5logic(6,18): error W5L1001: The unary minus is not supported yet.
+not-supported-expressions.w5logic(7,18): error W5L1001: A template call is not supported yet.
+not-supported-expressions.w5logic(8,31): error W5L1001: A template call is not supported yet.
+not-supported-expressions.w5logic(9,38): error W5L1001: A named argument in a pipe call is not supported yet.

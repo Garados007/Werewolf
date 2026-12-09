@@ -1,0 +1,5 @@
+// missing bases and inheritance loops
+character A : Missing { }
+character B : C { }
+character C : B { }
+abstract phase D : D { }

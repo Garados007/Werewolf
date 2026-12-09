@@ -1,0 +1,37 @@
+// wrong uses of functions, spawns and notifies
+label L {
+    target { character }
+    with int count;
+}
+voting V {
+    func choice { }
+    func empty { }
+}
+voting VE {
+    target each;
+    func choice { }
+    func empty { }
+}
+sequence S {
+    auto step a {
+        spawn voting V;
+        spawn sequence S($target);
+    }
+}
+character C {
+    func create {
+        has();
+        rand(1, 2);
+        rand(max = 1);
+        add($this, label L);
+        add($this, label L, 1);
+        add($this, label L, count = 1, other = 2, count = 3);
+        let $l = @character | filter(1, true);
+        let $w = labels($this) | filter($x, if let $v = get_with($x, label L, missing) { $v == 1 } else { false });
+        let $n = labels($this) | filter($x, if let $v = get_with($x, $this, count) { $v == 1 } else { false });
+        let $m = labels($this) | filter($x, if let $v = get_with($x, label L, 1) { $v == 1 } else { false });
+        spawn voting V with targets(@character) with other(@character);
+        spawn voting VE with other(@character);
+        notify character N({ $l, $w, $n, $m });
+    }
+}

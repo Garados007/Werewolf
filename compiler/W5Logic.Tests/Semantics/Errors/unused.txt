@@ -1,0 +1,3 @@
+unused.w5logic(4,9): warning W5L1901: Variable $unused is never used and this statement can be removed.
+unused.w5logic(5,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Int, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+unused.w5logic(6,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })

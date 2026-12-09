@@ -1,0 +1,5 @@
+// an element declared twice
+character C { }
+character C { }
+option O;
+option O;

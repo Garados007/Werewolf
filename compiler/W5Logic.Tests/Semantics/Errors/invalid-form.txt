@@ -1,0 +1,5 @@
+invalid-form.w5logic(4,5): error W5L1002: Only one phase can be set for a scene.
+invalid-form.w5logic(7,12): error W5L1002: Only up to one target specification was expected but multiple was found.
+invalid-form.w5logic(8,12): error W5L1002: Only up to one target specification was expected but multiple was found.
+invalid-form.w5logic(11,12): error W5L1002: Invalid target `some`. Only `all`, `each` and `multi_each` are supported.
+invalid-form.w5logic(14,26): error W5L1002: The name of an argument must be a plain name.
