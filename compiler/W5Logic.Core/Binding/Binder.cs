@@ -17,6 +17,9 @@ internal sealed class Binder
     private readonly DiagnosticBag diagnostics;
     private readonly List<Symbol> symbols = [];
 
+    /// <summary>The positions of the tokens whose doc comment documents something.</summary>
+    private readonly HashSet<int> documented = [];
+
     private Binder(SourceFile source, DiagnosticBag diagnostics)
     {
         this.source = source;
@@ -31,7 +34,54 @@ internal sealed class Binder
             ?? throw new InvalidOperationException("The root of the syntax tree is no file");
         foreach (var declaration in root.Declarations)
             binder.Declaration(declaration);
+        binder.ReportMisplacedDocs(root.UnderlyingNode);
         return binder.symbols;
+    }
+
+    // ------------------------------------------------------------------------ doc comments
+
+    /// <summary>The <c>///</c> lines before the token, each with its place.</summary>
+    private List<(string Text, Location Location)> DocLines(SyntaxToken token)
+    {
+        var result = new List<(string, Location)>();
+        var position = token.Position;
+        foreach (var trivia in token.Leading)
+        {
+            // `////` is an ordinary comment
+            if (trivia.Kind == (int)SyntaxKind.DocComment && !trivia.Text.StartsWith("////", StringComparison.Ordinal))
+                result.Add((trivia.Text, new Location(source, new TextSpan(position, trivia.Text.Length))));
+            position += trivia.Text.Length;
+        }
+        return result;
+    }
+
+    /// <summary>The doc comment before a declaration or member (the trivia of its first token).</summary>
+    private DocComment? Doc(ITypedSyntax node)
+    {
+        if (node.UnderlyingNode is not SyntaxNode syntax || syntax.DescendantTokens().FirstOrDefault() is not { } token)
+            return null;
+        _ = documented.Add(token.Position);
+        var lines = DocLines(token);
+        return lines.Count == 0 ? null : DocComment.Parse(lines);
+    }
+
+    /// <summary>The doc comments in a construct that is not supported are not reported again.</summary>
+    private void SkipDocs(ITypedSyntax node)
+    {
+        if (node.UnderlyingNode is SyntaxNode syntax)
+            foreach (var token in syntax.DescendantTokens())
+                _ = documented.Add(token.Position);
+    }
+
+    private void ReportMisplacedDocs(SyntaxNode root)
+    {
+        foreach (var token in root.DescendantTokens())
+        {
+            if (documented.Contains(token.Position) || DocLines(token) is not [var (_, location), ..])
+                continue;
+            diagnostics.Warning(DiagnosticCodes.DocComment, location,
+                "A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it.");
+        }
     }
 
     // ------------------------------------------------------------------------ inheritance
@@ -155,12 +205,15 @@ internal sealed class Binder
                 break;
             case TemplateSyntax node:
                 NotSupported(node, "A template function");
+                SkipDocs(node);
                 break;
             case InvariantSyntax node:
                 NotSupported(node, "An invariant");
+                SkipDocs(node);
                 break;
             case CondDeclarationSyntax node:
                 NotSupported(node, "`#if` around declarations");
+                SkipDocs(node);
                 break;
             default:
                 Element(declaration, declaration, isAbstract: false);
@@ -215,6 +268,7 @@ internal sealed class Binder
             default:
                 throw new InvalidOperationException($"Unexpected declaration {element.GetType().Name}");
         }
+        symbol.Doc = Doc(declaration);
         symbols.Add(symbol);
     }
 
@@ -240,7 +294,10 @@ internal sealed class Binder
             if (member is FuncSyntax func)
                 yield return Func(func);
             else if (member is TemplateSyntax template)
+            {
                 NotSupported(template, "A template function");
+                SkipDocs(template);
+            }
         }
     }
 
@@ -251,7 +308,10 @@ internal sealed class Binder
             if (member is StepSyntax step)
                 yield return Step(step);
             else if (member is TemplateSyntax template)
+            {
                 NotSupported(template, "A template function");
+                SkipDocs(template);
+            }
         }
     }
 
@@ -342,13 +402,13 @@ internal sealed class Binder
     }
 
     private BoundFunc Func(FuncSyntax node)
-        => new(GetId(node.Name, node, "name"), Block(Req(node.Body, node, "body")), Loc(node), node);
+        => new(GetId(node.Name, node, "name"), Block(Req(node.Body, node, "body")), Loc(node), node) { Doc = Doc(node) };
 
     private BoundWith With(WithSyntax node)
-        => new(GetId(node.Type, node, "type"), GetId(node.Name, node, "name"), Loc(node), node);
+        => new(GetId(node.Type, node, "type"), GetId(node.Name, node, "name"), Loc(node), node) { Doc = Doc(node) };
 
     private BoundStep Step(StepSyntax node)
-        => new(GetId(node.Name, node, "name"), node.Auto is not null, Block(Req(node.Body, node, "body")), Loc(node), node);
+        => new(GetId(node.Name, node, "name"), node.Auto is not null, Block(Req(node.Body, node, "body")), Loc(node), node) { Doc = Doc(node) };
 
     // ------------------------------------------------------------------------ statements
 

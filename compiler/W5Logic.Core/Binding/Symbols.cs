@@ -61,6 +61,9 @@ internal abstract class Symbol(SymbolKind kind, Identifier name, bool isAbstract
 
     public List<Identifier> Bases { get; } = [];
 
+    /// <summary>The doc comment of the declaration.</summary>
+    public DocComment? Doc { get; set; }
+
     /// <summary>The keyword of the kind (<c>character</c>, <c>phase</c>, ...).</summary>
     public string KindName => Kind.ToString().ToLowerInvariant();
 
@@ -281,6 +284,8 @@ internal sealed class BoundWith(Identifier type, Identifier name, Location locat
 
     public WithSyntax Syntax { get; } = syntax;
 
+    public DocComment? Doc { get; init; }
+
     /// <summary>The members by name; a name with two types is an error.</summary>
     public static IEnumerable<BoundWith> Combine(IEnumerable<BoundWith> withs, DiagnosticBag diagnostics)
     {
@@ -322,6 +327,8 @@ internal sealed class BoundFunc(Identifier name, BoundBlock body, Location? loca
     /// <summary><c>null</c> for a func that merges the funcs of the same name of the bases.</summary>
     public FuncSyntax? Syntax { get; } = syntax;
 
+    public DocComment? Doc { get; init; }
+
     /// <summary>
     /// One func per name (in the order of the first one); the body has the statements of all
     /// funcs of the name, the last one first.
@@ -349,4 +356,6 @@ internal sealed class BoundStep(Identifier name, bool isAuto, BoundBlock body, L
     public Location? Location { get; } = location;
 
     public StepSyntax Syntax { get; } = syntax;
+
+    public DocComment? Doc { get; init; }
 }

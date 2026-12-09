@@ -168,11 +168,13 @@ public static class Compilation
         cancellation.ThrowIfCancellationRequested();
 
         var program = new Binding.BoundProgram(symbols, diagnostics);
+        DocWriter.Check(program);
         if (options.WriteDocs)
         {
             var functions = new Output();
             Functions.Registry.WriteDoc(functions);
             docs.Add(new GeneratedFile("Functions.md", functions.ToString()));
+            docs.Add(new GeneratedFile(DocWriter.FileName, DocWriter.Write(program)));
         }
         var methods = options.WriteDocs ? new Output() : null;
         _ = new Validator(program, methods).Validate();

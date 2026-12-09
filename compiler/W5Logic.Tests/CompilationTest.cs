@@ -511,8 +511,9 @@ public class CompilationTest
         var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
         AreEqual("", Format(result));
         AreEqual(0, result.Code.Count);
-        AreEqual("Functions.md Node-Methods.md", string.Join(" ", result.Docs.Select(x => x.HintName)));
+        AreEqual("Functions.md Elements.md Node-Methods.md", string.Join(" ", result.Docs.Select(x => x.HintName)));
         StringAssert.StartsWith(result.Docs[0].Text, "# Functions\n");
-        StringAssert.Contains(result.Docs[1].Text, "### func `start`");
+        StringAssert.StartsWith(result.Docs[1].Text, "# Elements\n");
+        StringAssert.Contains(result.Docs[2].Text, "### func `start`");
     }
 }
