@@ -7,6 +7,7 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 
 - `BasicRoles`: Checks if we can transition between phases and have a basic
   voting system setup.
+- `Expressions`: Checks the operators: precedence, grouping and their results
 - `Filter`: Checks filter operations
 - `LabelVisibility`: Checks if the visibility settings of label works.
 - `RandomStuff`: Checks any rng related functions

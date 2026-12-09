@@ -1,0 +1,44 @@
+using Test.Tools;
+
+namespace Test.Logic.Basic.Expressions;
+
+/// <summary>The operators: their precedence, grouping and results at runtime.</summary>
+[TestClass]
+public class ExpressionsTest
+{
+    private static async Task<(Dictionary<string, long> Ints, Dictionary<string, bool> Bools)> Run()
+    {
+        var runner = new Runner<Mode_Mode>().InitChars<Character_User>(2);
+        var game = runner.GameRoom;
+        await game.StartGameAsync();
+        IsInstanceOfType<Scene_Check>(game.Phase?.CurrentScene);
+        var labels = game.Labels.GetEffects().ToList();
+        return (
+            labels.OfType<Label_Int>().ToDictionary(x => x.Member_name, x => x.Member_value),
+            labels.OfType<Label_Bool>().ToDictionary(x => x.Member_name, x => x.Member_value));
+    }
+
+    [TestMethod]
+    public async Task PrecedenceAndGrouping()
+    {
+        var (ints, bools) = await Run();
+        long a = 2, b = 3, c = 4;
+        bool t = true, f = false;
+        AreEqual((a + b) * c, ints["(a+b)*c"]);
+        AreEqual(a + b * c, ints["a+b*c"]);
+        AreEqual(a - (b - c), ints["a-(b-c)"]);
+        AreEqual(a - b - c, ints["a-b-c"]);
+        AreEqual(c / a * b, ints["c/a*b"]);
+        AreEqual(c / (a * b), ints["c/(a*b)"]);
+        AreEqual(!(t && f), bools["!(t&&f)"]);
+        AreEqual(!f && t, bools["!f&&t"]);
+        AreEqual(f && f || t, bools["f&&f||t"]);
+        AreEqual(t || t && f, bools["t||t&&f"]);
+        AreEqual((t || t) && f, bools["(t||t)&&f"]);
+        AreEqual(a < b && b < c, bools["a<b&&b<c"]);
+        AreEqual(a + b == 5 && c > a, bools["a+b==5&&c>a"]);
+        // the game has label A, but not B
+        AreEqual(false, bools["has(A,B)&&f"]);
+        AreEqual(true, bools["f||has(B,A)"]);
+    }
+}

@@ -47,6 +47,9 @@ internal sealed class Has : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
+        // several labels or types: one check each, joined with ||, in parentheses as a whole
+        if (Args.Count > 2)
+            output.Write("(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
@@ -57,6 +60,8 @@ internal sealed class Has : ICallFunction, IPipedFunction
             output.Emit(Args[i]);
             output.Write(">()");
         }
+        if (Args.Count > 2)
+            output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
@@ -156,6 +161,9 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
+        // several labels or types: one check each, joined with ||, in parentheses as a whole
+        if (Args.Count > 2)
+            output.Write("(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
@@ -166,6 +174,8 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
             output.Emit(Args[i]);
             output.Write(">()");
         }
+        if (Args.Count > 2)
+            output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
@@ -260,6 +270,9 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
+        // several labels or types: one check each, joined with ||, in parentheses as a whole
+        if (Args.Count > 2)
+            output.Write("(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
@@ -269,6 +282,8 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
             output.Write(") is ");
             output.Emit(Args[i]);
         }
+        if (Args.Count > 2)
+            output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
@@ -362,6 +377,9 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
+        // several labels or types: one check each, joined with ||, in parentheses as a whole
+        if (Args.Count > 2)
+            output.Write("(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
@@ -371,6 +389,8 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
             output.Write(") is not ");
             output.Emit(Args[i]);
         }
+        if (Args.Count > 2)
+            output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)

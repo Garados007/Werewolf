@@ -247,7 +247,7 @@ public sealed class Scene_Check : Scene
         if (((game.EnabledCharacters
             .Where(@x =>
             {
-                return (@x).Labels.Contains<Label_A>() || (@x).Labels.Contains<Label_B>();
+                return ((@x).Labels.Contains<Label_A>() || (@x).Labels.Contains<Label_B>());
             })
         ).Count() == 3))
         {
@@ -271,7 +271,7 @@ public sealed class Scene_Check : Scene
         if (((game.EnabledCharacters
             .Where(@x =>
             {
-                return !(@x).Labels.Contains<Label_A>() || !(@x).Labels.Contains<Label_B>();
+                return (!(@x).Labels.Contains<Label_A>() || !(@x).Labels.Contains<Label_B>());
             })
         ).Count() == 4))
         {
