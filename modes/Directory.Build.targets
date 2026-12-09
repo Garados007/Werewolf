@@ -15,10 +15,13 @@
   </PropertyGroup>
 
   <Target Name="W5LogicSourceList" DependsOnTargets="ResolveProjectReferences">
+    <PropertyGroup>
+      <_W5LogicCompilerDir>@(W5LogicCompiler->'%(RootDir)%(Directory)')</_W5LogicCompilerDir>
+    </PropertyGroup>
     <ItemGroup>
       <W5LogicSource Include="@(AdditionalFiles)" Condition="'%(Extension)' == '.w5logic'" />
       <!-- the compiler and every DLL next to it (W5Logic.Core, LogicTools, ...) -->
-      <W5LogicCompilerFiles Include="@(W5LogicCompiler->'%(RootDir)%(Directory)*.dll')" />
+      <W5LogicCompilerFiles Include="$(_W5LogicCompilerDir)*.dll" Condition="'$(_W5LogicCompilerDir)' != ''" />
       <FileWrites Include="$(W5LogicSourceList)" />
     </ItemGroup>
     <WriteLinesToFile File="$(W5LogicSourceList)" Lines="@(W5LogicSource->'%(Identity)'->Distinct())"
