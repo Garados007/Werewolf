@@ -113,10 +113,15 @@ public static class DiagnosticCodes
     public const string Internal = "W5L1999";
 }
 
-/// <summary>Collects the diagnostics of one compilation.</summary>
+/// <summary>
+/// Collects the diagnostics of one compilation. A diagnostic that is already in the bag (same
+/// code, place and message) is added once: the type passes visit some nodes twice.
+/// </summary>
 internal sealed class DiagnosticBag
 {
     private readonly List<LogicDiagnostic> list = [];
+
+    private readonly HashSet<LogicDiagnostic> seen = [];
 
     public bool HasErrors { get; private set; }
 
@@ -124,6 +129,8 @@ internal sealed class DiagnosticBag
 
     public void Add(LogicDiagnostic diagnostic)
     {
+        if (!seen.Add(diagnostic))
+            return;
         if (diagnostic.IsError)
             HasErrors = true;
         list.Add(diagnostic);

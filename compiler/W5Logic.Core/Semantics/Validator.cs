@@ -562,9 +562,10 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         var ctx = new Context(context);
         var result = code.GetPreType(ctx);
         ctx.Check();
-        // An empty body of a function without result is an explicit "do nothing" (e.g.
-        // `func empty { }`), not a statement without effect.
-        if (code.Statements.Count > 0 || !expected.Flag.HasFlag(Binding.ValueType.Void))
+        // The statements are checked against the type of the func (SetPostType); only an empty
+        // body is checked here. An empty body of a function without result is an explicit "do
+        // nothing" (e.g. `func empty { }`), not a statement without effect.
+        if (code.Statements.Count == 0 && !expected.Flag.HasFlag(Binding.ValueType.Void))
             TypeHelper.Check(context.Diagnostics, source, result, expected);
         code.SetPostType(ctx, expected);
     }

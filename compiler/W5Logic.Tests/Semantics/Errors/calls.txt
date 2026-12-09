@@ -12,7 +12,6 @@ calls.w5logic(27,29): error W5L1301: Argument must have a name that is associate
 calls.w5logic(28,40): error W5L1301: Name other not defined for label L
 calls.w5logic(28,51): error W5L1301: Cannot redefine count
 calls.w5logic(29,38): error W5L1301: This kind of expression is not allowed. You are only allowed to specify a variable.
-calls.w5logic(29,38): error W5L1301: This kind of expression is not allowed. You are only allowed to specify a variable.
 calls.w5logic(30,45): error W5L1201: The checked value is not an optional type and cannot therefore assigned to this one. Returned type: Type { Flag = Void, CollectionDepth = 0 }
 calls.w5logic(30,79): error W5L1301: Field `missing` is not defined for the label `L`.
 calls.w5logic(31,45): error W5L1201: The checked value is not an optional type and cannot therefore assigned to this one. Returned type: Type { Flag = Void, CollectionDepth = 0 }
