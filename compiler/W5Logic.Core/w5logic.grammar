@@ -1,0 +1,205 @@
+// The w5logic language: tokens and syntax.
+//
+// The grammar generator (compiler/W5Logic.GrammarGen) builds the lexer, the parser and the
+// syntax tree of W5Logic.Core from this file. It is LL(1); the conflicts resolved on purpose are
+// marked with @prefer: a statement that starts with `if`/`for` (no `;` needed), and the
+// operators and calls that continue such a statement as an expression.
+//
+// Format: compiler/W5Logic.GrammarGen/README.md.
+
+// ============================================================================ tokens
+
+fragment Letter = [a-zA-Z_];
+fragment Digit = [0-9];
+fragment Hex = [0-9a-fA-F];
+
+// `///` documents the next declaration, func, step, with field, template or invariant
+doc DocComment = '///' ~[\n]*;
+trivia LineComment = '//' ~[\n]*;
+trivia BlockComment = '/*' .*? '*/';
+trivia Whitespace = [ \t\r\n\f]+;
+
+// pragmas: compile-time conditions on facts of the real mode
+token HashIf = '#if';
+token HashElse = '#else';
+token HashEnd = '#end';
+// a call of a template function: #name(...)
+token TemplateName = '#' Letter (Letter | Digit)*;
+token Global = '@' Letter (Letter | Digit)*;
+token Variable = '$' Letter (Letter | Digit)*;
+token Name = Letter (Letter | Digit)*;
+token Integer = Digit+;
+token String = '"' (
+          ~["\\\r\n]
+        | '\\' ['"\\0abefnrtv]
+        | '\\u' Hex Hex Hex Hex
+        | '\\U00' Hex Hex Hex Hex Hex Hex
+        | '\\x' Hex (Hex (Hex Hex?)?)?
+    )* '"';
+
+keyword
+    abstract mode character win phase scene label voting option sequence event
+    func template invariant
+    let spawn notify if else for in
+    true false;
+
+// keywords only where a rule expects them; elsewhere ordinary names
+contextual target step auto with after before string int bool;
+
+// ============================================================================ declarations
+
+File = declarations:Declaration*;
+
+Declaration^ = Element | Abstract | Template | Invariant | CondDeclaration;
+
+/// `abstract kind Name { ... }`: an element that is only a base of other elements
+Abstract = 'abstract' element:BodyElement;
+
+Element^ = BodyElement | Option;
+
+/// The element kinds with a body: `kind Name [: Base, ...] { members }`. Each kind has its own
+/// members.
+BodyElement^ = Mode | Phase | Scene | Label | Character | Voting | Win | Sequence | Event;
+
+BaseList = ':' bases:Name ++ ',';
+
+/// `option Name;`
+Option = 'option' name:Name ';';
+
+Mode = 'mode' name:Name bases:BaseList? '{' members:ModeMember* '}';
+/// `character { A, B }`, `win { W1, W2 }`
+ModeMember = kind:('character' | 'win') '{' names:Name ** ',' '}';
+
+Phase = 'phase' name:Name bases:BaseList? '{' members:CodeMember* '}';
+Character = 'character' name:Name bases:BaseList? '{' members:CodeMember* '}';
+Win = 'win' name:Name bases:BaseList? '{' members:CodeMember* '}';
+CodeMember^ = Func | Template;
+
+Scene = 'scene' name:Name bases:BaseList? '{' members:SceneMember* '}';
+SceneMember^ = ScenePhase | Cycle | Func | Template;
+/// `phase Night;`
+ScenePhase = 'phase' name:Name ';';
+/// `after { A, B }`, `before { C }`
+Cycle = kind:('after' | 'before') '{' names:Name ** ',' '}';
+
+Label = 'label' name:Name bases:BaseList? '{' members:LabelMember* '}';
+LabelMember^ = LabelTarget | With | Func | Template;
+/// `target { character, scene }`
+LabelTarget = 'target' '{' kinds:TargetKind ** ',' '}';
+TargetKind = kind:('mode' | 'character' | 'phase' | 'scene' | 'voting');
+/// `with character amor;`
+With = 'with' type:('character' | 'string' | 'int' | 'bool') name:Name ';';
+
+Voting = 'voting' name:Name bases:BaseList? '{' members:VotingMember* '}';
+VotingMember^ = VotingTarget | Func | Template;
+/// `target each;`
+VotingTarget = 'target' name:Name ';';
+
+Sequence = 'sequence' name:Name bases:BaseList? '{' members:SequenceMember* '}';
+SequenceMember^ = Step | Template;
+
+Event = 'event' name:Name bases:BaseList? '{' members:EventMember* '}';
+EventMember^ = EventTarget | Func | Template;
+/// `target [phase | scene] Name { steps }`
+EventTarget = 'target' scope:('phase' | 'scene')? name:Name '{' steps:Step* '}';
+
+Func = 'func' name:Name body:Block;
+
+/// sequence/event: `[auto] step name { ... }`
+Step = auto:'auto'? 'step' name:Name body:Block;
+
+/// `template func name($a, $b) { ... }` at the root or in an element with code; called as `#name(a, b)`
+Template = 'template' 'func' name:Name '(' parameters:Variable ** ',' ')' body:Block;
+
+/// `invariant name { assert(...); }` at the root; checked by the tests at every stable point
+Invariant = 'invariant' name:Name body:Block;
+
+// `#if (condition) ... #else ... #end` on mode facts, around declarations and around statements.
+// The parentheses end the condition: statements may start with `-` or `(`.
+CondDeclaration = '#if' '(' condition:Expr ')' declarations:Declaration* else:CondDeclarationElse? '#end';
+CondDeclarationElse = '#else' declarations:Declaration*;
+CondStatement = '#if' '(' condition:Expr ')' statements:Statement* else:CondStatementElse? '#end';
+CondStatementElse = '#else' statements:Statement*;
+
+// ============================================================================ statements
+
+/// `{ statements }`; the value of a block is its last statement
+Block = '{' statements:Statement* '}';
+
+Statement^ =
+      BlockExpressionStatement @prefer
+    | Let
+    | Spawn
+    | Notify
+    | CondStatement
+    | ExpressionStatement;
+
+/// A statement that starts with `if` or `for` needs no `;`, also in the middle of a block. It is
+/// still an expression: `if a { 1 } else { 2 } - 1` is a subtraction.
+BlockExpressionStatement = &('if' | 'for') value:Expr end:';'?;
+/// `expr;`; the last statement of a block or of an `#if` branch needs no `;` (its value is the
+/// value of the block)
+ExpressionStatement = value:Expr (';' | &('}' | '#else' | '#end'));
+
+/// `let $x = expr;` (a second `let` of the same name assigns)
+Let = 'let' name:Variable '=' value:Expr ';';
+
+/// `spawn voting V with targets(...) with choices(...);`, `spawn sequence S($c);`, `spawn event *;`
+Spawn = 'spawn' (
+      kind:'voting' name:Name withs:SpawnWith*
+    | kind:'sequence' name:Name '(' value:Expr ')'
+    | kind:'event' '*'
+    ) ';';
+
+SpawnWith = 'with' name:Name '(' value:Expr ')';
+
+/// `notify Id;`, `notify "Id";`, `notify $id;`, `notify sequence S Id;`,
+/// `notify character Id($characters);`
+Notify = 'notify' (
+      id:(Name | String | Variable)
+    | kind:'sequence' sequence:Name id:(Name | String | Variable)
+    | kind:'character' id:Name '(' players:Expr ')'
+    ) ';';
+
+// ============================================================================ expressions
+
+/// Precedence: the earlier operator alternative binds tighter (call/group > pipe > prefix > * / %
+/// > + - > comparisons and in (non-associative) > && > ||).
+/// prefer: after a statement that starts with `if`/`for` (see BlockExpressionStatement), `-`
+/// continues the expression and `name (` is a call, although a new statement could start there.
+Expr = left:Expr '|' call:PipeCall @Pipe
+     | op:('!' | '-') operand:Expr @Unary
+     | left:Expr op:('*' | '/' | '%') right:Expr @Binary
+     | left:Expr op:('+' | '-') right:Expr @Binary prefer
+     | left:Expr op:('==' | '!=' | '<' | '<=' | '>' | '>=' | 'in') right:Expr @Binary nonassoc
+     | left:Expr op:'&&' right:Expr @Binary
+     | left:Expr op:'||' right:Expr @Binary
+     | value:Integer @IntegerLiteral
+     | value:String @StringLiteral
+     | value:('true' | 'false') @BoolLiteral
+     | name:Variable @VariableRef
+     | name:Global @GlobalRef
+     | name:Name arguments:Arguments? @NameRef prefer
+     | name:TemplateName arguments:Arguments @TemplateCall
+     | kind:('mode' | 'character' | 'win' | 'phase' | 'scene' | 'voting' | 'sequence' | 'event' | 'option' | 'label') name:Name @TypeRef
+     | '{' items:Expr ** ',' '}' @Collection
+     | '(' value:Expr ')' @Group
+     | If
+     | For;
+
+/// `$x | filter(...)`, also with a template: `$x | #name(...)`
+PipeCall = name:(Name | TemplateName) arguments:Arguments;
+
+/// `(a, b, name = c)`; the binder checks that the left side of `=` is a plain name
+Arguments = '(' arguments:Argument ** ',' ')';
+/// without `=`: `expr` is the value; with `=`: `expr` is the name and `value` the value
+Argument = expr:Expr ('=' value:Expr)?;
+
+/// `if cond { } else if cond { } else { }`, `if let $x = maybe { } else { }`
+If = 'if' condition:Condition then:Block else:Else?;
+Condition^ = LetCondition | Expr;
+LetCondition = 'let' name:Variable '=' value:Expr;
+Else = 'else' (body:Block | if:If);
+
+/// `for let $x = collection { }`; its value is the collection of the block values
+For = 'for' 'let' name:Variable '=' collection:Expr body:Block;
