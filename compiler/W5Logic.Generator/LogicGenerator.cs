@@ -12,13 +12,18 @@ namespace W5Logic.SourceGenerator;
 
 /// <summary>One <c>*.w5logic</c> file with its settings (value equality).</summary>
 /// <param name="Text"><c>null</c> if the file can't be read</param>
-internal sealed record LogicFile(string Path, string? Text, string Group, string Namespace);
+/// <param name="Error">an unexpected error while reading the file</param>
+internal sealed record LogicFile(string Path, string? Text, string Group, string Namespace, string? Error = null);
 
 /// <summary>A parsed file of a mode group (value equality: path and text).</summary>
-internal sealed record ParsedFile(string Group, string Namespace, ParsedSource? Source, string Path);
+/// <param name="Source"><c>null</c> if the file can't be read or parsed</param>
+/// <param name="Error">an unexpected error while reading or parsing the file</param>
+internal sealed record ParsedFile(string Group, string Namespace, ParsedSource? Source, string Path, string? Error = null);
 
 /// <summary>All files of one mode group, sorted by path.</summary>
-internal sealed record GroupInput(string Group, EquatableArray<ParsedFile> Files);
+/// <param name="HintName">the name of the generated file, unique among all groups</param>
+/// <param name="Error">an unexpected error while grouping the files (then there are no files)</param>
+internal sealed record GroupInput(string Group, string HintName, EquatableArray<ParsedFile> Files, string? Error = null);
 
 /// <summary>A diagnostic with its place (1-based lines and columns; no path: no place).</summary>
 internal sealed record DiagnosticInfo(
@@ -60,12 +65,7 @@ public sealed class LogicGenerator : IIncrementalGenerator
 
         // parsed once per file text; a change in one file doesn't parse the others again
         var parsed = files
-            .Select((file, cancellation) =>
-            {
-                cancellation.ThrowIfCancellationRequested();
-                return new ParsedFile(file.Group, file.Namespace,
-                    file.Text is null ? null : Compilation.Parse(file.Path, file.Text), file.Path);
-            })
+            .Select((file, cancellation) => Parse(file, cancellation))
             .WithTrackingName(ParseStep);
 
         var groups = parsed
@@ -88,39 +88,107 @@ public sealed class LogicGenerator : IIncrementalGenerator
 
     private static LogicFile ReadFile(AdditionalText file, AnalyzerConfigOptionsProvider options, CancellationToken cancellation)
     {
-        var fileOptions = options.GetOptions(file);
-        var group = Value(fileOptions, "build_metadata.AdditionalFiles.ModeGroup") ?? "";
-        var @namespace = Value(fileOptions, "build_metadata.AdditionalFiles.W5LogicNamespace")
-            ?? Value(options.GlobalOptions, "build_property.W5LogicNamespace")
-            ?? Value(options.GlobalOptions, "build_property.RootNamespace")
-            ?? "";
-        var text = file.GetText(cancellation)?.ToString();
-        return new LogicFile(file.Path, text, group, @namespace);
+        var group = "";
+        var @namespace = "";
+        try
+        {
+            var fileOptions = options.GetOptions(file);
+            group = Value(fileOptions, "build_metadata.AdditionalFiles.ModeGroup") ?? "";
+            @namespace = Value(fileOptions, "build_metadata.AdditionalFiles.W5LogicNamespace")
+                ?? Value(options.GlobalOptions, "build_property.W5LogicNamespace")
+                ?? Value(options.GlobalOptions, "build_property.RootNamespace")
+                ?? "";
+            var text = file.GetText(cancellation)?.ToString();
+            return new LogicFile(file.Path, text, group, @namespace);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            return new LogicFile(file.Path, null, group, @namespace, Describe(e));
+        }
     }
 
     private static string? Value(AnalyzerConfigOptions options, string key)
         => options.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value) ? value.Trim() : null;
 
+    /// <summary>Parses one file; an unexpected error is kept in the result.</summary>
+    /// <param name="parser">the parser (<see cref="Compilation.Parse"/>; another one in the tests)</param>
+    internal static ParsedFile Parse(LogicFile file, CancellationToken cancellation, Func<string, string, ParsedSource>? parser = null)
+    {
+        cancellation.ThrowIfCancellationRequested();
+        if (file.Text is null)
+            return new ParsedFile(file.Group, file.Namespace, null, file.Path, file.Error);
+        try
+        {
+            return new ParsedFile(file.Group, file.Namespace, (parser ?? Compilation.Parse)(file.Path, file.Text), file.Path);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            return new ParsedFile(file.Group, file.Namespace, null, file.Path, Describe(e));
+        }
+    }
+
+    /// <summary>
+    /// The files by mode group (ordinal), each sorted by path; an unexpected error gives one
+    /// group with the error.
+    /// </summary>
     internal static ImmutableArray<GroupInput> Group(ImmutableArray<ParsedFile> files, CancellationToken cancellation)
     {
         cancellation.ThrowIfCancellationRequested();
-        return [.. files
-            .GroupBy(x => x.Group, StringComparer.Ordinal)
-            .OrderBy(x => x.Key, StringComparer.Ordinal)
-            .Select(group => new GroupInput(group.Key, new([.. group
-                .OrderBy(x => x.Path.Replace('\\', '/'), StringComparer.Ordinal)
-                .ThenBy(x => x.Path, StringComparer.Ordinal)])))];
+        try
+        {
+            var groups = files
+                .GroupBy(x => x.Group, StringComparer.Ordinal)
+                .OrderBy(x => x.Key, StringComparer.Ordinal)
+                .ToList();
+            // Roslyn compares hint names without case: names that differ only in case get a hash
+            var clashes = new HashSet<string>(groups
+                .Select(x => HintName(x.Key))
+                .GroupBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .Where(x => x.Count() > 1)
+                .Select(x => x.Key), StringComparer.OrdinalIgnoreCase);
+            return [.. groups.Select(group =>
+            {
+                var hintName = HintName(group.Key);
+                return new GroupInput(group.Key, clashes.Contains(hintName) ? HintName(group.Key, withHash: true) : hintName,
+                    new([.. group
+                        .OrderBy(x => x.Path.Replace('\\', '/'), StringComparer.Ordinal)
+                        .ThenBy(x => x.Path, StringComparer.Ordinal)]));
+            })];
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception e)
+        {
+            return [new GroupInput("", HintName(""), new([]), Describe(e))];
+        }
     }
+
+    private static string Describe(Exception e)
+        => $"Internal error of the w5logic generator: {e.GetType().Name}: {e.Message}";
 
     internal static GroupOutput Compile(GroupInput group, CancellationToken cancellation)
     {
-        var hintName = HintName(group.Group);
+        var hintName = group.HintName;
         try
         {
             cancellation.ThrowIfCancellationRequested();
+            if (group.Error is not null)
+                return new GroupOutput(hintName, null, new([Error(InternalError, group.Error)]));
             var diagnostics = new List<DiagnosticInfo>();
             foreach (var file in group.Files.Where(x => x.Source is null))
-                diagnostics.Add(new DiagnosticInfo(ReadError, true, "The w5logic file can't be read.", file.Path, 0, 0, 1, 1, 1, 1));
+                diagnostics.Add(file.Error is null
+                    ? new DiagnosticInfo(ReadError, true, "The w5logic file can't be read.", file.Path, 0, 0, 1, 1, 1, 1)
+                    : new DiagnosticInfo(InternalError, true, file.Error, file.Path, 0, 0, 1, 1, 1, 1));
 
             var namespaces = group.Files.Select(x => x.Namespace).Distinct(StringComparer.Ordinal).ToList();
             if (namespaces.Count > 1)
@@ -166,8 +234,7 @@ public sealed class LogicGenerator : IIncrementalGenerator
         }
         catch (Exception e)
         {
-            return new GroupOutput(hintName, null,
-                new([Error(InternalError, $"Internal error of the w5logic generator: {e.GetType().Name}: {e.Message}")]));
+            return new GroupOutput(hintName, null, new([Error(InternalError, Describe(e))]));
         }
     }
 
@@ -179,14 +246,16 @@ public sealed class LogicGenerator : IIncrementalGenerator
 
     /// <summary>
     /// <c>&lt;group&gt;.Logic.g.cs</c>; a group name with other characters than letters, digits,
-    /// <c>_</c>, <c>-</c> and <c>.</c> is made safe and gets a hash, so two groups never clash.
+    /// <c>_</c>, <c>-</c> and <c>.</c> is made safe and gets a hash of the name, so two groups
+    /// never clash. <paramref name="withHash"/> adds the hash in any case (for names that differ
+    /// only in case).
     /// </summary>
-    internal static string HintName(string group)
+    internal static string HintName(string group, bool withHash = false)
     {
-        if (group.Length == 0)
+        if (group.Length == 0 && !withHash)
             return "Logic.g.cs";
         var safe = new string([.. group.Select(c => char.IsLetterOrDigit(c) && c < 128 || c is '_' or '-' or '.' ? c : '_')]);
-        if (safe != group)
+        if (safe != group || withHash)
             safe += "." + StableHash(group).ToString("x8", System.Globalization.CultureInfo.InvariantCulture);
         return $"{safe}.Logic.g.cs";
     }

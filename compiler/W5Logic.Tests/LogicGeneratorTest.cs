@@ -313,6 +313,46 @@ public partial class LogicGeneratorTest
     public void HintNamesAreSafeAndUnique(string group, string prefix)
         => StringAssert.StartsWith(LogicGenerator.HintName(group), prefix);
 
+    [TestMethod]
+    public void GroupsThatDifferOnlyInCaseGetDifferentHintNames()
+    {
+        var result = Run([
+            new Input(AbsolutePath("A", "a.w5logic"), Phase, "A"),
+            new Input(AbsolutePath("a", "a.w5logic"), Phase, "a"),
+            new Input(AbsolutePath("b", "a.w5logic"), Phase, "b"),
+        ]);
+        AreEqual(0, result.Diagnostics.Length, string.Join("\n", result.Diagnostics));
+        var names = result.GeneratedTrees.Select(x => Path.GetFileName(x.FilePath)).ToList();
+        AreEqual(3, names.Count);
+        AreEqual(3, names.Distinct(StringComparer.OrdinalIgnoreCase).Count(), string.Join(", ", names));
+        CollectionAssert.Contains(names, "b.Logic.g.cs");
+    }
+
+    [TestMethod]
+    public void AnErrorOfTheParserIsADiagnostic()
+    {
+        var path = AbsolutePath("a.w5logic");
+        var parsed = LogicGenerator.Parse(new LogicFile(path, Phase, "g", "N"), default,
+            (_, _) => throw new InvalidOperationException("broken parser"));
+        IsNull(parsed.Source);
+        var output = LogicGenerator.Compile(new GroupInput("g", "g.Logic.g.cs", new([parsed])), default);
+        IsNull(output.Code);
+        var diagnostic = output.Diagnostics.Single();
+        AreEqual("W5L2999", diagnostic.Id);
+        AreEqual(path, diagnostic.Path);
+        StringAssert.Contains(diagnostic.Message, "broken parser");
+    }
+
+    [TestMethod]
+    public void AnErrorWhileGroupingIsADiagnostic()
+    {
+        // files without a path break the sorting
+        var groups = LogicGenerator.Group([new ParsedFile("g", "N", null, null!), new ParsedFile("g", "N", null, null!)], default);
+        var output = LogicGenerator.Compile(groups.Single(), default);
+        IsNull(output.Code);
+        AreEqual("W5L2999", output.Diagnostics.Single().Id);
+    }
+
     private static IEnumerable<IncrementalStepRunReason> Reasons(GeneratorDriverRunResult result, string step)
         => result.Results.Single().TrackedSteps[step].SelectMany(x => x.Outputs).Select(x => x.Reason);
 
