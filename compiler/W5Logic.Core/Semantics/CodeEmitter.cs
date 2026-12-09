@@ -109,6 +109,7 @@ internal static class CodeEmitter
             case BoundPipe x: Pipe(output, x); break;
             case BoundComparison x: Comparison(output, x); break;
             case BoundBinary x: Binary(output, x); break;
+            case BoundIn x: In(output, x); break;
             case BoundNot x:
                 output.Write("!(");
                 EmitOptional(output, x.Value);
@@ -418,6 +419,23 @@ internal static class CodeEmitter
             _ => throw new InvalidOperationException($"Unexpected operator {node.Op}"),
         });
         EmitOptional(output, node.Right);
+        output.Write(")");
+    }
+
+    private static void In(Output output, BoundIn node)
+    {
+        output.Write("System.Linq.Enumerable.Contains");
+        // the empty collection `[]` needs a type
+        if (node.Right is BoundCollection { Values.Count: 0 } && node.Left is not null)
+        {
+            output.Write("<");
+            output.WriteType(node.Left.PostType);
+            output.Write(">");
+        }
+        output.Write("(");
+        EmitOptional(output, node.Right);
+        output.Write(", ");
+        EmitOptional(output, node.Left);
         output.Write(")");
     }
 

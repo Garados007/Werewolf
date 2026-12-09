@@ -64,7 +64,6 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("1 in {1}", "1 in {1}", "The operator `in`")]
     [DataRow("#t(1)", "#t(1)", "A template call")]
     [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
     [DataRow("@character | filter(x = true) | count() == 1", "x = true", "A named argument in a pipe call")]
@@ -226,6 +225,44 @@ public class CompilationTest
     public void TheUnaryMinusAndTheRemainderNeedIntegers(string start)
     {
         StringAssert.Contains(Format(Compile(("a.w5logic", Phase(start)))), "error W5L1201");
+    }
+
+    [TestMethod]
+    [DataRow("1 in {1, 2}", "System.Linq.Enumerable.Contains(new List<long>()")]
+    [DataRow("1 in {}", "System.Linq.Enumerable.Contains<long>([]")]
+    [DataRow("\"a\" in {\"a\"}", "System.Linq.Enumerable.Contains(new List<string>()")]
+    [DataRow("1 + 1 in {2} && true", "(System.Linq.Enumerable.Contains(new List<long>()")]
+    [DataRow("phase P in {phase P}", "System.Linq.Enumerable.Contains(new List<System.Type>()")]
+    [DataRow("!(1 in {2})", "!(System.Linq.Enumerable.Contains(")]
+    public void WritesTheInOperator(string start, string expected)
+    {
+        var result = Compile(("a.w5logic", Phase(start)));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code[0].Text);
+        StringAssert.Contains(result.Code[0].Text, "return " + expected);
+    }
+
+    [TestMethod]
+    [DataRow("1 in 1", "The right side of `in` must be a collection")]
+    [DataRow("1 in {\"a\"}", "A value of type")]
+    [DataRow("{1} in {1}", "A value of type")]
+    [DataRow("phase P in {1}", "A value of type")]
+    [DataRow("1 in {{1}}", "A value of type")]
+    public void TheInOperatorNeedsAMatchingCollection(string start, string message)
+    {
+        StringAssert.Contains(Format(Compile(("a.w5logic", Phase(start)))), "error W5L1201: " + message);
+    }
+
+    [TestMethod]
+    public void TheInOperatorFindsCharactersInCharacters()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            character C { }
+            character D { func view { if $this in @character && $viewer in @character { character C } else { character D } } }
+            """));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code[0].Text);
+        StringAssert.Contains(result.Code[0].Text, "System.Linq.Enumerable.Contains(game.EnabledCharacters");
     }
 
     [TestMethod]

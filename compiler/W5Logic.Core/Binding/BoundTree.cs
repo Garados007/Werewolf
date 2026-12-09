@@ -673,6 +673,54 @@ internal sealed class BoundComparison : BoundExpression
     }
 }
 
+/// <summary>
+/// <c>value in collection</c>: true if the collection contains the value (compared like
+/// <c>==</c>). Values are looked for among values and types among types.
+/// </summary>
+internal sealed class BoundIn : BoundExpression
+{
+    public IBoundExpression? Left { get; init; }
+
+    public IBoundExpression? Right { get; init; }
+
+    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO;
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        var left = (Left?.PreType ?? ValueType.Void).RemoveOptional();
+        var right = Right?.PreType ?? ValueType.Void;
+        Left?.SetPostType(context, left);
+        // an empty collection `{}` gets the type of the value
+        Right?.SetPostType(context, right.Flag == ValueType.Collection ? left.AddCollection() : right.RemoveOptional());
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        var left = Left?.GetPreType(context) ?? ValueType.Void;
+        var right = Right?.GetPreType(context) ?? ValueType.Void;
+        if (right.CollectionDepth == 0)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, $"The right side of `in` must be a collection. (returned: {right})");
+            return ValueType.Bool;
+        }
+        if (right.Flag == ValueType.Collection)
+            return ValueType.Bool;
+        var element = right.RemoveCollection();
+        if (left.CollectionDepth != element.CollectionDepth
+            || ((left.Flag & Kinds) != ValueType.None && (left.Flag & element.Flag & Kinds) == ValueType.None))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, $"A value of type {left} can't be in a collection of {element}.");
+        return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Left is not null)
+            yield return Left;
+        if (Right is not null)
+            yield return Right;
+    }
+}
+
 internal enum BinaryOp
 {
     Or,

@@ -59,4 +59,18 @@ public class ExpressionsTest
         AreEqual(a + c % b * a, ints["a+c%b*a"]);
         AreEqual(long.MinValue, ints["-9223372036854775808"]);
     }
+
+    [TestMethod]
+    public async Task Membership()
+    {
+        var (_, bools) = await Run();
+        IsTrue(bools["a in {1,2,3}"]);
+        IsFalse(bools["c in {1,2,3}"]);
+        IsFalse(bools["b in {}"]);
+        IsTrue(bools["\"y\" in {\"x\",\"y\"}"]);
+        IsTrue(bools["a+1 in {b}&&t"]);
+        IsTrue(bools["!(a in {b})"]);
+        IsTrue(bools["user in @character"]);
+        IsFalse(bools["user in {}"]);
+    }
 }

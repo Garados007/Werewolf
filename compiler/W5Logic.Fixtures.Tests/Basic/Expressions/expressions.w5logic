@@ -59,5 +59,16 @@ scene Check {
         add($game, label Int, name = "7%-3", value = 7 % -3);
         add($game, label Int, name = "a+c%b*a", value = $a + $c % $b * $a);
         add($game, label Int, name = "-9223372036854775808", value = -9223372036854775808);
+        // membership
+        add($game, label Bool, name = "a in {1,2,3}", value = $a in {1, 2, 3});
+        add($game, label Bool, name = "c in {1,2,3}", value = $c in {1, 2, 3});
+        add($game, label Bool, name = "b in {}", value = $b in {});
+        add($game, label Bool, name = "\"y\" in {\"x\",\"y\"}", value = "y" in {"x", "y"});
+        add($game, label Bool, name = "a+1 in {b}&&t", value = $a + 1 in {$b} && $t);
+        add($game, label Bool, name = "!(a in {b})", value = !($a in {$b}));
+        if let $user = get(0, @character) {
+            add($game, label Bool, name = "user in @character", value = $user in @character);
+            add($game, label Bool, name = "user in {}", value = $user in @character | filter($x, false));
+        }
     }
 }

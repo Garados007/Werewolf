@@ -160,7 +160,7 @@ public sealed class Scene_Check : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         Werewolf.Theme.Tools.Add(@game, new Label_A());
         var @a = (2);
@@ -272,6 +272,70 @@ public sealed class Scene_Check : Scene
             name: "-9223372036854775808",
             value: -9223372036854775808
         ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "a in {1,2,3}",
+            value: System.Linq.Enumerable.Contains(new List<long>()
+            {
+                1,
+                2,
+                3,
+            }, @a)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "c in {1,2,3}",
+            value: System.Linq.Enumerable.Contains(new List<long>()
+            {
+                1,
+                2,
+                3,
+            }, @c)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "b in {}",
+            value: System.Linq.Enumerable.Contains<long>([]
+            , @b)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "\"y\" in {\"x\",\"y\"}",
+            value: System.Linq.Enumerable.Contains(new List<string>()
+            {
+                "x",
+                "y",
+            }, "y")
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "a+1 in {b}&&t",
+            value: (System.Linq.Enumerable.Contains(new List<long>()
+            {
+                @b,
+            }, (@a + 1)) && @t)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "!(a in {b})",
+            value: !(System.Linq.Enumerable.Contains(new List<long>()
+            {
+                @b,
+            }, @a))
+        ));
+        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0)).TryPickT0(out var @user, out _))
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+                name: "user in @character",
+                value: System.Linq.Enumerable.Contains(game.EnabledCharacters, @user)
+            ));
+            Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+                name: "user in {}",
+                value: System.Linq.Enumerable.Contains(game.EnabledCharacters
+                    .Where(@x =>
+                    {
+                        return false;
+                    })
+                , @user)
+            ));
+        }
+        ;
     }
 
     public override void Exit(GameRoom game)

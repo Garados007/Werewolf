@@ -687,10 +687,16 @@ internal sealed class Binder
     private IBoundExpression Binary(BinarySyntax node)
     {
         var op = Req(node.Op, node, "op").Text;
-        if (op is "in")
-            return Unsupported(node, $"The operator `{op}`");
         var left = Expression(Req(node.Left, node, "left"));
         var right = Expression(Req(node.Right, node, "right"));
+        if (op is "in")
+            return new BoundIn
+            {
+                Syntax = node.UnderlyingNode,
+                Location = Loc(node),
+                Left = left,
+                Right = right,
+            };
         BoundExpression Comparison(CompOp compOp) => new BoundComparison
         {
             Syntax = node.UnderlyingNode,

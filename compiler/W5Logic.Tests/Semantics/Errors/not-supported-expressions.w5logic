@@ -1,6 +1,5 @@
 // syntax the compiler can't translate yet: expressions
 character C {
-    func enable { 1 in { 1 } }
     func create {
         let $b = #t(1);
         let $c = @character | #t();
