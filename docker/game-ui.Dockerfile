@@ -72,18 +72,11 @@ WORKDIR /src
 COPY . .
 RUN git submodule update --init --recursive
 
-FROM eclipse-temurin:25-jre AS grammar-builder
-WORKDIR /src
-COPY ./compiler/LogicCompiler/grammar ./
-COPY ./compiler/LogicCompiler/antlr-4.13.1-complete.jar ./
-RUN java -jar antlr-4.13.1-complete.jar -message-format vs2005 -long-messages -Werror -Dlanguage=CSharp -no-listener -package LogicCompiler.Grammar W5LogicLexer.g4 W5LogicParser.g4
-
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS logic-builder
 WORKDIR /src
 COPY ./Werewolf.sln ./Werewolf.sln
 # build tools
 COPY ./compiler ./compiler
-COPY --from=grammar-builder /src ./compiler/LogicCompiler/grammar
 RUN mkdir -p /tools && \
     dotnet publish --nologo -c RELEASE -o /tools \
         compiler/W5Logic.Cli/W5Logic.Cli.csproj

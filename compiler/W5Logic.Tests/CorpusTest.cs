@@ -99,11 +99,11 @@ public class CorpusTest
     }
 
     /// <summary>
-    /// The new precedence differs from the old compiler's ANTLR grammar (there the earlier
-    /// alternative binds tighter: pipe, comparisons, &amp;&amp; and || on one level, + -, * /,
-    /// and a prefix <c>!</c> takes everything after it). Every operator nested without
-    /// parentheses in the logic files must give the same tree in both, so the switch keeps the
-    /// meaning of the existing code.
+    /// The precedence of the grammar differs from a flat one, where the earlier alternative binds
+    /// tighter (pipe, comparisons, &amp;&amp; and || on one level, + -, * /, and a prefix
+    /// <c>!</c> takes everything after it). Every operator nested without parentheses in the
+    /// logic files must give the same tree in both, so the logic files mean the same under
+    /// either reading.
     /// </summary>
     [TestMethod]
     public void PrecedenceKeepsTheMeaningOfTheLogicFiles()
