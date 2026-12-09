@@ -34,7 +34,7 @@ public class CompilationTest
         StringAssert.Contains(result.Code[0].Text, "namespace Test;");
         StringAssert.Contains(result.Code[0].Text, "public sealed class Phase_P");
         IsNotNull(result.Info);
-        CollectionAssert.AreEqual(new[] { "P" }, result.Info.Phases);
+        AreEqual("P", string.Join(" ", result.Info.Phases));
     }
 
     [TestMethod]
@@ -176,7 +176,7 @@ public class CompilationTest
         StringAssert.Contains(code, "class Win_C");
         IsFalse(code.Contains("class Win_A", StringComparison.Ordinal), code);
         IsFalse(code.Contains("class Win_B", StringComparison.Ordinal), code);
-        CollectionAssert.AreEqual(new[] { "M" }, result.Info!.Modes);
+        AreEqual("M", string.Join(" ", result.Info!.Modes));
     }
 
     /// <summary>Some errors are only found while the code is written (the inheritance is
@@ -231,7 +231,7 @@ public class CompilationTest
         var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
         AreEqual("", Format(result));
         AreEqual(0, result.Code.Count);
-        CollectionAssert.AreEqual(new[] { "Functions.md", "Node-Methods.md" }, result.Docs.Select(x => x.HintName).ToList());
+        AreEqual("Functions.md Node-Methods.md", string.Join(" ", result.Docs.Select(x => x.HintName)));
         StringAssert.StartsWith(result.Docs[0].Text, "# Functions\n");
         StringAssert.Contains(result.Docs[1].Text, "### func `start`");
     }

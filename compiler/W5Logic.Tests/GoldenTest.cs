@@ -114,9 +114,8 @@ public partial class GoldenTest
             var keys = entries
                 .Select(x => (file: x.Groups["file"].Value, line: int.Parse(x.Groups["line"].Value), column: int.Parse(x.Groups["column"].Value)))
                 .ToList();
-            CollectionAssert.AreEqual(
-                new[] { "/a.w5logic", "/b.w5logic", "/sub/a.w5logic" },
-                keys.Select(x => x.file).Distinct().ToList(),
+            AreEqual("/a.w5logic /b.w5logic /sub/a.w5logic",
+                string.Join(" ", keys.Select(x => x.file).Distinct()),
                 output);
             CollectionAssert.AreEqual(
                 keys.OrderBy(x => x.file, StringComparer.Ordinal).ThenBy(x => x.line).ThenBy(x => x.column).ToList(),

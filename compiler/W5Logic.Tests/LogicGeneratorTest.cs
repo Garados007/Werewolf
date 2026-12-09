@@ -70,13 +70,13 @@ public partial class LogicGeneratorTest
 
     private static string AbsolutePath(params string[] parts) => Path.Combine([Root, .. parts]);
 
-    private static RoslynCompilation EmptyCompilation()
+    private static CSharpCompilation EmptyCompilation()
         => CSharpCompilation.Create("Test", options: new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 
-    private static GeneratorDriver Driver(IEnumerable<Input> inputs, string rootNamespace = "Root")
+    private static CSharpGeneratorDriver Driver(IEnumerable<Input> inputs, string rootNamespace = "Root")
         => Driver(inputs, [.. inputs.Select(x => (AdditionalText)new LogicText(x.Path, x.Text))], rootNamespace);
 
-    private static GeneratorDriver Driver(IEnumerable<Input> inputs, ImmutableArray<AdditionalText> texts, string rootNamespace = "Root")
+    private static CSharpGeneratorDriver Driver(IEnumerable<Input> inputs, ImmutableArray<AdditionalText> texts, string rootNamespace = "Root")
     {
         var list = inputs.ToList();
         return CSharpGeneratorDriver.Create(
@@ -252,8 +252,8 @@ public partial class LogicGeneratorTest
         ]);
 
         // only the valid group has code
-        CollectionAssert.AreEqual(new[] { "valid.Logic.g.cs" },
-            result.GeneratedTrees.Select(x => Path.GetFileName(x.FilePath)).ToList());
+        AreEqual("valid.Logic.g.cs",
+            string.Join(" ", result.GeneratedTrees.Select(x => Path.GetFileName(x.FilePath))));
 
         var errors = result.Diagnostics;
         IsTrue(errors.All(x => x.Severity == RoslynSeverity.Error), string.Join("\n", errors));
