@@ -84,6 +84,79 @@ public class CliTest
     }
 
     [TestMethod]
+    [DataRow("--help")]
+    [DataRow("--version")]
+    public void HelpAndVersionSucceed(string option)
+    {
+        var (exitCode, output) = Run(option);
+        AreEqual(0, exitCode, output);
+        AreNotEqual("", output);
+    }
+
+    [TestMethod]
+    public void NoBuildReportsErrorsOfTheInheritance()
+    {
+        var temp = CreateSource();
+        try
+        {
+            File.WriteAllText(Path.Combine(temp.FullName, "src", "b.w5logic"), """
+                abstract label L1 { target { character } with character x; }
+                label L2 : L1 { target { character } with int x; }
+                """);
+            var (exitCode, output) = Run("-s", Path.Combine(temp.FullName, "src"), "-t", Path.Combine(temp.FullName, "out"), "--no-build", "--write-info");
+            AreEqual(1, exitCode, output);
+            StringAssert.Contains(output, "error W5L1101");
+            IsFalse(File.Exists(Path.Combine(temp.FullName, "out", "info.json")));
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void TestCompilesEveryFixtureInPlace()
+    {
+        var temp = Directory.CreateTempSubdirectory("ww-cli-");
+        try
+        {
+            var root = temp.CreateSubdirectory("Root");
+            var nested = root.CreateSubdirectory("A").CreateSubdirectory("B");
+            File.WriteAllText(Path.Combine(nested.FullName, "a.w5logic"), Source);
+            // a fixture includes its subfolders
+            File.WriteAllText(Path.Combine(nested.CreateSubdirectory("more").FullName, "b.w5logic"), "character X { }");
+            var broken = root.CreateSubdirectory("C");
+            File.WriteAllText(Path.Combine(broken.FullName, "a.w5logic"), "phase P {");
+
+            var (exitCode, output) = Run("--test", "-s", root.FullName);
+
+            AreEqual(1, exitCode, output);
+            StringAssert.Contains(output, "error W5L0");
+            var code = File.ReadAllText(Path.Combine(nested.FullName, "Logic.cs"));
+            StringAssert.Contains(code, "namespace Root.A.B;");
+            StringAssert.Contains(code, "class Character_X");
+            StringAssert.Contains(File.ReadAllText(Path.Combine(nested.FullName, "BTest.cs")), "namespace Root.A.B;");
+            IsFalse(File.Exists(Path.Combine(broken.FullName, "Logic.cs")));
+            IsFalse(File.Exists(Path.Combine(nested.FullName, "more", "Logic.cs")));
+        }
+        finally
+        {
+            temp.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    [DataRow("--write-info-path")]
+    [DataRow("--emit")]
+    [DataRow("--emit-file")]
+    public void TestRejectsASingleOutputPath(string option)
+    {
+        var (exitCode, output) = Run("--test", option, "x");
+        AreEqual(1, exitCode);
+        StringAssert.Contains(output, "can't be used with it");
+    }
+
+    [TestMethod]
     public void LineDirectivesAreNotSupportedYet()
     {
         var (exitCode, output) = Run("--line-directives");

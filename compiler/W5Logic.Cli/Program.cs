@@ -37,7 +37,7 @@ public sealed record Options
     [Option("write-editor", HelpText = "Regenerate the TextMate grammar of the VS Code extension below this repository root and exit.")]
     public string? WriteEditor { get; set; }
 
-    [Option("test", HelpText = "Compile every folder below the source directory that contains *.w5logic files in place (Logic.cs, namespace from the folder names) and add a test class stub if there is none.")]
+    [Option("test", HelpText = "Compile every folder below the source directory that contains *.w5logic files in place (Logic.cs, namespace from the folder names; --write-info writes info.json there) and add a test class stub if there is none.")]
     public bool Test { get; set; }
 }
 
@@ -52,7 +52,7 @@ public static class Program
         using var parser = new Parser(with => with.HelpWriter = errors);
         return parser.ParseArguments<Options>(args).MapResult(
             options => Run(options, errors),
-            _ => 1);
+            errs => errs.IsHelp() || errs.IsVersion() ? 0 : 1);
     }
 
     public static int Run(Options options, TextWriter errors)
@@ -71,6 +71,11 @@ public static class Program
         if (!Directory.Exists(source))
         {
             errors.WriteLine($"error: Cannot find source directory: {source}");
+            return 1;
+        }
+        if (options.Test && (options.WriteInfoPath ?? options.EmitDir ?? options.EmitFile) is not null)
+        {
+            errors.WriteLine("error: --test writes into every fixture folder; --write-info-path, --emit and --emit-file can't be used with it");
             return 1;
         }
         if (options.Test)
@@ -144,8 +149,6 @@ public static class Program
         {
             Namespace = @namespace,
             TargetDir = directory,
-            EmitDir = null,
-            EmitFile = null,
             Test = false,
         }, directory, errors))
             return false;
