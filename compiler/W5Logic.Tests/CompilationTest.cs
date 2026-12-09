@@ -90,11 +90,9 @@ public class CompilationTest
     {
         var result = Compile(("a.w5logic", Phase("if false { false } else if true { true } else { false }")));
         AreEqual("", Format(result));
-        var code = result.Code[0].Text;
-        var start = code.IndexOf("IsStartPhase", StringComparison.Ordinal);
-        var body = code[start..code.IndexOf("public override", start, StringComparison.Ordinal)];
-        AreEqual(2, body.Split("if (").Length - 1, body);
-        AreEqual(2, body.Split("else").Length - 1, body);
+        var nested = Compile(("a.w5logic", Phase("if false { false } else { if true { true } else { false } }")));
+        AreEqual("", Format(nested));
+        AreEqual(nested.Code[0].Text, result.Code[0].Text);
     }
 
     [TestMethod]
@@ -117,6 +115,85 @@ public class CompilationTest
         StringAssert.Contains(code, "if (true)");
         StringAssert.Contains(code, "CoreNotification(null, \"A\")");
         StringAssert.Contains(code, "CoreNotification(null, \"B\")");
+    }
+
+    /// <summary>A scene of phase P with the statements as its <c>start</c>.</summary>
+    private static string Scene(string statements) => Phase() + $$"""
+        sequence S { step a { notify x; } }
+        event E { func enable { true } func finished { true } }
+        scene T {
+            phase P;
+            func start {
+                {{statements}}
+            }
+        }
+
+        """;
+
+    [TestMethod]
+    [DataRow("notify A;", "CoreNotification(null, \"A\")")]
+    [DataRow("notify \"x y\";", "CoreNotification(null, \"x y\")")]
+    [DataRow("let $x = \"a\"; notify $x;", "CoreNotification(null, @x)")]
+    [DataRow("notify sequence S x;", "CoreNotification(\"S\", \"x\")")]
+    [DataRow("notify sequence S \"x\";", "CoreNotification(\"S\", \"x\")")]
+    [DataRow("let $x = \"a\"; notify sequence S $x;", "CoreNotification(\"S\", @x)")]
+    [DataRow("spawn event *;", "game.AddRandomEvent();")]
+    public void MapsStatements(string statements, string expected)
+    {
+        var result = Compile(("a.w5logic", Scene(statements)));
+        AreEqual("", Format(result));
+        StringAssert.Contains(result.Code[0].Text, expected);
+    }
+
+    [TestMethod]
+    public void ParenthesesAreOnlyAGroup()
+    {
+        var plain = Compile(("a.w5logic", Phase("true && false")));
+        var grouped = Compile(("a.w5logic", Phase("(true) && ((false))")));
+        AreEqual("", Format(grouped));
+        AreEqual(plain.Code[0].Text, grouped.Code[0].Text);
+    }
+
+    [TestMethod]
+    public void BracesAreACollection()
+    {
+        var result = Compile(("a.w5logic", Scene("let $x = {1, 2}; let $y = $x;")));
+        StringAssert.Contains(Format(result), "Variable $y is never used");
+        StringAssert.Contains(result.Code[0].Text, "var @x = (new List<long>()");
+    }
+
+    [TestMethod]
+    public void AbstractElementsWithBases()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract win A { func check { true } }
+            abstract win B : A { }
+            win C : B { }
+            mode M { win { C } }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        StringAssert.Contains(code, "class Win_C");
+        IsFalse(code.Contains("class Win_A", StringComparison.Ordinal), code);
+        IsFalse(code.Contains("class Win_B", StringComparison.Ordinal), code);
+        CollectionAssert.AreEqual(new[] { "M" }, result.Info!.Modes);
+    }
+
+    /// <summary>Some errors are only found while the code is written (the inheritance is
+    /// resolved there); they must be reported without code as well.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ReportsErrorsOfTheInheritanceWithoutCode(bool emitCode)
+    {
+        var result = Compilation.Compile([("a.w5logic", Phase() + """
+            abstract label L1 { target { character } with character x; }
+            label L2 : L1 { target { character } with int x; }
+            """)], new CompileOptions { EmitCode = emitCode });
+        StringAssert.Contains(Format(result), "error W5L1101: Cannot redefine member x with type");
+        IsTrue(result.HasErrors);
+        IsNull(result.Info);
+        AreEqual(0, result.Code.Count);
     }
 
     [TestMethod]

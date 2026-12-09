@@ -122,12 +122,12 @@ public static class Compilation
             return null;
 
         var info = generator.GetInfo();
+        // writing resolves the inheritance, which finds more errors (e.g. a `with` of a label
+        // redefined with another type): it runs without EmitCode as well
+        var output = new Output();
+        generator.Write(options.Namespace, output);
         if (options.EmitCode)
-        {
-            var output = new Output();
-            generator.Write(options.Namespace, output);
             code.Add(new GeneratedFile(CodeFileName, output.ToString()));
-        }
         return info;
     }
 }
