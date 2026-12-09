@@ -1,0 +1,4 @@
+phase P {
+    func f { 1
+
+phase Q { }

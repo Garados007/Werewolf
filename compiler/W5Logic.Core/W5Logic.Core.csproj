@@ -10,6 +10,8 @@
     <Nullable>enable</Nullable>
     <!-- the generated files are visible under obj/ (and in the IDE under Analyzers) -->
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- a warning of the grammar generator (e.g. a prefer without effect) fails the build -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
   <ItemGroup>

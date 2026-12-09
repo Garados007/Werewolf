@@ -1,0 +1,314 @@
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'precedence'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Binary [0]
+            VariableRef [0]
+              Variable [0] '$a'
+            BarBarToken [1] '||'
+            Binary [2]
+              VariableRef [0]
+                Variable [0] '$b'
+              AmpersandAmpersandToken [1] '&&'
+              Binary [2]
+                VariableRef [0]
+                  Variable [0] '$c'
+                EqualsEqualsToken [1] '=='
+                Binary [2]
+                  VariableRef [0]
+                    Variable [0] '$d'
+                  PlusToken [1] '+'
+                  Binary [2]
+                    Binary [0]
+                      VariableRef [0]
+                        Variable [0] '$e'
+                      AsteriskToken [1] '*'
+                      Unary [2]
+                        MinusToken [0] '-'
+                        VariableRef [1]
+                          Variable [0] '$f'
+                    PercentToken [1] '%'
+                    IntegerLiteral [2]
+                      Integer [0] '2'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'unary'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Binary [0]
+            Unary [0]
+              ExclamationToken [0] '!'
+              VariableRef [1]
+                Variable [0] '$a'
+            AmpersandAmpersandToken [1] '&&'
+            Unary [2]
+              MinusToken [0] '-'
+              VariableRef [1]
+                Variable [0] '$b'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'pipe'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Pipe [0]
+            Pipe [0]
+              Pipe [0]
+                GlobalRef [0]
+                  Global [0] '@character'
+                BarToken '|'
+                PipeCall [1]
+                  Name [0] 'has'
+                  Arguments [1]
+                    OpenParenToken '('
+                    Argument [0]
+                      NameRef [0]
+                        Name [0] 'Alive'
+                    CloseParenToken ')'
+              BarToken '|'
+              PipeCall [1]
+                Name [0] 'filter'
+                Arguments [1]
+                  OpenParenToken '('
+                  Argument [0]
+                    NameRef [0]
+                      Name [0] 'x'
+                    EqualsToken '='
+                    IntegerLiteral [1]
+                      Integer [0] '1'
+                  CloseParenToken ')'
+            BarToken '|'
+            PipeCall [1]
+              TemplateName [0] '#twice'
+              Arguments [1]
+                OpenParenToken '('
+                CloseParenToken ')'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'membership'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Binary [0]
+            VariableRef [0]
+              Variable [0] '$a'
+            InKeyword [1] 'in'
+            VariableRef [2]
+              Variable [0] '$b'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'literals'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Collection [0]
+            OpenBraceToken '{'
+            IntegerLiteral [0]
+              Integer [0] '1'
+            CommaToken ','
+            StringLiteral [0]
+              String [0] '"two\n"'
+            CommaToken ','
+            BoolLiteral [0]
+              TrueKeyword [0] 'true'
+            CommaToken ','
+            BoolLiteral [0]
+              FalseKeyword [0] 'false'
+            CommaToken ','
+            GlobalRef [0]
+              Global [0] '@global'
+            CommaToken ','
+            VariableRef [0]
+              Variable [0] '$var'
+            CommaToken ','
+            NameRef [0]
+              Name [0] 'Name'
+            CommaToken ','
+            CloseBraceToken '}'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'calls'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          NameRef [0]
+            Name [0] 'f'
+            Arguments [1]
+              OpenParenToken '('
+              CloseParenToken ')'
+          SemicolonToken ';'
+        ExpressionStatement [0]
+          NameRef [0]
+            Name [0] 'g'
+            Arguments [1]
+              OpenParenToken '('
+              Argument [0]
+                VariableRef [0]
+                  Variable [0] '$a'
+              CommaToken ','
+              Argument [0]
+                NameRef [0]
+                  Name [0] 'name'
+                EqualsToken '='
+                VariableRef [1]
+                  Variable [0] '$b'
+              CommaToken ','
+              CloseParenToken ')'
+          SemicolonToken ';'
+        ExpressionStatement [0]
+          TemplateCall [0]
+            TemplateName [0] '#twice'
+            Arguments [1]
+              OpenParenToken '('
+              Argument [0]
+                VariableRef [0]
+                  Variable [0] '$a'
+              CloseParenToken ')'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'types'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Collection [0]
+            OpenBraceToken '{'
+            TypeRef [0]
+              ModeKeyword [0] 'mode'
+              Name [1] 'M'
+            CommaToken ','
+            TypeRef [0]
+              CharacterKeyword [0] 'character'
+              Name [1] 'C'
+            CommaToken ','
+            TypeRef [0]
+              WinKeyword [0] 'win'
+              Name [1] 'W'
+            CommaToken ','
+            TypeRef [0]
+              PhaseKeyword [0] 'phase'
+              Name [1] 'P'
+            CommaToken ','
+            TypeRef [0]
+              SceneKeyword [0] 'scene'
+              Name [1] 'S'
+            CommaToken ','
+            TypeRef [0]
+              VotingKeyword [0] 'voting'
+              Name [1] 'V'
+            CommaToken ','
+            TypeRef [0]
+              SequenceKeyword [0] 'sequence'
+              Name [1] 'Q'
+            CommaToken ','
+            TypeRef [0]
+              EventKeyword [0] 'event'
+              Name [1] 'E'
+            CommaToken ','
+            TypeRef [0]
+              OptionKeyword [0] 'option'
+              Name [1] 'O'
+            CommaToken ','
+            TypeRef [0]
+              LabelKeyword [0] 'label'
+              Name [1] 'L'
+            CloseBraceToken '}'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'groups'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Binary [0]
+            Group [0]
+              OpenParenToken '('
+              Binary [0]
+                VariableRef [0]
+                  Variable [0] '$a'
+                PlusToken [1] '+'
+                VariableRef [2]
+                  Variable [0] '$b'
+              CloseParenToken ')'
+            AsteriskToken [1] '*'
+            VariableRef [2]
+              Variable [0] '$c'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'if_let'
+      Block [1]
+        OpenBraceToken '{'
+        BlockExpressionStatement [0]
+          If [0]
+            IfKeyword 'if'
+            LetCondition [0]
+              LetKeyword 'let'
+              Variable [0] '$x'
+              EqualsToken '='
+              NameRef [1]
+                Name [0] 'get'
+                Arguments [1]
+                  OpenParenToken '('
+                  Argument [0]
+                    IntegerLiteral [0]
+                      Integer [0] '0'
+                  CommaToken ','
+                  Argument [0]
+                    VariableRef [0]
+                      Variable [0] '$list'
+                  CloseParenToken ')'
+            Block [1]
+              OpenBraceToken '{'
+              ExpressionStatement [0]
+                VariableRef [0]
+                  Variable [0] '$x'
+              CloseBraceToken '}'
+            Else [2]
+              ElseKeyword 'else'
+              Block [0]
+                OpenBraceToken '{'
+                ExpressionStatement [0]
+                  IntegerLiteral [0]
+                    Integer [0] '0'
+                CloseBraceToken '}'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'for_value'
+      Block [1]
+        OpenBraceToken '{'
+        BlockExpressionStatement [0]
+          For [0]
+            ForKeyword 'for'
+            LetKeyword 'let'
+            Variable [0] '$x'
+            EqualsToken '='
+            VariableRef [1]
+              Variable [0] '$list'
+            Block [2]
+              OpenBraceToken '{'
+              ExpressionStatement [0]
+                Binary [0]
+                  VariableRef [0]
+                    Variable [0] '$x'
+                  PlusToken [1] '+'
+                  IntegerLiteral [2]
+                    Integer [0] '1'
+              CloseBraceToken '}'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

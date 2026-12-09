@@ -1,0 +1,27 @@
+abstract mode Base { }
+abstract phase BasePhase { }
+abstract character BaseCharacter { }
+abstract win BaseWin { }
+abstract scene BaseScene {
+    template func s() { 1 }
+}
+abstract voting BaseVoting {
+    template func v() { 1 }
+}
+abstract sequence BaseSequence {
+    template func q() { 1 }
+}
+abstract event BaseEvent {
+    target scene Kill {
+        step s { notify S; }
+    }
+    template func e() { 1 }
+}
+label L {
+    template func l() { 1 }
+}
+#if (a)
+#if (b)
+option Nested;
+#end
+#end

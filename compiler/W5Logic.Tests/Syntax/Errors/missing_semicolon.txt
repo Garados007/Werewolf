@@ -1,0 +1,27 @@
+(2,18): error W5L0002: expected ';', found 'g'
+
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'f'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          NameRef [0]
+            Name [0] 'f'
+            Arguments [1]
+              OpenParenToken '('
+              CloseParenToken ')'
+        ExpressionStatement [0]
+          NameRef [0]
+            Name [0] 'g'
+            Arguments [1]
+              OpenParenToken '('
+              CloseParenToken ')'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

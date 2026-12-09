@@ -1,0 +1,26 @@
+(2,23): error W5L0004: these operators can't be chained; use parentheses
+
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'f'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Binary [0]
+            Binary [0]
+              VariableRef [0]
+                Variable [0] '$a'
+              EqualsEqualsToken [1] '=='
+              VariableRef [2]
+                Variable [0] '$b'
+            EqualsEqualsToken [1] '=='
+            VariableRef [2]
+              Variable [0] '$c'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

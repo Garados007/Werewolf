@@ -1,0 +1,243 @@
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'statements'
+      Block [1]
+        OpenBraceToken '{'
+        Let [0]
+          LetKeyword 'let'
+          Variable [0] '$x'
+          EqualsToken '='
+          IntegerLiteral [1]
+            Integer [0] '1'
+          SemicolonToken ';'
+        Let [0]
+          LetKeyword 'let'
+          Variable [0] '$y'
+          EqualsToken '='
+          Binary [1]
+            VariableRef [0]
+              Variable [0] '$x'
+            PlusToken [1] '+'
+            IntegerLiteral [2]
+              Integer [0] '2'
+          SemicolonToken ';'
+        Spawn [0]
+          SpawnKeyword 'spawn'
+          VotingKeyword [0] 'voting'
+          Name [1] 'Vote'
+          SpawnWith [2]
+            Name 'with'
+            Name [0] 'targets'
+            OpenParenToken '('
+            VariableRef [1]
+              Variable [0] '$x'
+            CloseParenToken ')'
+          SpawnWith [2]
+            Name 'with'
+            Name [0] 'choices'
+            OpenParenToken '('
+            Collection [1]
+              OpenBraceToken '{'
+              IntegerLiteral [0]
+                Integer [0] '1'
+              CommaToken ','
+              IntegerLiteral [0]
+                Integer [0] '2'
+              CloseBraceToken '}'
+            CloseParenToken ')'
+          SemicolonToken ';'
+        Spawn [0]
+          SpawnKeyword 'spawn'
+          SequenceKeyword [0] 'sequence'
+          Name [1] 'Story'
+          OpenParenToken '('
+          VariableRef [3]
+            Variable [0] '$x'
+          CloseParenToken ')'
+          SemicolonToken ';'
+        Spawn [0]
+          SpawnKeyword 'spawn'
+          EventKeyword [0] 'event'
+          AsteriskToken '*'
+          SemicolonToken ';'
+        Notify [0]
+          NotifyKeyword 'notify'
+          Name [0] 'Id'
+          SemicolonToken ';'
+        Notify [0]
+          NotifyKeyword 'notify'
+          String [0] '"Text"'
+          SemicolonToken ';'
+        Notify [0]
+          NotifyKeyword 'notify'
+          Variable [0] '$id'
+          SemicolonToken ';'
+        Notify [0]
+          NotifyKeyword 'notify'
+          SequenceKeyword [1] 'sequence'
+          Name [2] 'Story'
+          Name [0] 'Id'
+          SemicolonToken ';'
+        Notify [0]
+          NotifyKeyword 'notify'
+          CharacterKeyword [1] 'character'
+          Name [0] 'Id'
+          OpenParenToken '('
+          VariableRef [3]
+            Variable [0] '$x'
+          CloseParenToken ')'
+          SemicolonToken ';'
+        CondStatement [0]
+          HashIf '#if'
+          OpenParenToken '('
+          NameRef [0]
+            Name [0] 'has_role'
+            Arguments [1]
+              OpenParenToken '('
+              Argument [0]
+                TypeRef [0]
+                  CharacterKeyword [0] 'character'
+                  Name [1] 'Witch'
+              CloseParenToken ')'
+          CloseParenToken ')'
+          Notify [1]
+            NotifyKeyword 'notify'
+            Name [0] 'Witch'
+            SemicolonToken ';'
+          CondStatementElse [2]
+            HashElse '#else'
+            Notify [0]
+              NotifyKeyword 'notify'
+              Name [0] 'NoWitch'
+              SemicolonToken ';'
+          HashEnd '#end'
+        BlockExpressionStatement [0]
+          If [0]
+            IfKeyword 'if'
+            VariableRef [0]
+              Variable [0] '$x'
+            Block [1]
+              OpenBraceToken '{'
+              Notify [0]
+                NotifyKeyword 'notify'
+                Name [0] 'A'
+                SemicolonToken ';'
+              CloseBraceToken '}'
+        BlockExpressionStatement [0]
+          For [0]
+            ForKeyword 'for'
+            LetKeyword 'let'
+            Variable [0] '$p'
+            EqualsToken '='
+            VariableRef [1]
+              Variable [0] '$x'
+            Block [2]
+              OpenBraceToken '{'
+              Notify [0]
+                NotifyKeyword 'notify'
+                Name [0] 'B'
+                SemicolonToken ';'
+              CloseBraceToken '}'
+        BlockExpressionStatement [0]
+          Binary [0]
+            If [0]
+              IfKeyword 'if'
+              VariableRef [0]
+                Variable [0] '$x'
+              Block [1]
+                OpenBraceToken '{'
+                ExpressionStatement [0]
+                  IntegerLiteral [0]
+                    Integer [0] '1'
+                CloseBraceToken '}'
+              Else [2]
+                ElseKeyword 'else'
+                Block [0]
+                  OpenBraceToken '{'
+                  ExpressionStatement [0]
+                    IntegerLiteral [0]
+                      Integer [0] '2'
+                  CloseBraceToken '}'
+            MinusToken [1] '-'
+            IntegerLiteral [2]
+              Integer [0] '1'
+          SemicolonToken [1] ';'
+        ExpressionStatement [0]
+          NameRef [0]
+            Name [0] 'f'
+            Arguments [1]
+              OpenParenToken '('
+              Argument [0]
+                VariableRef [0]
+                  Variable [0] '$x'
+              CloseParenToken ')'
+          SemicolonToken ';'
+        ExpressionStatement [0]
+          VariableRef [0]
+            Variable [0] '$y'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'block_value'
+      Block [1]
+        OpenBraceToken '{'
+        BlockExpressionStatement [0]
+          If [0]
+            IfKeyword 'if'
+            VariableRef [0]
+              Variable [0] '$x'
+            Block [1]
+              OpenBraceToken '{'
+              ExpressionStatement [0]
+                IntegerLiteral [0]
+                  Integer [0] '1'
+              CloseBraceToken '}'
+            Else [2]
+              ElseKeyword 'else'
+              If [1]
+                IfKeyword 'if'
+                VariableRef [0]
+                  Variable [0] '$y'
+                Block [1]
+                  OpenBraceToken '{'
+                  ExpressionStatement [0]
+                    IntegerLiteral [0]
+                      Integer [0] '2'
+                  CloseBraceToken '}'
+                Else [2]
+                  ElseKeyword 'else'
+                  Block [0]
+                    OpenBraceToken '{'
+                    ExpressionStatement [0]
+                      IntegerLiteral [0]
+                        Integer [0] '3'
+                    CloseBraceToken '}'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'semicolon_after_if'
+      Block [1]
+        OpenBraceToken '{'
+        BlockExpressionStatement [0]
+          If [0]
+            IfKeyword 'if'
+            VariableRef [0]
+              Variable [0] '$x'
+            Block [1]
+              OpenBraceToken '{'
+              ExpressionStatement [0]
+                IntegerLiteral [0]
+                  Integer [0] '1'
+              CloseBraceToken '}'
+          SemicolonToken [1] ';'
+        ExpressionStatement [0]
+          IntegerLiteral [0]
+            Integer [0] '2'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

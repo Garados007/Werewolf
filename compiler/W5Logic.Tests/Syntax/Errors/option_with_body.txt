@@ -1,0 +1,11 @@
+(1,10): error W5L0002: expected ';', found '{'
+
+File
+  Option [0]
+    OptionKeyword 'option'
+    Name [0] 'O'
+    Error
+      OpenBraceToken '{'
+      CloseBraceToken '}'
+    SemicolonToken (missing)
+  EndOfFile ''

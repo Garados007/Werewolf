@@ -1,0 +1,14 @@
+phase P {
+    func precedence { $a || $b && $c == $d + $e * -$f % 2 }
+    func unary { !$a && -$b }
+    func pipe { @character | has(Alive) | filter(x = 1) | #twice() }
+    func membership { $a in $b }
+    func literals { {1, "two\n", true, false, @global, $var, Name,} }
+    func calls { f(); g($a, name = $b, ); #twice($a) }
+    func types { {mode M, character C, win W, phase P, scene S, voting V, sequence Q, event E, option O, label L} }
+    func groups { ($a + $b) * $c }
+    func if_let { if let $x = get(0, $list) { $x } else { 0 } }
+    func for_value { for let $x = $list { $x + 1 } }
+    /* a block comment */
+    // a line comment
+}

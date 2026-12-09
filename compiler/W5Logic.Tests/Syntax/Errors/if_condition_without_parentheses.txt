@@ -1,0 +1,17 @@
+(1,5): error W5L0003: unexpected 'has_role'
+
+File
+  CondDeclaration [0]
+    HashIf '#if'
+    Error
+      Name 'has_role'
+    OpenParenToken '('
+    NameRef [0]
+      Name [0] 'x'
+    CloseParenToken ')'
+    Option [1]
+      OptionKeyword 'option'
+      Name [0] 'A'
+      SemicolonToken ';'
+    HashEnd '#end'
+  EndOfFile ''

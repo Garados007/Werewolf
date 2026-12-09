@@ -1,0 +1,319 @@
+File
+  Mode [0]
+    ModeKeyword 'mode'
+    Name [0] 'Village'
+    BaseList [1]
+      ColonToken ':'
+      Name [0] 'Base'
+      CommaToken ','
+      Name [0] 'Other'
+      CommaToken ','
+    OpenBraceToken '{'
+    ModeMember [2]
+      CharacterKeyword [0] 'character'
+      OpenBraceToken '{'
+      Name [1] 'Villager'
+      CommaToken ','
+      Name [1] 'Werewolf'
+      CommaToken ','
+      CloseBraceToken '}'
+    ModeMember [2]
+      WinKeyword [0] 'win'
+      OpenBraceToken '{'
+      Name [1] 'VillageWins'
+      CloseBraceToken '}'
+    CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Label [0]
+      LabelKeyword 'label'
+      Name [0] 'Marked'
+      OpenBraceToken '{'
+      LabelTarget [2]
+        Name 'target'
+        OpenBraceToken '{'
+        TargetKind [0]
+          CharacterKeyword [0] 'character'
+        CommaToken ','
+        TargetKind [0]
+          SceneKeyword [0] 'scene'
+        CommaToken ','
+        CloseBraceToken '}'
+      With [2]
+        Name 'with'
+        CharacterKeyword [0] 'character'
+        Name [1] 'amor'
+        SemicolonToken ';'
+      With [2]
+        Name 'with'
+        Name [0] 'string'
+        Name [1] 'reason'
+        SemicolonToken ';'
+      With [2]
+        Name 'with'
+        Name [0] 'int'
+        Name [1] 'count'
+        SemicolonToken ';'
+      With [2]
+        Name 'with'
+        Name [0] 'bool'
+        Name [1] 'flag'
+        SemicolonToken ';'
+      Func [2]
+        FuncKeyword 'func'
+        Name [0] 'view'
+        Block [1]
+          OpenBraceToken '{'
+          ExpressionStatement [0]
+            BoolLiteral [0]
+              TrueKeyword [0] 'true'
+          CloseBraceToken '}'
+      CloseBraceToken '}'
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'Night'
+    BaseList [1]
+      ColonToken ':'
+      Name [0] 'Base'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'enabled'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          BoolLiteral [0]
+            TrueKeyword [0] 'true'
+        CloseBraceToken '}'
+    Template [2]
+      TemplateKeyword 'template'
+      FuncKeyword 'func'
+      Name [0] 'twice'
+      OpenParenToken '('
+      Variable [1] '$x'
+      CloseParenToken ')'
+      Block [2]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          Binary [0]
+            VariableRef [0]
+              Variable [0] '$x'
+            AsteriskToken [1] '*'
+            IntegerLiteral [2]
+              Integer [0] '2'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Character [0]
+    CharacterKeyword 'character'
+    Name [0] 'Werewolf'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'view'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          TypeRef [0]
+            CharacterKeyword [0] 'character'
+            Name [1] 'Werewolf'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Win [0]
+    WinKeyword 'win'
+    Name [0] 'VillageWins'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'check'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          BoolLiteral [0]
+            TrueKeyword [0] 'true'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Scene [0]
+    SceneKeyword 'scene'
+    Name [0] 'Kill'
+    OpenBraceToken '{'
+    ScenePhase [2]
+      PhaseKeyword 'phase'
+      Name [0] 'Night'
+      SemicolonToken ';'
+    Cycle [2]
+      Name [0] 'after'
+      OpenBraceToken '{'
+      Name [1] 'A'
+      CommaToken ','
+      Name [1] 'B'
+      CloseBraceToken '}'
+    Cycle [2]
+      Name [0] 'before'
+      OpenBraceToken '{'
+      Name [1] 'C'
+      CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'start'
+      Block [1]
+        OpenBraceToken '{'
+        Notify [0]
+          NotifyKeyword 'notify'
+          Name [0] 'Start'
+          SemicolonToken ';'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Voting [0]
+    VotingKeyword 'voting'
+    Name [0] 'Vote'
+    OpenBraceToken '{'
+    VotingTarget [2]
+      Name 'target'
+      Name [0] 'each'
+      SemicolonToken ';'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'can_vote'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          BoolLiteral [0]
+            TrueKeyword [0] 'true'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Option [0]
+    OptionKeyword 'option'
+    Name [0] 'Fast'
+    SemicolonToken ';'
+  Sequence [0]
+    SequenceKeyword 'sequence'
+    Name [0] 'Story'
+    OpenBraceToken '{'
+    Step [2]
+      Name 'step'
+      Name [1] 'first'
+      Block [2]
+        OpenBraceToken '{'
+        Notify [0]
+          NotifyKeyword 'notify'
+          Name [0] 'One'
+          SemicolonToken ';'
+        CloseBraceToken '}'
+    Step [2]
+      Name [0] 'auto'
+      Name 'step'
+      Name [1] 'second'
+      Block [2]
+        OpenBraceToken '{'
+        Notify [0]
+          NotifyKeyword 'notify'
+          Name [0] 'Two'
+          SemicolonToken ';'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Event [0]
+    EventKeyword 'event'
+    Name [0] 'Storm'
+    OpenBraceToken '{'
+    EventTarget [2]
+      Name 'target'
+      Name [1] 'now'
+      OpenBraceToken '{'
+      Step [2]
+        Name 'step'
+        Name [1] 'init'
+        Block [2]
+          OpenBraceToken '{'
+          Notify [0]
+            NotifyKeyword 'notify'
+            Name [0] 'Storm'
+            SemicolonToken ';'
+          CloseBraceToken '}'
+      CloseBraceToken '}'
+    EventTarget [2]
+      Name 'target'
+      PhaseKeyword [0] 'phase'
+      Name [1] 'Night'
+      OpenBraceToken '{'
+      Step [2]
+        Name 'step'
+        Name [1] 'cleanup'
+        Block [2]
+          OpenBraceToken '{'
+          Notify [0]
+            NotifyKeyword 'notify'
+            Name [0] 'End'
+            SemicolonToken ';'
+          CloseBraceToken '}'
+      CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'enable'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          BoolLiteral [0]
+            TrueKeyword [0] 'true'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Template [0]
+    TemplateKeyword 'template'
+    FuncKeyword 'func'
+    Name [0] 'helper'
+    OpenParenToken '('
+    Variable [1] '$a'
+    CommaToken ','
+    Variable [1] '$b'
+    CommaToken ','
+    CloseParenToken ')'
+    Block [2]
+      OpenBraceToken '{'
+      ExpressionStatement [0]
+        Binary [0]
+          VariableRef [0]
+            Variable [0] '$a'
+          PlusToken [1] '+'
+          VariableRef [2]
+            Variable [0] '$b'
+      CloseBraceToken '}'
+  Invariant [0]
+    InvariantKeyword 'invariant'
+    Name [0] 'one_mode'
+    Block [1]
+      OpenBraceToken '{'
+      ExpressionStatement [0]
+        NameRef [0]
+          Name [0] 'assert'
+          Arguments [1]
+            OpenParenToken '('
+            Argument [0]
+              BoolLiteral [0]
+                TrueKeyword [0] 'true'
+            CloseParenToken ')'
+        SemicolonToken ';'
+      CloseBraceToken '}'
+  CondDeclaration [0]
+    HashIf '#if'
+    OpenParenToken '('
+    NameRef [0]
+      Name [0] 'has_character'
+      Arguments [1]
+        OpenParenToken '('
+        Argument [0]
+          TypeRef [0]
+            CharacterKeyword [0] 'character'
+            Name [1] 'Witch'
+        CloseParenToken ')'
+    CloseParenToken ')'
+    Option [1]
+      OptionKeyword 'option'
+      Name [0] 'Witch'
+      SemicolonToken ';'
+    CondDeclarationElse [2]
+      HashElse '#else'
+      Option [0]
+        OptionKeyword 'option'
+        Name [0] 'NoWitch'
+        SemicolonToken ';'
+    HashEnd '#end'
+  EndOfFile ''

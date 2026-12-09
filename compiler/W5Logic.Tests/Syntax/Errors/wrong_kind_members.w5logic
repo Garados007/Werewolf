@@ -1,0 +1,10 @@
+phase P {
+    step s { 1 }
+    target X;
+    phase Q;
+    func f { 1 }
+}
+voting V {
+    with int x;
+    func g { 1 }
+}
