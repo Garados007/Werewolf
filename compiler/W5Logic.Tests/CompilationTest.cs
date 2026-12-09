@@ -348,6 +348,21 @@ public class CompilationTest
     }
 
     [TestMethod]
+    public void ALabelWithSeveralTargets()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            label L { target { character, mode } }
+            character C { func create { add($this, label L); add($game, label L); } }
+            """));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code[0].Text);
+        StringAssert.Contains(Format(Compile(("a.w5logic", Phase() + """
+            label L { target { character, mode } }
+            scene S { phase P; func start { add($this, label L); } }
+            """))), "error W5L1201: Label `L` cannot be used for {TargetScene} but can only used for {TargetCharacter, TargetMode}");
+    }
+
+    [TestMethod]
     public void ParenthesesAreOnlyAGroup()
     {
         var plain = Compile(("a.w5logic", Phase("true && false")));

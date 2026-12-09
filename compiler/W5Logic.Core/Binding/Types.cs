@@ -166,17 +166,21 @@ internal enum NameType : byte
 
 internal static class TypeHelper
 {
+    /// <summary>The targets of a label (several flags) as value type flags.</summary>
     public static ValueType ToType(this LogicTools.LabelTarget target)
     {
-        return target switch
-        {
-            LogicTools.LabelTarget.Character => ValueType.TargetCharacter,
-            LogicTools.LabelTarget.Phase => ValueType.TargetPhase,
-            LogicTools.LabelTarget.Scene => ValueType.TargetScene,
-            LogicTools.LabelTarget.Voting => ValueType.TargetVoting,
-            LogicTools.LabelTarget.Mode => ValueType.TargetMode,
-            _ => ValueType.None,
-        };
+        var result = ValueType.None;
+        if (target.HasFlag(LogicTools.LabelTarget.Character))
+            result |= ValueType.TargetCharacter;
+        if (target.HasFlag(LogicTools.LabelTarget.Phase))
+            result |= ValueType.TargetPhase;
+        if (target.HasFlag(LogicTools.LabelTarget.Scene))
+            result |= ValueType.TargetScene;
+        if (target.HasFlag(LogicTools.LabelTarget.Voting))
+            result |= ValueType.TargetVoting;
+        if (target.HasFlag(LogicTools.LabelTarget.Mode))
+            result |= ValueType.TargetMode;
+        return result;
     }
 
     public static ValueType GetLabelMaskFromValueType(this ValueType type)
