@@ -271,9 +271,9 @@ public sealed class Scene_Check : Scene
         if (((game.EnabledCharacters
             .Where(@x =>
             {
-                return (!(@x).Labels.Contains<Label_A>() || !(@x).Labels.Contains<Label_B>());
+                return !((@x).Labels.Contains<Label_A>() || (@x).Labels.Contains<Label_B>());
             })
-        ).Count() == 4))
+        ).Count() == 2))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -353,6 +353,18 @@ public sealed class Scene_Check : Scene
         }
         ;
         if (((game.EnabledCharacters
+            .Where(@x =>
+            {
+                return (@x) is not (Character_User or Character_User2);
+            })
+        ).Count() == 1))
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_NotChar12());
+        }
+        ;
+        if (((game.EnabledCharacters
             .Where(_x => _x.Labels.Contains<Label_A>())
         ).Count() == 2))
         {
@@ -380,8 +392,8 @@ public sealed class Scene_Check : Scene
         }
         ;
         if (((game.EnabledCharacters
-            .Where(_x => !_x.Labels.Contains<Label_A>() || !_x.Labels.Contains<Label_B>())
-        ).Count() == 4))
+            .Where(_x => !_x.Labels.Contains<Label_A>() && !_x.Labels.Contains<Label_B>())
+        ).Count() == 2))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -440,6 +452,15 @@ public sealed class Scene_Check : Scene
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_NotChar3());
+        }
+        ;
+        if (((game.EnabledCharacters
+            .Where(_x => _x is not (Character_User or Character_User2))
+        ).Count() == 1))
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_NotChar12());
         }
         ;
         if (!(game.EnabledCharacters
@@ -784,6 +805,30 @@ public sealed class Label_Check_Filter_NotChar3 : Werewolf.Theme.Labels.ILabel, 
 
 }
 
+public sealed class Label_Check_Filter_NotChar12 : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IGameRoomLabel
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is Label_Check_Filter_NotChar12 other;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(nameof(Label_Check_Filter_NotChar12));
+        return hash.ToHashCode();
+    }
+
+    public void OnAttachGameRoom(GameRoom game, Werewolf.Theme.Labels.IGameRoomLabel label)
+    {
+    }
+
+    public void OnDetachGameRoom(GameRoom game, Werewolf.Theme.Labels.IGameRoomLabel label)
+    {
+    }
+
+}
+
 public sealed class Label_Check_Piped_Has : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IGameRoomLabel
 {
     public override bool Equals(object? obj)
@@ -1011,6 +1056,30 @@ public sealed class Label_Check_Piped_NotChar3 : Werewolf.Theme.Labels.ILabel, W
     {
         var hash = new HashCode();
         hash.Add(nameof(Label_Check_Piped_NotChar3));
+        return hash.ToHashCode();
+    }
+
+    public void OnAttachGameRoom(GameRoom game, Werewolf.Theme.Labels.IGameRoomLabel label)
+    {
+    }
+
+    public void OnDetachGameRoom(GameRoom game, Werewolf.Theme.Labels.IGameRoomLabel label)
+    {
+    }
+
+}
+
+public sealed class Label_Check_Piped_NotChar12 : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IGameRoomLabel
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is Label_Check_Piped_NotChar12 other;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(nameof(Label_Check_Piped_NotChar12));
         return hash.ToHashCode();
     }
 

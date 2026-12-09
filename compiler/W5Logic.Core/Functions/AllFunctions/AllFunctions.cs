@@ -165,32 +165,40 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
-        // several labels or types: one check each, joined with ||, in parentheses as a whole
-        if (Args.Count > 2)
-            output.Write("(");
+        if (Args.Count <= 2)
+        {
+            output.Write("!(");
+            output.Emit(Args[0]);
+            output.Write(").Labels.Contains<");
+            output.Emit(Args[1]);
+            output.Write(">()");
+            return;
+        }
+        // several labels: none of them
+        output.Write("!(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
                 output.Write(" || ");
-            output.Write("!(");
+            output.Write("(");
             output.Emit(Args[0]);
             output.Write(").Labels.Contains<");
             output.Emit(Args[i]);
             output.Write(">()");
         }
-        if (Args.Count > 2)
-            output.Write(")");
+        output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
+        // several labels: none of them
         output.Write($".Where(_x => ");
         bool first = true;
         foreach (var arg in Args)
         {
             if (first)
                 first = false;
-            else output.Write(" || ");
+            else output.Write(" && ");
             output.Write("!_x.Labels.Contains<");
             output.Emit(arg);
             output.Write(">()");
@@ -209,7 +217,7 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Bool,
             """
-            Returns true if `<item>` has at least one of the listed label is not set.
+            Returns true if `<item>` has none of the listed labels set (the opposite of `has`).
             """
         );
     }
@@ -226,8 +234,8 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.GLOBAL_TYPES | Binding.ValueType.Collection,
             """
-            Filters the input collection for all elements that have at least one of the listed
-            labels is not set. The returned collection type is identical to the input one.
+            Filters the input collection for all elements that have none of the listed labels set.
+            The returned collection type is identical to the input one.
             """
         );
     }
@@ -385,35 +393,33 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
-        // several labels or types: one check each, joined with ||, in parentheses as a whole
-        if (Args.Count > 2)
-            output.Write("(");
-        for (int i = 1; i < Args.Count; i++)
-        {
-            if (i > 1)
-                output.Write(" || ");
-            output.Write("(");
-            output.Emit(Args[0]);
-            output.Write(") is not ");
-            output.Emit(Args[i]);
-        }
-        if (Args.Count > 2)
-            output.Write(")");
+        output.Write("(");
+        output.Emit(Args[0]);
+        output.Write(") is not ");
+        WriteTypes(output, Args.Skip(1));
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
-        output.Write($".Where(_x => _x is ");
-        bool first = true;
-        foreach (var arg in Args)
-        {
-            if (first)
-                first = false;
-            else output.Write(" or ");
-            output.Write(" not ");
-            output.Emit(arg);
-        }
+        output.Write(Args.Count <= 1 ? ".Where(_x => _x is  not " : ".Where(_x => _x is not ");
+        WriteTypes(output, Args);
         output.Write(")");
+    }
+
+    /// <summary>One type, or several in parentheses: <c>(A or B)</c> (the character is none of them).</summary>
+    private static void WriteTypes(Output output, IEnumerable<IBoundStatement> types)
+    {
+        var list = types.ToList();
+        if (list.Count > 1)
+            output.Write("(");
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (i > 0)
+                output.Write(" or ");
+            output.Emit(list[i]);
+        }
+        if (list.Count > 1)
+            output.Write(")");
     }
 
     public void WriteCallDoc(Output output)
@@ -428,7 +434,8 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Bool,
             """
-            Returns true if `<character>` is not all of the listed character types.
+            Returns true if `<character>` is none of the listed character types (the opposite of
+            `has_character`).
             """
         );
     }
@@ -445,7 +452,7 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Character | Binding.ValueType.Collection,
             """
-            Filters the input collection for all character that is not all of the listed character
+            Filters the input collection for all character that are none of the listed character
             types.
             """
         );
