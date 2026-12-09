@@ -3,6 +3,5 @@ character C {
     func create {
         let $b = #t(1);
         let $c = @character | #t();
-        let $d = @character | filter(x = true);
     }
 }

@@ -650,13 +650,74 @@ internal sealed class Binder
             Location = Loc(node),
             Name = GetId(name),
         };
-        foreach (var arg in Req(node.Arguments, node, "arguments").Arguments)
-        {
-            if (arg.Value is not null)
-                NotSupported(arg, "A named argument in a pipe call");
-            call.Args.Add(Expression(Req(arg.Expr, arg, "expr")));
-        }
+        call.Args.AddRange(PipeArguments(name.Text, Req(node.Arguments, node, "arguments").Arguments));
         return call;
+    }
+
+    /// <summary>
+    /// The arguments of a pipe call in the order of the parameters of the function: the
+    /// positional ones first, then the named ones at the place of their name. The arguments of an
+    /// unknown function stay in their order (the function is reported later).
+    /// </summary>
+    private List<IBoundExpression> PipeArguments(string function, IEnumerable<ArgumentSyntax> arguments)
+    {
+        var parameters = Functions.Registry.PipedFunctions.TryGetValue(function, out var func) ? func.Parameters : null;
+        var positional = new List<IBoundExpression>();
+        var named = new SortedDictionary<int, IBoundExpression>();
+        var namedSeen = false;
+        foreach (var arg in arguments)
+        {
+            var expr = Req(arg.Expr, arg, "expr");
+            if (arg.Value is null)
+            {
+                if (namedSeen)
+                    diagnostics.Error(DiagnosticCodes.Call, Loc(arg), "A positional argument can't follow a named argument.");
+                positional.Add(Expression(expr));
+                continue;
+            }
+            namedSeen = true;
+            var value = Expression(arg.Value);
+            if (expr is not NameRefSyntax { Arguments: null } nameRef)
+            {
+                diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(expr), "The name of an argument must be a plain name.");
+                continue;
+            }
+            var argName = GetId(nameRef.Name, nameRef, "name");
+            if (parameters is null)
+            {
+                positional.Add(value);
+                continue;
+            }
+            var index = IndexOf(parameters, argName.Text);
+            if (index < 0)
+                diagnostics.Error(DiagnosticCodes.Call, argName, parameters.Count == 0
+                    ? $"`{function}` takes no named arguments."
+                    : $"`{function}` has no argument `{argName.Text}`. Arguments: {string.Join(", ", parameters.Select(x => $"`{x}`"))}");
+            else if (index < positional.Count || named.ContainsKey(index))
+                diagnostics.Error(DiagnosticCodes.Call, argName, $"The argument `{argName.Text}` is given twice.");
+            else
+                named.Add(index, value);
+        }
+        var result = positional;
+        foreach (var pair in named)
+        {
+            if (pair.Key > result.Count)
+            {
+                diagnostics.Error(DiagnosticCodes.Call, pair.Value,
+                    $"The argument `{parameters![result.Count]}` is missing before `{parameters[pair.Key]}`.");
+                break;
+            }
+            result.Add(pair.Value);
+        }
+        return result;
+    }
+
+    private static int IndexOf(IReadOnlyList<string> list, string item)
+    {
+        for (var i = 0; i < list.Count; i++)
+            if (list[i] == item)
+                return i;
+        return -1;
     }
 
     /// <summary><c>expr</c> or <c>name = value</c></summary>

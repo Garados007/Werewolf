@@ -6,6 +6,8 @@ internal sealed class Has : ICallFunction, IPipedFunction
 {
     public string Name => "has";
 
+    public IReadOnlyList<string> Parameters { get; } = [];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
         if (Args.Count == 0)
@@ -120,6 +122,8 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 {
     public string Name => "has_not";
 
+    public IReadOnlyList<string> Parameters { get; } = [];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
         if (Args.Count == 0)
@@ -233,6 +237,8 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 {
     public string Name => "has_character";
 
+    public IReadOnlyList<string> Parameters { get; } = [];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
         if (Args.Count == 0)
@@ -339,6 +345,8 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 {
     public string Name => "has_not_character";
+
+    public IReadOnlyList<string> Parameters { get; } = [];
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
@@ -569,6 +577,8 @@ internal sealed class Filter : IPipedFunction, ICustomArgumentHandler
 {
     public string Name => "filter";
 
+    public IReadOnlyList<string> Parameters { get; } = ["variable", "condition"];
+
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
         if (Args.Count != 2)
@@ -619,16 +629,17 @@ internal sealed class Filter : IPipedFunction, ICustomArgumentHandler
     {
         Registry.WritePipeDoc(
             output,
-            $"{Name}(<name>, <action>)",
+            $"{Name}(<variable>, <condition>)",
             Binding.ValueType.None | Binding.ValueType.Collection,
             [
-                ("<name>", Binding.ValueType.None),
-                ("<action>", Binding.ValueType.Bool),
+                ("<variable>", Binding.ValueType.None),
+                ("<condition>", Binding.ValueType.Bool),
             ],
             Binding.ValueType.None | Binding.ValueType.Collection,
             """
-            Filters the input for all elements for that `<action>` returns true. `<name>` is the
-            name of the variable that is only available inside `<action>`.
+            Filters the input for all elements for that `<condition>` returns true. `<variable>`
+            is the variable that is only available inside `<condition>`. The arguments can be
+            named: `filter(variable = $x, condition = $x != $this)`.
 
             ```
             let $active = $labels | filter($lbl,
@@ -1169,6 +1180,8 @@ internal sealed class Get : ICallFunction, IPipedFunction
 {
     public string Name => "get";
 
+    public IReadOnlyList<string> Parameters { get; } = ["index"];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
         if (Args.Count != 2)
@@ -1247,7 +1260,8 @@ internal sealed class Get : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Optional,
             """
-            Returns the `<index>` element from the piped collection.
+            Returns the `<index>` element from the piped collection. The argument can be named:
+            `get(index = 0)`.
             """
         );
     }
@@ -1465,6 +1479,8 @@ internal sealed class Enabled : ICallFunction
 internal sealed class Flatten : ICallFunction, IPipedFunction
 {
     public string Name => "flatten";
+
+    public IReadOnlyList<string> Parameters { get; } = [];
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {

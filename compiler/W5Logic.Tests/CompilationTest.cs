@@ -66,13 +66,43 @@ public class CompilationTest
     [TestMethod]
     [DataRow("#t(1)", "#t(1)", "A template call")]
     [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
-    [DataRow("@character | filter(x = true) | count() == 1", "x = true", "A named argument in a pipe call")]
     public void ReportsUnsupportedExpressions(string start, string part, string what)
     {
         var source = Phase(start);
         var result = Compile(("a.w5logic", source));
         var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
         AreEqual($"a.w5logic(2,{column}): error W5L1001: {what} is not supported yet.", Format(result));
+    }
+
+    [TestMethod]
+    [DataRow("@character | get(index = 0)", "@character | get(0)")]
+    [DataRow("@character | filter(variable = $x, condition = $x == $this) | get(index = 0)", "@character | filter($x, $x == $this) | get(0)")]
+    [DataRow("@character | filter(condition = $x == $this, variable = $x) | get(0)", "@character | filter($x, $x == $this) | get(0)")]
+    [DataRow("@character | filter($x, condition = $x == $this,) | get(0,)", "@character | filter($x, $x == $this) | get(0)")]
+    public void NamedArgumentsInPipeCalls(string named, string positional)
+    {
+        string Code(string value) => Compile(("a.w5logic", Phase() + $$"""
+            character C {
+                func view {
+                    if let $c = {{value}} { character C } else { character C }
+                }
+            }
+            """)).Code.Single().Text;
+        AreEqual(Code(positional), Code(named));
+    }
+
+    [TestMethod]
+    [DataRow("get(i = 0)", "i =", "W5L1301: `get` has no argument `i`. Arguments: `index`")]
+    [DataRow("has(x = label L) | get(0)", "x =", "W5L1301: `has` takes no named arguments.")]
+    [DataRow("filter(variable = $x, $x == $this) | get(0)", "$x ==", "W5L1301: A positional argument can't follow a named argument.")]
+    [DataRow("filter($x, variable = $y) | get(0)", "variable = $y", "W5L1301: The argument `variable` is given twice.")]
+    [DataRow("filter(condition = true) | get(0)", "true", "W5L1301: The argument `variable` is missing before `condition`.")]
+    [DataRow("get(1 = 0)", "1", "W5L1002: The name of an argument must be a plain name.")]
+    public void ReportsWrongNamedArgumentsInPipeCalls(string call, string part, string message)
+    {
+        var line = $"    func view {{ if let $c = @character | {call} {{ character C }} else {{ character C }} }}";
+        var result = Compile(("a.w5logic", Phase() + "label L { target { character } }\ncharacter C {\n" + line + "\n}\n"));
+        StringAssert.StartsWith(Format(result), $"a.w5logic(9,{line.IndexOf(part, StringComparison.Ordinal) + 1}): error {message}");
     }
 
     [TestMethod]
