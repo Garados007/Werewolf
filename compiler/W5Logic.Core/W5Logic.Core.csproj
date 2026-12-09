@@ -2,12 +2,15 @@
 
   <!--
     The w5logic compiler. The grammar generator builds the lexer, the parser and the syntax tree
-    from w5logic.grammar while this project compiles.
+    from w5logic.grammar while this project compiles; the rest maps the syntax tree to the AST,
+    checks it and generates the C# code (no file IO, no console: it runs in a Roslyn source
+    generator as well as in the CLI W5Logic.Cli).
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <!-- the generated files are visible under obj/ (and in the IDE under Analyzers) -->
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
     <!-- a warning of the grammar generator (e.g. a prefer without effect) fails the build -->
@@ -18,7 +21,13 @@
     <ProjectReference Include="..\W5Logic.GrammarGen\W5Logic.GrammarGen.csproj"
       OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     <ProjectReference Include="..\W5Logic.Syntax\W5Logic.Syntax.csproj" />
+    <ProjectReference Include="..\LogicTools\LogicTools.csproj" />
     <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="W5Logic.Cli" />
+    <InternalsVisibleTo Include="W5Logic.Tests" />
   </ItemGroup>
 
   <ItemGroup>

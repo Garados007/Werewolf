@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using System.Linq;
+using W5Logic.Syntax;
+
+namespace W5Logic;
+
+/// <summary>A source file of a compilation: its path (as given by the caller) and its text.</summary>
+public sealed class SourceFile(string path, string text)
+{
+    public string Path { get; } = path;
+
+    public string Text { get; } = text;
+
+    public LineMap Lines { get; } = new(text);
+}
+
+/// <summary>A place in a source file.</summary>
+public sealed record Location(SourceFile File, TextSpan Span)
+{
+    /// <summary>1-based line and column of the start.</summary>
+    public (int Line, int Column) Position => File.Lines.Position(Span.Start);
+}
+
+/// <summary>
+/// A diagnostic of a compilation: a syntax error of the parser (<c>W5L0xxx</c>) or a semantic
+/// error or warning (<c>W5L1xxx</c>, see <see cref="DiagnosticCodes"/>).
+/// </summary>
+/// <param name="Path">the source file or <c>null</c> if the diagnostic belongs to no file</param>
+/// <param name="Line">1-based; 0 if the diagnostic has no position</param>
+/// <param name="Column">1-based; 0 if the diagnostic has no position</param>
+public sealed record LogicDiagnostic(
+    string Code,
+    DiagnosticSeverity Severity,
+    string? Path,
+    TextSpan Span,
+    int Line,
+    int Column,
+    string Message)
+{
+    public bool IsError => Severity == DiagnosticSeverity.Error;
+
+    /// <summary><c>path(line,column): error CODE: message</c>, the format of MSBuild.</summary>
+    public override string ToString()
+    {
+        var level = Severity == DiagnosticSeverity.Error ? "error" : "warning";
+        return Path is null ? $"{level} {Code}: {Message}"
+            : Line == 0 ? $"{Path}: {level} {Code}: {Message}"
+            : $"{Path}({Line},{Column}): {level} {Code}: {Message}";
+    }
+
+    public static LogicDiagnostic Create(string code, DiagnosticSeverity severity, Location? location, string message)
+    {
+        if (location is null)
+            return new(code, severity, null, default, 0, 0, message);
+        var (line, column) = location.Position;
+        return new(code, severity, location.File.Path, location.Span, line, column, message);
+    }
+
+    /// <summary>
+    /// Sorts by file (with <c>/</c> separators, so the order is the same on every OS), line,
+    /// column and message.
+    /// </summary>
+    public static IEnumerable<LogicDiagnostic> Sort(IEnumerable<LogicDiagnostic> diagnostics)
+        => diagnostics
+            .OrderBy(x => x.Path?.Replace('\\', '/') ?? "", System.StringComparer.Ordinal)
+            .ThenBy(x => x.Line)
+            .ThenBy(x => x.Column)
+            .ThenBy(x => x.Message, System.StringComparer.Ordinal);
+}
+
+/// <summary>
+/// The codes of the semantic diagnostics. The parser uses <c>W5L0001</c> to <c>W5L0999</c>.
+/// </summary>
+public static class DiagnosticCodes
+{
+    /// <summary>The syntax is valid, but the compiler can't translate it yet.</summary>
+    public const string NotSupported = "W5L1001";
+
+    /// <summary>A construct has a form the compiler does not accept (e.g. two targets of a voting).</summary>
+    public const string InvalidForm = "W5L1002";
+
+    /// <summary>An element is declared twice.</summary>
+    public const string Redefinition = "W5L1101";
+
+    /// <summary>A base element is missing or the inheritance has a loop.</summary>
+    public const string Inheritance = "W5L1102";
+
+    /// <summary>A func, step or event target with a name that is not allowed or a required func is missing.</summary>
+    public const string Member = "W5L1103";
+
+    /// <summary>The scene order: missing phase, cycles, links between phases.</summary>
+    public const string SceneFlow = "W5L1104";
+
+    /// <summary>A referenced element (character, voting, name, ...) is not defined.</summary>
+    public const string UnknownReference = "W5L1105";
+
+    /// <summary>A type error.</summary>
+    public const string Type = "W5L1201";
+
+    /// <summary>An error with a variable (unknown, reserved, redefined).</summary>
+    public const string Variable = "W5L1202";
+
+    /// <summary>A wrong use of a function, a spawn or a notify.</summary>
+    public const string Call = "W5L1301";
+
+    /// <summary>A statement without effect or an unused variable.</summary>
+    public const string Unused = "W5L1901";
+
+    /// <summary>An internal error of the compiler.</summary>
+    public const string Internal = "W5L1999";
+}
+
+/// <summary>Collects the diagnostics of one compilation.</summary>
+internal sealed class DiagnosticBag
+{
+    private readonly List<LogicDiagnostic> list = [];
+
+    public bool HasErrors { get; private set; }
+
+    public IReadOnlyList<LogicDiagnostic> Items => list;
+
+    public void Add(LogicDiagnostic diagnostic)
+    {
+        if (diagnostic.IsError)
+            HasErrors = true;
+        list.Add(diagnostic);
+    }
+
+    public void Error(string code, Location? location, string message)
+        => Add(LogicDiagnostic.Create(code, DiagnosticSeverity.Error, location, message));
+
+    public void Error(string code, Ast.ISourceNode source, string message)
+        => Error(code, source.Location, message);
+
+    public void Warning(string code, Location? location, string message)
+        => Add(LogicDiagnostic.Create(code, DiagnosticSeverity.Warning, location, message));
+
+    public void Warning(string code, Ast.ISourceNode source, string message)
+        => Warning(code, source.Location, message);
+}
