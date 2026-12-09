@@ -1,6 +1,6 @@
 calls.w5logic(17,9): error W5L1301: auto step `a` must not spawn a voting
 calls.w5logic(18,9): error W5L1301: auto step `a` must not spawn a sequence
-calls.w5logic(23,9): error W5L1301: At least one argument expected
+calls.w5logic(23,9): error W5L1301: At least two arguments expected: the value and what it is checked for
 calls.w5logic(23,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
 calls.w5logic(24,9): error W5L1301: Only one argument expected
 calls.w5logic(24,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
@@ -23,14 +23,26 @@ calls.w5logic(32,79): error W5L1301: This kind of expression is not allowed. You
 calls.w5logic(33,37): error W5L1301: Unknown with clause `targets`. Only supported: `choices`, `eligable` and `viewer`.
 calls.w5logic(33,60): error W5L1301: Unknown with clause `other`. Only supported: `choices`, `eligable` and `viewer`.
 calls.w5logic(34,36): error W5L1301: Unknown with clause `other`. Only supported: `targets`, `choices`, `eligable` and `viewer`.
-calls.w5logic(35,28): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
-calls.w5logic(35,28): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Void, Label, TargetCharacter, CollectionDepth = 2 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
-calls.w5logic(35,28): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Collection, Void, Label, TargetCharacter, CollectionDepth = 2 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
-calls.w5logic(35,30): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
-calls.w5logic(35,30): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-calls.w5logic(35,34): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
-calls.w5logic(35,34): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetCharacter, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-calls.w5logic(35,38): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
-calls.w5logic(35,38): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetCharacter, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-calls.w5logic(35,42): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
-calls.w5logic(35,42): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetCharacter, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+calls.w5logic(35,31): error W5L1301: two arguments expected
+calls.w5logic(36,9): warning W5L1901: Variable $h is never used and this statement can be removed.
+calls.w5logic(36,18): error W5L1301: At least two arguments expected: the value and what it is checked for
+calls.w5logic(36,18): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Bool, CollectionDepth = 0 })
+calls.w5logic(36,18): error W5L1201: type Void was returned but Bool was expected
+calls.w5logic(36,32): error W5L1301: At least two arguments expected: the value and what it is checked for
+calls.w5logic(36,32): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Bool, CollectionDepth = 0 })
+calls.w5logic(36,32): error W5L1201: type Void was returned but Bool was expected
+calls.w5logic(37,9): warning W5L1901: Variable $r is never used and this statement can be removed.
+calls.w5logic(37,18): error W5L1201: The value of a `let` returns nothing.
+calls.w5logic(38,28): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
+calls.w5logic(38,28): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Void, Label, TargetCharacter, CollectionDepth = 2 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
+calls.w5logic(38,28): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Collection, Void, Label, TargetCharacter, CollectionDepth = 2 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
+calls.w5logic(38,30): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+calls.w5logic(38,30): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+calls.w5logic(38,34): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
+calls.w5logic(38,34): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetCharacter, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+calls.w5logic(38,38): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
+calls.w5logic(38,38): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetCharacter, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+calls.w5logic(38,42): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
+calls.w5logic(38,42): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetCharacter, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+calls.w5logic(38,46): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+calls.w5logic(38,46): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })

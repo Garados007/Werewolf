@@ -499,6 +499,10 @@ internal sealed class BoundLet : BoundStatement
     protected override void CalcPostType(Context context, Type type)
     {
         context.Add(this);
+        // (only Void itself is the type of a value with an error that is already reported)
+        if (Value is not null && Value.PreType.HasFlag(ValueType.Void)
+            && (Value.PreType.Flag != ValueType.Void || Value is BoundIf or BoundIfLet))
+            context.Diagnostics.Error(DiagnosticCodes.Type, Value, "The value of a `let` returns nothing.");
         Value?.SetPostType(context, Value.PreType);
     }
 

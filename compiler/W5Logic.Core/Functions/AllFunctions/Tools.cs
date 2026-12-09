@@ -18,6 +18,16 @@ internal static class Tools
         return value;
     }
 
+    /// <summary>
+    /// The type of the argument limited to <paramref name="allowed"/>; all of them if it has none
+    /// (the type check then reports the argument).
+    /// </summary>
+    public static Binding.Type Common(BoundArgument arg, Binding.ValueType allowed)
+    {
+        var common = arg.PreType & allowed;
+        return common.Flag == Binding.ValueType.None ? allowed : common;
+    }
+
     public static string? ExpectName(Context context, BoundArgument arg)
     {
         if (arg.Value is not BoundName expr)

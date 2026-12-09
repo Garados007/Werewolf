@@ -10,9 +10,9 @@ internal sealed class Has : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -23,14 +23,16 @@ internal sealed class Has : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return consumedType | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
-        Args[0].SetPostType(context, Args[0].PreType.Flag & Binding.ValueType.GLOBAL_TYPES);
+        Args[0].SetPostType(context, Tools.Common(Args[0], Binding.ValueType.GLOBAL_TYPES));
         var mask = Args[0].PreType.Flag.GetLabelMaskFromValueType();
         for (int i = 1; i < Args.Count; i++)
             Args[i].SetPostType(context, Binding.ValueType.LabelType | Binding.ValueType.ExplicitTypeInfo | mask);
@@ -126,9 +128,9 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -139,14 +141,16 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return consumedType | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
-        Args[0].SetPostType(context, Args[0].PreType.Flag & Binding.ValueType.GLOBAL_TYPES);
+        Args[0].SetPostType(context, Tools.Common(Args[0], Binding.ValueType.GLOBAL_TYPES));
         var mask = Args[0].PreType.Flag.GetLabelMaskFromValueType();
         for (int i = 1; i < Args.Count; i++)
             Args[i].SetPostType(context, Binding.ValueType.LabelType | Binding.ValueType.ExplicitTypeInfo | mask);
@@ -249,9 +253,9 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -262,12 +266,14 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return Binding.ValueType.Character | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
         Args[0].SetPostType(context, Binding.ValueType.Character);
         for (int i = 1; i < Args.Count; i++)
@@ -358,9 +364,9 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -371,12 +377,14 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return Binding.ValueType.Character | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
         Args[0].SetPostType(context, Binding.ValueType.Character);
         for (int i = 1; i < Args.Count; i++)
@@ -609,6 +617,9 @@ internal sealed class Filter : IPipedFunction, ICustomArgumentHandler
 
     public Binding.Type SetPostType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
+        // the wrong number of arguments is already reported
+        if (Args.Count != 2)
+            return expected;
         var varName = Tools.ExpectVariable(context, Args[0]);
         if (varName is null)
             return Binding.ValueType.Void;
@@ -684,7 +695,8 @@ internal sealed class Labels : ICallFunction
         var allowed = Binding.ValueType.Mode | Binding.ValueType.Character | Binding.ValueType.Scene |
             Binding.ValueType.Phase | Binding.ValueType.Voting;
 
-        Args.At(0)?.SetPostType(context, allowed & Args.At(0)?.PreType ?? allowed);
+        if (Args.At(0) is { } first)
+            first.SetPostType(context, Tools.Common(first, allowed));
         if (Args.Count > 0)
             Binding.TypeHelper.CheckIfOnlyOneSet(context.Diagnostics, Args[0], Args[0].PreType.Flag, allowed);
     }
@@ -739,7 +751,8 @@ internal sealed class Add : ICallFunction
         var allowed = Binding.ValueType.Mode | Binding.ValueType.Character | Binding.ValueType.Scene |
             Binding.ValueType.Phase | Binding.ValueType.Voting;
 
-        Args.At(0)?.SetPostType(context, allowed & Args.At(0)?.PreType ?? allowed);
+        if (Args.At(0) is { } first)
+            first.SetPostType(context, Tools.Common(first, allowed));
         if (Args.Count > 0)
             Binding.TypeHelper.CheckIfOnlyOneSet(context.Diagnostics, Args[0], Args[0].PreType.Flag, allowed);
 
@@ -943,7 +956,8 @@ internal sealed class Remove : ICallFunction
     {
         var allowed = Binding.ValueType.Mode | Binding.ValueType.Character | Binding.ValueType.Scene |
             Binding.ValueType.Phase | Binding.ValueType.Voting;
-        Args.At(0)?.SetPostType(context, allowed & Args.At(0)?.PreType ?? allowed);
+        if (Args.At(0) is { } first)
+            first.SetPostType(context, Tools.Common(first, allowed));
         if (Args.Count > 0)
             Binding.TypeHelper.CheckIfOnlyOneSet(context.Diagnostics, Args[0], Args[0].PreType.Flag, allowed);
 
