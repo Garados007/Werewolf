@@ -1,0 +1,27 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "AfterBase": {
+      "Target": "Mode"
+    },
+    "FromBase": {
+      "Target": "Mode"
+    }
+  },
+  "Scenes": [
+    "Check"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": []
+}
