@@ -9,53 +9,67 @@ internal sealed class Output(bool lineDirectives = false)
     private readonly System.Text.StringBuilder writer = new();
     private int indent;
     private bool freshLine = true;
-    // the depth of the mapped code blocks and whether a #line directive is active
-    private int mappingDepth;
+    // the source spans of the statements being written (null: not mapped), innermost on top
+    private readonly Stack<SourceSpan?> spans = new();
+    // whether the last written line has a #line span directive
     private bool mapped;
+
+    private sealed record SourceSpan(string Range, string Path);
 
     /// <summary>Write <c>#line</c> directives that point to the w5logic sources.</summary>
     public bool LineDirectives { get; } = lineDirectives;
 
-    /// <summary>Starts a code block whose statements can be mapped to the sources.</summary>
-    public void BeginMapping()
+    /// <summary>
+    /// Starts a statement: every line written until <see cref="EndStatement"/> (except the lines
+    /// of inner statements) is mapped to the place of <paramref name="node"/> in its source. A
+    /// node without a place keeps the mapping of the outer statement.
+    /// </summary>
+    public void BeginStatement(Ast.ISourceNode node)
     {
-        mappingDepth++;
+        if (LineDirectives)
+            spans.Push(Span(node) ?? (spans.Count > 0 ? spans.Peek() : null));
     }
 
-    /// <summary>
-    /// Ends a code block. After the outermost block the following code is mapped to the generated
-    /// file again (<c>#line default</c>).
-    /// </summary>
-    public void EndMapping()
+    /// <summary>Ends the statement of the last <see cref="BeginStatement"/>.</summary>
+    public void EndStatement()
     {
-        mappingDepth = Math.Max(0, mappingDepth - 1);
-        if (mappingDepth > 0 || !mapped)
-            return;
-        if (!freshLine)
-            WriteLine();
-        writer.Append("#line default\n");
-        mapped = false;
+        if (LineDirectives && spans.Count > 0)
+            _ = spans.Pop();
     }
 
-    /// <summary>
-    /// Maps the next line to the place of <paramref name="node"/> in its source with a
-    /// <c>#line (line,column)-(line,column) offset "path"</c> directive. Only at the start of a
-    /// line; the path is the one the caller gave the compiler (absolute for the debugger and the
-    /// coverage tools).
-    /// </summary>
-    public void MapLine(Ast.ISourceNode node)
+    private static SourceSpan? Span(Ast.ISourceNode node)
     {
-        if (!LineDirectives || !freshLine || node.Location is not { } location)
-            return;
+        if (node.Location is not { } location)
+            return null;
         var path = location.File.Path;
         if (path.Length == 0 || path.IndexOfAny(['"', '\n', '\r']) >= 0)
-            return;
+            return null;
         var (startLine, startColumn) = location.Position;
         var (endLine, endColumn) = location.File.Lines.Position(location.Span.End);
-        var offset = indent * 4 + 1;
-        writer.Append(FormattableString.Invariant(
-            $"#line ({startLine},{startColumn})-({endLine},{endColumn}) {offset} \"{path}\"\n"));
-        mapped = true;
+        return new(FormattableString.Invariant($"({startLine},{startColumn})-({endLine},{endColumn})"), path);
+    }
+
+    /// <summary>
+    /// Before a line of code: a <c>#line (line,column)-(line,column) offset "path"</c> directive
+    /// for a line of a mapped statement, <c>#line default</c> for the first line after them. A
+    /// span directive maps only the line after it to the span (the lines below would map to the
+    /// following source lines), so every line of a statement gets its own directive. The path is
+    /// the one the caller gave the compiler (absolute for the debugger and the coverage tools);
+    /// the offset is the column of the code after the indentation.
+    /// </summary>
+    private void WriteLineMapping()
+    {
+        var span = spans.Count > 0 ? spans.Peek() : null;
+        if (span is not null)
+        {
+            writer.Append(FormattableString.Invariant($"#line {span.Range} {indent * 4 + 1} \"{span.Path}\"\n"));
+            mapped = true;
+        }
+        else if (mapped)
+        {
+            writer.Append("#line default\n");
+            mapped = false;
+        }
     }
 
     public void Push()
@@ -74,6 +88,8 @@ internal sealed class Output(bool lineDirectives = false)
             return;
         if (freshLine)
         {
+            if (LineDirectives)
+                WriteLineMapping();
             for (int i = 0; i < indent; i++)
             {
                 writer.Append("    ");

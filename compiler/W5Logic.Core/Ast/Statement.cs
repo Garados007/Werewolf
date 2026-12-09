@@ -388,8 +388,9 @@ internal sealed class ConditionalIfStatement : Statement
         output.WriteBlockBegin();
         foreach (var stmt in Success)
         {
-            output.MapLine(stmt);
+            output.BeginStatement(stmt);
             stmt.Write(output);
+            output.EndStatement();
         }
         output.WriteBlockEnd();
         if (Fail.Count > 0)
@@ -398,8 +399,9 @@ internal sealed class ConditionalIfStatement : Statement
             output.WriteBlockBegin();
             foreach (var stmt in Fail)
             {
-                output.MapLine(stmt);
+                output.BeginStatement(stmt);
                 stmt.Write(output);
+                output.EndStatement();
             }
             output.WriteBlockEnd();
         }

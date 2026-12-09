@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -15,7 +17,7 @@ namespace W5Logic.Tests;
 /// files, no code on errors, cached steps and a deterministic output.
 /// </summary>
 [TestClass]
-public class LogicGeneratorTest
+public partial class LogicGeneratorTest
 {
     private const string Phase = """
         phase P {
@@ -134,7 +136,86 @@ public class LogicGeneratorTest
         IsTrue(directives.Where(x => x != "#line default")
             .All(x => inputs.Any(input => x.EndsWith($" \"{input.Path}\"", StringComparison.Ordinal))),
             string.Join("\n", directives.Take(5)));
-        AreEqual(directives.Count(x => x == "#line default"), code.Split('\n').Count(x => x == "#line default"));
+        CheckLineMapping(tree);
+    }
+
+    [GeneratedRegex(@"^#line \((?<startLine>\d+),\d+\)-\((?<endLine>\d+),\d+\) \d+ ""(?<path>[^""]+)""$")]
+    private static partial Regex SpanDirective();
+
+    /// <summary>
+    /// With the line mapping of Roslyn: every line of code right after a span directive maps into
+    /// the lines of that span (also the continuation lines of a multi-line statement and the lines
+    /// after an inner block), and every other line of code (members, braces of the generated
+    /// classes) is not mapped, so each mapped region is closed by <c>#line default</c>.
+    /// </summary>
+    private static void CheckLineMapping(SyntaxTree tree)
+    {
+        var text = tree.GetText();
+        var mappedLines = 0;
+        for (int i = 0; i < text.Lines.Count; i++)
+        {
+            var line = text.Lines[i];
+            var content = line.ToString();
+            var trimmed = content.TrimStart();
+            if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+                continue;
+            var start = line.Start + content.Length - trimmed.Length;
+            var mapped = tree.GetMappedLineSpan(new TextSpan(start, line.End - start));
+            var directive = i > 0 ? SpanDirective().Match(text.Lines[i - 1].ToString()) : Match.Empty;
+            if (!directive.Success)
+            {
+                IsFalse(mapped.HasMappedPath, $"line {i + 1} is mapped to {mapped}: {content}");
+                continue;
+            }
+            mappedLines++;
+            IsTrue(mapped.HasMappedPath, $"line {i + 1}: {content}");
+            AreEqual(directive.Groups["path"].Value, mapped.Path, $"line {i + 1}");
+            var sourceLine = mapped.StartLinePosition.Line + 1;
+            IsTrue(sourceLine >= int.Parse(directive.Groups["startLine"].Value, CultureInfo.InvariantCulture)
+                && sourceLine <= int.Parse(directive.Groups["endLine"].Value, CultureInfo.InvariantCulture),
+                $"line {i + 1} maps to line {sourceLine}, outside of its statement: {content}");
+        }
+        AreEqual(text.ToString().Contains("// pre:", StringComparison.Ordinal), mappedLines > 0);
+    }
+
+    [TestMethod]
+    public void EveryLineOfAStatementMapsIntoTheStatement()
+    {
+        // a statement over several generated lines (pipe with a lambda) with a nested block,
+        // followed by more functions
+        const string source = """
+            phase P {
+                func start {
+                    if empty(@character | filter($x,
+                        !enabled($x))) {
+                        notify Many;
+                        true
+                    } else {
+                        false
+                    }
+                }
+                func next { phase P }
+                func background { "b" }
+                func theme { "#000000" }
+            }
+
+            """;
+        var path = AbsolutePath("mapping.w5logic");
+        var result = Run([new Input(path, source, "g")]);
+        AreEqual(0, result.Diagnostics.Length, string.Join("\n", result.Diagnostics));
+        var tree = result.GeneratedTrees.Single();
+        var code = tree.GetText().ToString();
+        StringAssert.Contains(code, "#line (3,9)-(9,10) ");
+        StringAssert.Contains(code, "#line (5,13)-(5,");
+        CheckLineMapping(tree);
+        // the lambda of the filter maps into the `if` statement (lines 3 to 9)
+        var lambdas = tree.GetRoot().DescendantNodes()
+            .OfType<Microsoft.CodeAnalysis.CSharp.Syntax.LambdaExpressionSyntax>()
+            .Select(x => x.GetLocation().GetMappedLineSpan())
+            .ToList();
+        IsTrue(lambdas.Count > 0, code);
+        IsTrue(lambdas.All(x => x.Path == path && x.StartLinePosition.Line + 1 is >= 3 and <= 9),
+            string.Join("\n", lambdas));
     }
 
     [TestMethod]
