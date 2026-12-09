@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="W5Logic.GrammarGen.Tests" />
+    <InternalsVisibleTo Include="W5Logic.GrammarCheck.Tests" />
   </ItemGroup>
 
 </Project>
