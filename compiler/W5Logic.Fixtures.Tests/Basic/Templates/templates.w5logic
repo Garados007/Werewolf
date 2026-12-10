@@ -1,0 +1,110 @@
+// Template functions: every check adds `Int` with its name and the computed value to the game.
+mode Mode {
+    character { User }
+}
+phase Phase {
+    // a template at the root
+    func start { #which() == 1 }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+character User {}
+label Int {
+    target { mode }
+    with string name;
+    with int value;
+}
+label Marked { target { character } }
+label Looped { target { character } }
+label Order { target { character } }
+label Named { target { character } }
+label Untaken { target { character } }
+
+/// Adds one.
+/// @param $x the value
+template func inc($x) { $x + 1 }
+/// Names are case-sensitive.
+template func Inc($x) { $x + 1000 }
+template func double($x) { $x + $x }
+template func minus($a, $b) { $a - $b }
+template func inc_double($x) { #double(#inc($x)) }
+/// A body with statements: its variables are its own.
+template func square_plus($x, $y) {
+    let $s = $x * $x;
+    $s + $y
+}
+template func which() { 1 }
+/// Uses `$a` of the place of the call.
+template func plus_a($x) { $x + $a }
+template func marked($c) { $c | has(label Marked) }
+/// A label used twice is copied.
+template func count_twice($l) { length(@character | has($l)) + length(@character | has($l)) }
+/// Uses `$n` in a loop.
+template func times_users($n) { length(for let $_ = @character { $n }) }
+/// Marks the next user with `$l` and returns the number of marked users.
+template func tick($l) {
+    if let $u = get(0, @character | has_not($l)) {
+        add($u, $l);
+        length(@character | has($l))
+    } else {
+        0
+    }
+}
+/// Uses `$b` before `$a`.
+template func ord($a, $b) { ($b * 10) + $a }
+/// Doesn't use `$x` if `$c` is true.
+template func choose($c, $x) { if $c { 0 } else { $x } }
+/// A statement.
+template func add_int($name, $value) { add($game, label Int, name = $name, value = $value); }
+
+abstract scene Base {
+    template func which() { 2 }
+    template func base_value() { 2 }
+    // a template of the base calls a template of the base
+    template func base_inc($x) { #base_value() + $x }
+}
+
+scene Check : Base {
+    phase Phase;
+    // the own template wins over the one of the base
+    template func which() { 3 }
+    func start {
+        let $a = 2;
+        let $s = 5;
+        #add_int("inc", #inc($a));
+        #add_int("Inc", #Inc($a));
+        #add_int("double", #double($a + 1));
+        #add_int("named", #minus(b = 3, a = 10));
+        #add_int("nested", #inc_double($a));
+        #add_int("block", #square_plus(y = 1, x = 3));
+        #add_int("hygiene", #square_plus(2, 0));
+        #add_int("s", $s);
+        #add_int("free", #plus_a(10));
+        #add_int("pipe", $a | #inc() | #double());
+        #add_int("pipe argument", $a | #minus(1));
+        #add_int("which", #which());
+        #add_int("base_inc", #base_inc(10));
+        // the argument marks one user: it is computed once although it is used twice
+        #add_int("once", #double(if let $u = get(0, @character | has_not(label Marked)) {
+            add($u, label Marked);
+            length(@character | has(label Marked))
+        } else {
+            0
+        }));
+        // the argument is used once, but in a loop: it is computed once
+        #add_int("loop", #times_users(if let $u = get(0, @character | has_not(label Looped)) {
+            add($u, label Looped);
+            1
+        } else {
+            0
+        }));
+        // arguments with an effect are computed once, in the order of the call
+        #add_int("order", #ord(#tick(label Order), #tick(label Order)));
+        #add_int("order named", #ord(b = #tick(label Named), a = #tick(label Named)));
+        let $true = true;
+        #add_int("untaken", #choose($true, #tick(label Untaken)));
+        #add_int("pipe then filter", length(@character | #marked() | filter($x, true)));
+        #add_int("label twice", #count_twice(label Marked));
+    }
+}

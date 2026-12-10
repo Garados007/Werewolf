@@ -5,7 +5,7 @@ namespace W5Logic.Tests;
 /// diagnostics. The output of the real logic is checked by <see cref="GoldenTest"/>.
 /// </summary>
 [TestClass]
-public class CompilationTest
+public partial class CompilationTest
 {
     /// <summary>A phase with every required func; <c>start</c> is <paramref name="start"/>.</summary>
     private static string Phase(string start = "true") => $$"""
@@ -49,10 +49,8 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("template func t($a) { $a }", 1, "A template function")]
     [DataRow("invariant i { true }", 1, "An invariant")]
     [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
-    [DataRow("character C { template func t() { 1 } }", 15, "A template function")]
     [DataRow("label L { target { } }", 11, "An empty label target")]
     public void ReportsUnsupportedDeclarations(string declaration, int column, string what)
     {
@@ -64,14 +62,14 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("#t(1)", "#t(1)", "A template call")]
-    [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
-    public void ReportsUnsupportedExpressions(string start, string part, string what)
+    [DataRow("#t(1)", "#t(1)")]
+    [DataRow("@character | #t() | count() == 1", "#t()")]
+    public void ReportsUnknownTemplates(string start, string part)
     {
         var source = Phase(start);
         var result = Compile(("a.w5logic", source));
         var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
-        AreEqual($"a.w5logic(2,{column}): error W5L1001: {what} is not supported yet.", Format(result));
+        AreEqual($"a.w5logic(2,{column}): error W5L1105: Template `#t` not defined.", Format(result));
     }
 
     [TestMethod]
@@ -582,7 +580,10 @@ public class CompilationTest
 
     /// <summary>The notifications of a class in the order of the code.</summary>
     private static string Notifications(string code)
-        => string.Join(" ", System.Text.RegularExpressions.Regex.Matches(code, "CoreNotification\\(null, \"([a-z0-9]+)\"\\)").Select(x => x.Groups[1].Value));
+        => string.Join(" ", NotificationPattern().Matches(code).Select(x => x.Groups[1].Value));
+
+    [System.Text.RegularExpressions.GeneratedRegex("CoreNotification\\(null, \"([a-z0-9]+)\"\\)")]
+    private static partial System.Text.RegularExpressions.Regex NotificationPattern();
 
     /// <summary>
     /// The parts of a merged func run in declaration order: the bases as listed, each with its

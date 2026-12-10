@@ -161,13 +161,21 @@ public static class Compilation
 
         // bind the declarations and code blocks
         var symbols = new List<Binding.Symbol>();
+        var templates = new List<Binding.BoundTemplate>();
         foreach (var (file, tree) in trees)
-            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics));
+            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, templates));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();
 
-        var program = new Binding.BoundProgram(symbols, diagnostics);
+        var program = new Binding.BoundProgram(symbols, diagnostics, templates);
+        // the calls of the template functions are replaced by their bodies before the types are
+        // checked; an error in a template or a call stops here like an error of the binder
+        var count = diagnostics.Items.Count;
+        Binding.TemplateExpander.Expand(program);
+        if (diagnostics.Items.Skip(count).Any(x => x.IsError))
+            return null;
+        cancellation.ThrowIfCancellationRequested();
         DocWriter.Check(program);
         if (options.WriteDocs)
         {

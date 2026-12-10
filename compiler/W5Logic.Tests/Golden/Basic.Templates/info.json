@@ -1,0 +1,39 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "Int": {
+      "Target": "Mode"
+    },
+    "Looped": {
+      "Target": "Character"
+    },
+    "Marked": {
+      "Target": "Character"
+    },
+    "Named": {
+      "Target": "Character"
+    },
+    "Order": {
+      "Target": "Character"
+    },
+    "Untaken": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Check"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": []
+}

@@ -74,8 +74,8 @@ internal sealed class VariableNames
 
     private void Declare(IVariableDeclaration node, string name, Scope scope)
     {
-        // `$x` → `x`, the discard of a loop `$_` → `_`
-        var csharp = name.Substring(1);
+        // `$x` → `x`, the discard of a loop `$_` → `_`, a variable of an inlined template `_t_x`
+        var csharp = CompilerNames.IsGenerated(name) ? CompilerNames.CSharp(name) : name.Substring(1);
         _ = names.Add(csharp);
         declarations.Add((node, csharp, scope));
     }
@@ -147,6 +147,10 @@ internal sealed class VariableNames
                     Node(statement, fail);
                 return;
             }
+            case BoundBlockExpression expression:
+                // with a value it is a lambda
+                Block(expression.Block, new Scope(scope, isFunction: !expression.PostType.HasFlag(ValueType.Void)));
+                return;
             case BoundPipe pipe:
                 Node(pipe.Left, scope);
                 // the arguments of a pipe call may be a lambda (filter): names may repeat there

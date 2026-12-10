@@ -45,11 +45,20 @@ internal static class CodeEmitter
         for (int i = 0; i < statements.Count; i++)
         {
             output.BeginStatement(statements[i]);
+            var unused = false;
             if (hasReturn && i + 1 == statements.Count)
                 output.Write("return ");
             else if (discard && i + 1 == statements.Count)
                 output.Write("_ = ");
+            else if (IsUnusedValue(statements[i]))
+            {
+                // a value without effect is no C# statement (CS0201)
+                unused = true;
+                output.Write("_ = (");
+            }
             output.Emit(statements[i]);
+            if (unused)
+                output.Write(")");
             if (statements[i] is IBoundExpression ||
                 (statements[i] is BoundIfLet ifLet && !ifLet.PostType.HasFlag(ValueType.Void)) ||
                 (statements[i] is BoundIf @if && !@if.PostType.HasFlag(ValueType.Void))
@@ -58,6 +67,17 @@ internal static class CodeEmitter
             output.EndStatement();
         }
     }
+
+    /// <summary>
+    /// An expression statement whose value is not used and that changes nothing (<c>1</c> in
+    /// <c>{ add(...); 1 }</c> where no value is expected). The statements that are written as C#
+    /// statements (<c>if</c>, <c>for</c>, a block) and the calls with an effect are none.
+    /// </summary>
+    private static bool IsUnusedValue(IBoundStatement statement)
+        => statement is IBoundExpression and not (BoundIf or BoundIfLet or BoundFor or BoundBlockExpression)
+            && statement.PostType.HasFlag(ValueType.Void)
+            && !statement.PreType.HasFlag(ValueType.Void)
+            && !statement.PreType.HasFlag(ValueType.Mutable);
 
     /// <summary>
     /// Writes the statements of a block; the last one is returned unless the block is expected to
@@ -152,9 +172,26 @@ internal static class CodeEmitter
             // the integers of the logic are 64 bit
             case BoundInteger x: output.Write(x.Value.Text + "L"); break;
             case BoundTypedName x: TypedName(output, x); break;
+            case BoundBlockExpression x: BlockExpression(output, x); break;
             default:
                 throw new InvalidOperationException($"Unexpected node {node.GetType().Name}");
         }
+    }
+
+    /// <summary>
+    /// Writes a value at a place that gives a C# collection expression no type (the receiver of
+    /// <c>.Select</c>, the collection of a <c>foreach</c>): an empty collection is written with its
+    /// type, every other value as usual.
+    /// </summary>
+    private static void EmitReceiver(this Output output, IBoundStatement node)
+    {
+        if (node is BoundCollection { Values.Count: 0 } collection)
+        {
+            output.Write("new ");
+            output.WriteType(collection.PostType, true);
+            output.Write("()");
+        }
+        else output.Emit(node);
     }
 
     private static void EmitOptional(Output output, IBoundStatement? node)
@@ -167,6 +204,7 @@ internal static class CodeEmitter
     private static string Variable(BoundVariable variable)
         => variable.Declaration is { } declaration ? Name(declaration, variable.Name.Text)
             : variable.Name.Text == "$this" ? "this"
+            : CompilerNames.IsGenerated(variable.Name.Text) ? CompilerNames.CSharpUnique(variable.Name.Text)
             : $"@{variable.Name.Text[1..]}";
 
     /// <summary>The C# name of a declared variable (see <see cref="VariableNames"/>).</summary>
@@ -196,7 +234,7 @@ internal static class CodeEmitter
             if (node.With.TryGetValue("targets", out var tar))
             {
                 output.Write($"foreach (var _target in ");
-                output.Emit(tar);
+                output.EmitReceiver(tar);
                 output.WriteLine($")");
             }
             else output.WriteLine($"foreach (var _target in Voting_{node.Name.Text}.GetTargets(game))");
@@ -208,8 +246,9 @@ internal static class CodeEmitter
         if (node.With.TryGetValue("choices", out var exp))
         {
             output.Write(", choices: ");
-            output.Emit(exp);
-            if (!exp.PreType.Flag.HasFlag(ValueType.Option))
+            output.EmitReceiver(exp);
+            // (an empty collection is written with the type of the options)
+            if (!exp.PreType.Flag.HasFlag(ValueType.Option) && exp is not BoundCollection { Values.Count: 0 })
             {
                 output.Push();
                 output.WriteLine(".Select(_x => (Werewolf.Theme.VoteOption)new Werewolf.Theme.CharacterOption(game, _x))");
@@ -244,7 +283,8 @@ internal static class CodeEmitter
     {
         output.WriteLine($"game.SendEvent(new Werewolf.Theme.Events.PlayerNotification(\"{node.Name.Text}\",");
         output.Push();
-        EmitOptional(output, node.Value);
+        if (node.Value is not null)
+            output.EmitReceiver(node.Value);
         output.WriteLine();
         output.WriteLine(".Select(x => game.TryGetId(x))");
         output.WriteLine(".Where(x => x.HasValue)");
@@ -356,6 +396,28 @@ internal static class CodeEmitter
             output.WriteBlockEnd();
             output.Write("))()");
         }
+    }
+
+    /// <summary>
+    /// An inlined template: a C# block, or with a value a lambda that is called at once (like
+    /// <c>if</c>). The statements of the block map to the template (<c>#line</c>).
+    /// </summary>
+    private static void BlockExpression(Output output, BoundBlockExpression node)
+    {
+        if (node.PostType.HasFlag(ValueType.Void))
+        {
+            output.WriteBlockBegin();
+            output.EmitBlock(node.Block, hasReturn: false);
+            output.WriteBlockEnd();
+            return;
+        }
+        output.Write("(new Func<");
+        output.WriteType(node.PostType);
+        output.Write(">(() =>");
+        output.WriteBlockBegin();
+        output.EmitBlock(node.Block, hasReturn: true);
+        output.WriteBlockEnd();
+        output.Write("))()");
     }
 
     private static void For(Output output, BoundFor node)

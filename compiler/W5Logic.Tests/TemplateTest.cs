@@ -1,0 +1,292 @@
+namespace W5Logic.Tests;
+
+/// <summary>
+/// Template functions (issue #102): where a call finds its template, how it is inlined and that
+/// the generated C# compiles. The runtime behavior is tested by the fixture <c>Basic/Templates</c>.
+/// </summary>
+[TestClass]
+public class TemplateTest
+{
+    private const string Phase = """
+        phase P {
+            func start { true }
+            func next { phase P }
+            func background { "b" }
+            func theme { "#000000" }
+        }
+
+        """;
+
+    private static CompileResult Compile(params (string Path, string Text)[] sources)
+        => Compilation.Compile(sources, new CompileOptions { Namespace = "Test" });
+
+    private static string Format(CompileResult result)
+        => string.Join("\n", result.Diagnostics);
+
+    /// <summary>The code of one generated class.</summary>
+    private static string Class(string code, string name)
+    {
+        var start = code.IndexOf($"public sealed class {name} ", StringComparison.Ordinal);
+        IsTrue(start >= 0, $"{name} not found");
+        var end = code.IndexOf("public sealed class ", start + 1, StringComparison.Ordinal);
+        return end < 0 ? code[start..] : code[start..end];
+    }
+
+    [TestMethod]
+    public void ACallFindsTheTemplateOfTheElementThenOfTheClosestBaseThenAtTheRoot()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            template func v() { 1000 }
+            abstract character A { template func v() { 1 } }
+            abstract character B { template func v() { 2 } }
+            abstract character AA : A { }
+            character FirstListed : A, B { func create { add($this, label L, n = #v()); } }
+            character Order : B, A { func create { add($this, label L, n = #v()); } }
+            character Closest : AA, B { func create { add($this, label L, n = #v()); } }
+            character Root { func create { add($this, label L, n = #v()); } }
+            character Own : A { template func v() { 5 } func create { add($this, label L, n = #v()); } }
+            """), ("b.w5logic", """
+            // a base in another file
+            character OtherFile : AA { func create { add($this, label L, n = #v()); } }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(Class(code, "Character_FirstListed"), "n: 1L");
+        StringAssert.Contains(Class(code, "Character_Order"), "n: 2L");
+        StringAssert.Contains(Class(code, "Character_Closest"), "n: 2L");
+        StringAssert.Contains(Class(code, "Character_Root"), "n: 1000L");
+        StringAssert.Contains(Class(code, "Character_Own"), "n: 5L");
+        StringAssert.Contains(Class(code, "Character_OtherFile"), "n: 1L");
+    }
+
+    [TestMethod]
+    public void TemplatesInSequencesAndEventsAndEveryKindOfBodyCompile()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            label M { target { character } }
+            /// notify with a variable that is the argument: computed into a variable
+            template func tell($id) { notify $id; }
+            /// a filter and `if let` with their own variables
+            template func first_marked($c) {
+                if let $x = get(0, $c | filter($y, has($y, label M))) { $x } else { $this }
+            }
+            template func twice($x) { $x + $x }
+            template func each($c) { for let $x = $c { add($x, label M); } }
+            character C {
+                template func count() { length(@character | filter($x, has($x, label M))) }
+                func create {
+                    #tell("a" | #id());
+                    let $x = #twice(#twice(length(@character)));
+                    add($this, label L, n = #twice($x) + #twice(#count()));
+                    #each(@character);
+                    add(#first_marked(@character), label M);
+                    for let $c = @character {
+                        #each({ $c });
+                        add($c, label L, n = #twice(1));
+                    }
+                    let $all = @character | filter($c, #twice(length(@character)) == #count());
+                    if #count() > 0 {
+                        spawn sequence S(#twice(1) | #pick($all));
+                    }
+                }
+            }
+            template func id($x) { $x }
+            template func pick($i, $c) { if let $x = get($i, $c) { $x } else { $this } }
+            sequence S {
+                template func mark($c) { add($c, label M); }
+                step a { #mark($target); #tell("b"); }
+            }
+            event E {
+                template func ok() { true }
+                func enable { #ok() }
+                func finished { #ok() }
+                target phase P {
+                    step a { #tell("c"); }
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        // the variables of a template have C# names that the logic can't use
+        StringAssert.Contains(code, "var @x = ");
+        StringAssert.Contains(code, "var @_t_x = ");
+        // the collection argument is computed once before the body
+        StringAssert.Contains(code, "var @_t_c = (game.EnabledCharacters).AsList();");
+        StringAssert.Contains(code, "foreach (var @_t_x in @_t_c)");
+        StringAssert.Contains(code, ".Where(_t_y_");
+        // the id of a notify is a variable
+        StringAssert.Contains(code, "var @_t_id = (\"a\");");
+    }
+
+    [TestMethod]
+    public void ACallWithAnErrorInsideTheTemplateNamesTheCall()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            template func bad($c) { $c + "x" }
+            character C {
+                func view {
+                    if #bad(1) == 2 { character C } else { character C }
+                }
+            }
+            """));
+        AreEqual(
+            "a.w5logic(7,30): error W5L1201: type String was returned but Int was expected (in template `#bad` called at a.w5logic(10,12))",
+            Format(result));
+    }
+
+    [TestMethod]
+    public void AValueThatIsNotUsedIsDiscardedInCSharp()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            label M { target { character } }
+            template func mark($c) { add($c, label M); 1 }
+            character C {
+                func create {
+                    #mark($this);
+                    add($this, label L, n = #mark($this));
+                    if has($this, label M) { add($this, label M); 1 } else { 2 };
+                    add($this, label M);
+                }
+            }
+            """));
+        // the value of the template is used by one call: no warning in the template (line 9);
+        // the values of the `if` that is not in a template are reported
+        AreEqual("14 14", string.Join(" ", result.Diagnostics.Select(x => x.Line)), Format(result));
+        IsFalse(result.HasErrors);
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "_ = (1L);");
+        StringAssert.Contains(code, "_ = (2L);");
+    }
+
+    [TestMethod]
+    public void AWarningInATemplateIsReportedOnceWithoutTheCalls()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            template func t($a) { let $unused = 1; $a }
+            character C {
+                func view {
+                    if #t(true) && #t(true) { character C } else { character C }
+                }
+            }
+            """));
+        AreEqual("a.w5logic(7,23): warning W5L1901: Variable $unused is never used and this statement can be removed.", Format(result));
+    }
+
+    [TestMethod]
+    public void ATemplateThatHidesATemplateThatTheBaseCallsIsAWarning()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            abstract character Base {
+                template func value() { 1 }
+                func create { add($this, label L, n = #value()); }
+            }
+            character C : Base {
+                template func value() { 2 }
+            }
+            character D : Base {
+                template func other() { 3 }
+            }
+            """));
+        AreEqual(
+            "a.w5logic(13,19): warning W5L1101: `#value` doesn't change the code of character Base: it keeps calling the template of character Base (a call looks for the template where the code is written).",
+            Format(result));
+        // the code of the base calls the template of the base
+        IsFalse(result.Code.Single().Text.Contains("n: 2L", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow("let $a = length({});", "{}")]
+    [DataRow("let $a = if has($this, label M) { {} } else { {} };", "{}")]
+    [DataRow("let $a = #wrap({});", "{}")]
+    public void AnEmptyCollectionWithoutAKnownTypeIsAnError(string statement, string part)
+    {
+        var line = $"    func create {{ {statement} add($this, label L, n = length($a)); }}";
+        var result = Compile(("a.w5logic", Phase + $$"""
+            label L { target { character } with int n; }
+            label M { target { character } }
+            template func wrap($x) { $x }
+            character C {
+            {{line}}
+            }
+            """));
+        StringAssert.StartsWith(Format(result),
+            $"a.w5logic(11,{line.IndexOf(part, StringComparison.Ordinal) + 1}): error W5L1201: The type of an empty collection can't be inferred here.");
+        IsFalse(result.Diagnostics.Any(x => !x.IsError && x.Code != "W5L1901"));
+    }
+
+    [TestMethod]
+    public void AnEmptyCollectionWhereCSharpCantInferItsTypeIsWrittenWithItsType()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            voting V { func choice { } func empty { } }
+            voting VE { target each; func choice { } func empty { } }
+            template func none() { {} }
+            character C {
+                func create {
+                    notify character X(#none());
+                    spawn voting V with choices({}) with eligable({}) with viewer({});
+                    spawn voting VE with targets({});
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "new List<Werewolf.Theme.Character>()\n");
+        StringAssert.Contains(code, "choices: new List<Werewolf.Theme.VoteOption>(), eligable: []");
+        StringAssert.Contains(code, "foreach (var _target in new List<Werewolf.Theme.Character>())");
+    }
+
+    [TestMethod]
+    public void TemplatesCantDeclareTheVariablesOfTheFunc()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            template func t() { let $this = 1; $this }
+            """));
+        AreEqual("a.w5logic(7,25): error W5L1202: Cannot redefine variable $this", Format(result));
+    }
+
+    [TestMethod]
+    public void EveryVariableOfAFuncIsAnImplicitVariable()
+    {
+        var result = Compilation.Compile([("a.w5logic", Phase)], new CompileOptions { WriteDocs = true });
+        var methods = result.Docs.Single(x => x.HintName == "Node-Methods.md").Text;
+        var names = methods.Split('\n')
+            .Where(x => x.StartsWith("- `$", StringComparison.Ordinal))
+            .Select(x => x[3..x.IndexOf('`', 3)])
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+        AreEqual(string.Join(" ", names), string.Join(" ", names.Where(Validator.ImplicitVariables.Contains)));
+    }
+
+    [TestMethod]
+    public void TooManyNestedCallsAreAnError()
+    {
+        // each level calls the one below twice: 2^20 calls
+        var templates = string.Concat(Enumerable.Range(1, 20).Select(i => $"template func t{i}($x) {{ #t{i - 1}($x) + #t{i - 1}($x) }}\n"));
+        var result = Compile(("a.w5logic", Phase + """
+            template func t0($x) { $x }
+            character C { func create { let $a = #t20(1); } }
+
+            """ + templates));
+        StringAssert.Contains(Format(result), "error W5L1301: Too many template calls to inline (more than 10000); the templates call each other too often.");
+        AreEqual(1, result.Diagnostics.Count, Format(result));
+    }
+
+    [TestMethod]
+    public void AnUncalledTemplateIsCheckedForNamesArgumentsAndLoopsButNotForTypes()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            template func unused($a) { $a + "x" }
+            """));
+        // the types of a template are checked where it is called
+        AreEqual("", Format(result));
+        IsFalse(result.Code.Single().Text.Contains("\"x\"", StringComparison.Ordinal));
+    }
+}

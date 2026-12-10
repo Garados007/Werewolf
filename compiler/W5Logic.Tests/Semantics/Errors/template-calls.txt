@@ -1,0 +1,11 @@
+template-calls.w5logic(10,18): error W5L1105: Template `#missing` not defined.
+template-calls.w5logic(11,26): error W5L1301: `#inc` takes 1 argument.
+template-calls.w5logic(12,30): error W5L1301: The argument `x` is given twice.
+template-calls.w5logic(13,23): error W5L1301: `#inc` has no argument `y`. Arguments: `x`
+template-calls.w5logic(14,30): error W5L1301: A positional argument can't follow a named argument.
+template-calls.w5logic(15,18): error W5L1301: The argument `x` of `#inc` is missing.
+template-calls.w5logic(16,24): error W5L1301: `#none` takes 0 arguments.
+template-calls.w5logic(17,18): error W5L1301: The template `#notifies` can only be called as a statement: its body has a `notify` statement.
+template-calls.w5logic(18,18): error W5L1301: The template `#notifies` can only be called as a statement: its body has a `notify` statement.
+template-calls.w5logic(19,18): error W5L1301: `#none` takes 0 arguments.
+template-calls.w5logic(21,9): error W5L1105: Template `#Inc` not defined.

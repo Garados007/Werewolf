@@ -87,6 +87,12 @@ internal abstract class Symbol(SymbolKind kind, Identifier name, bool isAbstract
 
     public List<Identifier> Bases { get; } = [];
 
+    /// <summary>
+    /// The template functions declared in the element (not the ones of its bases; they are found
+    /// by <see cref="TemplateExpander"/>).
+    /// </summary>
+    public List<BoundTemplate> Templates { get; } = [];
+
     /// <summary>The doc comment of the declaration.</summary>
     public DocComment? Doc { get; set; }
 
@@ -375,6 +381,34 @@ internal sealed class BoundWith(Identifier type, Identifier name, Location locat
             _ => throw new InvalidOperationException($"Cannot convert type {Type.Text}"),
         };
     }
+}
+
+/// <summary>
+/// <c>template func name($a, $b) { ... }</c> at the root (<see cref="Owner"/> is <c>null</c>) or
+/// in an element. A call <c>#name(...)</c> is replaced by the body before the types are checked
+/// (<see cref="TemplateExpander"/>).
+/// </summary>
+internal sealed class BoundTemplate(Identifier name, IReadOnlyList<Identifier> parameters, BoundBlock body, Location location, TemplateSyntax syntax, Symbol? owner)
+    : ISourceNode
+{
+    public Identifier Name { get; } = name;
+
+    /// <summary>The parameters with their <c>$</c>.</summary>
+    public IReadOnlyList<Identifier> Parameters { get; } = parameters;
+
+    public BoundBlock Body { get; } = body;
+
+    public Location? Location { get; } = location;
+
+    public TemplateSyntax Syntax { get; } = syntax;
+
+    /// <summary>The element that declares the template; <c>null</c> at the root.</summary>
+    public Symbol? Owner { get; } = owner;
+
+    public DocComment? Doc { get; init; }
+
+    /// <summary><c>#name</c> for the messages.</summary>
+    public string Display => "#" + Name.Text;
 }
 
 /// <summary><c>func name { ... }</c></summary>
