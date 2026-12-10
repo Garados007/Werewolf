@@ -1,0 +1,34 @@
+// The invariants of the werewolf modes: rules that hold at every stable point of a game. The
+// scenario tests check them; the live server never runs them.
+
+/// A player sees the true role of another player or `Unknown`.
+invariant SeenRoles {
+    for let $viewer = @all_character {
+        for let $target = @all_character {
+            let $seen = seen_role($viewer, $target);
+            assert($seen == role($target) || $seen == character Unknown,
+                "a player sees the true role or Unknown", viewer = $viewer, target = $target, seen = $seen);
+        }
+    }
+}
+
+/// At most one player is the major.
+invariant OneMajor {
+    let $majors = @all_character | has(label Major);
+    assert(length($majors) <= 1, "at most one major", majors = $majors);
+}
+
+/// Only enabled players vote. A dying player stays enabled until the death sequences ran, so
+/// the hunter can still shoot and the major can still pass on the title.
+invariant EnabledVoters {
+    for let $v = @voting {
+        for let $voter = voters($v) {
+            assert(enabled($voter), "a voter is enabled", voting = $v, voter = $voter);
+        }
+        for let $c = @all_character {
+            if let $choice = choice($v, $c) {
+                assert(enabled($c), "a disabled player doesn't vote", voting = $v, voter = $c, choice = $choice);
+            }
+        }
+    }
+}
