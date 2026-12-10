@@ -933,14 +933,6 @@ public sealed class Scene_NightKills : Scene
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            if ((@victim).Labels.Contains<Label_OldManAdditionalLive>())
-            {
-                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Remove<Label_OldManAdditionalLive>(game, @victim);
-                Werewolf.Theme.Tools.Remove<Label_WerewolfSelectedTarget>(game, @victim);
-            }
-            ;
             if ((@victim).Labels.Contains<Label_ProtectedByHealer>())
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -953,6 +945,14 @@ public sealed class Scene_NightKills : Scene
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 Werewolf.Theme.Tools.Remove<Label_HealPotionTarget>(game, @victim);
+                Werewolf.Theme.Tools.Remove<Label_WerewolfSelectedTarget>(game, @victim);
+            }
+            ;
+            if (((@victim).Labels.Contains<Label_WerewolfSelectedTarget>() && (@victim).Labels.Contains<Label_OldManAdditionalLive>()))
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_OldManAdditionalLive>(game, @victim);
                 Werewolf.Theme.Tools.Remove<Label_WerewolfSelectedTarget>(game, @victim);
             }
             ;

@@ -6,11 +6,6 @@ scene NightKills {
     func start {
         // check if we have any victims of werewolves
         for let $victim = @character | has(label WerewolfSelectedTarget) {
-            // use the additional live of the old man
-            if has($victim, label OldManAdditionalLive) {
-                remove($victim, label OldManAdditionalLive);
-                remove($victim, label WerewolfSelectedTarget);
-            }
             // healer has protected him
             if has($victim, label ProtectedByHealer) {
                 remove($victim, label WerewolfSelectedTarget);
@@ -18,6 +13,11 @@ scene NightKills {
             // safe him using a witch potion
             if has($victim, label HealPotionTarget) {
                 remove($victim, label HealPotionTarget);
+                remove($victim, label WerewolfSelectedTarget);
+            }
+            // use the additional live of the old man, only if nothing else saved him
+            if has($victim, label WerewolfSelectedTarget) && has($victim, label OldManAdditionalLive) {
+                remove($victim, label OldManAdditionalLive);
                 remove($victim, label WerewolfSelectedTarget);
             }
         }
