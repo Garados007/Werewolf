@@ -237,6 +237,7 @@ internal sealed class Binder
                 var mode = new ModeSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
                 mode.Characters.AddRange(node.Members.Where(x => x.Kind?.Text == "character").SelectMany(x => x.Names.Select(GetId)));
                 mode.Wins.AddRange(node.Members.Where(x => x.Kind?.Text == "win").SelectMany(x => x.Names.Select(GetId)));
+                mode.Flags.AddRange(node.Members.Where(x => x.Kind?.Text == "flag").SelectMany(x => x.Names.Select(GetId)));
                 symbol = WithBases(mode, node.Bases);
                 break;
             case PhaseSyntax node:

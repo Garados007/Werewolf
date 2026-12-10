@@ -139,6 +139,9 @@ internal sealed class ModeSymbol(Identifier name, bool isAbstract, Location loca
 
     public List<Identifier> Wins { get; } = [];
 
+    /// <summary>The flags the mode sets (<c>flag { A, B }</c>); <c>#if</c> tests them.</summary>
+    public List<Identifier> Flags { get; } = [];
+
     public new ModeSymbol Resolved => (ModeSymbol)base.Resolved;
 
     internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
@@ -147,6 +150,7 @@ internal sealed class ModeSymbol(Identifier name, bool isAbstract, Location loca
         var all = bases.Cast<ModeSymbol>().ToList();
         result.Characters.AddRange(Distinct(Characters.Concat(all.SelectMany(x => x.Characters))));
         result.Wins.AddRange(Distinct(Wins.Concat(all.SelectMany(x => x.Wins))));
+        result.Flags.AddRange(Distinct(Flags.Concat(all.SelectMany(x => x.Flags))));
         return result;
     }
 }
