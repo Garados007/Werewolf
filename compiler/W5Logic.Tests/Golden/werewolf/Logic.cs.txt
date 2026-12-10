@@ -776,9 +776,16 @@ public sealed class Scene_DayKills : Scene
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if (@victim is Character_OldMan)
             {
-                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 Werewolf.Theme.Tools.Add(game, @victim, new Label_OldManKilledByVillage());
+                foreach (var @char in game.AllCharacters)
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Remove<Label_ProtectedByHealer>(game, @char);
+                }
+                ;
             }
             ;
             Werewolf.Theme.Tools.Remove<Label_DailyVictim>(game, @victim);
@@ -926,15 +933,32 @@ public sealed class Scene_NightKills : Scene
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            if ((@victim).Labels.Contains<Label_OldManAdditionalLive>())
-            {
-                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Remove<Label_OldManAdditionalLive>(game, @victim);
-                Werewolf.Theme.Tools.Remove<Label_WerewolfSelectedTarget>(game, @victim);
-            }
-            ;
-            if ((@victim).Labels.Contains<Label_ProtectedByHealer>())
+            var @protected = ((!(game.AllCharacters
+                .Where(_x => _x is Character_OldMan)
+                .Where(_x => _x.Labels.Contains<Label_OldManKilledByVillage>())
+            ).Any() && (@victim).Labels
+                .Where(@lbl =>
+                {
+                    return (new Func<bool>(() =>
+                    {
+                        if ((Werewolf.Theme.Tools.GetField<Label_ProtectedByHealer, Werewolf.Theme.Character>(@lbl, _x => _x.Member_healer)).TryPickT0(out var @healer, out _))
+                        {
+                            // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                            // post: Type { Flag = Bool, CollectionDepth = 0 }
+                            return (@healer).Enabled;
+                        }
+                        else
+                        {
+                            // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                            // post: Type { Flag = Bool, CollectionDepth = 0 }
+                            return false;
+                        }
+                    }
+                    ))();
+                })
+                .Any()
+            ));
+            if (@protected)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -946,6 +970,14 @@ public sealed class Scene_NightKills : Scene
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 Werewolf.Theme.Tools.Remove<Label_HealPotionTarget>(game, @victim);
+                Werewolf.Theme.Tools.Remove<Label_WerewolfSelectedTarget>(game, @victim);
+            }
+            ;
+            if (((@victim).Labels.Contains<Label_WerewolfSelectedTarget>() && (@victim).Labels.Contains<Label_OldManAdditionalLive>()))
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_OldManAdditionalLive>(game, @victim);
                 Werewolf.Theme.Tools.Remove<Label_WerewolfSelectedTarget>(game, @victim);
             }
             ;
@@ -1984,63 +2016,6 @@ public sealed class Label_HealPotionTarget : Werewolf.Theme.Labels.ILabel, Werew
 
 }
 
-public sealed class Label_DeathPotionTarget : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
-{
-    public override bool Equals(object? obj)
-    {
-        return obj is Label_DeathPotionTarget other;
-    }
-
-    public override int GetHashCode()
-    {
-        var hash = new HashCode();
-        hash.Add(nameof(Label_DeathPotionTarget));
-        return hash.ToHashCode();
-    }
-
-    public List<Character> Visible { get; } = [];
-
-    public string Name => "DeathPotionTarget";
-
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
-        => viewer is null ?
-            CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
-
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
-    {
-        if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
-            return true;
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-        // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return (new Func<bool>(() =>
-        {
-            if ((@viewer).TryPickT0(out var @target, out _))
-            {
-                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-                // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return @target is Character_Witch;
-            }
-            else
-            {
-                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-                // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
-            }
-        }
-        ))();
-    }
-
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
-    {
-    }
-
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
-    {
-    }
-
-}
-
 public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
 {
     public override bool Equals(object? obj)
@@ -2099,6 +2074,37 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             game.AddSequence(new Sequence_ScapeGoatKill(game, @target));
         }
         ;
+        if (@target is Character_Healer)
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            foreach (var @char in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                foreach (var @lbl in (@char).Labels)
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    if ((Werewolf.Theme.Tools.GetField<Label_ProtectedByHealer, Werewolf.Theme.Character>(@lbl, _x => _x.Member_healer)).TryPickT0(out var @healer, out _))
+                    {
+                        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        if ((@healer == @target))
+                        {
+                            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                            Werewolf.Theme.Tools.Remove(game, @char, @lbl);
+                        }
+                        ;
+                    }
+                    ;
+                }
+                ;
+            }
+            ;
+        }
+        ;
         foreach (var @crush in (@target).Labels
             .Where(@x =>
             {
@@ -2112,17 +2118,23 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @partner, new Label_Killed());
-                game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledByLove",
-                    new List<Werewolf.Theme.Character>()
-                    {
-                        @partner,
-                    }
-                    .Select(x => game.TryGetId(x))
-                    .Where(x => x.HasValue)
-                    .Select(x => x!.Value)
-                    .ToArray()
-                ));
+                if (!(@partner).Labels.Contains<Label_Killed>())
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Add(game, @partner, new Label_Killed());
+                    game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledByLove",
+                        new List<Werewolf.Theme.Character>()
+                        {
+                            @partner,
+                        }
+                        .Select(x => game.TryGetId(x))
+                        .Where(x => x.HasValue)
+                        .Select(x => x!.Value)
+                        .ToArray()
+                    ));
+                }
+                ;
             }
             ;
         }
@@ -2688,22 +2700,7 @@ public sealed class Character_Oracle : Character
     {
         // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-        return (new Func<System.Type>(() =>
-        {
-            if (@viewer is Character_Healer)
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Healer);
-            }
-            else
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Unknown);
-            }
-        }
-        ))();
+        return typeof(Character_Unknown);
     }
 
     public static bool IsEnabled(GameRoom game)
@@ -4744,7 +4741,6 @@ public sealed class Voting_DailyVoting : Voting
     {
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
         var @scapegoats = (game.EnabledCharacters
             .Where(_x => _x is Character_ScapeGoat)
         ).AsList();
@@ -4754,6 +4750,7 @@ public sealed class Voting_DailyVoting : Voting
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
             Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_ScapeGoatWasKilledByVillage());
             Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_Killed());
             game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledScapegoat",
@@ -4779,6 +4776,7 @@ public sealed class Voting_DailyVoting : Voting
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
                 game.AddVoting(new Voting_DailyVotingByMajor(game, choices: @choices));
             }
             else
@@ -5038,7 +5036,7 @@ public sealed class Voting_MajorSelection : Voting
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return true;
+        return !(@voter).Labels.Contains<Label_IdiotShowToVillage>();
     }
 
     private void Create(GameRoom game)

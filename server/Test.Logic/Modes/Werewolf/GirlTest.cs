@@ -1,4 +1,3 @@
-using System.Reflection;
 using Test.Tools;
 using Theme.werewolf;
 using Theme.werewolf.BasicWerewolf;
@@ -9,13 +8,27 @@ namespace Test.Logic.Modes.Werewolf;
 [TestClass]
 public class GirlTest
 {
-    private static void SetSeed(int? value)
+    // The spying girl draws two random numbers below the number of living players (4 here):
+    // a first draw of 0 lets her see the wolf, a second draw of 0 lets the wolf catch her. The
+    // seeds below give these draws. The random generator is per thread, so the seed is set right
+    // before the voting ends, on the thread that finishes it, and dropped again afterwards.
+    private const int SeedNothing = 0;
+    private const int SeedCaught = 3;
+    private const int SeedSeeWolf = 2;
+    private const int SeedSeeWolfAndCaught = 12;
+
+    private static void FinishWithSeed(
+        global::Werewolf.Theme.Voting voting, global::Werewolf.Theme.GameRoom room, int seed)
     {
-        var type = typeof(Voting_GirlSpy);
-        var field = type.GetField("Seed", BindingFlags.Static | BindingFlags.NonPublic);
-        if (field is null)
-            Assert.Inconclusive("Debug build of tested assembly required");
-        else field.SetValue(null, value);
+        global::Werewolf.Theme.Tools.SetSeed(seed);
+        try
+        {
+            voting.FinishVoting(room);
+        }
+        finally
+        {
+            global::Werewolf.Theme.Tools.ResetSeed();
+        }
     }
 
     [TestMethod]
@@ -32,8 +45,6 @@ public class GirlTest
         var girl = room.GetCharacter<Character_Girl>(0);
         var wolf = room.GetCharacter<Character_Werewolf>(0);
 
-        SetSeed(1000);
-
         // skip phases until we have our desired one
         await room.StartGameAsync();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
@@ -42,7 +53,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedNothing);
             AreSame(typeof(Character_Unknown), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Unknown), girl.GetSeenRole(room, wolf));
         }
@@ -62,8 +73,6 @@ public class GirlTest
         var girl = room.GetCharacter<Character_Girl>(0);
         var wolf = room.GetCharacter<Character_Werewolf>(0);
 
-        SetSeed(0);
-
         // skip phases until we have our desired one
         await room.StartGameAsync();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
@@ -72,7 +81,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedCaught);
             AreSame(typeof(Character_Unknown), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Girl), girl.GetSeenRole(room, wolf));
         }
@@ -92,8 +101,6 @@ public class GirlTest
         var girl = room.GetCharacter<Character_Girl>(0);
         var wolf = room.GetCharacter<Character_Werewolf>(0);
 
-        SetSeed(100);
-
         // skip phases until we have our desired one
         await room.StartGameAsync();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
@@ -102,7 +109,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedSeeWolf);
             AreSame(typeof(Character_Werewolf), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Unknown), girl.GetSeenRole(room, wolf));
         }
@@ -122,8 +129,6 @@ public class GirlTest
         var girl = room.GetCharacter<Character_Girl>(0);
         var wolf = room.GetCharacter<Character_Werewolf>(0);
 
-        SetSeed(10);
-
         // skip phases until we have our desired one
         await room.StartGameAsync();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
@@ -132,7 +137,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedSeeWolfAndCaught);
             AreSame(typeof(Character_Werewolf), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Girl), girl.GetSeenRole(room, wolf));
         }

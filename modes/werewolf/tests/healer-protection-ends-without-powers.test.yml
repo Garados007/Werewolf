@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The protection of the healer ends when the village kills the old man
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: hans, role: Healer }
+    - { name: otto, role: OldMan }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Healer
+      labels: { otto: [OldManAdditionalLive] }
+      votings: { HealerProtection: open }
+  - do: { vote: HealerProtection, by: hans, target: anna }
+    expect:
+      scene: Werewolf
+      labels: { anna: [ProtectedByHealer] }
+      votings: { HealerProtection: closed, Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  # the village kills the old man: the villagers lose their powers, the healer can't protect
+  # anybody any more and the protection of anna ends
+  - do: { vote: DailyVoting, by: [anna, ben, hans, otto, wolf], target: otto }
+    expect:
+      scene: Werewolf
+      alive: { otto: false }
+      labels: { anna: [], otto: [Killed, OldManAdditionalLive, OldManKilledByVillage] }
+      notifications: { KilledByVillage: [otto], OldManAndIdiotKilled: [] }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Major
+      alive: { anna: false }
+      labels: { anna: [Killed] }
+      notifications: { KilledAtNight: [anna] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }

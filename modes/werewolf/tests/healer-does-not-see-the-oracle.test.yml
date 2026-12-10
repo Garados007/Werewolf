@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The healer doesn't see the role of the oracle
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: hans, role: Healer }
+    - { name: olga, role: Oracle }
+    - { name: wolf, role: Werewolf }
+steps:
+  # the invariant SeenRoles checks at every step that nobody sees a wrong role
+  - do: start
+    expect:
+      scene: Healer
+      votings: { HealerProtection: { voters: [hans], options: [anna, hans, olga, wolf] } }
+  - do: { vote: HealerProtection, by: hans, target: anna }
+    expect:
+      scene: OracleView
+      labels: { anna: [ProtectedByHealer] }
+      votings: { HealerProtection: closed, OracleView: open }
+  # the oracle sees the healer, the healer still doesn't see the oracle
+  - do: { vote: OracleView, by: olga, target: hans }
+    expect:
+      scene: Werewolf
+      seen: { olga: { hans: Healer } }
+      votings: { OracleView: closed, Werewolf_SelectTarget: open }
