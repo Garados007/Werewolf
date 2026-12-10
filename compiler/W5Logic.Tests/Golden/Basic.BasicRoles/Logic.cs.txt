@@ -11,8 +11,8 @@
 
 using Werewolf.Theme;
 
-namespace Test.Logic.Basic.BasicRoles;
-
+namespace Test.Logic.Basic.BasicRoles
+{
 public sealed class Mode_BasicRoles : GameMode
 {
     public Mode_BasicRoles(GameRoom? game, Werewolf.User.UserFactory users) : base(game, users)
@@ -22,8 +22,8 @@ public sealed class Mode_BasicRoles : GameMode
     public override Phase? GetStartPhase(GameRoom game)
     {
         var phases = new List<Phase>();
-        if (Phase_BasicPhase.IsStartPhase(game))
-            phases.Add(new Phase_BasicPhase(game));
+        if (global::Test.Logic.Basic.BasicRoles.BasicRoles.Phase_BasicPhase.IsStartPhase(game))
+            phases.Add(new global::Test.Logic.Basic.BasicRoles.BasicRoles.Phase_BasicPhase(game));
         return phases.Count == 1 ? phases[0] : null;
     }
     private static readonly List<string> character = new()
@@ -47,16 +47,16 @@ public sealed class Mode_BasicRoles : GameMode
     public override Character? CreateCharacter(string name)
         => name switch
         {
-            "Villager" => new Character_Villager(this),
-            "Wolf" => new Character_Wolf(this),
+            "Villager" => new global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Villager(this),
+            "Wolf" => new global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Wolf(this),
             _ => null,
         };
 
     public override string? GetCharacterName(Type type)
     {
-        if (type == typeof(Character_Villager))
+        if (type == typeof(global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Villager))
             return "Villager";
-        if (type == typeof(Character_Wolf))
+        if (type == typeof(global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Wolf))
             return "Wolf";
         return null;
     }
@@ -69,8 +69,8 @@ public sealed class Mode_BasicRoles : GameMode
     public override bool IsEnabled()
     {
         return Game is not null
-            && (!Game.AllCharacters.Any(x => x is Character_Villager) || Character_Villager.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is Character_Wolf) || Character_Wolf.IsEnabled(Game));
+            && (!Game.AllCharacters.Any(x => x is global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Villager) || global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Villager.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Wolf) || global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Wolf.IsEnabled(Game));
     }
     public override bool CheckRoleUsage(string character, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
@@ -84,9 +84,9 @@ public sealed class Mode_BasicRoles : GameMode
         switch (character)
         {
             case "Villager":
-                return Character_Villager.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Villager.ValidUsage(ref count, oldCount, out error);
             case "Wolf":
-                return Character_Wolf.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.BasicRoles.BasicRoles.Character_Wolf.ValidUsage(ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -94,6 +94,10 @@ public sealed class Mode_BasicRoles : GameMode
     }
 }
 
+}
+
+namespace Test.Logic.Basic.BasicRoles.BasicRoles
+{
 public sealed class Phase_BasicPhase : Phase
 {
     private readonly GameRoom game;
@@ -422,3 +426,4 @@ public sealed class Voting_BasicVoting : Voting
 
 }
 
+}

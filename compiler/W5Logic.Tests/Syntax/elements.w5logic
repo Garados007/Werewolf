@@ -2,6 +2,7 @@
 mode Village : Base, Other, {
     character { Villager, Werewolf, }
     win { VillageWins }
+    flag { Strict, Short }
 }
 abstract label Marked {
     target { character, scene, }

@@ -86,7 +86,7 @@ repository:
           - match: \b(\w+)\b
             name: entity.name.type
       - name: meta.type-list.ww-logic
-        begin: \b(?:(after|before)|(character|win))\b
+        begin: \b(?:(after|before|flag)|(character|win))\b
         beginCaptures:
           "1":
             name: keyword.other
@@ -186,7 +186,7 @@ repository:
                   - match: \b(\w+)\b
                     name: entity.name.function
       # <generated: contextual-keywords>
-      - match: '\b(after|auto|before|bool|int|step|string|target|with)\b'
+      - match: '\b(after|auto|before|bool|flag|int|step|string|target|with)\b'
         name: keyword.other
       # </generated: contextual-keywords>
   nestedBlock:

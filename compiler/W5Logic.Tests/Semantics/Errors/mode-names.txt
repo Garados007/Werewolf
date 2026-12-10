@@ -1,0 +1,4 @@
+mode-names.w5logic(2,6): error W5L1107: The real mode `Phase` can't have this name: the generated code uses the name `Phase`, and the classes of a mode are written into a namespace of its name.
+mode-names.w5logic(3,6): error W5L1107: The real mode `System` can't have this name: the generated code uses the name `System`, and the classes of a mode are written into a namespace of its name.
+mode-names.w5logic(4,6): error W5L1107: The real mode `class` can't have the name of a C# keyword: the classes of a mode are written into a namespace of its name.
+mode-names.w5logic(6,6): error W5L1107: The real mode `Mode_B` can't have this name: the generated code uses the name `Mode_B`, and the classes of a mode are written into a namespace of its name.

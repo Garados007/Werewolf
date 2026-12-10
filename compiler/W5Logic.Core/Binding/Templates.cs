@@ -47,8 +47,9 @@ internal static class CompilerNames
 /// or hide a variable of the caller; the other variables of the body are the ones of the place
 /// of the call (<c>$this</c>, <c>$target</c>, ...).</item>
 /// <item>A body of one expression without temporary variables replaces the call; otherwise the
-/// call becomes a <see cref="BoundBlockExpression"/>. A body with a <c>spawn</c>,
-/// <c>notify</c> or <c>#if</c> statement can only be called as a statement.</item>
+/// call becomes a <see cref="BoundBlockExpression"/>. A body with a <c>spawn</c> or
+/// <c>notify</c> statement can only be called as a statement (an <c>#if</c> is resolved for the
+/// real mode before, see <see cref="ModeFacts"/>).</item>
 /// <item>The inlined nodes keep their place in the template, with the call trace
 /// (<see cref="TemplateTrace"/>): the diagnostics name the calls, and the <c>#line</c>
 /// directives map the statements of the body to the template.</item>
@@ -256,7 +257,6 @@ internal sealed class TemplateExpander
     {
         BoundSpawnVoting or BoundSpawnSequence or BoundSpawnEvent => "spawn",
         BoundNotify or BoundNotifyCharacters => "notify",
-        BoundConditional => "#if",
         _ => null,
     };
 
@@ -318,7 +318,6 @@ internal sealed class TemplateExpander
             BoundSpawnVoting x => Expressions([.. x.With.Values]),
             BoundSpawnSequence x => Expressions(x.Value),
             BoundNotifyCharacters x => Expressions(x.Value),
-            BoundConditional x => Expressions(x.Expression).Concat(x.Success.Concat(x.Fail).Select(y => (y, true))),
             BoundIfLet x => Expressions(x.Value, x.Success, x.Fail),
             BoundIf x => Expressions(x.Expression, x.Success, x.Fail),
             BoundFor x => Expressions(x.Value, x.Loop),
@@ -663,13 +662,6 @@ internal sealed class TemplateExpander
                     Variable = variable,
                 };
             }
-            case BoundConditional x:
-            {
-                var result = new BoundConditional { Syntax = syntax, Location = location, Expression = Expr(x.Expression, env) };
-                result.Success.AddRange(x.Success.Select(y => Rewrite(y, env, statement: true)));
-                result.Fail.AddRange(x.Fail.Select(y => Rewrite(y, env, statement: true)));
-                return result;
-            }
             case BoundIfLet x:
                 return new BoundIfLet
                 {
@@ -764,7 +756,7 @@ internal sealed class TemplateExpander
             BoundCall x => x.Function is Functions.IEffectFunction f && f.HasEffect(x.Values.Count),
             BoundPipe x => x.Right.Any(y => y.Function is Functions.IEffectFunction f && f.HasEffect(y.Args.Count)),
             BoundLet or BoundSpawnVoting or BoundSpawnSequence or BoundSpawnEvent
-                or BoundNotify or BoundNotifyCharacters or BoundConditional or BoundTemplateCall => true,
+                or BoundNotify or BoundNotifyCharacters or BoundTemplateCall => true,
             _ => false,
         };
         return own || Children(node).Any(x => HasEffect(x.Node));

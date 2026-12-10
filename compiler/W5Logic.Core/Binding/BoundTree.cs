@@ -340,7 +340,13 @@ internal sealed class BoundNotify : BoundStatement
     }
 }
 
-/// <summary><c>#if (condition) statements #else statements #end</c> around statements.</summary>
+/// <summary>
+/// <c>#if (condition) statements #else statements #end</c> around statements, bound with both
+/// branches to check the condition (<see cref="ModeFacts.Check"/>) and the branches no real mode
+/// takes (<see cref="ModeBranches"/>). The code that is checked and
+/// written never has one: it is bound for one real mode, where the chosen branch replaces the
+/// <c>#if</c> (see <see cref="Binder.BindFile"/>).
+/// </summary>
 internal sealed class BoundConditional : BoundStatement
 {
     public IBoundExpression? Expression { get; init; }
