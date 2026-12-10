@@ -30,6 +30,22 @@ public sealed class ScenarioFailedException(string message) : Exception(message)
 /// changes only through the steps, and the random numbers come from the seeded generator of the
 /// test thread.
 /// </para>
+/// <para>
+/// The invariants of the mode (<see cref="GameMode.CheckInvariants"/>) run at every stable point.
+/// A stable point is a moment when the runner has no call into the game in progress and the
+/// game waits for the next input:
+/// <list type="bullet">
+/// <item>after the setup, before the first step;</item>
+/// <item>after <c>start</c>, <c>skip</c> and <c>finish</c>;</item>
+/// <item>after each single vote of a <c>vote</c> step (one per player in <c>by</c>);</item>
+/// <item>after each <c>continue</c>, also each one that <c>continue-until</c> makes: the game
+/// continued once, or all open votings were finished (the end of the last one continues
+/// the game).</item>
+/// </list>
+/// The moments inside a call into the game are no stable points: while a scene or phase starts,
+/// between the votings one <c>continue</c> finishes, while a sequence or event runs. A step fails
+/// with every failed assert of its stable points, each with the point it first failed at.
+/// </para>
 /// </summary>
 /// <param name="scenario">the scenario to run</param>
 /// <param name="modeType">the generated mode class, e.g. <c>Theme.werewolf.Mode_BasicWerewolf</c></param>
@@ -46,11 +62,15 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
     private readonly Dictionary<UserId, string> playerNames = [];
     private GameRoom game = null!;
     private GameSnapshot last = GameSnapshot.Empty;
+    /// <summary>The failed invariants of the current step, in the order they were found.</summary>
+    private readonly List<string> invariantFailures = [];
+    private readonly HashSet<string> invariantFailuresSeen = [];
 
     public async Task RunAsync()
     {
         Setup();
         last = Snapshot(TakeEvents());
+        CheckInvariants("after the setup");
         foreach (var step in scenario.Steps)
             await RunStepAsync(step);
     }
@@ -100,6 +120,29 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
     private GameSnapshot Snapshot(IEnumerable<GameEvent> stepEvents)
         => GameSnapshot.Take(game, playerNames, stepEvents);
 
+    /// <summary>
+    /// Runs the invariants of the mode at a stable point (see the class) and keeps the failures
+    /// that are new in this step.
+    /// </summary>
+    /// <param name="point">the stable point, e.g. <c>after the vote of anna</c></param>
+    private void CheckInvariants(string point)
+    {
+        var report = new InvariantReport((_, character)
+            => game.TryGetId(character) is { } id && playerNames.TryGetValue(id, out var name) ? name : "?");
+        try
+        {
+            game.Theme!.CheckInvariants(game, report);
+        }
+        catch (Exception e)
+        {
+            invariantFailures.Add($"the invariants threw {e.GetType().Name} {point}: {e.Message}\n{e.StackTrace}");
+            return;
+        }
+        foreach (var failure in report.Failures.Select(x => x.ToString()))
+            if (invariantFailuresSeen.Add(failure))
+                invariantFailures.Add($"{point}: {failure.Replace("\n", "\n  ", StringComparison.Ordinal)}");
+    }
+
     private ScenarioFailedException Failure(int line, string action, IEnumerable<string> problems, GameSnapshot? state = null)
     {
         var sb = new StringBuilder();
@@ -139,6 +182,9 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
                 problems.Add($"a step check threw {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
             }
         }
+        problems.AddRange(invariantFailures);
+        invariantFailures.Clear();
+        invariantFailuresSeen.Clear();
         if (problems.Count > 0)
             throw Failure(step.Line, $"step {step.Number} ({step.Action.Describe()})", problems, current);
         // notifications belong to one step only
@@ -200,6 +246,7 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
         {
             case StartAction:
                 await game.StartGameAsync();
+                CheckInvariants("after start");
                 // the game starts in its first scene
                 _ = allowed.Add("phase");
                 _ = allowed.Add("scene");
@@ -209,10 +256,14 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
                 break;
             case SkipAction:
                 game.Continue(true);
+                CheckInvariants("after skip");
                 break;
             case FinishAction finish:
                 if (FindVoting(finish.Voting, problems) is { } toFinish)
+                {
                     toFinish.FinishVoting(game);
+                    CheckInvariants($"after finish {finish.Voting}");
+                }
                 break;
             case VoteAction vote:
                 Vote(vote, problems);
@@ -251,14 +302,16 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
     private void Continue()
     {
         var open = OpenVotings();
+        var where = game.Phase?.CurrentScene?.LanguageId ?? game.Phase?.LanguageId ?? "(no phase)";
         if (open.Count == 0)
-        {
             game.Continue();
-            return;
+        else
+        {
+            // finishing a voting continues the game
+            foreach (var voting in open)
+                voting.FinishVoting(game);
         }
-        // finishing a voting continues the game
-        foreach (var voting in open)
-            voting.FinishVoting(game);
+        CheckInvariants($"after continue from {where}");
     }
 
     private bool Reached(ContinueUntilAction until)
@@ -341,6 +394,7 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
                 : !voting.Started
                 ? "voting is not started"
                 : voting.Vote(game, voterId, option.Value);
+            CheckInvariants($"after the vote of {voter} in {vote.Voting}");
             if (error != vote.Error)
             {
                 problems.Add(vote.Error is null

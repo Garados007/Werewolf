@@ -159,3 +159,15 @@ invariant ModeName {
         #end
     }
 }
+
+/// Deliberately wrong: the villagers may skip in Wait. The test of the scenario runner lets a
+/// player skip and expects this failure.
+invariant NobodySkips {
+    for let $v = @voting {
+        for let $c = @all_character {
+            if let $o = choice($v, $c) {
+                assert($o != option Skip, "nobody skips", voting = $v, voter = $c);
+            }
+        }
+    }
+}

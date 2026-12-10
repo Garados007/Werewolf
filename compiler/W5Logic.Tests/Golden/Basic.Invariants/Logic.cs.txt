@@ -908,6 +908,7 @@ public static class Invariants
         Invariant_GameState(game, report);
         Invariant_Show(game, report);
         Invariant_ModeName(game, report);
+        Invariant_NobodySkips(game, report);
     }
 
     private static void Invariant_OneLeader(GameRoom game, Werewolf.Theme.InvariantReport _report)
@@ -1122,6 +1123,35 @@ public static class Invariants
                 [
                     new Werewolf.Theme.InvariantArgument("character", @c),
                 ]);
+        }
+        ;
+    }
+
+    private static void Invariant_NobodySkips(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        foreach (var @v in game.Votings)
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            foreach (var @c in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                if ((Werewolf.Theme.InvariantTools.Choice(game, @v, @c)).TryPickT0(out var @o, out _))
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Void, CollectionDepth = 0 }
+                    _report.Assert(game, @o is not Option_Skip, "NobodySkips", "invariants.w5logic:169", "nobody skips", () =>
+                        [
+                            new Werewolf.Theme.InvariantArgument("voting", @v),
+                            new Werewolf.Theme.InvariantArgument("voter", @c),
+                        ]);
+                }
+                ;
+            }
+            ;
         }
         ;
     }
@@ -1843,6 +1873,7 @@ public static class Invariants
         Invariant_GameState(game, report);
         Invariant_Show(game, report);
         Invariant_ModeName(game, report);
+        Invariant_NobodySkips(game, report);
     }
 
     private static void Invariant_OneLeader(GameRoom game, Werewolf.Theme.InvariantReport _report)
@@ -2057,6 +2088,35 @@ public static class Invariants
                 [
                     new Werewolf.Theme.InvariantArgument("character", @c),
                 ]);
+        }
+        ;
+    }
+
+    private static void Invariant_NobodySkips(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        foreach (var @v in game.Votings)
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            foreach (var @c in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                if ((Werewolf.Theme.InvariantTools.Choice(game, @v, @c)).TryPickT0(out var @o, out _))
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Void, CollectionDepth = 0 }
+                    _report.Assert(game, @o is not Option_Skip, "NobodySkips", "invariants.w5logic:169", "nobody skips", () =>
+                        [
+                            new Werewolf.Theme.InvariantArgument("voting", @v),
+                            new Werewolf.Theme.InvariantArgument("voter", @c),
+                        ]);
+                }
+                ;
+            }
+            ;
         }
         ;
     }
