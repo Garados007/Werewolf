@@ -21,7 +21,10 @@ voting MajorSelection {
             // a revealed idiot is not allowed to become major
             | has_not(label IdiotShowToVillage)
     }
-    func can_vote { true }
+    // a revealed idiot has lost his vote
+    func can_vote {
+        has_not($voter, label IdiotShowToVillage)
+    }
     func choice {
         if let $char = $character {
             add($char, label Major);

@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A revealed idiot doesn't vote, also not for the mayor
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: ida, role: Idiot }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: { voters: [anna, ben, ida, wolf] } }
+  # no mayor yet: the election is repeated at the next day
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: open }
+  # the village votes out the idiot: he is revealed and survives, but loses his vote
+  - do: { vote: DailyVoting, by: [anna, ben, ida, wolf], target: ida }
+    expect:
+      scene: Werewolf
+      labels: { ida: [IdiotShowToVillage] }
+      seen: { anna: { ida: Idiot }, ben: { ida: Idiot }, wolf: { ida: Idiot } }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings:
+        Werewolf_SelectTarget: closed
+        MajorSelection: { voters: [anna, ben, wolf], options: [anna, ben, wolf] }
