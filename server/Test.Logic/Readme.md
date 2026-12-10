@@ -11,7 +11,15 @@ functions) are in `compiler/W5Logic.Fixtures.Tests/Basic`.
 ## Golden snapshots
 
 The generated code of the mode logic and of every `Basic` fixture is compared byte by byte with
-the snapshots in `compiler/W5Logic.Tests/Golden` (see `GoldenTest` there).
+the snapshots in `compiler/W5Logic.Tests/Golden` (see `compiler/W5Logic.Tests/GoldenTest.cs`).
+After an intended change, regenerate them and commit them with the change:
+
+```bash
+WW_GOLDEN_UPDATE=1 dotnet test compiler/W5Logic.Tests --filter FullyQualifiedName~GoldenTest
+```
+
+(PowerShell: `$env:WW_GOLDEN_UPDATE=1; dotnet test ...`.) An update run writes the snapshots and
+reports the test as inconclusive, so it is never green; run the tests again without the variable.
 
 ## Scenario tests
 
