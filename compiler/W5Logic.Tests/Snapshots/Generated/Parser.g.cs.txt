@@ -452,7 +452,7 @@ public sealed partial class Parser : ParserBase
         Expect((int)SyntaxKind.OpenBraceToken, -1, recovery | Set13);
         while (true)
         {
-            if (Set14.Contains(Current))
+            if (Set14.Contains(Current) || AtContextual((int)SyntaxKind.Name, "flag"))
             {
                 var start = Position;
                 ParseModeMember(2, recovery | Set13);
@@ -475,14 +475,40 @@ public sealed partial class Parser : ParserBase
 
     private void ParseModeMemberCore(int field, TokenSet recovery)
     {
-        if (!(RecoverTo(Set14, recovery, "ModeMember")))
+        if (!(AtContextual((int)SyntaxKind.Name, "flag") || RecoverTo(Set14, recovery, "ModeMember")))
         {
             Builder.StartNode((int)SyntaxKind.ModeMember, field);
             Builder.FinishNode();
             return;
         }
         Builder.StartNode((int)SyntaxKind.ModeMember, field);
-        ExpectOneOf(Set14, "one of 'character', 'win'", 0, recovery | Set12);
+        if (AtContextual((int)SyntaxKind.Name, "flag") || RecoverTo(Set14, recovery | Set12, "one of 'character', 'win', 'flag'"))
+        {
+            if (AtContextual((int)SyntaxKind.Name, "flag"))
+            {
+                ExpectContextual((int)SyntaxKind.Name, "flag", 0, recovery | Set12);
+            }
+            else
+            {
+                switch (Current)
+                {
+                    case (int)SyntaxKind.CharacterKeyword:
+                    {
+                        Expect((int)SyntaxKind.CharacterKeyword, 0, recovery | Set12);
+                        break;
+                    }
+                    case (int)SyntaxKind.WinKeyword:
+                    {
+                        Expect((int)SyntaxKind.WinKeyword, 0, recovery | Set12);
+                        break;
+                    }
+                    default:
+                    {
+                        break;
+                    }
+                }
+            }
+        }
         Expect((int)SyntaxKind.OpenBraceToken, -1, recovery | Set16);
         if (Set6.Contains(Current))
         {

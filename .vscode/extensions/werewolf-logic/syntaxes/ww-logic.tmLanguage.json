@@ -148,7 +148,7 @@
         },
         {
           "name": "meta.type-list.ww-logic",
-          "begin": "\\b(?:(after|before)|(character|win))\\b",
+          "begin": "\\b(?:(after|before|flag)|(character|win))\\b",
           "beginCaptures": {
             "1": {
               "name": "keyword.other"
@@ -335,7 +335,7 @@
           ]
         },
         {
-          "match": "\\b(after|auto|before|bool|int|step|string|target|with)\\b",
+          "match": "\\b(after|auto|before|bool|flag|int|step|string|target|with)\\b",
           "name": "keyword.other"
         }
       ]
