@@ -219,6 +219,29 @@ public class TemplateTest
     }
 
     [TestMethod]
+    public void AnEmptyCollectionWhereCSharpCantInferItsTypeIsWrittenWithItsType()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            voting V { func choice { } func empty { } }
+            voting VE { target each; func choice { } func empty { } }
+            template func none() { {} }
+            character C {
+                func create {
+                    notify character X(#none());
+                    spawn voting V with choices({}) with eligable({}) with viewer({});
+                    spawn voting VE with targets({});
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "new List<Werewolf.Theme.Character>()\n");
+        StringAssert.Contains(code, "choices: new List<Werewolf.Theme.VoteOption>(), eligable: []");
+        StringAssert.Contains(code, "foreach (var _target in new List<Werewolf.Theme.Character>())");
+    }
+
+    [TestMethod]
     public void TemplatesCantDeclareTheVariablesOfTheFunc()
     {
         var result = Compile(("a.w5logic", Phase + """

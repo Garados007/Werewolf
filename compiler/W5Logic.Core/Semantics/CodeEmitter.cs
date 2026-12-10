@@ -178,6 +178,22 @@ internal static class CodeEmitter
         }
     }
 
+    /// <summary>
+    /// Writes a value at a place that gives a C# collection expression no type (the receiver of
+    /// <c>.Select</c>, the collection of a <c>foreach</c>): an empty collection is written with its
+    /// type, every other value as usual.
+    /// </summary>
+    private static void EmitReceiver(this Output output, IBoundStatement node)
+    {
+        if (node is BoundCollection { Values.Count: 0 } collection)
+        {
+            output.Write("new ");
+            output.WriteType(collection.PostType, true);
+            output.Write("()");
+        }
+        else output.Emit(node);
+    }
+
     private static void EmitOptional(Output output, IBoundStatement? node)
     {
         if (node is not null)
@@ -218,7 +234,7 @@ internal static class CodeEmitter
             if (node.With.TryGetValue("targets", out var tar))
             {
                 output.Write($"foreach (var _target in ");
-                output.Emit(tar);
+                output.EmitReceiver(tar);
                 output.WriteLine($")");
             }
             else output.WriteLine($"foreach (var _target in Voting_{node.Name.Text}.GetTargets(game))");
@@ -230,8 +246,9 @@ internal static class CodeEmitter
         if (node.With.TryGetValue("choices", out var exp))
         {
             output.Write(", choices: ");
-            output.Emit(exp);
-            if (!exp.PreType.Flag.HasFlag(ValueType.Option))
+            output.EmitReceiver(exp);
+            // (an empty collection is written with the type of the options)
+            if (!exp.PreType.Flag.HasFlag(ValueType.Option) && exp is not BoundCollection { Values.Count: 0 })
             {
                 output.Push();
                 output.WriteLine(".Select(_x => (Werewolf.Theme.VoteOption)new Werewolf.Theme.CharacterOption(game, _x))");
@@ -266,7 +283,8 @@ internal static class CodeEmitter
     {
         output.WriteLine($"game.SendEvent(new Werewolf.Theme.Events.PlayerNotification(\"{node.Name.Text}\",");
         output.Push();
-        EmitOptional(output, node.Value);
+        if (node.Value is not null)
+            output.EmitReceiver(node.Value);
         output.WriteLine();
         output.WriteLine(".Select(x => game.TryGetId(x))");
         output.WriteLine(".Where(x => x.HasValue)");
