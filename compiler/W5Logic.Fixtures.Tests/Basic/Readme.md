@@ -14,6 +14,8 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 - `RandomStuff`: Checks any rng related functions
 - `SimpleGeneration`: Check if code generation works at all and we get usuable
   output.
+- `Templates`: Checks template functions: inlined calls in expressions and pipes,
+  named arguments, nested and inherited templates, arguments computed once.
 
 The following language functions are tested in ...
 
