@@ -40,11 +40,9 @@ internal static class CompilerNames
 /// <item>A call is replaced by the body. An argument with an effect (it changes the game, takes
 /// random numbers or assigns a variable; see <see cref="HasEffect"/>) is computed exactly once
 /// into a temporary variable at the start, in the order of the arguments in the call, even if
-/// the body doesn't use it; so is an argument that reads a variable such an argument assigns.
-/// A pure argument that is used once is put at the place of its use; one that is used more
-/// than once or in a loop (the body of a <c>for let</c>, the condition of a <c>filter</c>) is
-/// computed once into a temporary variable, or copied if it is a literal, a name or a
-/// variable. The variables that the body declares get
+/// the body doesn't use it.
+/// A literal, a name or a variable is copied to each use, unless an argument with an effect
+/// assigns that variable. The variables that the body declares get
 /// names that only the compiler can create (<see cref="CompilerNames"/>), so they never assign
 /// or hide a variable of the caller; the other variables of the body are the ones of the place
 /// of the call (<c>$this</c>, <c>$target</c>, ...).</item>
@@ -94,9 +92,6 @@ internal sealed class TemplateExpander
 
         /// <summary>The parameters that are used as the id of a <c>notify</c> (a variable).</summary>
         public HashSet<string> NeedsVariable { get; } = [];
-
-        /// <summary>The parameters that are used in a loop: the body of a <c>for let</c> or the condition of a <c>filter</c>.</summary>
-        public HashSet<string> InLoop { get; } = [];
 
         /// <summary>The names that the body declares (<c>let</c>, <c>if let</c>, <c>for let</c>, <c>filter</c>).</summary>
         public HashSet<string> Declared { get; } = [];
@@ -228,7 +223,7 @@ internal sealed class TemplateExpander
         foreach (var statement in template.Body.Statements)
         {
             info.OwnStatementOnly ??= StatementKind(statement);
-            Walk(statement, true, false, info);
+            Walk(statement, true, info);
         }
         // the variables of the func or step can't be declared again, as in a func
         foreach (var name in info.Declarations.Where(x => Validator.ImplicitVariables.Contains(x.Text)))
@@ -265,19 +260,14 @@ internal sealed class TemplateExpander
         _ => null,
     };
 
-    /// <param name="loop">the node is in a loop: it may run several times</param>
-    private static void Walk(IBoundStatement node, bool statement, bool loop, Info info)
+    private static void Walk(IBoundStatement node, bool statement, Info info)
     {
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (node)
         {
             case BoundVariable variable:
                 if (info.Uses.TryGetValue(variable.Name.Text, out var uses))
-                {
                     info.Uses[variable.Name.Text] = uses + 1;
-                    if (loop)
-                        _ = info.InLoop.Add(variable.Name.Text);
-                }
                 break;
             case BoundNotify notify when notify.Variable is { } variable:
                 if (info.Uses.TryGetValue(variable.Name.Text, out var count))
@@ -305,16 +295,8 @@ internal sealed class TemplateExpander
                 break;
         }
         foreach (var (child, isStatement) in Children(node))
-            Walk(child, isStatement, loop || IsLoop(node, child), info);
+            Walk(child, isStatement, info);
     }
-
-    /// <summary>The child runs once for each item of a collection.</summary>
-    private static bool IsLoop(IBoundStatement node, IBoundStatement child) => node switch
-    {
-        BoundFor x => child == x.Loop,
-        BoundPipe x => x.Right.Any(y => y.Name.Text == "filter" && y.Args.Count > 1 && y.Args[1] == child),
-        _ => false,
-    };
 
     private static void Declare(Identifier name, Info info)
     {
@@ -854,24 +836,18 @@ internal sealed class TemplateExpander
             return Failed(call, location, args, env);
         }
 
-        // an argument with an effect is computed exactly once, at the start, in the order of the
-        // call; so is an argument that reads a variable that such an argument assigns. A pure
-        // argument is put at its use, copied (a literal, name or variable) or computed once if
-        // it is used several times or in a loop: the order of pure arguments can't be seen.
-        var effects = values.Select(HasEffect).ToArray();
+        // every argument is computed exactly once, at the start, in the order of the call. A
+        // literal, name or variable is copied to its uses instead: that can't be told apart,
+        // unless another argument assigns the variable.
         var assigned = new HashSet<string>();
-        for (var i = 0; i < values.Length; i++)
-            if (effects[i])
-                Assigned(values[i], assigned);
+        foreach (var value in values)
+            if (HasEffect(value))
+                Assigned(value, assigned);
         var temporary = new bool[values.Length];
-        var once = new bool[values.Length];
         for (var i = 0; i < values.Length; i++)
         {
-            var name = template.Parameters[i].Text;
-            var needsVariable = info.NeedsVariable.Contains(name);
-            once[i] = info.Uses[name] == 1 && !needsVariable && !info.InLoop.Contains(name);
-            var copy = needsVariable ? values[i] is BoundVariable : IsAtom(values[i]);
-            temporary[i] = effects[i] || (assigned.Count > 0 && Reads(values[i], assigned)) || (!once[i] && !copy);
+            var copy = info.NeedsVariable.Contains(template.Parameters[i].Text) ? values[i] is BoundVariable : IsAtom(values[i]);
+            temporary[i] = !copy || (assigned.Count > 0 && Reads(values[i], assigned));
         }
         var temporaries = new List<IBoundStatement>();
         var parameters = new Dictionary<string, Func<Location?, IBoundExpression>>();
@@ -887,8 +863,7 @@ internal sealed class TemplateExpander
             var value = values[i];
             if (!temporary[i])
             {
-                parameters[name] = once[i] ? _ => value
-                    : _ => (IBoundExpression)Rewrite(value, new Env(env.Scope, null, null, null, report: false), statement: false);
+                parameters[name] = _ => (IBoundExpression)Rewrite(value, new Env(env.Scope, null, null, null, report: false), statement: false);
                 continue;
             }
             // computed once: `let $name'n = value;` at the start of the block

@@ -164,14 +164,26 @@ public sealed class Scene_Check : Scene
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         var @a = (2L);
         var @s = (5L);
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "inc",
-            value: (@a + 1L)
-        ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "Inc",
-            value: (@a + 1000L)
-        ));
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((@a + 1L));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "inc",
+                value: @_t_value
+            ));
+        }
+        ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((@a + 1000L));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "Inc",
+                value: @_t_value
+            ));
+        }
+        ;
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -189,10 +201,16 @@ public sealed class Scene_Check : Scene
             ));
         }
         ;
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "named",
-            value: (10L - 3L)
-        ));
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((10L - 3L));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "named",
+                value: @_t_value
+            ));
+        }
+        ;
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -248,10 +266,16 @@ public sealed class Scene_Check : Scene
             name: "s",
             value: @s
         ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "free",
-            value: (10L + @a)
-        ));
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((10L + @a));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "free",
+                value: @_t_value
+            ));
+        }
+        ;
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -269,18 +293,30 @@ public sealed class Scene_Check : Scene
             ));
         }
         ;
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "pipe argument",
-            value: (@a - 1L)
-        ));
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((@a - 1L));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "pipe argument",
+                value: @_t_value
+            ));
+        }
+        ;
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "which",
             value: 3L
         ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "base_inc",
-            value: (2L + 10L)
-        ));
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((2L + 10L));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "base_inc",
+                value: @_t_value
+            ));
+        }
+        ;
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -528,25 +564,44 @@ public sealed class Scene_Check : Scene
             ));
         }
         ;
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "pipe then filter",
-            value: (game.EnabledCharacters
-                .Where(_x => _x.Labels.Contains<Label_Marked>())
-
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = (((new Func<IEnumerable<Werewolf.Theme.Character>>(() =>
+            {
+                // pre:  Type { Flag = Mutable, Collection, Character, CollectionDepth = 1 }
+                // post: Type { Flag = Collection, Character, CollectionDepth = 1 }
+                var @_t_c = (game.EnabledCharacters).AsList();
+                return @_t_c
+                    .Where(_x => _x.Labels.Contains<Label_Marked>())
+                ;
+            }
+            ))()
                 .Where(@x =>
                 {
                     return true;
                 })
-            ).Count()
-        ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "label twice",
-            value: ((game.EnabledCharacters
+            ).Count());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "pipe then filter",
+                value: @_t_value
+            ));
+        }
+        ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = (((game.EnabledCharacters
                 .Where(_x => _x.Labels.Contains<Label_Marked>())
             ).Count() + (game.EnabledCharacters
                 .Where(_x => _x.Labels.Contains<Label_Marked>())
-            ).Count())
-        ));
+            ).Count()));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "label twice",
+                value: @_t_value
+            ));
+        }
+        ;
     }
 
     public override void Exit(GameRoom game)

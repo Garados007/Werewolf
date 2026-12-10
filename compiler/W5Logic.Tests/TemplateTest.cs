@@ -113,7 +113,9 @@ public class TemplateTest
         // the variables of a template have C# names that the logic can't use
         StringAssert.Contains(code, "var @x = ");
         StringAssert.Contains(code, "var @_t_x = ");
-        StringAssert.Contains(code, "foreach (var @_t_x in game.EnabledCharacters)");
+        // the collection argument is computed once before the body
+        StringAssert.Contains(code, "var @_t_c = (game.EnabledCharacters).AsList();");
+        StringAssert.Contains(code, "foreach (var @_t_x in @_t_c)");
         StringAssert.Contains(code, ".Where(_t_y_");
         // the id of a notify is a variable
         StringAssert.Contains(code, "var @_t_id = (\"a\");");
