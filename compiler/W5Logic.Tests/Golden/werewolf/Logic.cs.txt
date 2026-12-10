@@ -5068,7 +5068,7 @@ public sealed class Voting_MajorSelection : Voting
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return true;
+        return !(@voter).Labels.Contains<Label_IdiotShowToVillage>();
     }
 
     private void Create(GameRoom game)
