@@ -34,6 +34,11 @@ public class ModeConditionTest
     private static string Format(CompileResult result)
         => string.Join("\n", result.Diagnostics);
 
+    private static string Errors(CompileResult result)
+        => string.Join("\n", result.Diagnostics.Where(x => x.IsError));
+
+    private const string NoModeTakes = "warning W5L1106: No real mode takes the";
+
     /// <summary>The code of the namespace <c>Test.&lt;mode&gt;</c>.</summary>
     private static string ModeCode(string code, string mode)
     {
@@ -124,7 +129,7 @@ public class ModeConditionTest
             mode A : Base { character { C } win { W } }
             mode B { flag { G } }
             """);
-        AreEqual("", Format(result));
+        AreEqual("", Errors(result));
         var a = ModeCode(result.Code.Single().Text, "A");
         StringAssert.Contains(a, expected ? "\"Yes\"" : "\"No\"");
         IsFalse(a.Contains(expected ? "\"No\"" : "\"Yes\"", StringComparison.Ordinal), a);
@@ -155,7 +160,12 @@ public class ModeConditionTest
             }
             mode A { flag { F } }
             """);
-        AreEqual("", Format(result));
+        // the nested #if is reached by the modes of its branch only
+        AreEqual($"""
+            a.w5logic(8,14): {NoModeTakes} `#else` branch of this condition: its code is never used.
+            a.w5logic(13,14): {NoModeTakes} `#else` branch of this condition: its code is never used.
+            a.w5logic(14,18): {NoModeTakes} `#if` branch of this condition: its code is never used.
+            """.Replace("\r", "", StringComparison.Ordinal), Format(result));
         var code = result.Code.Single().Text;
         CSharpCheck.Compiles(code);
         var start = code[code.IndexOf("public static bool IsStartPhase", code.IndexOf("class Phase_Q", StringComparison.Ordinal), StringComparison.Ordinal)..];
@@ -180,7 +190,7 @@ public class ModeConditionTest
     public void OnlyTheChosenBranchIsTypeChecked()
     {
         var text = Scene("#if (G) let $x = 1 + true; #end") + "abstract mode Other { flag { G } }\nmode A { }\n";
-        AreEqual("", Format(Compile(text)));
+        AreEqual("", Errors(Compile(text)));
 
         var result = Compile(text + "mode B : Other { }\nmode C { }\n");
         var diagnostics = result.Diagnostics.Where(x => x.IsError).ToList();
@@ -317,5 +327,106 @@ public class ModeConditionTest
         result = Compilation.Compile([("a.w5logic", text)]);
         AreEqual("", Format(result));
         CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
+    [TestMethod]
+    public void TheNamesOfABranchNoModeTakesAreChecked()
+    {
+        var text = Scene("""
+            #if (character Wolf)
+                no_such_function(label Nope);
+                spawn voting NoVoting;
+                notify sequence NoSequence Id;
+                let $x = @character | no_such_pipe() | #no_template();
+                Unknown;
+            #end
+            """) + "character V { }\ncharacter Wolf { }\nmode A { character { V } }\n";
+        var result = Compile(text);
+        IsTrue(result.HasErrors);
+        var expected = new (string Code, string At, string Message)[]
+        {
+            ("W5L1106", "character Wolf", "No real mode takes the `#if` branch of this condition: its code is never used."),
+            ("W5L1105", "no_such_function", "Function `no_such_function` not defined"),
+            ("W5L1105", "Nope", "Label Nope not found"),
+            ("W5L1105", "NoVoting", "Voting NoVoting not found"),
+            ("W5L1105", "NoSequence", "Sequence NoSequence not found"),
+            ("W5L1105", "no_such_pipe", "Function `no_such_pipe` not defined"),
+            ("W5L1105", "#no_template", "Template `#no_template` not defined."),
+            ("W5L1105", "Unknown", "Name Unknown not found"),
+        };
+        AreEqual(expected.Length, result.Diagnostics.Count, Format(result));
+        foreach (var (code, at, message) in expected)
+        {
+            var diagnostic = result.Diagnostics.SingleOrDefault(x => x.Message == message);
+            IsNotNull(diagnostic, Format(result));
+            AreEqual(code, diagnostic.Code);
+            AreEqual(new Syntax.TextSpan(text.IndexOf(at, StringComparison.Ordinal), at.Length), diagnostic.Span);
+        }
+    }
+
+    [TestMethod]
+    public void TheNamesOfABranchNoModeTakesCanBeFound()
+    {
+        // the templates of the element and its bases and at the root, the elements and functions
+        var result = Compile(Phase + """
+            template func root() { 1 }
+            abstract scene Base {
+                template func inBase() { 2 }
+            }
+            label L { target { character } }
+            character V { }
+            scene S : Base {
+                phase P;
+                func start {
+                    #if (false)
+                        let $x = #root() + #inBase();
+                        let $y = any(@character | has(label L));
+                        spawn voting Vote;
+                        notify x;
+                    #end
+                }
+            }
+            voting Vote {
+                target all;
+                func choice { }
+                func empty { }
+            }
+            mode A { character { V } }
+            """);
+        AreEqual("", Errors(result));
+        StringAssert.Contains(Format(result), NoModeTakes);
+    }
+
+    [TestMethod]
+    public void WithoutARealModeNoBranchIsReported()
+    {
+        // a group without a real mode takes the #else branches; its names are still checked
+        var result = Compile(Scene("#if (F) notify Yes; #else notify No; #end") + "abstract mode M { flag { F } }\n");
+        AreEqual("", Format(result));
+
+        var text = Scene("#if (F) spawn voting Nope; #end") + "abstract mode M { flag { F } }\n";
+        result = Compile(text);
+        var diagnostic = result.Diagnostics.Single();
+        AreEqual("W5L1105", diagnostic.Code, Format(result));
+        AreEqual(new Syntax.TextSpan(text.IndexOf("Nope", StringComparison.Ordinal), 4), diagnostic.Span);
+    }
+
+    [TestMethod]
+    [DataRow("F", "true")]
+    [DataRow("!F", "false")]
+    [DataRow("mode A || mode B", "true")]
+    public void ReportsAConditionWithTheSameValueForEveryMode(string condition, string value)
+    {
+        var text = Scene($"#if ({condition}) notify Yes; #end\n#if (G) #else notify NoG; #end") + "mode A { flag { F, G } }\nmode B { flag { F } }\n";
+        var result = Compile(text);
+        var diagnostic = result.Diagnostics.Single();
+        AreEqual("W5L1106", diagnostic.Code, Format(result));
+        IsFalse(diagnostic.IsError);
+        AreEqual(
+            value == "true"
+                ? "The condition is true for every real mode that reaches it (`A`, `B`): the `#if` isn't needed."
+                : "No real mode takes the `#if` branch of this condition: its code is never used.",
+            diagnostic.Message);
+        AreEqual(new Syntax.TextSpan(text.IndexOf(condition, StringComparison.Ordinal), condition.Length), diagnostic.Span);
     }
 }

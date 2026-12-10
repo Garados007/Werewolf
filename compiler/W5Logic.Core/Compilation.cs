@@ -166,16 +166,21 @@ public static class Compilation
         // the whole group with both branches of every #if: the binder errors, the real modes and
         // the conditions of the #if
         var symbols = new List<Binding.Symbol>();
-        var conditionals = new List<Binding.BoundConditional>();
+        var conditionals = new List<(Binding.BoundConditional Conditional, Binding.Symbol? Owner)>();
+        var groupTemplates = new List<Binding.BoundTemplate>();
         foreach (var (file, tree) in trees)
-            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, conditionals: conditionals));
+            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, groupTemplates, conditionals: conditionals));
         if (diagnostics.HasErrors)
             return null;
         // a redefinition is reported by the runs of the modes
-        var group = new Binding.BoundProgram(symbols, new DiagnosticBag());
-        foreach (var conditional in conditionals)
+        var group = new Binding.BoundProgram(symbols, new DiagnosticBag(), groupTemplates);
+        foreach (var (conditional, _) in conditionals)
             Binding.ModeFacts.Check(group, conditional.Expression, diagnostics);
         var modes = group.Modes.Values.Where(x => !x.IsAbstract).ToList();
+        if (diagnostics.HasErrors)
+            return null;
+        // the runs of the modes bind only the branches they take
+        Binding.ModeBranches.Check(group, conditionals, modes, diagnostics);
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();

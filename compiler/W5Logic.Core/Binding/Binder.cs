@@ -26,10 +26,13 @@ internal sealed class Binder
     /// <summary>The real mode the <c>#if</c> statements are resolved for (see <see cref="BindFile"/>).</summary>
     private readonly ModeFacts? facts;
 
-    /// <summary>The <c>#if</c> statements that are kept (without <see cref="facts"/>).</summary>
-    private readonly List<BoundConditional>? conditionals;
+    /// <summary>
+    /// The <c>#if</c> statements that are kept (without <see cref="facts"/>) with the element they
+    /// are in (<c>null</c> in a template at the root).
+    /// </summary>
+    private readonly List<(BoundConditional Conditional, Symbol? Owner)>? conditionals;
 
-    private Binder(SourceFile source, DiagnosticBag diagnostics, ModeFacts? facts, List<BoundConditional>? conditionals)
+    private Binder(SourceFile source, DiagnosticBag diagnostics, ModeFacts? facts, List<(BoundConditional, Symbol?)>? conditionals)
     {
         this.source = source;
         this.diagnostics = diagnostics;
@@ -43,7 +46,8 @@ internal sealed class Binder
     /// <paramref name="facts"/> every <c>#if</c> statement is replaced by the statements of the
     /// branch its condition chooses for that real mode (the other branch is not bound). Without
     /// it both branches are bound and the <c>#if</c> stays a <see cref="BoundConditional"/>; it is
-    /// added to <paramref name="conditionals"/> (for the check of its condition).
+    /// added to <paramref name="conditionals"/> with the element it is in (for the check of its
+    /// condition and of the branches no real mode takes).
     /// </summary>
     public static IReadOnlyList<Symbol> BindFile(
         SourceFile source,
@@ -51,7 +55,7 @@ internal sealed class Binder
         DiagnosticBag diagnostics,
         List<BoundTemplate>? templates = null,
         ModeFacts? facts = null,
-        List<BoundConditional>? conditionals = null)
+        List<(BoundConditional Conditional, Symbol? Owner)>? conditionals = null)
     {
         var binder = new Binder(source, diagnostics, facts, conditionals);
         var root = SyntaxNodes.Wrap(tree.Root) as FileSyntax
@@ -248,6 +252,7 @@ internal sealed class Binder
     private void Element(ITypedSyntax element, ITypedSyntax declaration, bool isAbstract)
     {
         var location = Loc(declaration);
+        var firstConditional = conditionals?.Count ?? 0;
         Symbol symbol;
         switch (element)
         {
@@ -294,6 +299,8 @@ internal sealed class Binder
         }
         symbol.Doc = Doc(declaration);
         symbols.Add(symbol);
+        for (var i = firstConditional; i < (conditionals?.Count ?? 0); i++)
+            conditionals![i] = (conditionals[i].Conditional, symbol);
     }
 
     private T WithBases<T>(T symbol, BaseListSyntax? bases)
@@ -491,7 +498,7 @@ internal sealed class Binder
                 conditional.Success.AddRange(node.Statements.SelectMany(Statements));
                 if (node.Else is not null)
                     conditional.Fail.AddRange(node.Else.Statements.SelectMany(Statements));
-                conditionals?.Add(conditional);
+                conditionals?.Add((conditional, null));
                 return conditional;
             default:
                 throw new InvalidOperationException($"Unexpected statement {statement.GetType().Name}");
