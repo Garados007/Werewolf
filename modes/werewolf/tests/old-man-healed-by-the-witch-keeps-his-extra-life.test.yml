@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: An old man healed by the witch keeps his extra life
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: otto, role: OldMan }
+    - { name: wanda, role: Witch }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { otto: [OldManAdditionalLive], wanda: [HasDeathPotion, HasHealPotion] }
+      votings: { Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: otto }
+    expect:
+      scene: Witch
+      labels: { otto: [OldManAdditionalLive, WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_HealPotion: open, Witch_DeathPotion: open }
+  - do: { vote: Witch_HealPotion, by: wanda, target: otto }
+    expect:
+      labels: { otto: [HealPotionTarget, OldManAdditionalLive, WerewolfSelectedTarget], wanda: [HasDeathPotion] }
+      votings: { Witch_HealPotion: closed }
+  # the potion saves the old man, so he keeps his extra life
+  - do: { continue-until: { scene: Major } }
+    expect:
+      labels: { otto: [OldManAdditionalLive] }
+      notifications: { KilledAtNight: [] }
+      votings: { Witch_DeathPotion: closed, MajorSelection: open }
