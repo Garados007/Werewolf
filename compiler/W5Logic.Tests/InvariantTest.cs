@@ -105,6 +105,7 @@ public class InvariantTest
                         if $c != $choice { notify Other; }
                     }
                     if $choice == option O { notify O; }
+                    if $choice != option O { notify NotO; }
                 }
                 func empty { }
             }
@@ -113,7 +114,8 @@ public class InvariantTest
         var code = result.Code.Single().Text;
         StringAssert.Contains(code, "Werewolf.Theme.Tools.IsOptionOf(@choice, @c)");
         StringAssert.Contains(code, "!Werewolf.Theme.Tools.IsOptionOf(@choice, @c)");
-        StringAssert.Contains(code, "@choice is Option_O");
+        StringAssert.Contains(code, "@choice is Option_O)");
+        StringAssert.Contains(code, "@choice is not Option_O)");
         CSharpCheck.Compiles(code);
     }
 

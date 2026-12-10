@@ -458,7 +458,7 @@ internal static class CodeEmitter
             var (obj, type) = (node.Left?.PostType.Flag & ValueType.GLOBAL_TYPES) != ValueType.None ?
                 (node.Left, node.Right) : (node.Right, node.Left);
             EmitOptional(output, obj);
-            output.Write(" is ");
+            output.Write(node.Op is CompOp.Unequal ? " is not " : " is ");
             EmitOptional(output, type);
             return;
         }
