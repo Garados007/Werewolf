@@ -1,0 +1,17 @@
+// `#if` tests only facts of the real mode
+character C { }
+abstract mode Base { flag { Strict } }
+mode A : Base { character { C } }
+
+scene S {
+    phase P;
+    func start {
+        #if (character X || mode X || win X) notify a; #end
+        #if (Unknown) notify b; #end
+        #if (C) notify c; #end
+        #if (phase P) notify d; #end
+        #if (Strict && any(@character)) notify e; #end
+        #if (Strict == true) notify f; #end
+        #if (!Strict) #if ($x) notify g; #end #end
+    }
+}

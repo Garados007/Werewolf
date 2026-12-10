@@ -2,8 +2,9 @@
 
   <!--
     The compiler fixtures: every folder Basic/<Name> has a small logic (*.w5logic) and tests that
-    play it. The source generator compiles each folder as its own mode group <Name> into the
-    namespace Test.Logic.Basic.<Name> (the golden tests of W5Logic.Tests compare the same code).
+    play it. The source generator compiles each folder as its own mode group <Name>: the mode
+    classes into the namespace Test.Logic.Basic.<Name>, the other classes of a real mode <Mode>
+    into Test.Logic.Basic.<Name>.<Mode> (the golden tests of W5Logic.Tests compare the same code).
   -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>

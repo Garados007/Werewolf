@@ -11,8 +11,8 @@
 
 using Werewolf.Theme;
 
-namespace Test.Logic.Basic.RandomStuff;
-
+namespace Test.Logic.Basic.RandomStuff
+{
 public sealed class Mode_Random : GameMode
 {
     public Mode_Random(GameRoom? game, Werewolf.User.UserFactory users) : base(game, users)
@@ -22,8 +22,8 @@ public sealed class Mode_Random : GameMode
     public override Phase? GetStartPhase(GameRoom game)
     {
         var phases = new List<Phase>();
-        if (Phase_Random.IsStartPhase(game))
-            phases.Add(new Phase_Random(game));
+        if (Random.Phase_Random.IsStartPhase(game))
+            phases.Add(new Random.Phase_Random(game));
         return phases.Count == 1 ? phases[0] : null;
     }
     private static readonly List<string> character = new()
@@ -46,13 +46,13 @@ public sealed class Mode_Random : GameMode
     public override Character? CreateCharacter(string name)
         => name switch
         {
-            "User" => new Character_User(this),
+            "User" => new Random.Character_User(this),
             _ => null,
         };
 
     public override string? GetCharacterName(Type type)
     {
-        if (type == typeof(Character_User))
+        if (type == typeof(Random.Character_User))
             return "User";
         return null;
     }
@@ -65,7 +65,7 @@ public sealed class Mode_Random : GameMode
     public override bool IsEnabled()
     {
         return Game is not null
-            && (!Game.AllCharacters.Any(x => x is Character_User) || Character_User.IsEnabled(Game));
+            && (!Game.AllCharacters.Any(x => x is Random.Character_User) || Random.Character_User.IsEnabled(Game));
     }
     public override bool CheckRoleUsage(string character, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
@@ -79,7 +79,7 @@ public sealed class Mode_Random : GameMode
         switch (character)
         {
             case "User":
-                return Character_User.ValidUsage(ref count, oldCount, out error);
+                return Random.Character_User.ValidUsage(ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -87,6 +87,10 @@ public sealed class Mode_Random : GameMode
     }
 }
 
+}
+
+namespace Test.Logic.Basic.RandomStuff.Random
+{
 public sealed class Phase_Random : Phase
 {
     private readonly GameRoom game;
@@ -297,3 +301,4 @@ public sealed class Character_User : Character
 
 }
 
+}

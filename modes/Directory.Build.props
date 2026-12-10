@@ -17,7 +17,8 @@
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
 
-  <!-- the source generator compiles logic/**/*.w5logic into the assembly (namespace Theme.<group>) -->
+  <!-- the source generator compiles logic/**/*.w5logic into the assembly: the mode classes in the
+       namespace Theme.<group>, the other classes of each real mode in Theme.<group>.<Mode> -->
   <Import Project="$(MSBuildThisFileDirectory)../compiler/W5Logic.Generator/W5Logic.Generator.props" />
 
   <ItemGroup>

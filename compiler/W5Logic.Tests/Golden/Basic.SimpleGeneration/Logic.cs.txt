@@ -11,8 +11,8 @@
 
 using Werewolf.Theme;
 
-namespace Test.Logic.Basic.SimpleGeneration;
-
+namespace Test.Logic.Basic.SimpleGeneration
+{
 public sealed class Mode_Simple : GameMode
 {
     public Mode_Simple(GameRoom? game, Werewolf.User.UserFactory users) : base(game, users)
@@ -78,3 +78,8 @@ public sealed class Mode_Simple : GameMode
     }
 }
 
+}
+
+namespace Test.Logic.Basic.SimpleGeneration.Simple
+{
+}

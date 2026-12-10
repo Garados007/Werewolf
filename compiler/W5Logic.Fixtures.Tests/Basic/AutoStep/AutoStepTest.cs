@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Test.Logic.Basic.AutoStep.Mode;
 using Test.Tools;
 using Werewolf.Theme;
 using Werewolf.Theme.Labels;

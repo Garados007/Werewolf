@@ -11,8 +11,8 @@
 
 using Werewolf.Theme;
 
-namespace Test.Logic.Basic.Filter;
-
+namespace Test.Logic.Basic.Filter
+{
 public sealed class Mode_Mode : GameMode
 {
     public Mode_Mode(GameRoom? game, Werewolf.User.UserFactory users) : base(game, users)
@@ -22,8 +22,8 @@ public sealed class Mode_Mode : GameMode
     public override Phase? GetStartPhase(GameRoom game)
     {
         var phases = new List<Phase>();
-        if (Phase_Phase.IsStartPhase(game))
-            phases.Add(new Phase_Phase(game));
+        if (Mode.Phase_Phase.IsStartPhase(game))
+            phases.Add(new Mode.Phase_Phase(game));
         return phases.Count == 1 ? phases[0] : null;
     }
     private static readonly List<string> character = new()
@@ -48,19 +48,19 @@ public sealed class Mode_Mode : GameMode
     public override Character? CreateCharacter(string name)
         => name switch
         {
-            "User" => new Character_User(this),
-            "User2" => new Character_User2(this),
-            "User3" => new Character_User3(this),
+            "User" => new Mode.Character_User(this),
+            "User2" => new Mode.Character_User2(this),
+            "User3" => new Mode.Character_User3(this),
             _ => null,
         };
 
     public override string? GetCharacterName(Type type)
     {
-        if (type == typeof(Character_User))
+        if (type == typeof(Mode.Character_User))
             return "User";
-        if (type == typeof(Character_User2))
+        if (type == typeof(Mode.Character_User2))
             return "User2";
-        if (type == typeof(Character_User3))
+        if (type == typeof(Mode.Character_User3))
             return "User3";
         return null;
     }
@@ -73,9 +73,9 @@ public sealed class Mode_Mode : GameMode
     public override bool IsEnabled()
     {
         return Game is not null
-            && (!Game.AllCharacters.Any(x => x is Character_User) || Character_User.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is Character_User2) || Character_User2.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is Character_User3) || Character_User3.IsEnabled(Game));
+            && (!Game.AllCharacters.Any(x => x is Mode.Character_User) || Mode.Character_User.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is Mode.Character_User2) || Mode.Character_User2.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is Mode.Character_User3) || Mode.Character_User3.IsEnabled(Game));
     }
     public override bool CheckRoleUsage(string character, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
@@ -89,11 +89,11 @@ public sealed class Mode_Mode : GameMode
         switch (character)
         {
             case "User":
-                return Character_User.ValidUsage(ref count, oldCount, out error);
+                return Mode.Character_User.ValidUsage(ref count, oldCount, out error);
             case "User2":
-                return Character_User2.ValidUsage(ref count, oldCount, out error);
+                return Mode.Character_User2.ValidUsage(ref count, oldCount, out error);
             case "User3":
-                return Character_User3.ValidUsage(ref count, oldCount, out error);
+                return Mode.Character_User3.ValidUsage(ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -101,6 +101,10 @@ public sealed class Mode_Mode : GameMode
     }
 }
 
+}
+
+namespace Test.Logic.Basic.Filter.Mode
+{
 public sealed class Phase_Phase : Phase
 {
     private readonly GameRoom game;
@@ -1210,3 +1214,4 @@ public sealed class Character_User3 : Character
 
 }
 
+}
