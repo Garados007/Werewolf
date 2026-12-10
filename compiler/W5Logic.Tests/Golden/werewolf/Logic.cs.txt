@@ -4773,7 +4773,6 @@ public sealed class Voting_DailyVoting : Voting
     {
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
         var @scapegoats = (game.EnabledCharacters
             .Where(_x => _x is Character_ScapeGoat)
         ).AsList();
@@ -4783,6 +4782,7 @@ public sealed class Voting_DailyVoting : Voting
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
             Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_ScapeGoatWasKilledByVillage());
             Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_Killed());
             game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledScapegoat",
@@ -4808,6 +4808,7 @@ public sealed class Voting_DailyVoting : Voting
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
                 game.AddVoting(new Voting_DailyVotingByMajor(game, choices: @choices));
             }
             else
