@@ -776,9 +776,16 @@ public sealed class Scene_DayKills : Scene
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if (@victim is Character_OldMan)
             {
-                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 Werewolf.Theme.Tools.Add(game, @victim, new Label_OldManKilledByVillage());
+                foreach (var @char in game.AllCharacters)
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Remove<Label_ProtectedByHealer>(game, @char);
+                }
+                ;
             }
             ;
             Werewolf.Theme.Tools.Remove<Label_DailyVictim>(game, @victim);
@@ -2097,6 +2104,37 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             game.AddSequence(new Sequence_ScapeGoatKill(game, @target));
+        }
+        ;
+        if (@target is Character_Healer)
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            foreach (var @char in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                foreach (var @lbl in (@char).Labels)
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    if ((Werewolf.Theme.Tools.GetField<Label_ProtectedByHealer, Werewolf.Theme.Character>(@lbl, _x => _x.Member_healer)).TryPickT0(out var @healer, out _))
+                    {
+                        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        if ((@healer == @target))
+                        {
+                            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                            Werewolf.Theme.Tools.Remove(game, @char, @lbl);
+                        }
+                        ;
+                    }
+                    ;
+                }
+                ;
+            }
+            ;
         }
         ;
         foreach (var @crush in (@target).Labels

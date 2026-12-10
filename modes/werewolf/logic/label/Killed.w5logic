@@ -18,6 +18,18 @@ label Killed {
         if has($target, label ScapeGoatWasKilledByVillage) {
             spawn sequence ScapeGoatKill($target);
         }
+        // a dead healer can't renew the protection: it ends with the healer
+        if $target == character Healer {
+            for let $char = @all_character {
+                for let $lbl = labels($char) {
+                    if let $healer = get_with($lbl, label ProtectedByHealer, healer) {
+                        if $healer == $target {
+                            remove($char, $lbl)
+                        }
+                    }
+                }
+            }
+        }
         // let the lover also die
         for let $crush = labels($target) | filter($x, $x == label LovedCrush) {
             if let $partner = get_with($crush, LovedCrush, partner) {

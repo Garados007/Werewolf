@@ -8,6 +8,11 @@ scene DayKills {
             // if we have the old man
             if $victim == character OldMan {
                 add($victim, label OldManKilledByVillage);
+                // the villagers lose their powers: the healer can't renew the protection, so
+                // it ends now
+                for let $char = @all_character {
+                    remove($char, label ProtectedByHealer);
+                }
             }
             // just kill him
             remove($victim, label DailyVictim);
