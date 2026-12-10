@@ -19,6 +19,15 @@ public static class Tools
         rng.Value = new Random(seed);
     }
 
+    /// <summary>
+    /// Gives the current thread an unseeded random generator again, e.g. after a test used
+    /// <see cref="SetSeed"/>.
+    /// </summary>
+    public static void ResetSeed()
+    {
+        rng.Value = new Random();
+    }
+
     public static long GetRandom(long max)
     {
         return rng.Value!.NextInt64(max);

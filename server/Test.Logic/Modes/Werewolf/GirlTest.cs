@@ -11,11 +11,25 @@ public class GirlTest
     // The spying girl draws two random numbers below the number of living players (4 here):
     // a first draw of 0 lets her see the wolf, a second draw of 0 lets the wolf catch her. The
     // seeds below give these draws. The random generator is per thread, so the seed is set right
-    // before the voting ends, on the thread that finishes it.
+    // before the voting ends, on the thread that finishes it, and dropped again afterwards.
     private const int SeedNothing = 0;
     private const int SeedCaught = 3;
     private const int SeedSeeWolf = 2;
     private const int SeedSeeWolfAndCaught = 12;
+
+    private static void FinishWithSeed(
+        global::Werewolf.Theme.Voting voting, global::Werewolf.Theme.GameRoom room, int seed)
+    {
+        global::Werewolf.Theme.Tools.SetSeed(seed);
+        try
+        {
+            voting.FinishVoting(room);
+        }
+        finally
+        {
+            global::Werewolf.Theme.Tools.ResetSeed();
+        }
+    }
 
     [TestMethod]
     public async Task GirlSpyNothingHappens()
@@ -39,8 +53,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            global::Werewolf.Theme.Tools.SetSeed(SeedNothing);
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedNothing);
             AreSame(typeof(Character_Unknown), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Unknown), girl.GetSeenRole(room, wolf));
         }
@@ -68,8 +81,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            global::Werewolf.Theme.Tools.SetSeed(SeedCaught);
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedCaught);
             AreSame(typeof(Character_Unknown), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Girl), girl.GetSeenRole(room, wolf));
         }
@@ -97,8 +109,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            global::Werewolf.Theme.Tools.SetSeed(SeedSeeWolf);
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedSeeWolf);
             AreSame(typeof(Character_Werewolf), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Unknown), girl.GetSeenRole(room, wolf));
         }
@@ -126,8 +137,7 @@ public class GirlTest
         {
             var voting = room.ExpectVoting<Voting_GirlSpy>();
             IsNull(voting.Vote<Option_Spy>(room, girl));
-            global::Werewolf.Theme.Tools.SetSeed(SeedSeeWolfAndCaught);
-            voting.FinishVoting(room);
+            FinishWithSeed(voting, room, SeedSeeWolfAndCaught);
             AreSame(typeof(Character_Werewolf), wolf.GetSeenRole(room, girl));
             AreSame(typeof(Character_Girl), girl.GetSeenRole(room, wolf));
         }
