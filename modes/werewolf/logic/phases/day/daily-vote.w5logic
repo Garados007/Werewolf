@@ -51,17 +51,20 @@ voting DailyVoting {
         }
     }
     func unanimous {
-        remove($game, label HasRestrictedVoteRights);
         let $scapegoats = @character | has_character(character ScapeGoat);
         if let $scapegoat = $scapegoats | get(rand(length($scapegoats))) {
+            remove($game, label HasRestrictedVoteRights);
             add($scapegoat, label ScapeGoatWasKilledByVillage);
             add($scapegoat, label Killed);
             notify character KilledScapegoat({$scapegoat});
         } else {
             // perform major voting if we have a valid one
             if any(@all_character | has(label Major) | has_not(label IdiotShowToVillage)) {
+                remove($game, label HasRestrictedVoteRights);
                 spawn voting DailyVotingByMajor with choices($choices);
             } else {
+                // the vote is repeated on the same day: the voters chosen by the scapegoat
+                // stay the only voters
                 spawn voting DailyVoting with choices($choices);
             }
         }
