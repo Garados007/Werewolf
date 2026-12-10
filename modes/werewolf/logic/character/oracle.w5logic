@@ -1,11 +1,8 @@
 character Oracle {
-    func view {
-        if $viewer == character Healer {
-            character Healer
-        } else {
-            character Unknown
-        }
-    }
+    // Nobody else sees the role of an oracle, also not another oracle: several oracles act
+    // independently. The engine shows the true role to the oracle herself, at the game end and
+    // to dead players as the room options allow.
+    func view { character Unknown }
 }
 scene OracleView {
     phase Night;
