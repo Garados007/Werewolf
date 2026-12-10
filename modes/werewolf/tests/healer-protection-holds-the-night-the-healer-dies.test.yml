@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The protection of the healer holds in the night the healer dies
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: hans, role: Healer }
+    - { name: wanda, role: Witch }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Healer
+      labels: { wanda: [HasDeathPotion, HasHealPotion] }
+      votings: { HealerProtection: open }
+  - do: { vote: HealerProtection, by: hans, target: anna }
+    expect:
+      scene: Werewolf
+      labels: { anna: [ProtectedByHealer] }
+      votings: { HealerProtection: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Witch
+      labels: { anna: [ProtectedByHealer, WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_HealPotion: open, Witch_DeathPotion: open }
+  - do: { vote: Witch_HealPotion, by: wanda, target: None }
+    expect:
+      votings: { Witch_HealPotion: closed }
+  # the witch poisons the healer: he dies in the same night, but his protection saves anna
+  - do: { vote: Witch_DeathPotion, by: wanda, target: hans }
+    expect:
+      scene: Major
+      alive: { anna: true, hans: false }
+      labels: { anna: [], hans: [Killed], wanda: [HasHealPotion] }
+      notifications: { KilledAtNight: [hans] }
+      votings: { Witch_DeathPotion: closed, MajorSelection: open }
