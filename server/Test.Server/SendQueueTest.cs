@@ -137,9 +137,12 @@ public class SendQueueTest
     public async Task NetworkErrorStopsSending()
     {
         var sender = new Sender { Fail = id => id == 1 ? new IOException("connection reset") : null };
+        // hold the first send, so all events are queued before the error closes the queue
+        sender.Hold();
         var queue = new SendQueue(0, sender.Send);
         for (int i = 0; i < 5; i++)
             IsTrue(queue.TryEnqueue(Event(i)));
+        sender.Release();
         await queue.Completion.WaitAsync(timeout); // stops without Complete()
         AreEqual("0", string.Join(", ", sender.Sent));
         IsFalse(queue.IsOpen);
