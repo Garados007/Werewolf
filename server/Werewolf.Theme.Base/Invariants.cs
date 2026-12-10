@@ -56,17 +56,49 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
 
     /// <summary>
     /// The <c>assert</c> of an invariant: adds a failure if <paramref name="condition"/> is false.
-    /// The arguments are only computed for a failure.
+    /// The arguments are only computed for a failure; if that throws, the failure names the
+    /// exception instead of the arguments.
     /// </summary>
     public void Assert(GameRoom game, bool condition, string invariant, string location, string message,
         Func<InvariantArgument[]>? arguments = null)
     {
         if (condition)
             return;
-        var args = arguments?.Invoke() ?? [];
-        failures.Add(new InvariantFailure(invariant, location, message,
-            [.. args.Select(x => (x.Name, Format(game, x.Value)))]));
+        List<(string? Name, string Value)> args;
+        try
+        {
+            args = [.. (arguments?.Invoke() ?? []).Select(x => (x.Name, Format(game, x.Value)))];
+        }
+        catch (Exception e)
+        {
+            args = [(null, $"the arguments threw {Describe(e)}")];
+        }
+        failures.Add(new InvariantFailure(invariant, location, message, args));
     }
+
+    /// <summary>
+    /// Runs one invariant. An exception ends only this invariant: it becomes a failure with the
+    /// exception and the first line of its stack trace, and the next invariant runs.
+    /// </summary>
+    /// <param name="invariant">the name of the invariant</param>
+    /// <param name="location">the place of the invariant: <c>path:line</c></param>
+    /// <param name="check">the generated method of the invariant</param>
+    public void Run(string invariant, string location, Action check)
+    {
+        try
+        {
+            check();
+        }
+        catch (Exception e)
+        {
+            var at = e.StackTrace?.Split('\n').Select(x => x.Trim()).FirstOrDefault(x => x.Length > 0);
+            failures.Add(new InvariantFailure(invariant, location, $"threw {Describe(e)}",
+                at is null ? [] : [("at", at)]));
+        }
+    }
+
+    private static string Describe(Exception e)
+        => $"{e.GetType().Name}: {e.Message}";
 
     /// <summary>
     /// The debug form of a value of the logic:
@@ -77,7 +109,7 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
     /// <item>option: <c>option None</c>; the option of a character is the character</item>
     /// <item>type and element: kind and name, e.g. <c>phase Night</c>, <c>character Werewolf</c></item>
     /// <item>the game: <c>game</c></item>
-    /// <item>collection: <c>[a, b]</c>; optional: <c>none</c> or the value</item>
+    /// <item>collection: <c>[a, b]</c>, characters sorted; optional: <c>none</c> or the value</item>
     /// <item>number, bool: as written; string: in quotes</item>
     /// </list>
     /// </summary>
@@ -100,9 +132,21 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
             Type type => TypeName(type),
             GameRoom => "game",
             Phase or Scene or Sequence or Event => TypeName(value.GetType()),
-            IEnumerable items => $"[{string.Join(", ", items.Cast<object?>().Select(x => Format(game, x)))}]",
+            IEnumerable items => FormatCollection(game, [.. items.Cast<object?>()]),
             _ => value.ToString() ?? "",
         };
+    }
+
+    /// <summary>
+    /// <c>[a, b]</c>. Characters (and their options) are sorted: their order comes from the
+    /// players of the room, which have no fixed order. Other values keep their order.
+    /// </summary>
+    private string FormatCollection(GameRoom game, List<object?> items)
+    {
+        var formatted = items.Select(x => Format(game, x));
+        if (items.Count > 0 && items.All(x => x is Character or CharacterOption))
+            formatted = formatted.Order(StringComparer.Ordinal);
+        return $"[{string.Join(", ", formatted)}]";
     }
 
     private string Name(GameRoom game, Character character)
@@ -201,9 +245,13 @@ public static class InvariantTools
     public static OneOf<Scene, None> CurrentScene(GameRoom game)
         => game.Phase?.CurrentScene is { } scene ? scene : new None();
 
-    /// <summary><c>$game_over</c>: the game has no phase (it ended, or never started).</summary>
+    /// <summary>
+    /// <c>$game_over</c>: the game has ended. It was started (every start and stop counts the
+    /// <see cref="GameRoom.ExecutionRound"/> up) and has no phase any more; false before the
+    /// first start and while the game runs.
+    /// </summary>
     public static bool IsGameOver(GameRoom game)
-        => game.Phase is null;
+        => game.ExecutionRound > 0 && game.Phase is null;
 
     /// <summary><c>@winner</c>: the characters of the winners; empty while the game runs.</summary>
     public static IEnumerable<Character> Winners(GameRoom game)
