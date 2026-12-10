@@ -31,7 +31,7 @@ public sealed record Options
     [Option("write-info-path", HelpText = "Write the info JSON to this file. Implies --write-info.")]
     public string? WriteInfoPath { get; set; }
 
-    [Option("write-docs", HelpText = "Write the docs of the functions, the element methods and the documented elements of the logic (Functions.md, Node-Methods.md, Elements.md) into the target directory.")]
+    [Option("write-docs", HelpText = "Write the docs of the functions, the element methods and the documented elements of the logic (Functions.md, Node-Methods.md, Elements.md) into the target directory. With several real modes the docs come from the code of the first one (in the order of the sources): an `#if` branch that only other modes take is missing.")]
     public bool WriteDocs { get; set; }
 
     [Option("write-editor", HelpText = "Regenerate the TextMate grammar of the VS Code extension below this repository root and exit.")]

@@ -15,7 +15,11 @@ public sealed record CompileOptions
     /// <summary>Generate the C# code (otherwise only check the sources and create the info).</summary>
     public bool EmitCode { get; init; } = true;
 
-    /// <summary>Create the docs of the functions and the element methods (Markdown).</summary>
+    /// <summary>
+    /// Create the docs of the functions, the element methods and the documented elements
+    /// (Markdown). With several real modes the docs come from the run of the first real mode (in
+    /// the order of the sources); an <c>#if</c> branch that only other modes take is not in them.
+    /// </summary>
     public bool WriteDocs { get; init; }
 
     /// <summary>
