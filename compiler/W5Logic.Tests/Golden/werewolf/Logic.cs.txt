@@ -2150,17 +2150,23 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @partner, new Label_Killed());
-                game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledByLove",
-                    new List<Werewolf.Theme.Character>()
-                    {
-                        @partner,
-                    }
-                    .Select(x => game.TryGetId(x))
-                    .Where(x => x.HasValue)
-                    .Select(x => x!.Value)
-                    .ToArray()
-                ));
+                if (!(@partner).Labels.Contains<Label_Killed>())
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Add(game, @partner, new Label_Killed());
+                    game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledByLove",
+                        new List<Werewolf.Theme.Character>()
+                        {
+                            @partner,
+                        }
+                        .Select(x => game.TryGetId(x))
+                        .Where(x => x.HasValue)
+                        .Select(x => x!.Value)
+                        .ToArray()
+                    ));
+                }
+                ;
             }
             ;
         }

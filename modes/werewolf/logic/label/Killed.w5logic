@@ -33,9 +33,13 @@ label Killed {
         // let the lover also die
         for let $crush = labels($target) | filter($x, $x == label LovedCrush) {
             if let $partner = get_with($crush, LovedCrush, partner) {
-                // add kill label and potentially trigger a chain reaction
-                add($partner, label Killed);
-                notify character KilledByLove({$partner});
+                // a partner who is already dead (e.g. whose death killed this lover) doesn't die
+                // of grief
+                if has_not($partner, label Killed) {
+                    // add kill label and potentially trigger a chain reaction
+                    add($partner, label Killed);
+                    notify character KilledByLove({$partner});
+                }
             }
         }
         // let the idiot also die if the old man was killed
