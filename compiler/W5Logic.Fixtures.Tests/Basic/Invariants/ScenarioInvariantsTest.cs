@@ -42,7 +42,7 @@ public class ScenarioInvariantsTest
             """));
         StringAssert.Contains(e.Message, "invariants.yml(12): step 2 (");
         StringAssert.Contains(e.Message,
-            "  - after the vote of alice in Wait: invariant NobodySkips (invariants.w5logic:169): nobody skips\n"
+            "  - after the vote of alice in Wait: invariant NobodySkips (invariants.w5logic:185): nobody skips\n"
             + "      voting = Wait (voters: alice, dave; votes: alice → Skip)\n"
             + "      voter = alice (Villager, enabled, labels: [])\n");
         // the failure is the only problem of the step: the vote itself changes no state

@@ -91,11 +91,11 @@ invariant OneLeader {
 
 /// A player sees the true role of another player or the hidden one.
 invariant SeenRoles {
-    for let $viewer = @character {
-        for let $target = @all_character {
-            let $seen = seen_role($viewer, $target);
-            assert($seen == role($target) || $seen == character Hidden, "a seen role is hidden or the true role",
-                viewer = $viewer, target = $target, seen = $seen);
+    for let $watcher = @character {
+        for let $other = @all_character {
+            let $seen = seen_role($watcher, $other);
+            assert($seen == role($other) || $seen == character Hidden, "a seen role is hidden or the true role",
+                viewer = $watcher, target = $other, seen = $seen);
         }
     }
 }
@@ -103,12 +103,12 @@ invariant SeenRoles {
 /// Only enabled players vote.
 invariant EnabledVoters {
     for let $v = @voting {
-        for let $voter = voters($v) {
-            assert(enabled($voter), "a voter is enabled", voting = $v, voter = $voter);
+        for let $player = voters($v) {
+            assert(enabled($player), "a voter is enabled", voting = $v, voter = $player);
         }
         for let $c = @all_character {
-            if let $choice = choice($v, $c) {
-                assert(enabled($c), "a disabled player doesn't vote", voting = $v, voter = $c, choice = $choice);
+            if let $vote = choice($v, $c) {
+                assert(enabled($c), "a disabled player doesn't vote", voting = $v, voter = $c, choice = $vote);
             }
         }
     }
@@ -119,7 +119,7 @@ invariant GameState {
     if let $p = $phase {
         assert((!$game_over) && empty(@winner), "a running game has no winner", phase = $p, winner = @winner);
     } else {
-        assert($game_over, "a game without a phase is over");
+        assert($game_over || empty(@winner), "a game without a phase is over or not started", winner = @winner);
     }
 }
 
@@ -157,6 +157,22 @@ invariant ModeName {
         #else
             assert(false, "only in Lite", character = $c);
         #end
+    }
+}
+
+/// The test adds it to a character: the invariant `Crash` divides by zero for it.
+label Crash {
+    target { character }
+}
+
+/// Throws for each player with the label `Crash`, once in the arguments of an assert and once
+/// in the invariant itself: each becomes a failure, the other invariants still run.
+invariant Crash {
+    let $zero = 0;
+    for let $c = @all_character | has(label Crash) {
+        assert(false, "the arguments throw", ratio = 1 / $zero);
+        let $ratio = 1 / $zero;
+        assert($ratio == 1, "never reached", $c);
     }
 }
 

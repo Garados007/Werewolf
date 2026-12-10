@@ -72,8 +72,11 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         output.WriteLine("public static void Check(GameRoom game, Werewolf.Theme.InvariantReport report)");
         output.WriteBlockBegin();
-        foreach (var (name, _) in program.Invariants)
-            output.WriteLine($"Invariant_{name}(game, report);");
+        // an exception ends only its invariant (InvariantReport.Run)
+        foreach (var (name, invariant) in program.Invariants)
+            output.WriteLine($"report.Run({CSharp.String(name)}, "
+                + $"{CSharp.String(CodeEmitter.SourceLocation(invariant.Location, program.SourceRoot))}, "
+                + $"() => Invariant_{name}(game, report));");
         output.WriteBlockEnd();
         foreach (var (name, invariant) in program.Invariants)
         {

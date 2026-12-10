@@ -120,6 +120,58 @@ public class InvariantTest
     }
 
     [TestMethod]
+    public void AValueComparesWithAComputedType()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            character C { }
+            character U { }
+            invariant I {
+                for let $c = @character {
+                    for let $d = @character {
+                        assert($c == role($d), "same role");
+                        assert(role($d) != $c, "other role");
+                        assert(role($c) in {character U, character C}, "known");
+                        assert(seen_role($c, $d) == role($d), "seen");
+                    }
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(code, "((@d).GetType()).IsInstanceOfType(@c)");
+        StringAssert.Contains(code, "!((@d).GetType()).IsInstanceOfType(@c)");
+        CSharpCheck.Compiles(code);
+    }
+
+    [TestMethod]
+    public void OutsideOfAnInvariantItsVariableNamesAreFree()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            template func t() { let $phase = 1; $phase + 1 }
+            character C {
+                func create {
+                    let $scene = 2;
+                    let $game_over = #t();
+                    add($this, label L, n = $scene + $game_over);
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
+    [TestMethod]
+    public void FlattenNeedsACollectionOfCollections()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } }
+            character C { func create { flatten(1); add($this, label L); } }
+            """));
+        StringAssert.Contains(Format(result), "a.w5logic(8,29): error W5L1201: `flatten` needs a collection of collections");
+    }
+
+    [TestMethod]
     public void ACharacterArgumentIsNamedByItsKind()
     {
         var result = Compile(("a.w5logic", Phase + """

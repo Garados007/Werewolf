@@ -80,14 +80,42 @@ public class InvariantsTest
                     + "    voter = Carol (Elder, disabled, labels: [])\n"
                     + "    choice = Bob (Wolf, enabled, labels: [Leader, Pair {partner = Carol, rank = 2, note = \"a \\\"note\\\"\", open = true}])",
             ],
-            Check(game, report).Select(SortLeaders).ToList());
+            Check(game, report));
     }
 
-    /// <summary>The leaders of <c>OneLeader</c> in a fixed order.</summary>
-    private static string SortLeaders(string failure)
-        => failure.Replace(
-            "[Bob (Wolf, enabled, labels: [Leader, Pair {partner = Carol, rank = 2, note = \"a \\\"note\\\"\", open = true}]), Alice (Villager, enabled, labels: [Leader])]",
-            "[Alice (Villager, enabled, labels: [Leader]), Bob (Wolf, enabled, labels: [Leader, Pair {partner = Carol, rank = 2, note = \"a \\\"note\\\"\", open = true}])]");
+    [TestMethod]
+    public async Task AnExceptionEndsOnlyItsInvariant()
+    {
+        var (game, report) = await StartMain();
+        var alice = game.GetCharacter<Main.Character_Villager>();
+        _ = alice.Labels.Add(new Main.Label_Leader());
+        _ = game.GetCharacter<Main.Character_Wolf>().Labels.Add(new Main.Label_Crash());
+        // NobodySkips runs after Crash
+        var wait = game.ExpectVoting<Main.Voting_Wait>();
+        wait.Started = true;
+        var skip = wait.Options.Single(x => x.option is Main.Option_Skip).id;
+        IsNull(wait.Vote(game, game.TryGetId(alice)!.Value, skip));
+
+        var failures = Check(game, report);
+        AreEqual(4, failures.Count, string.Join("\n", failures));
+        StringAssert.StartsWith(failures[1], "invariant Crash (invariants.w5logic:173): the arguments throw\n    the arguments threw DivideByZeroException: ");
+        StringAssert.StartsWith(failures[0], "invariant Crash (invariants.w5logic:170): threw DivideByZeroException: ");
+        StringAssert.Contains(failures[0], "\n    at = at ");
+        StringAssert.Contains(failures[0], "Invariant_Crash");
+        StringAssert.StartsWith(failures[2], "invariant NobodySkips (invariants.w5logic:185): nobody skips\n");
+        StringAssert.StartsWith(failures[3], "invariant OneLeader (invariants.w5logic:89): at most one leader\n");
+    }
+
+    [TestMethod]
+    public void BeforeTheStartTheGameIsNotOver()
+    {
+        var runner = new Runner<Mode_Main>()
+            .InitChars<Main.Character_Villager>(1)
+            .InitChars<Main.Character_Wolf>(1);
+        var game = runner.GameRoom;
+        IsFalse(InvariantTools.IsGameOver(game));
+        AreSame([], Check(game, new InvariantReport()));
+    }
 
     [TestMethod]
     public async Task TheDebugFormShowsEveryKindOfValue()

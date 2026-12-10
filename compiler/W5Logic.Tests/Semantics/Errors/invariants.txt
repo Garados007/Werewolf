@@ -35,3 +35,21 @@ invariants.w5logic(42,17): error W5L1201: The expected value type is not returne
 invariants.w5logic(42,17): error W5L1201: type Int was returned but Character was expected
 invariants.w5logic(42,64): error W5L1201: The expected value type is not returned. Expected: Voting. Returned: Character
 invariants.w5logic(42,64): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Character, CollectionDepth = 1 }, expected: Type { Flag = Voting, CollectionDepth = 0 })
+invariants.w5logic(46,9): error W5L1202: Cannot redefine variable $this: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(47,5): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Collection, Void, CollectionDepth = 1 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+invariants.w5logic(47,5): warning W5L1901: Variable $viewer is never used and this statement can be removed.
+invariants.w5logic(47,13): error W5L1202: Cannot redefine variable $viewer: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(48,5): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+invariants.w5logic(48,5): warning W5L1901: Variable $target is never used and this statement can be removed.
+invariants.w5logic(48,12): error W5L1202: Cannot redefine variable $target: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(50,9): error W5L1202: Cannot redefine variable $scene with new type Type { Flag = Int, CollectionDepth = 0 } when former type was Type { Flag = Scene, Optional, CollectionDepth = 0 }.
+invariants.w5logic(51,9): error W5L1202: Cannot redefine variable $game_over
+invariants.w5logic(52,5): warning W5L1901: Variable $n is never used and this statement can be removed.
+invariants.w5logic(57,13): warning W5L1901: Variable $same is never used and this statement can be removed.
+invariants.w5logic(57,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, Option, CollectionDepth = 0 })
+invariants.w5logic(58,13): warning W5L1901: Variable $skip is never used and this statement can be removed.
+invariants.w5logic(58,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = ExplicitTypeInfo, Option, CollectionDepth = 0 })
+invariants.w5logic(60,17): warning W5L1901: Variable $never is never used and this statement can be removed.
+invariants.w5logic(60,30): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
+invariants.w5logic(61,17): warning W5L1901: Variable $role is never used and this statement can be removed.
+invariants.w5logic(61,29): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).

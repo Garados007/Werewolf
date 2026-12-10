@@ -41,3 +41,26 @@ invariant Arguments {
     let $o = choice(@voting | get(0));
     assert(role(1) == character C, "role of a number", options($n));
 }
+invariant Names {
+    // the variables of the funcs and steps: a template could mean them
+    let $this = 1;
+    for let $viewer = @character { }
+    if let $target = @character | get(0) { }
+    // the variables of the invariant itself
+    let $scene = 2;
+    let $game_over = true;
+    let $n = $this;
+}
+invariant Choices {
+    for let $v = @voting {
+        for let $c = @character {
+            let $same = choice($v, $c) == $c;
+            let $skip = choice($v, $c) != option Skip;
+            for let $o = options($v) {
+                let $never = $o == character C;
+                let $role = $o != role($c);
+            }
+        }
+    }
+}
+option Skip;

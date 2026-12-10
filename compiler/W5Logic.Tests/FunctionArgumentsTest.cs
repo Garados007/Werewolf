@@ -57,7 +57,7 @@ public class FunctionArgumentsTest
         var result = Compilation.Compile([("a.w5logic", $$"""
             label L { target { character } with int x; }
             character C { }
-            invariant I { for let $this = @all_character { let $y = {{call}}; } }
+            invariant I { for let $c = @all_character { let $y = {{call.Replace("$this", "$c")}}; } }
             """)], new CompileOptions { Namespace = "Test" });
         var internalErrors = result.Diagnostics.Where(x => x.Code == DiagnosticCodes.Internal).ToList();
         AreEqual(0, internalErrors.Count, string.Join("\n", result.Diagnostics));
