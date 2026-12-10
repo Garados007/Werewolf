@@ -5,7 +5,7 @@ namespace W5Logic.Tests;
 /// diagnostics. The output of the real logic is checked by <see cref="GoldenTest"/>.
 /// </summary>
 [TestClass]
-public class CompilationTest
+public partial class CompilationTest
 {
     /// <summary>A phase with every required func; <c>start</c> is <paramref name="start"/>.</summary>
     private static string Phase(string start = "true") => $$"""
@@ -580,7 +580,10 @@ public class CompilationTest
 
     /// <summary>The notifications of a class in the order of the code.</summary>
     private static string Notifications(string code)
-        => string.Join(" ", System.Text.RegularExpressions.Regex.Matches(code, "CoreNotification\\(null, \"([a-z0-9]+)\"\\)").Select(x => x.Groups[1].Value));
+        => string.Join(" ", NotificationPattern().Matches(code).Select(x => x.Groups[1].Value));
+
+    [System.Text.RegularExpressions.GeneratedRegex("CoreNotification\\(null, \"([a-z0-9]+)\"\\)")]
+    private static partial System.Text.RegularExpressions.Regex NotificationPattern();
 
     /// <summary>
     /// The parts of a merged func run in declaration order: the bases as listed, each with its
