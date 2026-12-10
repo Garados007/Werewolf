@@ -1991,63 +1991,6 @@ public sealed class Label_HealPotionTarget : Werewolf.Theme.Labels.ILabel, Werew
 
 }
 
-public sealed class Label_DeathPotionTarget : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
-{
-    public override bool Equals(object? obj)
-    {
-        return obj is Label_DeathPotionTarget other;
-    }
-
-    public override int GetHashCode()
-    {
-        var hash = new HashCode();
-        hash.Add(nameof(Label_DeathPotionTarget));
-        return hash.ToHashCode();
-    }
-
-    public List<Character> Visible { get; } = [];
-
-    public string Name => "DeathPotionTarget";
-
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
-        => viewer is null ?
-            CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
-
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
-    {
-        if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
-            return true;
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-        // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return (new Func<bool>(() =>
-        {
-            if ((@viewer).TryPickT0(out var @target, out _))
-            {
-                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-                // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return @target is Character_Witch;
-            }
-            else
-            {
-                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-                // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
-            }
-        }
-        ))();
-    }
-
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
-    {
-    }
-
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
-    {
-    }
-
-}
-
 public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
 {
     public override bool Equals(object? obj)
