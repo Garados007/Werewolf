@@ -45,11 +45,20 @@ internal static class CodeEmitter
         for (int i = 0; i < statements.Count; i++)
         {
             output.BeginStatement(statements[i]);
+            var unused = false;
             if (hasReturn && i + 1 == statements.Count)
                 output.Write("return ");
             else if (discard && i + 1 == statements.Count)
                 output.Write("_ = ");
+            else if (IsUnusedValue(statements[i]))
+            {
+                // a value without effect is no C# statement (CS0201)
+                unused = true;
+                output.Write("_ = (");
+            }
             output.Emit(statements[i]);
+            if (unused)
+                output.Write(")");
             if (statements[i] is IBoundExpression ||
                 (statements[i] is BoundIfLet ifLet && !ifLet.PostType.HasFlag(ValueType.Void)) ||
                 (statements[i] is BoundIf @if && !@if.PostType.HasFlag(ValueType.Void))
@@ -58,6 +67,17 @@ internal static class CodeEmitter
             output.EndStatement();
         }
     }
+
+    /// <summary>
+    /// An expression statement whose value is not used and that changes nothing (<c>1</c> in
+    /// <c>{ add(...); 1 }</c> where no value is expected). The statements that are written as C#
+    /// statements (<c>if</c>, <c>for</c>, a block) and the calls with an effect are none.
+    /// </summary>
+    private static bool IsUnusedValue(IBoundStatement statement)
+        => statement is IBoundExpression and not (BoundIf or BoundIfLet or BoundFor or BoundBlockExpression)
+            && statement.PostType.HasFlag(ValueType.Void)
+            && !statement.PreType.HasFlag(ValueType.Void)
+            && !statement.PreType.HasFlag(ValueType.Mutable);
 
     /// <summary>
     /// Writes the statements of a block; the last one is returned unless the block is expected to

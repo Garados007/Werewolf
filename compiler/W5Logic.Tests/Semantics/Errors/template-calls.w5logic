@@ -16,6 +16,7 @@ character C {
         let $g = #none(1);
         let $h = #notifies("a") == 1;
         let $i = 1 | #notifies();
+        let $j = 1 | #none();
         #notifies("a");
         #Inc(1);
     }

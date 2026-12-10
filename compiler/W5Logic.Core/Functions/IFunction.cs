@@ -11,6 +11,17 @@ internal interface ICustomArgumentHandler : IFunction
 {
 }
 
+/// <summary>
+/// A function with an effect: it changes the game (<c>add</c>, <c>remove</c>, ...) or takes
+/// numbers of the random generator (<c>rand</c>, <c>shuffle</c>). A template computes such an
+/// argument exactly once, in the order of the call (see <see cref="TemplateExpander"/>).
+/// </summary>
+internal interface IEffectFunction : IFunction
+{
+    /// <summary>The call with this number of arguments has an effect.</summary>
+    bool HasEffect(int argumentCount);
+}
+
 internal interface ICallFunction : IFunction
 {
     Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args);

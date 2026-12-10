@@ -12,6 +12,15 @@
     },
     "Marked": {
       "Target": "Character"
+    },
+    "Named": {
+      "Target": "Character"
+    },
+    "Order": {
+      "Target": "Character"
+    },
+    "Untaken": {
+      "Target": "Character"
     }
   },
   "Scenes": [

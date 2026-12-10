@@ -3,7 +3,6 @@ templates.w5logic(3,25): error W5L1202: The template `#twice` has the argument `
 templates.w5logic(5,15): error W5L1101: Redefinition of template `#inc`.
 templates.w5logic(6,24): error W5L1202: Cannot use reserved variable `$_x` as an argument.
 templates.w5logic(6,29): error W5L1202: Cannot use reserved variable `$game` as an argument.
-templates.w5logic(6,29): error W5L1202: The argument `$game` of the template `#reserved` is never used.
 templates.w5logic(7,26): error W5L1202: The argument `$b` of the template `#unused` is never used.
 templates.w5logic(8,24): error W5L1202: The argument `$a` of the template `#declared` is declared again in its body.
 templates.w5logic(9,24): error W5L1202: The argument `$a` of the template `#filtered` is declared again in its body.
@@ -17,4 +16,6 @@ templates.w5logic(14,82): error W5L1301: The argument `x` is given twice.
 templates.w5logic(14,104): error W5L1301: A positional argument can't follow a named argument.
 templates.w5logic(16,27): error W5L1301: The template `#notifies` can only be called as a statement: its body has a `notify` statement.
 templates.w5logic(18,28): error W5L1301: The template `#statement` can only be called as a statement: its body has a `notify` statement.
-templates.w5logic(21,19): error W5L1101: Redefinition of template `#c` in character C.
+templates.w5logic(19,32): error W5L1202: Cannot redefine variable $this
+templates.w5logic(19,51): error W5L1202: Cannot redefine variable $target
+templates.w5logic(22,19): error W5L1101: Redefinition of template `#c` in character C.

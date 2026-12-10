@@ -136,6 +136,111 @@ public class TemplateTest
     }
 
     [TestMethod]
+    public void AValueThatIsNotUsedIsDiscardedInCSharp()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            label M { target { character } }
+            template func mark($c) { add($c, label M); 1 }
+            character C {
+                func create {
+                    #mark($this);
+                    add($this, label L, n = #mark($this));
+                    if has($this, label M) { add($this, label M); 1 } else { 2 };
+                    add($this, label M);
+                }
+            }
+            """));
+        // the value of the template is used by one call: no warning in the template (line 9);
+        // the values of the `if` that is not in a template are reported
+        AreEqual("14 14", string.Join(" ", result.Diagnostics.Select(x => x.Line)), Format(result));
+        IsFalse(result.HasErrors);
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "_ = (1L);");
+        StringAssert.Contains(code, "_ = (2L);");
+    }
+
+    [TestMethod]
+    public void AWarningInATemplateIsReportedOnceWithoutTheCalls()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            template func t($a) { let $unused = 1; $a }
+            character C {
+                func view {
+                    if #t(true) && #t(true) { character C } else { character C }
+                }
+            }
+            """));
+        AreEqual("a.w5logic(7,23): warning W5L1901: Variable $unused is never used and this statement can be removed.", Format(result));
+    }
+
+    [TestMethod]
+    public void ATemplateThatHidesATemplateThatTheBaseCallsIsAWarning()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            abstract character Base {
+                template func value() { 1 }
+                func create { add($this, label L, n = #value()); }
+            }
+            character C : Base {
+                template func value() { 2 }
+            }
+            character D : Base {
+                template func other() { 3 }
+            }
+            """));
+        AreEqual(
+            "a.w5logic(13,19): warning W5L1101: `#value` doesn't change the code of character Base: it keeps calling the template of character Base (a call looks for the template where the code is written).",
+            Format(result));
+        // the code of the base calls the template of the base
+        IsFalse(result.Code.Single().Text.Contains("n: 2L", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    [DataRow("let $a = length({});", "{}")]
+    [DataRow("let $a = if has($this, label M) { {} } else { {} };", "{}")]
+    [DataRow("let $a = #wrap({});", "{}")]
+    public void AnEmptyCollectionWithoutAKnownTypeIsAnError(string statement, string part)
+    {
+        var line = $"    func create {{ {statement} add($this, label L, n = length($a)); }}";
+        var result = Compile(("a.w5logic", Phase + $$"""
+            label L { target { character } with int n; }
+            label M { target { character } }
+            template func wrap($x) { $x }
+            character C {
+            {{line}}
+            }
+            """));
+        StringAssert.StartsWith(Format(result),
+            $"a.w5logic(11,{line.IndexOf(part, StringComparison.Ordinal) + 1}): error W5L1201: The type of an empty collection can't be inferred here.");
+        IsFalse(result.Diagnostics.Any(x => !x.IsError && x.Code != "W5L1901"));
+    }
+
+    [TestMethod]
+    public void TemplatesCantDeclareTheVariablesOfTheFunc()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            template func t() { let $this = 1; $this }
+            """));
+        AreEqual("a.w5logic(7,25): error W5L1202: Cannot redefine variable $this", Format(result));
+    }
+
+    [TestMethod]
+    public void EveryVariableOfAFuncIsAnImplicitVariable()
+    {
+        var result = Compilation.Compile([("a.w5logic", Phase)], new CompileOptions { WriteDocs = true });
+        var methods = result.Docs.Single(x => x.HintName == "Node-Methods.md").Text;
+        var names = methods.Split('\n')
+            .Where(x => x.StartsWith("- `$", StringComparison.Ordinal))
+            .Select(x => x[3..x.IndexOf('`', 3)])
+            .Distinct()
+            .Order(StringComparer.Ordinal);
+        AreEqual(string.Join(" ", names), string.Join(" ", names.Where(Validator.ImplicitVariables.Contains)));
+    }
+
+    [TestMethod]
     public void TooManyNestedCallsAreAnError()
     {
         // each level calls the one below twice: 2^20 calls
@@ -150,7 +255,7 @@ public class TemplateTest
     }
 
     [TestMethod]
-    public void AnUnusedTemplateIsCheckedButNotInlined()
+    public void AnUncalledTemplateIsCheckedForNamesArgumentsAndLoopsButNotForTypes()
     {
         var result = Compile(("a.w5logic", Phase + """
             template func unused($a) { $a + "x" }

@@ -16,6 +16,7 @@ template func notifies($a) { notify $a; }
 template func value($a) { #notifies($a) + 1 }
 template func statement($a) { #notifies($a); }
 template func nested($a) { #statement($a) == 1 }
+template func implicit() { let $this = 1; for let $target = {1} { $target } }
 character C {
     template func c($a) { $a }
     template func c($b) { $b }

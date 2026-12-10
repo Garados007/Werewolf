@@ -37,10 +37,14 @@ internal static class CompilerNames
 /// <item>A name is looked up in the element of the call, then in its bases (the closest one
 /// first; on the same distance the first listed base), then at the root. A call in a template
 /// is looked up from the place of the template.</item>
-/// <item>A call is replaced by the body. An argument that is used once is put at the place of
-/// its use. An argument that is used more than once or in a loop (the body of a <c>for let</c>,
-/// the condition of a <c>filter</c>) is computed once into a temporary variable; a literal, a
-/// name or a variable is copied instead. The variables that the body declares get
+/// <item>A call is replaced by the body. An argument with an effect (it changes the game, takes
+/// random numbers or assigns a variable; see <see cref="HasEffect"/>) is computed exactly once
+/// into a temporary variable at the start, in the order of the arguments in the call, even if
+/// the body doesn't use it; so is an argument that reads a variable such an argument assigns.
+/// A pure argument that is used once is put at the place of its use; one that is used more
+/// than once or in a loop (the body of a <c>for let</c>, the condition of a <c>filter</c>) is
+/// computed once into a temporary variable, or copied if it is a literal, a name or a
+/// variable. The variables that the body declares get
 /// names that only the compiler can create (<see cref="CompilerNames"/>), so they never assign
 /// or hide a variable of the caller; the other variables of the body are the ones of the place
 /// of the call (<c>$this</c>, <c>$target</c>, ...).</item>
@@ -96,6 +100,9 @@ internal sealed class TemplateExpander
 
         /// <summary>The names that the body declares (<c>let</c>, <c>if let</c>, <c>for let</c>, <c>filter</c>).</summary>
         public HashSet<string> Declared { get; } = [];
+
+        /// <summary>The names of the declarations, in the order of the body.</summary>
+        public List<Identifier> Declarations { get; } = [];
 
         /// <summary>The calls in the body; <c>Statement</c>: the call is a statement of the body.</summary>
         public List<(BoundTemplateCall Call, bool Statement)> Calls { get; } = [];
@@ -153,6 +160,7 @@ internal sealed class TemplateExpander
         FindCycles(all);
         foreach (var template in all)
             CheckStatementCalls(template);
+        CheckHiddenTemplates();
 
         foreach (var symbol in program.All)
         {
@@ -201,12 +209,14 @@ internal sealed class TemplateExpander
     {
         var info = new Info();
         var parameters = new HashSet<string>();
+        var reserved = new HashSet<string>();
         foreach (var parameter in template.Parameters)
         {
             if (parameter.Text == "$game" || parameter.Text.StartsWith("$_", StringComparison.Ordinal))
             {
                 Diagnostics.Error(DiagnosticCodes.Variable, parameter, $"Cannot use reserved variable `{parameter.Text}` as an argument.");
                 info.HasErrors = true;
+                _ = reserved.Add(parameter.Text);
             }
             if (!parameters.Add(parameter.Text))
             {
@@ -220,8 +230,16 @@ internal sealed class TemplateExpander
             info.OwnStatementOnly ??= StatementKind(statement);
             Walk(statement, true, false, info);
         }
+        // the variables of the func or step can't be declared again, as in a func
+        foreach (var name in info.Declarations.Where(x => Validator.ImplicitVariables.Contains(x.Text)))
+        {
+            Diagnostics.Error(DiagnosticCodes.Variable, name, $"Cannot redefine variable {name.Text}");
+            info.HasErrors = true;
+        }
         foreach (var parameter in template.Parameters)
         {
+            if (reserved.Contains(parameter.Text))
+                continue;
             if (info.Declared.Contains(parameter.Text))
             {
                 Diagnostics.Error(DiagnosticCodes.Variable, parameter,
@@ -269,18 +287,18 @@ internal sealed class TemplateExpander
                 }
                 break;
             case BoundLet let:
-                Declare(let.Name.Text, info);
+                Declare(let.Name, info);
                 break;
             case BoundIfLet ifLet:
-                Declare(ifLet.Name.Text, info);
+                Declare(ifLet.Name, info);
                 break;
             case BoundFor @for:
-                Declare(@for.Name.Text, info);
+                Declare(@for.Name, info);
                 break;
             case BoundPipe pipe:
                 foreach (var call in pipe.Right)
                     if (call.Name.Text == "filter" && call.Args.Count > 0 && call.Args[0] is BoundVariable variable)
-                        Declare(variable.Name.Text, info);
+                        Declare(variable.Name, info);
                 break;
             case BoundTemplateCall call:
                 info.Calls.Add((call, statement));
@@ -298,11 +316,13 @@ internal sealed class TemplateExpander
         _ => false,
     };
 
-    private static void Declare(string name, Info info)
+    private static void Declare(Identifier name, Info info)
     {
         // `$_` is the discard; a `let $game` is reported with its name
-        if (name is not "$_" and not "$game")
-            _ = info.Declared.Add(name);
+        if (name.Text is "$_" or "$game")
+            return;
+        _ = info.Declared.Add(name.Text);
+        info.Declarations.Add(name);
     }
 
     /// <summary>The children of a node; <c>true</c> for the statements of a block.</summary>
@@ -355,7 +375,7 @@ internal sealed class TemplateExpander
                 Diagnostics.Error(DiagnosticCodes.UnknownReference, call.Name, $"Template `{call.Display}` not defined.");
                 info.HasErrors = true;
             }
-            else if (Match(target, call.Args, call.Location, report: true) is null)
+            else if (Match(target, call.Args, call.Piped, call.Location, report: true) is null)
                 info.HasErrors = true;
         }
     }
@@ -394,6 +414,65 @@ internal sealed class TemplateExpander
         foreach (var template in all)
             if (!state.ContainsKey(template))
                 Visit(template);
+    }
+
+    /// <summary>
+    /// Warns about a template that has the name of a template that the code of a base calls: the
+    /// code of the base keeps calling its own one (the lookup starts where the code is written).
+    /// </summary>
+    private void CheckHiddenTemplates()
+    {
+        var calls = new Dictionary<Symbol, HashSet<string>>();
+        foreach (var symbol in program.All)
+        {
+            var names = new HashSet<string>();
+            IEnumerable<BoundBlock> bodies = [];
+            if (symbol is CodeSymbol code)
+                bodies = bodies.Concat(code.Funcs.Select(x => x.Body));
+            if (symbol is SequenceSymbol sequence)
+                bodies = bodies.Concat(sequence.Steps.Select(x => x.Body));
+            if (symbol is EventSymbol @event)
+                bodies = bodies.Concat(@event.Targets.SelectMany(x => x.Steps).Select(x => x.Body));
+            foreach (var body in bodies)
+                CalledNames(body, names);
+            foreach (var template in symbol.Templates)
+                names.UnionWith(infos[template].Calls.Select(x => x.Call.Name.Text));
+            calls[symbol] = names;
+        }
+        foreach (var symbol in program.All)
+        {
+            var table = program.Table(symbol.Kind);
+            foreach (var template in symbol.Templates)
+            {
+                var visited = new HashSet<Symbol> { symbol };
+                var queue = new Queue<Symbol>(symbol.Bases.Select(x => table.TryGetValue(x.Text, out var y) ? y : null).OfType<Symbol>());
+                while (queue.Count > 0)
+                {
+                    var @base = queue.Dequeue();
+                    if (!visited.Add(@base))
+                        continue;
+                    if (calls.TryGetValue(@base, out var names) && names.Contains(template.Name.Text)
+                        && Resolve(template.Name.Text, @base) is { } hidden)
+                    {
+                        Diagnostics.Warning(DiagnosticCodes.Redefinition, template.Name,
+                            $"`{template.Display}` doesn't change the code of {@base.KindName} {@base.Name.Text}: it keeps calling {(hidden.Owner is { } owner ? $"the template of {owner.KindName} {owner.Name.Text}" : "the template at the root")} (a call looks for the template where the code is written).");
+                        break;
+                    }
+                    foreach (var next in @base.Bases)
+                        if (table.TryGetValue(next.Text, out var nextSymbol))
+                            queue.Enqueue(nextSymbol);
+                }
+            }
+        }
+    }
+
+    private static void CalledNames(IBoundStatement node, HashSet<string> names)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (node is BoundTemplateCall call)
+            _ = names.Add(call.Name.Text);
+        foreach (var (child, _) in Children(node))
+            CalledNames(child, names);
     }
 
     /// <summary>
@@ -463,7 +542,8 @@ internal sealed class TemplateExpander
     /// The value of each parameter: the positional arguments in order, then the named ones
     /// (<c>name = value</c> for the parameter <c>$name</c>); <c>null</c> if they don't fit.
     /// </summary>
-    private IBoundExpression[]? Match(BoundTemplate template, List<BoundArgument> args, Location? call, bool report)
+    /// <param name="piped">the first argument is the value before the <c>|</c>: an error about it is reported at the call</param>
+    private IBoundExpression[]? Match(BoundTemplate template, List<BoundArgument> args, bool piped, Location? call, bool report)
     {
         var values = new IBoundExpression?[template.Parameters.Count];
         var ok = true;
@@ -487,7 +567,7 @@ internal sealed class TemplateExpander
                 if (named)
                     Error(arg, "A positional argument can't follow a named argument.");
                 else if (position >= values.Length)
-                    Error(arg, $"`{template.Display}` takes {values.Length} argument{(values.Length == 1 ? "" : "s")}.");
+                    Error(piped && arg == args[0] ? null : arg, $"`{template.Display}` takes {values.Length} argument{(values.Length == 1 ? "" : "s")}.");
                 else
                     values[position++] = arg.Value;
                 continue;
@@ -690,6 +770,43 @@ internal sealed class TemplateExpander
         }
     }
 
+    /// <summary>
+    /// The expression has an effect: a function that changes the game or takes random numbers
+    /// (<see cref="Functions.IEffectFunction"/>), a <c>let</c>, <c>spawn</c> or <c>notify</c>.
+    /// </summary>
+    private static bool HasEffect(IBoundStatement node)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        var own = node switch
+        {
+            BoundCall x => x.Function is Functions.IEffectFunction f && f.HasEffect(x.Values.Count),
+            BoundPipe x => x.Right.Any(y => y.Function is Functions.IEffectFunction f && f.HasEffect(y.Args.Count)),
+            BoundLet or BoundSpawnVoting or BoundSpawnSequence or BoundSpawnEvent
+                or BoundNotify or BoundNotifyCharacters or BoundConditional or BoundTemplateCall => true,
+            _ => false,
+        };
+        return own || Children(node).Any(x => HasEffect(x.Node));
+    }
+
+    /// <summary>The variables that a <c>let</c> in the expression assigns.</summary>
+    private static void Assigned(IBoundStatement node, HashSet<string> names)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (node is BoundLet let)
+            _ = names.Add(let.Name.Text);
+        foreach (var (child, _) in Children(node))
+            Assigned(child, names);
+    }
+
+    /// <summary>The expression reads one of the variables.</summary>
+    private static bool Reads(IBoundStatement node, HashSet<string> names)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        return (node is BoundVariable variable && names.Contains(variable.Name.Text))
+            || (node is BoundNotify { Variable: { } id } && names.Contains(id.Name.Text))
+            || Children(node).Any(x => Reads(x.Node, names));
+    }
+
     /// <summary>A value that can be copied to each use: computing it has no effect.</summary>
     private static bool IsAtom(IBoundExpression value)
         => value is BoundVariable or BoundName or BoundTypedName or BoundBool or BoundString or BoundInteger;
@@ -699,7 +816,7 @@ internal sealed class TemplateExpander
     {
         if (!env.Report && !Diagnostics.HasErrors)
             silentFailures++;
-        var result = new BoundTemplateCall { Syntax = call.Syntax, Location = location, Name = Id(call.Name, env) };
+        var result = new BoundTemplateCall { Syntax = call.Syntax, Location = location, Name = Id(call.Name, env), Piped = call.Piped };
         result.Args.AddRange(args);
         return result;
     }
@@ -726,7 +843,7 @@ internal sealed class TemplateExpander
                 ReportStatementOnly(location, template, kind);
             return Failed(call, location, args, env);
         }
-        if (Match(template, args, location, env.Report) is not { } values)
+        if (Match(template, args, call.Piped, location, env.Report) is not { } values)
             return Failed(call, location, args, env);
         if (++expansions > MaxExpansions)
         {
@@ -737,32 +854,54 @@ internal sealed class TemplateExpander
             return Failed(call, location, args, env);
         }
 
-        var temporaries = new List<IBoundStatement>();
-        var parameters = new Dictionary<string, Func<Location?, IBoundExpression>>();
+        // an argument with an effect is computed exactly once, at the start, in the order of the
+        // call; so is an argument that reads a variable that such an argument assigns. A pure
+        // argument is put at its use, copied (a literal, name or variable) or computed once if
+        // it is used several times or in a loop: the order of pure arguments can't be seen.
+        var effects = values.Select(HasEffect).ToArray();
+        var assigned = new HashSet<string>();
+        for (var i = 0; i < values.Length; i++)
+            if (effects[i])
+                Assigned(values[i], assigned);
+        var temporary = new bool[values.Length];
+        var once = new bool[values.Length];
         for (var i = 0; i < values.Length; i++)
         {
             var name = template.Parameters[i].Text;
-            var value = values[i];
             var needsVariable = info.NeedsVariable.Contains(name);
-            // once: at its place, unless that runs several times
-            if (info.Uses[name] == 1 && !needsVariable && !info.InLoop.Contains(name))
-                parameters[name] = _ => value;
-            else if (needsVariable ? value is BoundVariable : IsAtom(value))
-                parameters[name] = _ => (IBoundExpression)Rewrite(value, new Env(env.Scope, null, null, null, report: false), statement: false);
-            else
+            once[i] = info.Uses[name] == 1 && !needsVariable && !info.InLoop.Contains(name);
+            var copy = needsVariable ? values[i] is BoundVariable : IsAtom(values[i]);
+            temporary[i] = effects[i] || (assigned.Count > 0 && Reads(values[i], assigned)) || (!once[i] && !copy);
+        }
+        var temporaries = new List<IBoundStatement>();
+        var parameters = new Dictionary<string, Func<Location?, IBoundExpression>>();
+        // the parameters in the order of their arguments in the call
+        var order = args
+            .Select(arg => Array.FindIndex(values, x => ReferenceEquals(x, arg.Value)))
+            .Where(x => x >= 0)
+            .Distinct()
+            .ToList();
+        foreach (var i in order.Concat(Enumerable.Range(0, values.Length).Except(order)))
+        {
+            var name = template.Parameters[i].Text;
+            var value = values[i];
+            if (!temporary[i])
             {
-                // computed once: `let $name'n = value;` at the start of the block
-                var temporary = CompilerNames.Create(name, ++counter);
-                temporaries.Add(new BoundLet
-                {
-                    Syntax = (value as BoundNode)?.Syntax,
-                    Location = value.Location,
-                    Name = new Identifier(temporary, value.Location),
-                    Value = value,
-                    IsTemporary = true,
-                });
-                parameters[name] = place => new BoundVariable { Location = place, Name = new Identifier(temporary, place) };
+                parameters[name] = once[i] ? _ => value
+                    : _ => (IBoundExpression)Rewrite(value, new Env(env.Scope, null, null, null, report: false), statement: false);
+                continue;
             }
+            // computed once: `let $name'n = value;` at the start of the block
+            var variable = CompilerNames.Create(name, ++counter);
+            temporaries.Add(new BoundLet
+            {
+                Syntax = (value as BoundNode)?.Syntax,
+                Location = value.Location,
+                Name = new Identifier(variable, value.Location),
+                Value = value,
+                IsTemporary = true,
+            });
+            parameters[name] = place => new BoundVariable { Location = place, Name = new Identifier(variable, place) };
         }
         var renames = info.Declared.OrderBy(x => x, StringComparer.Ordinal).ToDictionary(x => x, x => CompilerNames.Create(x, ++counter));
         var inner = new Env(template.Owner, new TemplateTrace(template.Name.Text, location!), parameters, renames, report: false);

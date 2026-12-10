@@ -218,8 +218,8 @@ internal static class TypeHelper
     public static void Check(DiagnosticBag diagnostics, ISourceNode source, Type preType, Type expected)
     {
 
-        // check mutable state
-        if (expected.HasFlag(ValueType.Mutable) && !preType.HasFlag(ValueType.Mutable))
+        // check mutable state; not in an inlined template: another call may use the value
+        if (expected.HasFlag(ValueType.Mutable) && !preType.HasFlag(ValueType.Mutable) && source.Location?.Trace is null)
         {
             diagnostics.Warning(DiagnosticCodes.Unused, source, $"This element doesn't modify any value or state and could be safely removed. (returned: {preType}, expected: {expected})");
         }

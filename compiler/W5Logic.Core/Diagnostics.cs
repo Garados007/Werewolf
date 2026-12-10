@@ -172,8 +172,12 @@ internal sealed class DiagnosticBag
     public void Error(string code, Binding.ISourceNode source, string message)
         => Error(code, source.Location, message);
 
+    /// <summary>
+    /// A warning; in an inlined template it is reported once at the template, without the call
+    /// trace (an error keeps the trace: it can depend on the call).
+    /// </summary>
     public void Warning(string code, Location? location, string message)
-        => Add(LogicDiagnostic.Create(code, DiagnosticSeverity.Warning, location, message));
+        => Add(LogicDiagnostic.Create(code, DiagnosticSeverity.Warning, location?.WithTrace(null), message));
 
     public void Warning(string code, Binding.ISourceNode source, string message)
         => Warning(code, source.Location, message);

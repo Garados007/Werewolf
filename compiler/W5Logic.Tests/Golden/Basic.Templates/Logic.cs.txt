@@ -172,54 +172,78 @@ public sealed class Scene_Check : Scene
             name: "Inc",
             value: (@a + 1000L)
         ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "double",
-            value: (new Func<long>(() =>
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
             {
                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_x = ((@a + 1L));
                 return (@_t_x + @_t_x);
             }
-            ))()
-        ));
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "double",
+                value: @_t_value
+            ));
+        }
+        ;
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "named",
             value: (10L - 3L)
         ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "nested",
-            value: (new Func<long>(() =>
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
             {
                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_x = ((@a + 1L));
                 return (@_t_x + @_t_x);
             }
-            ))()
-        ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "block",
-            value: (new Func<long>(() =>
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "nested",
+                value: @_t_value
+            ));
+        }
+        ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
             {
                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_s = ((3L * 3L));
                 return (@_t_s + 1L);
             }
-            ))()
-        ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "hygiene",
-            value: (new Func<long>(() =>
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "block",
+                value: @_t_value
+            ));
+        }
+        ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
             {
                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_s = ((2L * 2L));
                 return (@_t_s + 0L);
             }
-            ))()
-        ));
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "hygiene",
+                value: @_t_value
+            ));
+        }
+        ;
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "s",
             value: @s
@@ -228,17 +252,23 @@ public sealed class Scene_Check : Scene
             name: "free",
             value: (10L + @a)
         ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "pipe",
-            value: (new Func<long>(() =>
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
             {
                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_x = ((@a + 1L));
                 return (@_t_x + @_t_x);
             }
-            ))()
-        ));
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "pipe",
+                value: @_t_value
+            ));
+        }
+        ;
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "pipe argument",
             value: (@a - 1L)
@@ -251,9 +281,10 @@ public sealed class Scene_Check : Scene
             name: "base_inc",
             value: (2L + 10L)
         ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "once",
-            value: (new Func<long>(() =>
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
             {
                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
@@ -280,11 +311,17 @@ public sealed class Scene_Check : Scene
                 ))());
                 return (@_t_x + @_t_x);
             }
-            ))()
-        ));
-        Werewolf.Theme.Tools.Add(@game, new Label_Int(
-            name: "loop",
-            value: (new Func<long>(() =>
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "once",
+                value: @_t_value
+            ));
+        }
+        ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
             {
                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
@@ -315,8 +352,182 @@ public sealed class Scene_Check : Scene
                         return @_t_n;
                     })).Count();
             }
-            ))()
-        ));
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "loop",
+                value: @_t_value
+            ));
+        }
+        ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_a = ((new Func<long>(() =>
+                {
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                        .Where(_x => !_x.Labels.Contains<Label_Order>())
+                    , 0L)).TryPickT0(out var @_t_u, out _))
+                    {
+                        // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Order());
+                        return (game.EnabledCharacters
+                            .Where(_x => _x.Labels.Contains<Label_Order>())
+                        ).Count();
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))());
+                var @_t_b = ((new Func<long>(() =>
+                {
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                        .Where(_x => !_x.Labels.Contains<Label_Order>())
+                    , 0L)).TryPickT0(out var @_t_u, out _))
+                    {
+                        // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Order());
+                        return (game.EnabledCharacters
+                            .Where(_x => _x.Labels.Contains<Label_Order>())
+                        ).Count();
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))());
+                return ((@_t_b * 10L) + @_t_a);
+            }
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "order",
+                value: @_t_value
+            ));
+        }
+        ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_b = ((new Func<long>(() =>
+                {
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                        .Where(_x => !_x.Labels.Contains<Label_Named>())
+                    , 0L)).TryPickT0(out var @_t_u, out _))
+                    {
+                        // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Named());
+                        return (game.EnabledCharacters
+                            .Where(_x => _x.Labels.Contains<Label_Named>())
+                        ).Count();
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))());
+                var @_t_a = ((new Func<long>(() =>
+                {
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                        .Where(_x => !_x.Labels.Contains<Label_Named>())
+                    , 0L)).TryPickT0(out var @_t_u, out _))
+                    {
+                        // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Named());
+                        return (game.EnabledCharacters
+                            .Where(_x => _x.Labels.Contains<Label_Named>())
+                        ).Count();
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))());
+                return ((@_t_b * 10L) + @_t_a);
+            }
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "order named",
+                value: @_t_value
+            ));
+        }
+        ;
+        var @true = (true);
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = ((new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_x = ((new Func<long>(() =>
+                {
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                        .Where(_x => !_x.Labels.Contains<Label_Untaken>())
+                    , 0L)).TryPickT0(out var @_t_u, out _))
+                    {
+                        // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Untaken());
+                        return (game.EnabledCharacters
+                            .Where(_x => _x.Labels.Contains<Label_Untaken>())
+                        ).Count();
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))());
+                return (new Func<long>(() =>
+                {
+                    if (@true)
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_x;
+                    }
+                }
+                ))();
+            }
+            ))());
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "untaken",
+                value: @_t_value
+            ));
+        }
+        ;
         Werewolf.Theme.Tools.Add(@game, new Label_Int(
             name: "pipe then filter",
             value: (game.EnabledCharacters
@@ -440,6 +651,126 @@ public sealed class Label_Looped : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
     public List<Character> Visible { get; } = [];
 
     public string Name => "Looped";
+
+    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+        => viewer is null ?
+            CanLabelBeSeen(game, current, new OneOf.Types.None()) :
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+
+    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    {
+        if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
+            return true;
+        return false;
+    }
+
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    {
+    }
+
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    {
+    }
+
+}
+
+public sealed class Label_Order : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is Label_Order other;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(nameof(Label_Order));
+        return hash.ToHashCode();
+    }
+
+    public List<Character> Visible { get; } = [];
+
+    public string Name => "Order";
+
+    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+        => viewer is null ?
+            CanLabelBeSeen(game, current, new OneOf.Types.None()) :
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+
+    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    {
+        if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
+            return true;
+        return false;
+    }
+
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    {
+    }
+
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    {
+    }
+
+}
+
+public sealed class Label_Named : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is Label_Named other;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(nameof(Label_Named));
+        return hash.ToHashCode();
+    }
+
+    public List<Character> Visible { get; } = [];
+
+    public string Name => "Named";
+
+    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+        => viewer is null ?
+            CanLabelBeSeen(game, current, new OneOf.Types.None()) :
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+
+    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    {
+        if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
+            return true;
+        return false;
+    }
+
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    {
+    }
+
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    {
+    }
+
+}
+
+public sealed class Label_Untaken : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is Label_Untaken other;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(nameof(Label_Untaken));
+        return hash.ToHashCode();
+    }
+
+    public List<Character> Visible { get; } = [];
+
+    public string Name => "Untaken";
 
     public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
         => viewer is null ?

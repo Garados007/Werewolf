@@ -884,6 +884,9 @@ internal sealed class BoundCollection : BoundExpression
 
     protected override void CalcPostType(Context context, Type type)
     {
+        // C# needs the type of the items of `[]`
+        if (Values.Count == 0 && (type.Flag & (ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO)) == ValueType.None)
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, "The type of an empty collection can't be inferred here.");
         var subType = type.RemoveCollection();
         foreach (var expr in Values)
             expr.SetPostType(context, subType);
@@ -955,7 +958,10 @@ internal sealed class BoundVariable : BoundExpression
         var info = context.Get(Name.Text);
         if (info is null)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Variable {CompilerNames.Display(Name.Text)} not defined");
+            var name = CompilerNames.Display(Name.Text);
+            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, CompilerNames.IsGenerated(Name.Text)
+                ? $"Variable {name} not defined (the template declares `{name}`, so every `{name}` in it is its own)"
+                : $"Variable {name} not defined");
             return ValueType.Void;
         }
         info.Use.Add(this);
@@ -1246,6 +1252,9 @@ internal sealed class BoundTemplateCall : BoundExpression
 
     /// <summary>The arguments; of a pipe call the value before the <c>|</c> first.</summary>
     public List<BoundArgument> Args { get; } = [];
+
+    /// <summary>A pipe call: the first argument is the value before the <c>|</c>.</summary>
+    public bool Piped { get; init; }
 
     /// <summary><c>#name</c> for the messages.</summary>
     public string Display => "#" + Name.Text;

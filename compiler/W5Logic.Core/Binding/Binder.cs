@@ -604,7 +604,7 @@ internal sealed class Binder
                 return call;
             case TemplateCallSyntax node:
             {
-                var template = TemplateCall(node, Req(node.Name, node, "name"));
+                var template = TemplateCall(node, Req(node.Name, node, "name"), piped: false);
                 template.Args.AddRange(Req(node.Arguments, node, "arguments").Arguments.Select(Argument));
                 return template;
             }
@@ -724,7 +724,7 @@ internal sealed class Binder
                 continue;
             }
             var value = Close();
-            var template = TemplateCall(pipe, name);
+            var template = TemplateCall(pipe, name, piped: true);
             template.Args.Add(new BoundArgument
             {
                 Syntax = (value as BoundNode)?.Syntax,
@@ -738,9 +738,10 @@ internal sealed class Binder
     }
 
     /// <summary>A call of a template function without its arguments.</summary>
-    private BoundTemplateCall TemplateCall(ITypedSyntax node, SyntaxToken name)
+    private BoundTemplateCall TemplateCall(ITypedSyntax node, SyntaxToken name, bool piped)
         => new()
         {
+            Piped = piped,
             Syntax = node.UnderlyingNode,
             Location = Loc(node),
             Name = new Identifier(name.Text.Substring(1), Loc(name), name),

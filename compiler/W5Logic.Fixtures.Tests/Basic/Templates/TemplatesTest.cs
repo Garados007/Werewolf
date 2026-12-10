@@ -64,4 +64,26 @@ public class TemplatesTest
         AreEqual(1L, ints["pipe then filter"]);
         AreEqual(2L, ints["label twice"]);
     }
+
+    [TestMethod]
+    public async Task ArgumentsWithAnEffectAreComputedOnceInTheOrderOfTheCall()
+    {
+        var (ints, _, _) = await Run();
+        // `$a` is 1 and `$b` is 2, although the body uses `$b` first
+        AreEqual(21L, ints["order"]);
+        // named arguments: in the order they are written
+        AreEqual(12L, ints["order named"]);
+        // the argument is computed although the body doesn't use it here
+        AreEqual(0L, ints["untaken"]);
+    }
+
+    [TestMethod]
+    public async Task AnArgumentWithAnEffectRunsEvenIfTheBodyDoesNotUseIt()
+    {
+        var runner = new Runner<Mode_Mode>().InitChars<Character_User>(3);
+        var game = runner.GameRoom;
+        await game.StartGameAsync();
+        AreEqual(1, game.AllCharacters.Count(x => x.Labels.GetEffect<Label_Untaken>() is not null));
+        AreEqual(2, game.AllCharacters.Count(x => x.Labels.GetEffect<Label_Order>() is not null));
+    }
 }
