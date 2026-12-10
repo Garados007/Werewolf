@@ -933,7 +933,32 @@ public sealed class Scene_NightKills : Scene
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            if ((@victim).Labels.Contains<Label_ProtectedByHealer>())
+            var @protected = ((!(game.AllCharacters
+                .Where(_x => _x is Character_OldMan)
+                .Where(_x => _x.Labels.Contains<Label_OldManKilledByVillage>())
+            ).Any() && (@victim).Labels
+                .Where(@lbl =>
+                {
+                    return (new Func<bool>(() =>
+                    {
+                        if ((Werewolf.Theme.Tools.GetField<Label_ProtectedByHealer, Werewolf.Theme.Character>(@lbl, _x => _x.Member_healer)).TryPickT0(out var @healer, out _))
+                        {
+                            // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                            // post: Type { Flag = Bool, CollectionDepth = 0 }
+                            return (@healer).Enabled;
+                        }
+                        else
+                        {
+                            // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                            // post: Type { Flag = Bool, CollectionDepth = 0 }
+                            return false;
+                        }
+                    }
+                    ))();
+                })
+                .Any()
+            ));
+            if (@protected)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
