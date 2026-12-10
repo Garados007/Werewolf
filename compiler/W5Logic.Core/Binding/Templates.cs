@@ -170,6 +170,8 @@ internal sealed class TemplateExpander
                 foreach (var step in @event.Targets.SelectMany(x => x.Steps))
                     ExpandBody(step.Body, symbol);
         }
+        foreach (var invariant in program.Invariants.Values)
+            ExpandBody(invariant.Body, null);
         if (silentFailures > 0 && !Diagnostics.HasErrors)
             Diagnostics.Error(DiagnosticCodes.Internal, (Location?)null, "Internal compiler error: a template call was not inlined.");
     }
@@ -575,8 +577,12 @@ internal sealed class TemplateExpander
 
     // ------------------------------------------------------------------------ inlining
 
-    /// <summary>Inlines the calls in the statements of a func or step body (the block stays).</summary>
-    private void ExpandBody(BoundBlock body, Symbol scope)
+    /// <summary>
+    /// Inlines the calls in the statements of a func, step or invariant body (the block stays).
+    /// <paramref name="scope"/> is the element of the body; <c>null</c> for an invariant, which
+    /// only sees the templates at the root.
+    /// </summary>
+    private void ExpandBody(BoundBlock body, Symbol? scope)
     {
         var env = new Env(scope, null, null, null, report: true);
         for (var i = 0; i < body.Statements.Count; i++)

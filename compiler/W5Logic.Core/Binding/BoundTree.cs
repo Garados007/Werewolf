@@ -693,10 +693,38 @@ internal sealed class BoundComparison : BoundExpression
     /// <summary>A value is compared with a type: <c>value is Type</c>.</summary>
     public bool TypeValueComparison { get; private set; }
 
+    /// <summary>
+    /// The value side of a comparison with a type (see <see cref="TypeValueComparison"/>), and
+    /// the type side.
+    /// </summary>
+    public (IBoundExpression? Value, IBoundExpression? Type) TypeValueSides
+        => ((Left?.PostType.Flag ?? ValueType.None) & ValueType.GLOBAL_TYPES) != ValueType.None
+            ? (Left, Right) : (Right, Left);
+
+    private string OpText => Op switch
+    {
+        CompOp.Equal => "==",
+        CompOp.Unequal => "!=",
+        CompOp.GreaterOrEqual => ">=",
+        CompOp.LowerOrEqual => "<=",
+        CompOp.Greater => ">",
+        _ => "<",
+    };
+
+    /// <summary>
+    /// Values compare with values and with types (<c>$c == character Wolf</c>), types with types.
+    /// An optional value must be taken with <c>if let</c> first. Types only compare with
+    /// <c>==</c> and <c>!=</c> (and <c>in</c>), and an option is never a character or another
+    /// element: it compares with an option type only.
+    /// </summary>
     protected override void CalcPostType(Context context, Type type)
     {
         var left = Left?.PreType ?? ValueType.Void;
         var right = Right?.PreType ?? ValueType.Void;
+        if (((left.Flag | right.Flag) & ValueType.GLOBAL_TYPE_INFO) != ValueType.None
+            && Op is not (CompOp.Equal or CompOp.Unequal))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                $"Types have no order: `{OpText}` doesn't work with a type. Compare types with `==`, `!=` or `in`.");
         // special case: we compare a value with a type, no collection allowed
         if (((left.Flag & ValueType.GLOBAL_TYPES) != ValueType.None) != ((right.Flag & ValueType.GLOBAL_TYPES) != ValueType.None)
             && ((left.Flag & ValueType.GLOBAL_TYPE_INFO) != ValueType.None) != ((right.Flag & ValueType.GLOBAL_TYPE_INFO) != ValueType.None)
@@ -705,12 +733,17 @@ internal sealed class BoundComparison : BoundExpression
         )
         {
             TypeValueComparison = true;
+            var (value, typeInfo) = (left.Flag & ValueType.GLOBAL_TYPES) != ValueType.None ? (left, right) : (right, left);
+            if (value.HasFlag(ValueType.Option) && (typeInfo.Flag & ValueType.GLOBAL_TYPE_INFO & ~ValueType.OptionType) != ValueType.None)
+                context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                    "An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).");
             Left?.SetPostType(context, left.RemoveOptional() | ValueType.ExplicitTypeInfo);
             Right?.SetPostType(context, right.RemoveOptional() | ValueType.ExplicitTypeInfo);
             return;
         }
         TypeValueComparison = false;
-        var common = left | right;
+        // C# can't compare an optional (OneOf) with a value: it must be taken with `if let`
+        var common = (left | right).RemoveOptional();
         Left?.SetPostType(context, common);
         Right?.SetPostType(context, common);
     }
@@ -967,6 +1000,8 @@ internal sealed class BoundVariable : BoundExpression
             var name = CompilerNames.Display(Name.Text);
             context.Diagnostics.Error(DiagnosticCodes.Variable, Name, CompilerNames.IsGenerated(Name.Text)
                 ? $"Variable {name} not defined (the template declares `{name}`, so every `{name}` in it is its own)"
+                : !context.IsInvariant && Validator.InvariantVariables.Any(x => x.Name == Name.Text)
+                ? $"Variable {name} not defined: it only exists inside an invariant"
                 : $"Variable {name} not defined");
             return ValueType.Void;
         }

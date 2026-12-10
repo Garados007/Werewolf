@@ -1,0 +1,126 @@
+{
+  "Modes": [
+    "Lite",
+    "Main"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "Crash": {
+      "Target": "Character"
+    },
+    "Debug": {
+      "Target": "Character"
+    },
+    "Leader": {
+      "Target": "Character"
+    },
+    "Pair": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Choose"
+  ],
+  "Phases": [
+    "Day"
+  ],
+  "Characters": [
+    "Elder",
+    "Hidden",
+    "Villager",
+    "Wolf"
+  ],
+  "Sequences": {},
+  "Votings": {
+    "Choose": {
+      "UsedOptions": []
+    },
+    "Wait": {
+      "UsedOptions": [
+        "Skip"
+      ]
+    }
+  },
+  "Options": [
+    "Skip"
+  ],
+  "Events": [],
+  "RealModes": {
+    "Main": {
+      "PlayerNotification": [],
+      "Labels": {
+        "Leader": {
+          "Target": "Character"
+        },
+        "Pair": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Choose"
+      ],
+      "Phases": [
+        "Day"
+      ],
+      "Characters": [
+        "Elder",
+        "Hidden",
+        "Villager",
+        "Wolf"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "Choose": {
+          "UsedOptions": []
+        },
+        "Wait": {
+          "UsedOptions": [
+            "Skip"
+          ]
+        }
+      },
+      "Options": [
+        "Skip"
+      ],
+      "Events": []
+    },
+    "Lite": {
+      "PlayerNotification": [],
+      "Labels": {
+        "Leader": {
+          "Target": "Character"
+        },
+        "Pair": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Choose"
+      ],
+      "Phases": [
+        "Day"
+      ],
+      "Characters": [
+        "Elder",
+        "Hidden",
+        "Villager",
+        "Wolf"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "Choose": {
+          "UsedOptions": []
+        },
+        "Wait": {
+          "UsedOptions": [
+            "Skip"
+          ]
+        }
+      },
+      "Options": [
+        "Skip"
+      ],
+      "Events": []
+    }
+  }
+}

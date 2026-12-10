@@ -1,0 +1,6 @@
+comparisons.w5logic(11,12): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Character, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+comparisons.w5logic(12,21): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Character, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+comparisons.w5logic(13,12): error W5L1201: Types have no order: `<` doesn't work with a type. Compare types with `==`, `!=` or `in`.
+comparisons.w5logic(14,12): error W5L1201: Types have no order: `>=` doesn't work with a type. Compare types with `==`, `!=` or `in`.
+comparisons.w5logic(15,12): error W5L1201: Types have no order: `>` doesn't work with a type. Compare types with `==`, `!=` or `in`.
+comparisons.w5logic(22,12): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).

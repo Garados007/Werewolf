@@ -20,6 +20,13 @@ internal sealed class Output(bool lineDirectives = false)
     public bool LineDirectives { get; } = lineDirectives;
 
     /// <summary>
+    /// The invariant whose body is written (for its <c>assert</c>s) and the folder its source
+    /// paths are relative to (<see cref="Binding.BoundProgram.SourceRoot"/>); <c>null</c> outside
+    /// of an invariant.
+    /// </summary>
+    public (string Name, string SourceRoot)? Invariant { get; set; }
+
+    /// <summary>
     /// Starts a statement: every line written until <see cref="EndStatement"/> (except the lines
     /// of inner statements) is mapped to the place of <paramref name="node"/> in its source. A
     /// node without a place keeps the mapping of the outer statement.

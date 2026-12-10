@@ -165,6 +165,7 @@ internal static class CodeEmitter
             case BoundGlobal x: x.Global?.Write(output); break;
             case BoundVariable x: output.Write(Variable(x)); break;
             case BoundName x: Name(output, x); break;
+            case BoundCall { Function: Functions.Invariants.Assert } x: Assert(output, x); break;
             case BoundCall x: x.Function?.Write(output, x.Values, x.PostType); break;
             case BoundString x: output.Write(x.Value.Text); break;
             case BoundBool x: output.Write(x.Value ? "true" : "false"); break;
@@ -454,11 +455,36 @@ internal static class CodeEmitter
         // perform the special case
         if (node.TypeValueComparison)
         {
-            var (obj, type) = (node.Left?.PostType.Flag & ValueType.GLOBAL_TYPES) != ValueType.None ?
-                (node.Left, node.Right) : (node.Right, node.Left);
-            EmitOptional(output, obj);
-            output.Write(" is ");
-            EmitOptional(output, type);
+            var (obj, type) = node.TypeValueSides;
+            // a type ref is a C# type pattern; a computed type (`role($c)`) a System.Type, checked
+            // the same way: the value is of the type or of a type derived from it
+            if (type is BoundTypedName)
+            {
+                EmitOptional(output, obj);
+                output.Write(node.Op is CompOp.Unequal ? " is not " : " is ");
+                EmitOptional(output, type);
+            }
+            else
+            {
+                output.Write(node.Op is CompOp.Unequal ? "!(" : "(");
+                EmitOptional(output, type);
+                output.Write(").IsInstanceOfType(");
+                EmitOptional(output, obj);
+                output.Write(")");
+            }
+            return;
+        }
+
+        // an option (a VoteOption) and a character: the option of the character
+        if (node.Op is CompOp.Equal or CompOp.Unequal && OptionAndCharacter(node) is var (option, character))
+        {
+            if (node.Op is CompOp.Unequal)
+                output.Write("!");
+            output.Write("Werewolf.Theme.Tools.IsOptionOf(");
+            EmitOptional(output, option);
+            output.Write(", ");
+            EmitOptional(output, character);
+            output.Write(")");
             return;
         }
 
@@ -477,6 +503,74 @@ internal static class CodeEmitter
         });
         output.Write(" ");
         EmitOptional(output, node.Right);
+        output.Write(")");
+    }
+
+    /// <summary>
+    /// The sides of a comparison of an option (C# <c>VoteOption</c>: its type has
+    /// <see cref="ValueType.Option"/>) with a character (C# <c>Character</c>), which C# can't
+    /// compare with <c>==</c>; <c>null</c> for other comparisons.
+    /// </summary>
+    private static (IBoundExpression Option, IBoundExpression Character)? OptionAndCharacter(BoundComparison node)
+    {
+        static bool IsOption(IBoundExpression? x)
+            => x is not null && x.PreType.CollectionDepth == 0 && x.PreType.HasFlag(ValueType.Option);
+        static bool IsCharacter(IBoundExpression? x)
+            => x is not null && x.PreType.CollectionDepth == 0
+                && x.PreType.HasFlag(ValueType.Character) && !x.PreType.HasFlag(ValueType.Option);
+        if (IsOption(node.Left) && IsCharacter(node.Right))
+            return (node.Left!, node.Right!);
+        if (IsCharacter(node.Left) && IsOption(node.Right))
+            return (node.Right!, node.Left!);
+        return null;
+    }
+
+    /// <summary>
+    /// <c>assert(condition, message, args...)</c> in an invariant:
+    /// <c>_report.Assert(game, condition, "Invariant", "path:line", message, () => [args])</c>.
+    /// The path is relative to the folder of the sources.
+    /// </summary>
+    /// <summary>
+    /// <c>path:line</c> of a place in the w5logic sources, the path relative to
+    /// <paramref name="root"/> (the folder of the sources); <c>?</c> without a place.
+    /// </summary>
+    public static string SourceLocation(Location? place, string root)
+    {
+        if (place is null)
+            return "?";
+        var path = place.File.Path.Replace('\\', '/');
+        if (root.Length > 0 && path.StartsWith(root, StringComparison.Ordinal))
+            path = path[root.Length..];
+        return $"{path}:{place.Position.Line}";
+    }
+
+    private static void Assert(Output output, BoundCall node)
+    {
+        var (invariant, root) = output.Invariant
+            ?? throw new InvalidOperationException("`assert` outside of an invariant");
+        var location = SourceLocation(node.Location, root);
+        output.Write("_report.Assert(game, ");
+        output.Emit(node.Values[0]);
+        output.Write($", {CSharp.String(invariant)}, {CSharp.String(location)}, ");
+        output.Emit(node.Values[1]);
+        if (node.Values.Count > 2)
+        {
+            output.WriteLine(", () =>");
+            output.Push();
+            output.WriteLine("[");
+            output.Push();
+            foreach (var arg in node.Values.Skip(2))
+            {
+                output.Write("new Werewolf.Theme.InvariantArgument(");
+                output.Write(arg.Name is { } name ? CSharp.String(name.Text) : "null");
+                output.Write(", ");
+                output.Emit(arg);
+                output.WriteLine("),");
+            }
+            output.Pop();
+            output.Write("]");
+            output.Pop();
+        }
         output.Write(")");
     }
 

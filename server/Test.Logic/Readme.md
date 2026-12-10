@@ -81,3 +81,40 @@ All names are checked against the info JSON of the mode group
 (`modes/<group>/obj/w5logic/<group>.json`, written by its build) before the game runs. Player
 names have only letters, digits, `_` and `-` and must differ from the vote options. A failing
 step prints the file, line, step, every problem and the full state after the step.
+
+### Invariants
+
+The invariants of the mode (`invariant Name { ... }` in its w5logic files, e.g.
+`modes/werewolf/logic/invariants.w5logic`) run at every **stable point** of a scenario. A
+stable point is a moment when the runner has no call into the game in progress and the game
+waits for the next input:
+- after the setup, before the first step;
+- after `start`, `skip` and `finish`;
+- after each single vote of a `vote` step (one per player in `by`);
+- after each `continue`, also each one that `continue-until` makes (the game continued once, or
+  all open votings were finished).
+
+The moments inside a call into the game are no stable points: while a scene or phase starts,
+between the votings one `continue` finishes, while a sequence or event runs. A failed `assert`
+fails the step; the step lists every failure of its stable points once, with the point it first
+failed at, the invariant, the w5logic file and line, the message and the arguments:
+
+```text
+invariants.yml(12): step 2 (vote Wait by alice for Skip) failed (Main):
+  - after the vote of alice in Wait: invariant NobodySkips (invariants.w5logic:185): nobody skips
+      voting = Wait (voters: alice, dave; votes: alice → Skip)
+      voter = alice (Villager, enabled, labels: [])
+state after the step:
+  ...
+```
+
+(from the deliberately wrong invariant of the fixture `compiler/W5Logic.Fixtures.Tests/Basic/Invariants`).
+A voting that the vote finished is gone from `@voting` at the next stable point, so an
+invariant sees the choices of open votings only.
+
+Characters show their player name, role, `enabled`/`disabled` and labels; a collection of
+characters is sorted by that text. An invariant that throws fails with `threw <exception>` and
+the first line of the stack trace, and the other invariants still run; arguments of an
+`assert` that throw are reported in place of the arguments. `$game_over` is true only after the
+game ended (false before the start). The engine checks (the rules of `Werewolf.Theme.Base`
+itself) stay C# tests in `Engine`.

@@ -1,0 +1,66 @@
+// invariants only read the game; their built-ins only exist inside them
+mode M { character { C } win { W } }
+label L { target { character } }
+sequence S { step s { } }
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+scene Sc { phase P; }
+win W { func check { false } }
+character C {
+    func create {
+        assert(true, "outside");
+        let $role = role($this);
+        let $seen = seen_role($this, $this);
+        let $winner = @winner;
+        if let $p = $phase { notify $role; }
+    }
+}
+template func mark($c) { add($c, label L) }
+invariant Changes {
+    for let $c = @character {
+        add($c, label L);
+        remove($c, label L);
+        set_visible($c, $c);
+        enabled($c, false);
+        #mark($c);
+        spawn sequence S($c);
+        notify Hello;
+        let $x = rand(3);
+        let $y = shuffle(@character);
+        assert(enabled($c), "only the own variables change", $x, $y);
+    }
+}
+invariant Changes { }
+invariant Arguments {
+    assert(true);
+    assert(true, message = "named");
+    assert(true, "twice", a = 1, a = 2);
+    assert(true, "no value", if true { });
+    assert(1, 2);
+    let $phase = 1;
+    let $n = voters(1);
+    let $o = choice(@voting | get(0));
+    assert(role(1) == character C, "role of a number", options($n));
+}
+invariant Names {
+    // the variables of the funcs and steps: a template could mean them
+    let $this = 1;
+    for let $viewer = @character { }
+    if let $target = @character | get(0) { }
+    // the variables of the invariant itself
+    let $scene = 2;
+    let $game_over = true;
+    let $n = $this;
+}
+invariant Choices {
+    for let $v = @voting {
+        for let $c = @character {
+            let $same = choice($v, $c) == $c;
+            let $skip = choice($v, $c) != option Skip;
+            for let $o = options($v) {
+                let $never = $o == character C;
+                let $role = $o != role($c);
+            }
+        }
+    }
+}
+option Skip;

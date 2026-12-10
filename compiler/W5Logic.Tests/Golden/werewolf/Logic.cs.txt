@@ -201,6 +201,11 @@ public sealed class Mode_BasicWerewolf : GameMode
                 return true;
         }
     }
+
+    public override void CheckInvariants(GameRoom game, Werewolf.Theme.InvariantReport report)
+    {
+        global::Theme.werewolf.BasicWerewolf.Invariants.Check(game, report);
+    }
 }
 
 }
@@ -6565,6 +6570,84 @@ public sealed class Sequence_MajorInheritance : Sequence
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         Werewolf.Theme.Tools.Remove<Label_Major>(game, @target);
+    }
+}
+
+public static class Invariants
+{
+    public static void Check(GameRoom game, Werewolf.Theme.InvariantReport report)
+    {
+        report.Run("SeenRoles", "invariants.w5logic:5", () => Invariant_SeenRoles(game, report));
+        report.Run("OneMajor", "invariants.w5logic:16", () => Invariant_OneMajor(game, report));
+        report.Run("EnabledVoters", "invariants.w5logic:25", () => Invariant_EnabledVoters(game, report));
+    }
+
+    private static void Invariant_SeenRoles(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        foreach (var @watcher in game.AllCharacters)
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            foreach (var @other in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                var @seen = (Werewolf.Theme.InvariantTools.SeenRole(game, @watcher, @other));
+                _report.Assert(game, ((@seen == (@other).GetType()) || (@seen == typeof(Character_Unknown))), "SeenRoles", "invariants.w5logic:9", "a player sees the true role or Unknown", () =>
+                    [
+                        new Werewolf.Theme.InvariantArgument("viewer", @watcher),
+                        new Werewolf.Theme.InvariantArgument("target", @other),
+                        new Werewolf.Theme.InvariantArgument("seen", @seen),
+                    ]);
+            }
+            ;
+        }
+        ;
+    }
+
+    private static void Invariant_OneMajor(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        var @majors = (game.AllCharacters
+            .Where(_x => _x.Labels.Contains<Label_Major>())
+        ).AsList();
+        _report.Assert(game, ((@majors).Count() <= 1L), "OneMajor", "invariants.w5logic:18", "at most one major", () =>
+            [
+                new Werewolf.Theme.InvariantArgument("majors", @majors),
+            ]);
+    }
+
+    private static void Invariant_EnabledVoters(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        foreach (var @v in game.Votings)
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            foreach (var @c in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                if ((Werewolf.Theme.InvariantTools.Choice(game, @v, @c)).TryPickT0(out var @vote, out _))
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Void, CollectionDepth = 0 }
+                    _report.Assert(game, (@c).Enabled, "EnabledVoters", "invariants.w5logic:29", "a disabled player doesn't vote", () =>
+                        [
+                            new Werewolf.Theme.InvariantArgument("voting", @v),
+                            new Werewolf.Theme.InvariantArgument("voter", @c),
+                            new Werewolf.Theme.InvariantArgument("choice", @vote),
+                        ]);
+                }
+                ;
+            }
+            ;
+        }
+        ;
     }
 }
 

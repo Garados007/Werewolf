@@ -1,0 +1,55 @@
+invariants.w5logic(10,9): error W5L1301: `assert` is only allowed inside an invariant.
+invariants.w5logic(11,21): error W5L1301: `role` is only allowed inside an invariant.
+invariants.w5logic(12,9): warning W5L1901: Variable $seen is never used and this statement can be removed.
+invariants.w5logic(12,21): error W5L1301: `seen_role` is only allowed inside an invariant.
+invariants.w5logic(13,9): warning W5L1901: Variable $winner is never used and this statement can be removed.
+invariants.w5logic(13,23): error W5L1301: `@winner` is only allowed inside an invariant.
+invariants.w5logic(14,9): error W5L1201: The checked value is not an optional type and cannot therefore assigned to this one. Returned type: Type { Flag = Void, CollectionDepth = 0 }
+invariants.w5logic(14,9): warning W5L1901: Variable $p is never used and this statement can be removed.
+invariants.w5logic(14,21): error W5L1202: Variable $phase not defined: it only exists inside an invariant
+invariants.w5logic(14,37): error W5L1201: type CharacterType was returned but String was expected
+invariants.w5logic(17,26): error W5L1301: An invariant can't change the game: `add` is not allowed in invariant `Changes`. (in template `#mark` called at invariants.w5logic(24,9))
+invariants.w5logic(20,9): error W5L1301: An invariant can't change the game: `add` is not allowed in invariant `Changes`.
+invariants.w5logic(21,9): error W5L1301: An invariant can't change the game: `remove` is not allowed in invariant `Changes`.
+invariants.w5logic(22,9): error W5L1301: An invariant can't change the game: `set_visible` is not allowed in invariant `Changes`.
+invariants.w5logic(23,9): error W5L1301: An invariant can't change the game: `enabled` with a new state is not allowed in invariant `Changes`.
+invariants.w5logic(25,9): error W5L1301: An invariant can't change the game: `spawn` is not allowed in invariant `Changes`.
+invariants.w5logic(26,9): error W5L1301: An invariant can't change the game: `notify` is not allowed in invariant `Changes`.
+invariants.w5logic(27,18): error W5L1301: An invariant can't use random numbers: `rand` is not allowed in invariant `Changes`.
+invariants.w5logic(28,18): error W5L1301: An invariant can't use random numbers: `shuffle` is not allowed in invariant `Changes`.
+invariants.w5logic(32,11): error W5L1101: Redefinition of invariant `Changes`.
+invariants.w5logic(34,5): error W5L1301: `assert` expects a condition and a message: `assert(<condition>, <message>, <args...>)`
+invariants.w5logic(35,18): error W5L1301: The message of `assert` is not allowed to have a name
+invariants.w5logic(36,34): error W5L1301: The argument `a` is given twice.
+invariants.w5logic(37,30): error W5L1301: An argument of `assert` needs a value: it is shown when the assert fails.
+invariants.w5logic(38,12): error W5L1201: type Int was returned but Bool was expected
+invariants.w5logic(38,15): error W5L1201: type Int was returned but String was expected
+invariants.w5logic(39,9): error W5L1202: Cannot redefine variable $phase with new type Type { Flag = Int, CollectionDepth = 0 } when former type was Type { Flag = Phase, Optional, CollectionDepth = 0 }.
+invariants.w5logic(40,21): error W5L1201: The expected value type is not returned. Expected: Voting. Returned: None
+invariants.w5logic(40,21): error W5L1201: type Int was returned but Voting was expected
+invariants.w5logic(41,5): warning W5L1901: Variable $o is never used and this statement can be removed.
+invariants.w5logic(41,14): error W5L1301: `choice` expects 2 arguments: `choice(<voting>, <character>)`
+invariants.w5logic(41,21): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Voting, Optional, CollectionDepth = 0 }, expected: Type { Flag = Voting, CollectionDepth = 0 })
+invariants.w5logic(41,31): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Voting, Optional, CollectionDepth = 0 }, expected: Type { Flag = Voting, CollectionDepth = 0 })
+invariants.w5logic(42,17): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+invariants.w5logic(42,17): error W5L1201: type Int was returned but Character was expected
+invariants.w5logic(42,64): error W5L1201: The expected value type is not returned. Expected: Voting. Returned: Character
+invariants.w5logic(42,64): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Character, CollectionDepth = 1 }, expected: Type { Flag = Voting, CollectionDepth = 0 })
+invariants.w5logic(46,9): error W5L1202: Cannot redefine variable $this: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(47,5): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Collection, Void, CollectionDepth = 1 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+invariants.w5logic(47,5): warning W5L1901: Variable $viewer is never used and this statement can be removed.
+invariants.w5logic(47,13): error W5L1202: Cannot redefine variable $viewer: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(48,5): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+invariants.w5logic(48,5): warning W5L1901: Variable $target is never used and this statement can be removed.
+invariants.w5logic(48,12): error W5L1202: Cannot redefine variable $target: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(50,9): error W5L1202: Cannot redefine variable $scene with new type Type { Flag = Int, CollectionDepth = 0 } when former type was Type { Flag = Scene, Optional, CollectionDepth = 0 }.
+invariants.w5logic(51,9): error W5L1202: Cannot redefine variable $game_over
+invariants.w5logic(52,5): warning W5L1901: Variable $n is never used and this statement can be removed.
+invariants.w5logic(57,13): warning W5L1901: Variable $same is never used and this statement can be removed.
+invariants.w5logic(57,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, Option, CollectionDepth = 0 })
+invariants.w5logic(58,13): warning W5L1901: Variable $skip is never used and this statement can be removed.
+invariants.w5logic(58,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = ExplicitTypeInfo, Option, CollectionDepth = 0 })
+invariants.w5logic(60,17): warning W5L1901: Variable $never is never used and this statement can be removed.
+invariants.w5logic(60,30): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
+invariants.w5logic(61,17): warning W5L1901: Variable $role is never used and this statement can be removed.
+invariants.w5logic(61,29): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).

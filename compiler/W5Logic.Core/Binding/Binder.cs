@@ -20,6 +20,9 @@ internal sealed class Binder
     /// <summary>The template functions at the root of the file.</summary>
     private readonly List<BoundTemplate> templates = [];
 
+    /// <summary>The invariants of the file.</summary>
+    private readonly List<BoundInvariant> invariants = [];
+
     /// <summary>The positions of the tokens whose doc comment documents something.</summary>
     private readonly HashSet<int> documented = [];
 
@@ -47,7 +50,8 @@ internal sealed class Binder
     /// branch its condition chooses for that real mode (the other branch is not bound). Without
     /// it both branches are bound and the <c>#if</c> stays a <see cref="BoundConditional"/>; it is
     /// added to <paramref name="conditionals"/> with the element it is in (for the check of its
-    /// condition and of the branches no real mode takes).
+    /// condition and of the branches no real mode takes). The invariants of the file are added to
+    /// <paramref name="invariants"/>.
     /// </summary>
     public static IReadOnlyList<Symbol> BindFile(
         SourceFile source,
@@ -55,7 +59,8 @@ internal sealed class Binder
         DiagnosticBag diagnostics,
         List<BoundTemplate>? templates = null,
         ModeFacts? facts = null,
-        List<(BoundConditional Conditional, Symbol? Owner)>? conditionals = null)
+        List<(BoundConditional Conditional, Symbol? Owner)>? conditionals = null,
+        List<BoundInvariant>? invariants = null)
     {
         var binder = new Binder(source, diagnostics, facts, conditionals);
         var root = SyntaxNodes.Wrap(tree.Root) as FileSyntax
@@ -64,6 +69,7 @@ internal sealed class Binder
             binder.Declaration(declaration);
         binder.ReportMisplacedDocs(root.UnderlyingNode);
         templates?.AddRange(binder.templates);
+        invariants?.AddRange(binder.invariants);
         return binder.symbols;
     }
 
@@ -235,8 +241,10 @@ internal sealed class Binder
                 templates.Add(Template(node, null));
                 break;
             case InvariantSyntax node:
-                NotSupported(node, "An invariant");
-                SkipDocs(node);
+                invariants.Add(new BoundInvariant(GetId(node.Name, node, "name"), Block(Req(node.Body, node, "body")), Loc(node), node)
+                {
+                    Doc = Doc(node),
+                });
                 break;
             case CondDeclarationSyntax node:
                 NotSupported(node, "`#if` around declarations");
@@ -648,6 +656,19 @@ internal sealed class Binder
                 template.Args.AddRange(Req(node.Arguments, node, "arguments").Arguments.Select(Argument));
                 return template;
             }
+            case TypeRefSyntax { Name: null } node:
+            {
+                // only the name of an argument may be a kind keyword alone (`character = $x`)
+                var kind = Req(node.Kind, node, "kind").Text;
+                diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(node),
+                    $"`{kind}` needs the name of the {kind}: `{kind} Name`.");
+                return new BoundTypedName
+                {
+                    Syntax = node.UnderlyingNode,
+                    Location = Loc(node),
+                    Name = new Identifier(""),
+                };
+            }
             case TypeRefSyntax node:
                 return new BoundTypedName
                 {
@@ -823,14 +844,13 @@ internal sealed class Binder
             }
             namedSeen = true;
             var value = Expression(arg.Value);
-            if (expr is not NameRefSyntax { Arguments: null } nameRef)
+            if (ArgumentName(expr) is not { } argName)
             {
                 diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(expr), "The name of an argument must be a plain name.");
                 // kept at its place, so the number of arguments is right
                 positional.Add(value);
                 continue;
             }
-            var argName = GetId(nameRef.Name, nameRef, "name");
             if (parameters is null)
             {
                 positional.Add(value);
@@ -868,6 +888,19 @@ internal sealed class Binder
         return -1;
     }
 
+    /// <summary>
+    /// The name on the left of <c>name = value</c>: a plain name or a kind keyword
+    /// (<c>character = $x</c>, parsed as a type reference without its name); <c>null</c> for
+    /// anything else.
+    /// </summary>
+    private Identifier? ArgumentName(IExprSyntax expr)
+        => expr switch
+        {
+            NameRefSyntax { Arguments: null } nameRef => GetId(nameRef.Name, nameRef, "name"),
+            TypeRefSyntax { Name: null, Kind: { } kind } => GetId(kind),
+            _ => null,
+        };
+
     /// <summary><c>expr</c> or <c>name = value</c></summary>
     private BoundArgument Argument(ArgumentSyntax node)
     {
@@ -879,10 +912,8 @@ internal sealed class Binder
                 Location = Loc(node),
                 Value = Expression(expr),
             };
-        Identifier? name = null;
-        if (expr is NameRefSyntax { Arguments: null } nameRef)
-            name = GetId(nameRef.Name, nameRef, "name");
-        else
+        var name = ArgumentName(expr);
+        if (name is null)
             diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(expr), "The name of an argument must be a plain name.");
         return new BoundArgument
         {

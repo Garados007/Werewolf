@@ -260,6 +260,8 @@ public class TemplateTest
         var names = methods.Split('\n')
             .Where(x => x.StartsWith("- `$", StringComparison.Ordinal))
             .Select(x => x[3..x.IndexOf('`', 3)])
+            // only an invariant has its variables, and only there they are reserved
+            .Where(x => !Validator.InvariantVariables.Any(v => v.Name == x))
             .Distinct()
             .Order(StringComparer.Ordinal);
         AreEqual(string.Join(" ", names), string.Join(" ", names.Where(Validator.ImplicitVariables.Contains)));
