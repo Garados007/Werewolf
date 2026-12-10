@@ -57,6 +57,46 @@ internal sealed class Emitter(BoundProgram program)
         foreach (var (_, @event) in program.Events)
             if (!@event.IsAbstract)
                 Write(output, @event);
+        if (program.Invariants.Count > 0)
+            WriteInvariants(output);
+    }
+
+    /// <summary>
+    /// The class <c>Invariants</c>: one method per invariant and <c>Check</c>, which runs all of
+    /// them (the mode class calls it in <c>CheckInvariants</c>). The code is always generated;
+    /// only the tests call it.
+    /// </summary>
+    private void WriteInvariants(Output output)
+    {
+        output.WriteLine("public static class Invariants");
+        output.WriteBlockBegin();
+        output.WriteLine("public static void Check(GameRoom game, Werewolf.Theme.InvariantReport report)");
+        output.WriteBlockBegin();
+        foreach (var (name, _) in program.Invariants)
+            output.WriteLine($"Invariant_{name}(game, report);");
+        output.WriteBlockEnd();
+        foreach (var (name, invariant) in program.Invariants)
+        {
+            output.WriteLine();
+            output.WriteLine($"private static void Invariant_{name}(GameRoom game, Werewolf.Theme.InvariantReport _report)");
+            output.WriteBlockBegin();
+            // the variables of the invariant that its body reads
+            var used = new HashSet<string>(invariant.Body
+                .GetAll(x => x is BoundVariable { Declaration: null })
+                .Select(x => ((BoundVariable)x).Name.Text));
+            if (used.Contains("$phase"))
+                output.WriteLine("var @phase = Werewolf.Theme.InvariantTools.CurrentPhase(game);");
+            if (used.Contains("$scene"))
+                output.WriteLine("var @scene = Werewolf.Theme.InvariantTools.CurrentScene(game);");
+            if (used.Contains("$game_over"))
+                output.WriteLine("var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);");
+            output.Invariant = (name, program.SourceRoot);
+            output.EmitBody(invariant.Body);
+            output.Invariant = null;
+            output.WriteBlockEnd();
+        }
+        output.WriteBlockEnd();
+        output.WriteLine();
     }
 
     public static void WriteBanner(Output output)
@@ -208,6 +248,15 @@ internal sealed class Emitter(BoundProgram program)
         output.Pop();
         output.WriteBlockEnd();
         output.WriteBlockEnd();
+
+        if (program.Invariants.Count > 0)
+        {
+            output.WriteLine();
+            output.WriteLine("public override void CheckInvariants(GameRoom game, Werewolf.Theme.InvariantReport report)");
+            output.WriteBlockBegin();
+            output.WriteLine($"{qualifier}Invariants.Check(game, report);");
+            output.WriteBlockEnd();
+        }
 
         output.WriteBlockEnd();
         output.WriteLine();

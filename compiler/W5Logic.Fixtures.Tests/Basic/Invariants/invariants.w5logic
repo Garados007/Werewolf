@@ -1,0 +1,161 @@
+// invariants: the built-ins that only an invariant may use, the debug form of the values in a
+// failed assert, and `#if` in an invariant
+
+abstract mode Base {
+    character { Villager, Wolf }
+    win { Never }
+}
+mode Main : Base {
+    character { Elder }
+}
+mode Lite : Base { }
+
+option Skip;
+
+character Villager { }
+character Elder { }
+character Wolf {
+    func view {
+        if $viewer == character Wolf { character Wolf } else { character Hidden }
+    }
+}
+// the role a wolf shows to the others
+character Hidden { }
+
+label Leader {
+    target { character }
+}
+label Pair {
+    target { character }
+    with character partner;
+    with int rank;
+    with string note;
+    with bool open;
+}
+/// The test adds it to a character: the invariant `Show` reports the character with every
+/// built-in.
+label Debug {
+    target { character }
+}
+
+phase Day {
+    func start { true }
+    func next { phase Day }
+    func background { "bg" }
+    func theme { "#000000" }
+}
+
+scene Choose {
+    phase Day;
+    func start {
+        if let $wolf = @character | has_character(character Wolf) | get(0) {
+            add($wolf, label Leader);
+            if let $elder = @character | has_character(character Elder) | get(0) {
+                add($wolf, label Pair, partner = $elder, rank = 2, note = "a \"note\"", open = true);
+            }
+        }
+        spawn voting Choose;
+        spawn voting Wait;
+    }
+}
+
+// the elder chooses a wolf
+voting Choose {
+    func voting_option { @character | has_character(character Wolf) }
+    func can_vote { $voter == character Elder }
+    func choice { }
+    func empty { }
+}
+
+// the villagers wait
+voting Wait {
+    func voting_option { { option Skip } }
+    func can_vote { $voter == character Villager }
+    func choice { }
+    func empty { }
+}
+
+win Never {
+    func check { false }
+}
+
+template func leaders() {
+    @character | has(label Leader)
+}
+
+/// At most one player leads.
+invariant OneLeader {
+    let $leaders = #leaders();
+    assert(length($leaders) <= 1, "at most one leader", leaders = $leaders);
+}
+
+/// A player sees the true role of another player or the hidden one.
+invariant SeenRoles {
+    for let $viewer = @character {
+        for let $target = @all_character {
+            let $seen = seen_role($viewer, $target);
+            assert($seen == role($target) || $seen == character Hidden, "a seen role is hidden or the true role",
+                viewer = $viewer, target = $target, seen = $seen);
+        }
+    }
+}
+
+/// Only enabled players vote.
+invariant EnabledVoters {
+    for let $v = @voting {
+        for let $voter = voters($v) {
+            assert(enabled($voter), "a voter is enabled", voting = $v, voter = $voter);
+        }
+        for let $c = @all_character {
+            if let $choice = choice($v, $c) {
+                assert(enabled($c), "a disabled player doesn't vote", voting = $v, voter = $c, choice = $choice);
+            }
+        }
+    }
+}
+
+/// A running game has a phase and no winner.
+invariant GameState {
+    if let $p = $phase {
+        assert((!$game_over) && empty(@winner), "a running game has no winner", phase = $p, winner = @winner);
+    } else {
+        assert($game_over, "a game without a phase is over");
+    }
+}
+
+/// The debug form of every kind of value, for each player with the label `Debug`.
+invariant Show {
+    let $shown = 0;
+    for let $c = @all_character | has(label Debug) {
+        for let $other = @all_character {
+            if $other != $c {
+                assert(false, "roles", character = $c, role = role($c), viewer = $other, seen = seen_role($other, $c));
+            }
+        }
+        for let $v = @voting {
+            assert(false, "voting", voting = $v, voters = voters($v), options = options($v), choice = choice($v, $c));
+            for let $o = options($v) {
+                if $o == option Skip {
+                    assert(false, "the option Skip", option = $o);
+                }
+                if $o == $c {
+                    assert(false, "the option of the player", option = $o);
+                }
+            }
+        }
+        let $shown = $shown + 1;
+        assert(false, "values", labels = labels($c), phase = $phase, scene = $scene, over = $game_over,
+            winner = @winner, number = -42, text = "a \"quoted\" text", flag = true, $shown, {1, 2});
+    }
+}
+
+/// `#if` limits an invariant to some real modes.
+invariant ModeName {
+    for let $c = @all_character | has(label Debug) {
+        #if (mode Main)
+            assert(false, "only in Main", character = $c);
+        #else
+            assert(false, "only in Lite", character = $c);
+        #end
+    }
+}

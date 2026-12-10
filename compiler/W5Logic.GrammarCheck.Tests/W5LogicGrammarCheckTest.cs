@@ -29,7 +29,7 @@ namespace W5Logic.GrammarCheck.Tests;
 /// (<c>Expr '|' PipeCall</c> is postfix: it ends with <c>PipeCall</c>). This accepts the same
 /// expressions as the Pratt parser as long as every prefix operator binds tighter than every
 /// infix operator; the converter refuses other Pratt rules.</item>
-/// <item><b><c>prefer</c></b>, three uses, each with a test that it is needed
+/// <item><b><c>prefer</c></b>, four uses, each with a test that it is needed
 /// (<see cref="EveryPreferIsNeeded"/>):
 /// <list type="bullet">
 /// <item>On an alternative (<c>BlockExpressionStatement @prefer</c> in <c>Statement</c>): it
@@ -43,7 +43,10 @@ namespace W5Logic.GrammarCheck.Tests;
 /// <c>Expr</c> (after <c>if c { } - 1</c> the <c>- 1</c> could be a new statement).</item>
 /// <item>The optional and repeated items of a <c>prefer</c> alternative are greedy
 /// (<c>name:Name arguments:Arguments?</c>): a shift-reduce conflict on <c>(</c>, shift wanted,
-/// where the reduce leaves the optional item empty.</item>
+/// where the reduce leaves the optional item empty. The same for the name of a type ref
+/// (<c>kind:(…) name:Name?</c>): a shift-reduce conflict on <c>Name</c> (and on the
+/// contextual keywords when they are names), shift wanted, where the reduce leaves the type
+/// ref without its name (<c>character = $c</c> as the name of an argument).</item>
 /// </list>
 /// The last two stay conflicts in the table; <see cref="LalrCheck"/> marks each conflict with
 /// the <c>prefer</c> it matches, and the test asserts the exact list of conflicts. A conflict
@@ -93,7 +96,20 @@ public class W5LogicGrammarCheckTest
         "shift-reduce on '-': shift, or reduce Expr#5 → Expr#4 Expr#5:('==' | '!=' | '<' | '<=' | '>' | '>=' | 'in') Expr#4  [prefer on ('+' | '-') in Expr]",
         "shift-reduce on '-': shift, or reduce Expr#5&{'for','if'} → Expr#4&{'for','if'}  [prefer on ('+' | '-') in Expr]",
         "shift-reduce on '-': shift, or reduce Expr#5&{'for','if'} → Expr#4&{'for','if'} Expr#5:('==' | '!=' | '<' | '<=' | '>' | '>=' | 'in') Expr#4  [prefer on ('+' | '-') in Expr]",
+        "shift-reduce on Name: shift, or reduce Expr#0:Name? → ε  [prefer: greedy 'Name?' in Expr#0]",
     ];
+
+    /// <summary>
+    /// The contextual keywords that are also names: after a type keyword (<c>character</c>,
+    /// <c>phase</c>, ...) the name of the type ref is taken greedily, like any other name.
+    /// </summary>
+    private static readonly string[] contextualNames =
+        ["after", "auto", "before", "bool", "flag", "int", "step", "string", "target", "with"];
+
+    private static IEnumerable<string> Expected(bool contextualAsNames)
+        => expected.Concat(contextualAsNames
+            ? contextualNames.Select(x => $"shift-reduce on '{x}': shift, or reduce Expr#0:Name? → ε  [prefer: greedy 'Name?' in Expr#0]")
+            : []);
 
     private LalrResult Check(string grammar, bool contextualAsNames)
     {
@@ -113,17 +129,18 @@ public class W5LogicGrammarCheckTest
         var result = Check(Grammar, contextualAsNames);
         AreEqual("", string.Join("\n", result.Errors));
         AreEqual("", string.Join("\n", result.Unexplained), "conflicts that no prefer explains");
-        AreEqual(string.Join("\n", expected), string.Join("\n", result.Conflicts.Select(x => x.ToString()).Distinct().Order(StringComparer.Ordinal)));
+        AreEqual(string.Join("\n", Expected(contextualAsNames).Order(StringComparer.Ordinal)), string.Join("\n", result.Conflicts.Select(x => x.ToString()).Distinct().Order(StringComparer.Ordinal)));
         AreEqual("", string.Join("\n", result.ContextualOverlaps));
     }
 
     /// <summary>
-    /// Without any one of the three prefer marks the grammar has a conflict that nothing explains.
+    /// Without any one of the four prefer marks the grammar has a conflict that nothing explains.
     /// </summary>
     [TestMethod]
     [DataRow("BlockExpressionStatement @prefer", "BlockExpressionStatement", "reduce-reduce on ';'")]
     [DataRow("@Binary prefer", "@Binary", "shift-reduce on '-'")]
     [DataRow("@NameRef prefer", "@NameRef", "shift-reduce on '('")]
+    [DataRow("@TypeRef prefer", "@TypeRef", "shift-reduce on Name")]
     public void EveryPreferIsNeeded(string marked, string unmarked, string conflict)
     {
         var grammar = Grammar;

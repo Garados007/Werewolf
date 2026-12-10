@@ -254,13 +254,17 @@ public static class Compilation
     {
         var symbols = new List<Binding.Symbol>();
         var templates = new List<Binding.BoundTemplate>();
+        var invariants = new List<Binding.BoundInvariant>();
         foreach (var (file, tree) in trees)
-            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, templates, facts));
+            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, templates, facts, invariants: invariants));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();
 
-        var program = new Binding.BoundProgram(symbols, diagnostics, templates);
+        var program = new Binding.BoundProgram(symbols, diagnostics, templates, invariants)
+        {
+            SourceRoot = SourceRoot(trees.Select(x => x.file.Path)),
+        };
         // the calls of the template functions are replaced by their bodies before the types are
         // checked; an error in a template or a call stops here like an error of the binder
         var count = diagnostics.Items.Count;
@@ -288,6 +292,31 @@ public static class Compilation
         cancellation.ThrowIfCancellationRequested();
 
         return (program, InfoBuilder.Build(program));
+    }
+
+    /// <summary>
+    /// The folder all paths have in common, with <c>/</c> separators and a final <c>/</c>; empty
+    /// if there is none.
+    /// </summary>
+    internal static string SourceRoot(IEnumerable<string> paths)
+    {
+        List<string>? common = null;
+        foreach (var path in paths)
+        {
+            // the folders of the path, without the file name
+            var parts = path.Replace('\\', '/').Split('/');
+            var folders = parts.Take(parts.Length - 1).ToList();
+            if (common is null)
+            {
+                common = folders;
+                continue;
+            }
+            var length = 0;
+            while (length < common.Count && length < folders.Count && common[length] == folders[length])
+                length++;
+            common.RemoveRange(length, common.Count - length);
+        }
+        return common is null || common.Count == 0 ? "" : string.Join("/", common) + "/";
     }
 
     /// <summary>

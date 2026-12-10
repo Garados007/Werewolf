@@ -10,6 +10,10 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 - `Expressions`: Checks the operators: precedence, grouping and their results
 - `Filter`: Checks filter operations
 - `Inheritance`: Checks that elements inherit the members of their bases
+- `Invariants`: Checks the invariants: the built-ins only an invariant may use
+  (`role`, `seen_role`, `voters`, `choice`, `options`, `$phase`, `$scene`,
+  `$game_over`, `@winner`), `assert` with the debug form of its arguments, and
+  `#if` in an invariant.
 - `LabelVisibility`: Checks if the visibility settings of label works.
 - `RandomStuff`: Checks any rng related functions
 - `RealModes`: Two real modes in one group: a class set per mode and `#if` on the
@@ -30,6 +34,8 @@ The following language functions are tested in ...
 | `... \| has_not` | `Filter` |
 | `... \| has_not_character` | `Filter` |
 | `add` | `BasicRoles`, `Filter`, `LabelVisibility`, `RandomStuff` |
+| `assert` (invariant only) | `Invariants` |
+| `choice` (invariant only) | `Invariants` |
 | `empty` | `Filter` |
 | `get` | `LabelVisibility`, `RandomStuff` |
 | `get_with` | `LabelVisibility` |
@@ -40,11 +46,15 @@ The following language functions are tested in ...
 | `has_not_character` | `Filter` |
 | `labels` | `LabelVisibility` |
 | `length` | `Filter`, `RandomStuff` |
+| `options` (invariant only) | `Invariants` |
 | `rand` | `RandomStuff` |
+| `role` (invariant only) | `Invariants` |
+| `seen_role` (invariant only) | `Invariants` |
 | `set_invisible` | `LabelVisibility` |
 | `set_visible` | `LabelVisibility` |
 | `shuffle` | `RandomStuff` |
 | `split` | `RandomStuff` |
+| `voters` (invariant only) | `Invariants` |
 
 The following language statements are tested in ...
 

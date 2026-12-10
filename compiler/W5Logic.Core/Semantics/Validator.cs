@@ -15,8 +15,23 @@ internal sealed class Validator(BoundProgram data, Output? docs)
     /// </summary>
     public static readonly IReadOnlyList<string> ImplicitVariables =
     [
-        "$character", "$characters", "$choice", "$choices", "$count", "$current", "$game", "$label",
-        "$old", "$target", "$this", "$viewer", "$voter",
+        "$character", "$characters", "$choice", "$choices", "$count", "$current", "$game",
+        "$game_over", "$label", "$old", "$phase", "$scene", "$target", "$this", "$viewer", "$voter",
+    ];
+
+    /// <summary>
+    /// The variables of an invariant besides <c>$game</c>, with their types. <c>$phase</c> and
+    /// <c>$scene</c> are optional: the game has none before the start and after the end, and no
+    /// scene between two scenes.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Name, Binding.Type Type, string Doc)> InvariantVariables =
+    [
+        ("$phase", Binding.ValueType.Phase | Binding.ValueType.Optional,
+            "The current phase; empty before the start and after the end of the game."),
+        ("$scene", Binding.ValueType.Scene | Binding.ValueType.Optional,
+            "The current scene; empty without a phase."),
+        ("$game_over", Binding.ValueType.Bool,
+            "True if the game has ended (it has no phase any more)."),
     ];
 
     private readonly BoundProgram data = data;
@@ -455,6 +470,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         HandleModes(data.Modes);
         CheckSteps(data.Sequences);
         CheckSteps(data.Events);
+        CheckInvariants();
 
         data.Flow = new Flow(data);
 
@@ -610,6 +626,78 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         {
             var what = node is BoundSpawnVoting ? "voting" : "sequence";
             diagnostics.Error(DiagnosticCodes.Call, node, $"auto step `{step.Name.Text}` must not spawn a {what}");
+        }
+    }
+
+    /// <summary>
+    /// The invariants: their code has the variables of <see cref="InvariantVariables"/> and only
+    /// reads the game (<see cref="CheckReadOnly"/>).
+    /// </summary>
+    private void CheckInvariants()
+    {
+        var context = new Context(data, isInvariant: true);
+        context.Add("$game", Binding.ValueType.Mode);
+        foreach (var (name, type, _) in InvariantVariables)
+            context.Add(name, type);
+        if (docs is not null)
+        {
+            docs.WriteLine("## Invariant");
+            docs.WriteLine();
+            docs.WriteLine(
+                """
+                `invariant name { ... }` at the root of a file: a rule that holds at every stable
+                point of a game. The body reads the game and reports broken rules with `assert`; it
+                must not change the game or use random numbers. The tests run the invariants, the
+                server never does.
+                """);
+            docs.WriteLine();
+            docs.WriteLine("Variables:");
+            docs.WriteLine();
+            docs.Write("- `$game`: ");
+            ((Binding.Type)Binding.ValueType.Mode).WriteDoc(docs);
+            docs.WriteLine();
+            foreach (var (name, type, doc) in InvariantVariables)
+            {
+                docs.Write($"- `{name}`: ");
+                type.WriteDoc(docs);
+                docs.WriteLine($". {doc}");
+            }
+            docs.WriteLine();
+        }
+        foreach (var (_, invariant) in data.Invariants)
+        {
+            HandleCodeBlock(invariant, invariant.Body, context, Binding.ValueType.Void);
+            CheckReadOnly(invariant, data.Diagnostics);
+        }
+    }
+
+    /// <summary>
+    /// An invariant only reads the game: no <c>spawn</c>, no <c>notify</c>, no function that
+    /// changes the game (<c>add</c>, <c>remove</c>, ...) and no random numbers (they would change
+    /// the seeded generator of the test). Its own variables may change (<c>let</c> again).
+    /// </summary>
+    private static void CheckReadOnly(BoundInvariant invariant, DiagnosticBag diagnostics)
+    {
+        var where = $"invariant `{invariant.Name.Text}`";
+        foreach (var node in invariant.Body.GetAll(_ => true))
+        {
+            switch (node)
+            {
+                case BoundSpawnVoting or BoundSpawnSequence or BoundSpawnEvent:
+                    diagnostics.Error(DiagnosticCodes.Call, node, $"An invariant can't change the game: `spawn` is not allowed in {where}.");
+                    break;
+                case BoundNotify or BoundNotifyCharacters:
+                    diagnostics.Error(DiagnosticCodes.Call, node, $"An invariant can't change the game: `notify` is not allowed in {where}.");
+                    break;
+                case BoundCall { Function: Functions.IEffectFunction effect } call when effect.HasEffect(call.Values.Count):
+                    diagnostics.Error(DiagnosticCodes.Call, call.Name, effect is Functions.AllFunctions.Rand or Functions.AllFunctions.Shuffle
+                        ? $"An invariant can't use random numbers: `{call.Name.Text}` is not allowed in {where}."
+                        : $"An invariant can't change the game: `{call.Name.Text}`{(call.Name.Text == "enabled" ? " with a new state" : "")} is not allowed in {where}.");
+                    break;
+                case BoundPipeCall { Function: Functions.IEffectFunction effect } call when effect.HasEffect(call.Args.Count + 1):
+                    diagnostics.Error(DiagnosticCodes.Call, call.Name, $"An invariant can't change the game: `{call.Name.Text}` is not allowed in {where}.");
+                    break;
+            }
         }
     }
 

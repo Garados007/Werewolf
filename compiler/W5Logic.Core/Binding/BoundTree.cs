@@ -967,6 +967,8 @@ internal sealed class BoundVariable : BoundExpression
             var name = CompilerNames.Display(Name.Text);
             context.Diagnostics.Error(DiagnosticCodes.Variable, Name, CompilerNames.IsGenerated(Name.Text)
                 ? $"Variable {name} not defined (the template declares `{name}`, so every `{name}` in it is its own)"
+                : !context.IsInvariant && Validator.InvariantVariables.Any(x => x.Name == Name.Text)
+                ? $"Variable {name} not defined: it only exists inside an invariant"
                 : $"Variable {name} not defined");
             return ValueType.Void;
         }

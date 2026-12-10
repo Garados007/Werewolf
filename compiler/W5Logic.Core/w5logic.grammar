@@ -181,7 +181,7 @@ Expr = left:Expr '|' call:PipeCall @Pipe
      | name:Global @GlobalRef
      | name:Name arguments:Arguments? @NameRef prefer
      | name:TemplateName arguments:Arguments @TemplateCall
-     | kind:('mode' | 'character' | 'win' | 'phase' | 'scene' | 'voting' | 'sequence' | 'event' | 'option' | 'label') name:Name @TypeRef
+     | kind:('mode' | 'character' | 'win' | 'phase' | 'scene' | 'voting' | 'sequence' | 'event' | 'option' | 'label') name:Name? @TypeRef prefer
      | '{' items:Expr ** ',' '}' @Collection
      | '(' value:Expr ')' @Group
      | If
@@ -190,7 +190,9 @@ Expr = left:Expr '|' call:PipeCall @Pipe
 /// `$x | filter(...)`, also with a template: `$x | #name(...)`
 PipeCall = name:(Name | TemplateName) arguments:Arguments;
 
-/// `(a, b, name = c)`; the binder checks that the left side of `=` is a plain name
+/// `(a, b, name = c)`; the binder checks that the left side of `=` is a plain name or a kind
+/// keyword (`character = $x`: a type reference without its name). Elsewhere a type reference
+/// needs its name; the binder reports one without it.
 Arguments = '(' arguments:Argument ** ',' ')';
 /// without `=`: `expr` is the value; with `=`: `expr` is the name and `value` the value
 Argument = expr:Expr ('=' value:Expr)?;

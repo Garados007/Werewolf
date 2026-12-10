@@ -14,7 +14,7 @@ namespace W5Logic.Parsing;
 public sealed partial class Parser : ParserBase
 {
     private Parser(string text)
-        : base(text, global::System.Linq.Enumerable.Select(Lexer.Tokenize(text), x => ((int)x.Kind, x.Start, x.Length)), kind => Lexer.IsTrivia((SyntaxKind)kind), "W5L", Set78, Lexer.Contextual.Keys, [((int)SyntaxKind.HashIf, (int)SyntaxKind.HashEnd), ((int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.CloseBraceToken), ((int)SyntaxKind.OpenParenToken, (int)SyntaxKind.CloseParenToken)])
+        : base(text, global::System.Linq.Enumerable.Select(Lexer.Tokenize(text), x => ((int)x.Kind, x.Start, x.Length)), kind => Lexer.IsTrivia((SyntaxKind)kind), "W5L", Set79, Lexer.Contextual.Keys, [((int)SyntaxKind.HashIf, (int)SyntaxKind.HashEnd), ((int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.CloseBraceToken), ((int)SyntaxKind.OpenParenToken, (int)SyntaxKind.CloseParenToken)])
     {
     }
 
@@ -154,18 +154,19 @@ public sealed partial class Parser : ParserBase
     private static readonly TokenSet Set64 = TokenSet.Of((int)SyntaxKind.AmpersandAmpersandToken, (int)SyntaxKind.AsteriskToken, (int)SyntaxKind.BarBarToken, (int)SyntaxKind.BarToken, (int)SyntaxKind.EqualsEqualsToken, (int)SyntaxKind.ExclamationEqualsToken, (int)SyntaxKind.GreaterThanEqualsToken, (int)SyntaxKind.GreaterThanToken, (int)SyntaxKind.InKeyword, (int)SyntaxKind.LessThanEqualsToken, (int)SyntaxKind.LessThanToken, (int)SyntaxKind.MinusToken, (int)SyntaxKind.PercentToken, (int)SyntaxKind.PlusToken, (int)SyntaxKind.SlashToken);
     private static readonly TokenSet Set65 = TokenSet.Of((int)SyntaxKind.FalseKeyword, (int)SyntaxKind.TrueKeyword);
     private static readonly TokenSet Set66 = TokenSet.Of((int)SyntaxKind.AmpersandAmpersandToken, (int)SyntaxKind.AsteriskToken, (int)SyntaxKind.BarBarToken, (int)SyntaxKind.BarToken, (int)SyntaxKind.EqualsEqualsToken, (int)SyntaxKind.ExclamationEqualsToken, (int)SyntaxKind.GreaterThanEqualsToken, (int)SyntaxKind.GreaterThanToken, (int)SyntaxKind.InKeyword, (int)SyntaxKind.LessThanEqualsToken, (int)SyntaxKind.LessThanToken, (int)SyntaxKind.MinusToken, (int)SyntaxKind.OpenParenToken, (int)SyntaxKind.PercentToken, (int)SyntaxKind.PlusToken, (int)SyntaxKind.SlashToken);
-    private static readonly TokenSet Set67 = TokenSet.Of((int)SyntaxKind.CharacterKeyword, (int)SyntaxKind.CloseBraceToken, (int)SyntaxKind.EventKeyword, (int)SyntaxKind.ExclamationToken, (int)SyntaxKind.FalseKeyword, (int)SyntaxKind.ForKeyword, (int)SyntaxKind.Global, (int)SyntaxKind.IfKeyword, (int)SyntaxKind.Integer, (int)SyntaxKind.LabelKeyword, (int)SyntaxKind.MinusToken, (int)SyntaxKind.ModeKeyword, (int)SyntaxKind.Name, (int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.OpenParenToken, (int)SyntaxKind.OptionKeyword, (int)SyntaxKind.PhaseKeyword, (int)SyntaxKind.SceneKeyword, (int)SyntaxKind.SequenceKeyword, (int)SyntaxKind.String, (int)SyntaxKind.TemplateName, (int)SyntaxKind.TrueKeyword, (int)SyntaxKind.Variable, (int)SyntaxKind.VotingKeyword, (int)SyntaxKind.WinKeyword);
-    private static readonly TokenSet Set68 = TokenSet.Of((int)SyntaxKind.Name, (int)SyntaxKind.TemplateName);
-    private static readonly TokenSet Set69 = TokenSet.Of((int)SyntaxKind.AsteriskToken, (int)SyntaxKind.PercentToken, (int)SyntaxKind.SlashToken);
-    private static readonly TokenSet Set70 = TokenSet.Of((int)SyntaxKind.MinusToken, (int)SyntaxKind.PlusToken);
-    private static readonly TokenSet Set71 = TokenSet.Of((int)SyntaxKind.EqualsEqualsToken, (int)SyntaxKind.ExclamationEqualsToken, (int)SyntaxKind.GreaterThanEqualsToken, (int)SyntaxKind.GreaterThanToken, (int)SyntaxKind.InKeyword, (int)SyntaxKind.LessThanEqualsToken, (int)SyntaxKind.LessThanToken);
-    private static readonly TokenSet Set72 = TokenSet.Of((int)SyntaxKind.CharacterKeyword, (int)SyntaxKind.CloseParenToken, (int)SyntaxKind.EventKeyword, (int)SyntaxKind.ExclamationToken, (int)SyntaxKind.FalseKeyword, (int)SyntaxKind.ForKeyword, (int)SyntaxKind.Global, (int)SyntaxKind.IfKeyword, (int)SyntaxKind.Integer, (int)SyntaxKind.LabelKeyword, (int)SyntaxKind.MinusToken, (int)SyntaxKind.ModeKeyword, (int)SyntaxKind.Name, (int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.OpenParenToken, (int)SyntaxKind.OptionKeyword, (int)SyntaxKind.PhaseKeyword, (int)SyntaxKind.SceneKeyword, (int)SyntaxKind.SequenceKeyword, (int)SyntaxKind.String, (int)SyntaxKind.TemplateName, (int)SyntaxKind.TrueKeyword, (int)SyntaxKind.Variable, (int)SyntaxKind.VotingKeyword, (int)SyntaxKind.WinKeyword);
-    private static readonly TokenSet Set73 = TokenSet.Of((int)SyntaxKind.IfKeyword);
-    private static readonly TokenSet Set74 = TokenSet.Of((int)SyntaxKind.CharacterKeyword, (int)SyntaxKind.EventKeyword, (int)SyntaxKind.ExclamationToken, (int)SyntaxKind.FalseKeyword, (int)SyntaxKind.ForKeyword, (int)SyntaxKind.Global, (int)SyntaxKind.IfKeyword, (int)SyntaxKind.Integer, (int)SyntaxKind.LabelKeyword, (int)SyntaxKind.LetKeyword, (int)SyntaxKind.MinusToken, (int)SyntaxKind.ModeKeyword, (int)SyntaxKind.Name, (int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.OpenParenToken, (int)SyntaxKind.OptionKeyword, (int)SyntaxKind.PhaseKeyword, (int)SyntaxKind.SceneKeyword, (int)SyntaxKind.SequenceKeyword, (int)SyntaxKind.String, (int)SyntaxKind.TemplateName, (int)SyntaxKind.TrueKeyword, (int)SyntaxKind.Variable, (int)SyntaxKind.VotingKeyword, (int)SyntaxKind.WinKeyword);
-    private static readonly TokenSet Set75 = TokenSet.Of((int)SyntaxKind.ElseKeyword);
-    private static readonly TokenSet Set76 = TokenSet.Of((int)SyntaxKind.IfKeyword, (int)SyntaxKind.OpenBraceToken);
-    private static readonly TokenSet Set77 = TokenSet.Of((int)SyntaxKind.ForKeyword);
-    private static readonly TokenSet Set78 = TokenSet.Of((int)SyntaxKind.CloseBraceToken, (int)SyntaxKind.CloseParenToken, (int)SyntaxKind.CommaToken, (int)SyntaxKind.HashEnd, (int)SyntaxKind.SemicolonToken);
+    private static readonly TokenSet Set67 = TokenSet.Of((int)SyntaxKind.AmpersandAmpersandToken, (int)SyntaxKind.AsteriskToken, (int)SyntaxKind.BarBarToken, (int)SyntaxKind.BarToken, (int)SyntaxKind.EqualsEqualsToken, (int)SyntaxKind.ExclamationEqualsToken, (int)SyntaxKind.GreaterThanEqualsToken, (int)SyntaxKind.GreaterThanToken, (int)SyntaxKind.InKeyword, (int)SyntaxKind.LessThanEqualsToken, (int)SyntaxKind.LessThanToken, (int)SyntaxKind.MinusToken, (int)SyntaxKind.Name, (int)SyntaxKind.PercentToken, (int)SyntaxKind.PlusToken, (int)SyntaxKind.SlashToken);
+    private static readonly TokenSet Set68 = TokenSet.Of((int)SyntaxKind.CharacterKeyword, (int)SyntaxKind.CloseBraceToken, (int)SyntaxKind.EventKeyword, (int)SyntaxKind.ExclamationToken, (int)SyntaxKind.FalseKeyword, (int)SyntaxKind.ForKeyword, (int)SyntaxKind.Global, (int)SyntaxKind.IfKeyword, (int)SyntaxKind.Integer, (int)SyntaxKind.LabelKeyword, (int)SyntaxKind.MinusToken, (int)SyntaxKind.ModeKeyword, (int)SyntaxKind.Name, (int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.OpenParenToken, (int)SyntaxKind.OptionKeyword, (int)SyntaxKind.PhaseKeyword, (int)SyntaxKind.SceneKeyword, (int)SyntaxKind.SequenceKeyword, (int)SyntaxKind.String, (int)SyntaxKind.TemplateName, (int)SyntaxKind.TrueKeyword, (int)SyntaxKind.Variable, (int)SyntaxKind.VotingKeyword, (int)SyntaxKind.WinKeyword);
+    private static readonly TokenSet Set69 = TokenSet.Of((int)SyntaxKind.Name, (int)SyntaxKind.TemplateName);
+    private static readonly TokenSet Set70 = TokenSet.Of((int)SyntaxKind.AsteriskToken, (int)SyntaxKind.PercentToken, (int)SyntaxKind.SlashToken);
+    private static readonly TokenSet Set71 = TokenSet.Of((int)SyntaxKind.MinusToken, (int)SyntaxKind.PlusToken);
+    private static readonly TokenSet Set72 = TokenSet.Of((int)SyntaxKind.EqualsEqualsToken, (int)SyntaxKind.ExclamationEqualsToken, (int)SyntaxKind.GreaterThanEqualsToken, (int)SyntaxKind.GreaterThanToken, (int)SyntaxKind.InKeyword, (int)SyntaxKind.LessThanEqualsToken, (int)SyntaxKind.LessThanToken);
+    private static readonly TokenSet Set73 = TokenSet.Of((int)SyntaxKind.CharacterKeyword, (int)SyntaxKind.CloseParenToken, (int)SyntaxKind.EventKeyword, (int)SyntaxKind.ExclamationToken, (int)SyntaxKind.FalseKeyword, (int)SyntaxKind.ForKeyword, (int)SyntaxKind.Global, (int)SyntaxKind.IfKeyword, (int)SyntaxKind.Integer, (int)SyntaxKind.LabelKeyword, (int)SyntaxKind.MinusToken, (int)SyntaxKind.ModeKeyword, (int)SyntaxKind.Name, (int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.OpenParenToken, (int)SyntaxKind.OptionKeyword, (int)SyntaxKind.PhaseKeyword, (int)SyntaxKind.SceneKeyword, (int)SyntaxKind.SequenceKeyword, (int)SyntaxKind.String, (int)SyntaxKind.TemplateName, (int)SyntaxKind.TrueKeyword, (int)SyntaxKind.Variable, (int)SyntaxKind.VotingKeyword, (int)SyntaxKind.WinKeyword);
+    private static readonly TokenSet Set74 = TokenSet.Of((int)SyntaxKind.IfKeyword);
+    private static readonly TokenSet Set75 = TokenSet.Of((int)SyntaxKind.CharacterKeyword, (int)SyntaxKind.EventKeyword, (int)SyntaxKind.ExclamationToken, (int)SyntaxKind.FalseKeyword, (int)SyntaxKind.ForKeyword, (int)SyntaxKind.Global, (int)SyntaxKind.IfKeyword, (int)SyntaxKind.Integer, (int)SyntaxKind.LabelKeyword, (int)SyntaxKind.LetKeyword, (int)SyntaxKind.MinusToken, (int)SyntaxKind.ModeKeyword, (int)SyntaxKind.Name, (int)SyntaxKind.OpenBraceToken, (int)SyntaxKind.OpenParenToken, (int)SyntaxKind.OptionKeyword, (int)SyntaxKind.PhaseKeyword, (int)SyntaxKind.SceneKeyword, (int)SyntaxKind.SequenceKeyword, (int)SyntaxKind.String, (int)SyntaxKind.TemplateName, (int)SyntaxKind.TrueKeyword, (int)SyntaxKind.Variable, (int)SyntaxKind.VotingKeyword, (int)SyntaxKind.WinKeyword);
+    private static readonly TokenSet Set76 = TokenSet.Of((int)SyntaxKind.ElseKeyword);
+    private static readonly TokenSet Set77 = TokenSet.Of((int)SyntaxKind.IfKeyword, (int)SyntaxKind.OpenBraceToken);
+    private static readonly TokenSet Set78 = TokenSet.Of((int)SyntaxKind.ForKeyword);
+    private static readonly TokenSet Set79 = TokenSet.Of((int)SyntaxKind.CloseBraceToken, (int)SyntaxKind.CloseParenToken, (int)SyntaxKind.CommaToken, (int)SyntaxKind.HashEnd, (int)SyntaxKind.SemicolonToken);
 
     private void ParseFile(int field, TokenSet recovery)
     {
@@ -1980,21 +1981,24 @@ public sealed partial class Parser : ParserBase
             case (int)SyntaxKind.WinKeyword:
             {
                 Builder.StartNode((int)SyntaxKind.TypeRef, field);
-                ExpectOneOf(Set4, "one of 'character', 'event', 'label', 'mode', \u2026", 0, recovery | Set6);
-                Expect((int)SyntaxKind.Name, 1, recovery | Set64);
+                ExpectOneOf(Set4, "one of 'character', 'event', 'label', 'mode', \u2026", 0, recovery | Set67);
+                if (Set6.Contains(Current))
+                {
+                    Expect((int)SyntaxKind.Name, 1, recovery | Set64);
+                }
                 Builder.FinishNode();
                 break;
             }
             case (int)SyntaxKind.OpenBraceToken:
             {
                 Builder.StartNode((int)SyntaxKind.Collection, field);
-                Expect((int)SyntaxKind.OpenBraceToken, -1, recovery | Set67);
+                Expect((int)SyntaxKind.OpenBraceToken, -1, recovery | Set68);
                 if (Set43.Contains(Current))
                 {
                     ParseExpr(0, recovery | Set17);
                     while (Set7.Contains(Current))
                     {
-                        Expect((int)SyntaxKind.CommaToken, -1, recovery | Set67);
+                        Expect((int)SyntaxKind.CommaToken, -1, recovery | Set68);
                         if (!(Set43.Contains(Current))) break;
                         ParseExpr(0, recovery | Set17);
                     }
@@ -2040,7 +2044,7 @@ public sealed partial class Parser : ParserBase
                         Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Pipe, field, 0);
                     else
                         Builder.StartNode((int)SyntaxKind.Error, -1);
-                    Expect((int)SyntaxKind.BarToken, -1, recovery | Set68);
+                    Expect((int)SyntaxKind.BarToken, -1, recovery | Set69);
                     ParsePipeCall(1, recovery | Set64);
                     Builder.FinishNode();
                     continue;
@@ -2055,7 +2059,7 @@ public sealed partial class Parser : ParserBase
                         Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
                     else
                         Builder.StartNode((int)SyntaxKind.Error, -1);
-                    ExpectOneOf(Set69, "one of '*', '%', '/'", 1, recovery | Set43);
+                    ExpectOneOf(Set70, "one of '*', '%', '/'", 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 11);
                     Builder.FinishNode();
                     continue;
@@ -2069,7 +2073,7 @@ public sealed partial class Parser : ParserBase
                         Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
                     else
                         Builder.StartNode((int)SyntaxKind.Error, -1);
-                    ExpectOneOf(Set70, "one of '-', '+'", 1, recovery | Set43);
+                    ExpectOneOf(Set71, "one of '-', '+'", 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 9);
                     Builder.FinishNode();
                     continue;
@@ -2089,7 +2093,7 @@ public sealed partial class Parser : ParserBase
                         Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
                     else
                         Builder.StartNode((int)SyntaxKind.Error, -1);
-                    ExpectOneOf(Set71, "one of '==', '!=', '>=', '>', \u2026", 1, recovery | Set43);
+                    ExpectOneOf(Set72, "one of '==', '!=', '>=', '>', \u2026", 1, recovery | Set43);
                     ParseExpr(2, recovery | Set64, 7);
                     Builder.FinishNode();
                     continue;
@@ -2135,14 +2139,14 @@ public sealed partial class Parser : ParserBase
 
     private void ParsePipeCallCore(int field, TokenSet recovery)
     {
-        if (!(RecoverTo(Set68, recovery, "PipeCall")))
+        if (!(RecoverTo(Set69, recovery, "PipeCall")))
         {
             Builder.StartNode((int)SyntaxKind.PipeCall, field);
             Builder.FinishNode();
             return;
         }
         Builder.StartNode((int)SyntaxKind.PipeCall, field);
-        ExpectOneOf(Set68, "one of Name, TemplateName", 0, recovery | Set37);
+        ExpectOneOf(Set69, "one of Name, TemplateName", 0, recovery | Set37);
         ParseArguments(1, recovery | Set1);
         Builder.FinishNode();
     }
@@ -2163,13 +2167,13 @@ public sealed partial class Parser : ParserBase
             return;
         }
         Builder.StartNode((int)SyntaxKind.Arguments, field);
-        Expect((int)SyntaxKind.OpenParenToken, -1, recovery | Set72);
+        Expect((int)SyntaxKind.OpenParenToken, -1, recovery | Set73);
         if (Set43.Contains(Current))
         {
             ParseArgument(0, recovery | Set40);
             while (Set7.Contains(Current))
             {
-                Expect((int)SyntaxKind.CommaToken, -1, recovery | Set72);
+                Expect((int)SyntaxKind.CommaToken, -1, recovery | Set73);
                 if (!(Set43.Contains(Current))) break;
                 ParseArgument(0, recovery | Set40);
             }
@@ -2212,17 +2216,17 @@ public sealed partial class Parser : ParserBase
 
     private void ParseIfCore(int field, TokenSet recovery)
     {
-        if (!(RecoverTo(Set73, recovery, "If")))
+        if (!(RecoverTo(Set74, recovery, "If")))
         {
             Builder.StartNode((int)SyntaxKind.If, field);
             Builder.FinishNode();
             return;
         }
         Builder.StartNode((int)SyntaxKind.If, field);
-        Expect((int)SyntaxKind.IfKeyword, -1, recovery | Set74);
+        Expect((int)SyntaxKind.IfKeyword, -1, recovery | Set75);
         ParseCondition(0, recovery | Set12);
-        ParseBlock(1, recovery | Set75);
-        if (Set75.Contains(Current))
+        ParseBlock(1, recovery | Set76);
+        if (Set76.Contains(Current))
         {
             ParseElse(2, recovery | Set1);
         }
@@ -2238,7 +2242,7 @@ public sealed partial class Parser : ParserBase
 
     private void ParseConditionCore(int field, TokenSet recovery)
     {
-        if (!(RecoverTo(Set74, recovery, "Condition")))
+        if (!(RecoverTo(Set75, recovery, "Condition")))
         {
             return;
         }
@@ -2316,15 +2320,15 @@ public sealed partial class Parser : ParserBase
 
     private void ParseElseCore(int field, TokenSet recovery)
     {
-        if (!(RecoverTo(Set75, recovery, "Else")))
+        if (!(RecoverTo(Set76, recovery, "Else")))
         {
             Builder.StartNode((int)SyntaxKind.Else, field);
             Builder.FinishNode();
             return;
         }
         Builder.StartNode((int)SyntaxKind.Else, field);
-        Expect((int)SyntaxKind.ElseKeyword, -1, recovery | Set76);
-        if (RecoverTo(Set76, recovery | Set1, "one of 'if', '{'"))
+        Expect((int)SyntaxKind.ElseKeyword, -1, recovery | Set77);
+        if (RecoverTo(Set77, recovery | Set1, "one of 'if', '{'"))
         {
             switch (Current)
             {
@@ -2356,7 +2360,7 @@ public sealed partial class Parser : ParserBase
 
     private void ParseForCore(int field, TokenSet recovery)
     {
-        if (!(RecoverTo(Set77, recovery, "For")))
+        if (!(RecoverTo(Set78, recovery, "For")))
         {
             Builder.StartNode((int)SyntaxKind.For, field);
             Builder.FinishNode();

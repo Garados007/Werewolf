@@ -45,4 +45,23 @@ public class FunctionArgumentsTest
         if (!result.HasErrors)
             CSharpCheck.Compiles(result.Code.Single().Text);
     }
+
+    /// <summary>The functions in an invariant, where the built-ins of the invariants are allowed.</summary>
+    public static IEnumerable<object[]> InvariantCalls
+        => Functions.Registry.CallFunctions.Keys.SelectMany(name => Arguments.Select(args => new object[] { $"{name}({args})" }));
+
+    [TestMethod]
+    [DynamicData(nameof(InvariantCalls))]
+    public void WrongArgumentsInAnInvariantAreNoInternalError(string call)
+    {
+        var result = Compilation.Compile([("a.w5logic", $$"""
+            label L { target { character } with int x; }
+            character C { }
+            invariant I { for let $this = @all_character { let $y = {{call}}; } }
+            """)], new CompileOptions { Namespace = "Test" });
+        var internalErrors = result.Diagnostics.Where(x => x.Code == DiagnosticCodes.Internal).ToList();
+        AreEqual(0, internalErrors.Count, string.Join("\n", result.Diagnostics));
+        if (!result.HasErrors)
+            CSharpCheck.Compiles(result.Code.Single().Text);
+    }
 }
