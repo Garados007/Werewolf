@@ -38,8 +38,9 @@ internal static class CompilerNames
 /// first; on the same distance the first listed base), then at the root. A call in a template
 /// is looked up from the place of the template.</item>
 /// <item>A call is replaced by the body. An argument that is used once is put at the place of
-/// its use. An argument that is used more than once is computed once into a temporary variable;
-/// a literal, a name or a variable is copied instead. The variables that the body declares get
+/// its use. An argument that is used more than once or in a loop (the body of a <c>for let</c>,
+/// the condition of a <c>filter</c>) is computed once into a temporary variable; a literal, a
+/// name or a variable is copied instead. The variables that the body declares get
 /// names that only the compiler can create (<see cref="CompilerNames"/>), so they never assign
 /// or hide a variable of the caller; the other variables of the body are the ones of the place
 /// of the call (<c>$this</c>, <c>$target</c>, ...).</item>
@@ -89,6 +90,9 @@ internal sealed class TemplateExpander
 
         /// <summary>The parameters that are used as the id of a <c>notify</c> (a variable).</summary>
         public HashSet<string> NeedsVariable { get; } = [];
+
+        /// <summary>The parameters that are used in a loop: the body of a <c>for let</c> or the condition of a <c>filter</c>.</summary>
+        public HashSet<string> InLoop { get; } = [];
 
         /// <summary>The names that the body declares (<c>let</c>, <c>if let</c>, <c>for let</c>, <c>filter</c>).</summary>
         public HashSet<string> Declared { get; } = [];
@@ -214,7 +218,7 @@ internal sealed class TemplateExpander
         foreach (var statement in template.Body.Statements)
         {
             info.OwnStatementOnly ??= StatementKind(statement);
-            Walk(statement, true, info);
+            Walk(statement, true, false, info);
         }
         foreach (var parameter in template.Parameters)
         {
@@ -243,14 +247,19 @@ internal sealed class TemplateExpander
         _ => null,
     };
 
-    private static void Walk(IBoundStatement node, bool statement, Info info)
+    /// <param name="loop">the node is in a loop: it may run several times</param>
+    private static void Walk(IBoundStatement node, bool statement, bool loop, Info info)
     {
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (node)
         {
             case BoundVariable variable:
                 if (info.Uses.TryGetValue(variable.Name.Text, out var uses))
+                {
                     info.Uses[variable.Name.Text] = uses + 1;
+                    if (loop)
+                        _ = info.InLoop.Add(variable.Name.Text);
+                }
                 break;
             case BoundNotify notify when notify.Variable is { } variable:
                 if (info.Uses.TryGetValue(variable.Name.Text, out var count))
@@ -278,8 +287,16 @@ internal sealed class TemplateExpander
                 break;
         }
         foreach (var (child, isStatement) in Children(node))
-            Walk(child, isStatement, info);
+            Walk(child, isStatement, loop || IsLoop(node, child), info);
     }
+
+    /// <summary>The child runs once for each item of a collection.</summary>
+    private static bool IsLoop(IBoundStatement node, IBoundStatement child) => node switch
+    {
+        BoundFor x => child == x.Loop,
+        BoundPipe x => x.Right.Any(y => y.Name.Text == "filter" && y.Args.Count > 1 && y.Args[1] == child),
+        _ => false,
+    };
 
     private static void Declare(string name, Info info)
     {
@@ -727,7 +744,8 @@ internal sealed class TemplateExpander
             var name = template.Parameters[i].Text;
             var value = values[i];
             var needsVariable = info.NeedsVariable.Contains(name);
-            if (info.Uses[name] == 1 && !needsVariable)
+            // once: at its place, unless that runs several times
+            if (info.Uses[name] == 1 && !needsVariable && !info.InLoop.Contains(name))
                 parameters[name] = _ => value;
             else if (needsVariable ? value is BoundVariable : IsAtom(value))
                 parameters[name] = _ => (IBoundExpression)Rewrite(value, new Env(env.Scope, null, null, null, report: false), statement: false);

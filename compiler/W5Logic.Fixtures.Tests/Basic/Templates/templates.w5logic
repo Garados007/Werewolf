@@ -16,6 +16,7 @@ label Int {
     with int value;
 }
 label Marked { target { character } }
+label Looped { target { character } }
 
 /// Adds one.
 /// @param $x the value
@@ -36,6 +37,8 @@ template func plus_a($x) { $x + $a }
 template func marked($c) { $c | has(label Marked) }
 /// A label used twice is copied.
 template func count_twice($l) { length(@character | has($l)) + length(@character | has($l)) }
+/// Uses `$n` in a loop.
+template func times_users($n) { length(for let $_ = @character { $n }) }
 /// A statement.
 template func add_int($name, $value) { add($game, label Int, name = $name, value = $value); }
 
@@ -69,6 +72,13 @@ scene Check : Base {
         #add_int("once", #double(if let $u = get(0, @character | has_not(label Marked)) {
             add($u, label Marked);
             length(@character | has(label Marked))
+        } else {
+            0
+        }));
+        // the argument is used once, but in a loop: it is computed once
+        #add_int("loop", #times_users(if let $u = get(0, @character | has_not(label Looped)) {
+            add($u, label Looped);
+            1
         } else {
             0
         }));

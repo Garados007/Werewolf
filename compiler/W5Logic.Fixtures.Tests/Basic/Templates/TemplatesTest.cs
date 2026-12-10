@@ -7,7 +7,7 @@ namespace Test.Logic.Basic.Templates;
 [TestClass]
 public class TemplatesTest
 {
-    private static async Task<(Dictionary<string, long> Ints, int Marked)> Run()
+    private static async Task<(Dictionary<string, long> Ints, int Marked, int Looped)> Run()
     {
         var runner = new Runner<Mode_Mode>().InitChars<Character_User>(3);
         var game = runner.GameRoom;
@@ -15,13 +15,14 @@ public class TemplatesTest
         IsInstanceOfType<Scene_Check>(game.Phase?.CurrentScene);
         var ints = game.Labels.GetEffects().OfType<Label_Int>().ToDictionary(x => x.Member_name, x => x.Member_value);
         var marked = game.AllCharacters.Count(x => x.Labels.GetEffect<Label_Marked>() is not null);
-        return (ints, marked);
+        var looped = game.AllCharacters.Count(x => x.Labels.GetEffect<Label_Looped>() is not null);
+        return (ints, marked, looped);
     }
 
     [TestMethod]
     public async Task CallsInExpressionsAndPipes()
     {
-        var (ints, _) = await Run();
+        var (ints, _, _) = await Run();
         AreEqual(3L, ints["inc"]);
         AreEqual(1002L, ints["Inc"]);
         AreEqual(6L, ints["double"]);
@@ -35,7 +36,7 @@ public class TemplatesTest
     [TestMethod]
     public async Task TheVariablesOfATemplateAreItsOwn()
     {
-        var (ints, _) = await Run();
+        var (ints, _, _) = await Run();
         AreEqual(4L, ints["hygiene"]);
         // `let $s` of the template doesn't assign `$s` of the caller
         AreEqual(5L, ints["s"]);
@@ -47,17 +48,19 @@ public class TemplatesTest
     public async Task TemplatesAreLookedUpInTheElementItsBasesAndTheRoot()
     {
         // the phase starts: `#which()` at the root is 1
-        var (ints, _) = await Run();
+        var (ints, _, _) = await Run();
         AreEqual(3L, ints["which"]);
         AreEqual(12L, ints["base_inc"]);
     }
 
     [TestMethod]
-    public async Task AnArgumentUsedTwiceIsComputedOnce()
+    public async Task AnArgumentUsedTwiceOrInALoopIsComputedOnce()
     {
-        var (ints, marked) = await Run();
+        var (ints, marked, looped) = await Run();
         AreEqual(1, marked);
         AreEqual(2L, ints["once"]);
+        AreEqual(1, looped);
+        AreEqual(3L, ints["loop"]);
         AreEqual(1L, ints["pipe then filter"]);
         AreEqual(2L, ints["label twice"]);
     }
