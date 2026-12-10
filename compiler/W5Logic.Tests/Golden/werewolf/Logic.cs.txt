@@ -2688,22 +2688,7 @@ public sealed class Character_Oracle : Character
     {
         // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-        return (new Func<System.Type>(() =>
-        {
-            if (@viewer is Character_Healer)
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Healer);
-            }
-            else
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Unknown);
-            }
-        }
-        ))();
+        return typeof(Character_Unknown);
     }
 
     public static bool IsEnabled(GameRoom game)
