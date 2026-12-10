@@ -17,13 +17,19 @@ internal sealed class BoundProgram
     public Dictionary<string, SequenceSymbol> Sequences { get; } = [];
     public Dictionary<string, EventSymbol> Events { get; } = [];
 
+    /// <summary>The template functions at the root, by name.</summary>
+    public Dictionary<string, BoundTemplate> Templates { get; } = [];
+
     /// <summary>The scene order; set by the <see cref="Validator"/>.</summary>
     public Flow? Flow { get; set; }
 
     public DiagnosticBag Diagnostics { get; }
 
-    /// <summary>Declares the elements; a second element of the same kind and name is an error.</summary>
-    public BoundProgram(IEnumerable<Symbol> symbols, DiagnosticBag diagnostics)
+    /// <summary>
+    /// Declares the elements and the template functions at the root; a second element of the
+    /// same kind and name or a second template of the same name is an error.
+    /// </summary>
+    public BoundProgram(IEnumerable<Symbol> symbols, DiagnosticBag diagnostics, IEnumerable<BoundTemplate>? templates = null)
     {
         Diagnostics = diagnostics;
         foreach (var symbol in symbols)
@@ -45,6 +51,9 @@ internal sealed class BoundProgram
             if (!added)
                 Diagnostics.Error(DiagnosticCodes.Redefinition, symbol, $"Redefinition of {symbol.KindName} `{symbol.Name.Text}`.");
         }
+        foreach (var template in templates ?? [])
+            if (!Templates.TryAdd(template.Name.Text, template))
+                Diagnostics.Error(DiagnosticCodes.Redefinition, template.Name, $"Redefinition of template `{template.Display}`.");
     }
 
     /// <summary>The elements of one kind by name.</summary>

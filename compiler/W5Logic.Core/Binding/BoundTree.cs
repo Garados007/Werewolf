@@ -535,6 +535,12 @@ internal sealed class BoundLet : BoundStatement, IVariableDeclaration
     /// <summary>This <c>let</c> assigns a variable of an outer <c>let</c>.</summary>
     public bool Redefinition { get; set; }
 
+    /// <summary>
+    /// The variable of an argument of an inlined template (see <see cref="TemplateExpander"/>):
+    /// its value is the argument, which is not expected to change anything.
+    /// </summary>
+    public bool IsTemporary { get; init; }
+
     protected override void CalcPostType(Context context, Type type)
     {
         context.Add(this);
@@ -542,7 +548,7 @@ internal sealed class BoundLet : BoundStatement, IVariableDeclaration
         if (Value is not null && Value.PreType.HasFlag(ValueType.Void)
             && (Value.PreType.Flag != ValueType.Void || Value is BoundIf or BoundIfLet))
             context.Diagnostics.Error(DiagnosticCodes.Type, Value, "The value of a `let` returns nothing.");
-        Value?.SetPostType(context, Value.PreType);
+        Value?.SetPostType(context, IsTemporary ? new Type(Value.PreType.Flag & ~ValueType.Mutable, Value.PreType.CollectionDepth) : Value.PreType);
     }
 
     protected override Type CalcPreType(Context context)
@@ -552,7 +558,7 @@ internal sealed class BoundLet : BoundStatement, IVariableDeclaration
         Target = null;
         if (Name.Text is "$game" || Name.Text.StartsWith("$_"))
         {
-            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{Name.Text}`");
+            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{CompilerNames.Display(Name.Text)}`");
             return ValueType.Void;
         }
         PreType = ValueType.Void | ValueType.Mutable;
@@ -943,13 +949,13 @@ internal sealed class BoundVariable : BoundExpression
     {
         if (Name.Text.StartsWith("$_"))
         {
-            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{Name.Text}`");
+            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{CompilerNames.Display(Name.Text)}`");
             return ValueType.Void;
         }
         var info = context.Get(Name.Text);
         if (info is null)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Variable {Name.Text} not defined");
+            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Variable {CompilerNames.Display(Name.Text)} not defined");
             return ValueType.Void;
         }
         info.Use.Add(this);
@@ -1225,5 +1231,72 @@ internal sealed class BoundTypedName : BoundExpression
     public override IEnumerable<ISourceNode> GetChildren()
     {
         yield return Name;
+    }
+}
+
+/// <summary>
+/// <c>#name(args)</c> or <c>value | #name(args)</c>: a call of a template function. The
+/// <see cref="TemplateExpander"/> replaces it by the body of the template before the types are
+/// computed; the types of a call that is left (it has errors) are not computed.
+/// </summary>
+internal sealed class BoundTemplateCall : BoundExpression
+{
+    /// <summary>The name without <c>#</c>.</summary>
+    public Identifier Name { get; init; } = new("");
+
+    /// <summary>The arguments; of a pipe call the value before the <c>|</c> first.</summary>
+    public List<BoundArgument> Args { get; } = [];
+
+    /// <summary><c>#name</c> for the messages.</summary>
+    public string Display => "#" + Name.Text;
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        return ValueType.Void;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        foreach (var arg in Args)
+            yield return arg;
+    }
+}
+
+/// <summary>
+/// A block as an expression: the body of an inlined template function with the temporary
+/// variables of its arguments (see <see cref="TemplateExpander"/>). The statements run in their
+/// own scope and the value is the value of the last one.
+/// </summary>
+internal sealed class BoundBlockExpression : BoundExpression
+{
+    public BoundBlock Block { get; init; } = new();
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        // a value is expected: the flag Mutable comes from the statements of the block (a
+        // temporary variable), not from the value
+        Block.SetPostType(context, type.HasFlag(ValueType.Void) ? type : new Type(type.Flag & ~ValueType.Mutable, type.CollectionDepth));
+        // the last statement of the block converts its value to the type
+        PreType = type;
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        var type = Block.GetPreType(context);
+        // a variable of the block is no change of the state that the caller sees
+        var changes = Block.Statements.Any(x => x is BoundLet let
+            ? let.Value?.PreType.HasFlag(ValueType.Mutable) ?? false
+            : x.PreType.HasFlag(ValueType.Mutable));
+        return changes ? type : new Type(type.Flag & ~ValueType.Mutable, type.CollectionDepth);
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Block;
     }
 }

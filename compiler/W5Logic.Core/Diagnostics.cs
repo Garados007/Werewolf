@@ -19,6 +19,34 @@ public sealed record Location(SourceFile File, TextSpan Span)
 {
     /// <summary>1-based line and column of the start.</summary>
     public (int Line, int Column) Position => File.Lines.Position(Span.Start);
+
+    /// <summary>
+    /// For a place in the body of a template function: the call that inlined it (the innermost
+    /// call first); <c>null</c> for code that is not inlined.
+    /// </summary>
+    internal TemplateTrace? Trace { get; init; }
+
+    /// <summary>The place with the call trace of <paramref name="trace"/>.</summary>
+    internal Location WithTrace(TemplateTrace? trace) => trace is null && Trace is null ? this : this with { Trace = trace };
+}
+
+/// <summary>
+/// The call of a template function that inlined a piece of code: the template and the place of
+/// the call (with the trace of the call itself if it is inlined too).
+/// </summary>
+internal sealed record TemplateTrace(string Template, Location Call)
+{
+    /// <summary><c>(in template `a` called at path(line,column), in template `b` called at ...)</c></summary>
+    public override string ToString()
+    {
+        var parts = new List<string>();
+        for (var trace = this; trace is not null; trace = trace.Call.Trace)
+        {
+            var (line, column) = trace.Call.Position;
+            parts.Add($"in template `#{trace.Template}` called at {trace.Call.File.Path}({line},{column})");
+        }
+        return "(" + string.Join(", ", parts) + ")";
+    }
 }
 
 /// <summary>
@@ -53,6 +81,8 @@ public sealed record LogicDiagnostic(
         if (location is null)
             return new(code, severity, null, default, 0, 0, message);
         var (line, column) = location.Position;
+        if (location.Trace is { } trace)
+            message += " " + trace;
         return new(code, severity, location.File.Path, location.Span, line, column, message);
     }
 

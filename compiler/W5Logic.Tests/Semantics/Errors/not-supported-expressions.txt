@@ -1,2 +1,0 @@
-not-supported-expressions.w5logic(4,18): error W5L1001: A template call is not supported yet.
-not-supported-expressions.w5logic(5,31): error W5L1001: A template call is not supported yet.

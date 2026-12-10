@@ -17,6 +17,9 @@ internal sealed class Binder
     private readonly DiagnosticBag diagnostics;
     private readonly List<Symbol> symbols = [];
 
+    /// <summary>The template functions at the root of the file.</summary>
+    private readonly List<BoundTemplate> templates = [];
+
     /// <summary>The positions of the tokens whose doc comment documents something.</summary>
     private readonly HashSet<int> documented = [];
 
@@ -26,8 +29,11 @@ internal sealed class Binder
         this.diagnostics = diagnostics;
     }
 
-    /// <summary>The elements of one file without syntax errors, in declaration order.</summary>
-    public static IReadOnlyList<Symbol> BindFile(SourceFile source, SyntaxTree tree, DiagnosticBag diagnostics)
+    /// <summary>
+    /// The elements of one file without syntax errors, in declaration order; the template
+    /// functions at the root of the file are added to <paramref name="templates"/>.
+    /// </summary>
+    public static IReadOnlyList<Symbol> BindFile(SourceFile source, SyntaxTree tree, DiagnosticBag diagnostics, List<BoundTemplate>? templates = null)
     {
         var binder = new Binder(source, diagnostics);
         var root = SyntaxNodes.Wrap(tree.Root) as FileSyntax
@@ -35,6 +41,7 @@ internal sealed class Binder
         foreach (var declaration in root.Declarations)
             binder.Declaration(declaration);
         binder.ReportMisplacedDocs(root.UnderlyingNode);
+        templates?.AddRange(binder.templates);
         return binder.symbols;
     }
 
@@ -203,8 +210,7 @@ internal sealed class Binder
                 Element(Req(node.Element, node, "element"), node, isAbstract: true);
                 break;
             case TemplateSyntax node:
-                NotSupported(node, "A template function");
-                SkipDocs(node);
+                templates.Add(Template(node, null));
                 break;
             case InvariantSyntax node:
                 NotSupported(node, "An invariant");
@@ -256,7 +262,7 @@ internal sealed class Binder
                 break;
             case SequenceSyntax node:
                 var sequence = new SequenceSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
-                sequence.Steps.AddRange(SequenceMembers(node.Members));
+                sequence.Steps.AddRange(SequenceMembers(sequence, node.Members));
                 symbol = WithBases(sequence, node.Bases);
                 break;
             case EventSyntax node:
@@ -281,38 +287,38 @@ internal sealed class Binder
     private T WithFuncs<T>(T symbol, BaseListSyntax? bases, IEnumerable<ITypedSyntax> members)
         where T : CodeSymbol
     {
-        symbol.Funcs.AddRange(CodeMembers(members));
+        symbol.Funcs.AddRange(CodeMembers(symbol, members));
         return WithBases(symbol, bases);
     }
 
-    /// <summary>The funcs of the members; a template is reported as not supported.</summary>
-    private IEnumerable<BoundFunc> CodeMembers(IEnumerable<ITypedSyntax> members)
+    /// <summary>The funcs of the members; the templates are added to the element.</summary>
+    private IEnumerable<BoundFunc> CodeMembers(Symbol symbol, IEnumerable<ITypedSyntax> members)
     {
         foreach (var member in members)
         {
             if (member is FuncSyntax func)
                 yield return Func(func);
             else if (member is TemplateSyntax template)
-            {
-                NotSupported(template, "A template function");
-                SkipDocs(template);
-            }
+                symbol.Templates.Add(Template(template, symbol));
         }
     }
 
-    private IEnumerable<BoundStep> SequenceMembers(IEnumerable<ISequenceMemberSyntax> members)
+    private IEnumerable<BoundStep> SequenceMembers(Symbol symbol, IEnumerable<ISequenceMemberSyntax> members)
     {
         foreach (var member in members)
         {
             if (member is StepSyntax step)
                 yield return Step(step);
             else if (member is TemplateSyntax template)
-            {
-                NotSupported(template, "A template function");
-                SkipDocs(template);
-            }
+                symbol.Templates.Add(Template(template, symbol));
         }
     }
+
+    private BoundTemplate Template(TemplateSyntax node, Symbol? owner)
+        => new(GetId(node.Name, node, "name"), [.. node.Parameters.Select(GetId)], Block(Req(node.Body, node, "body")), Loc(node), node, owner)
+        {
+            Doc = Doc(node),
+        };
 
     private SceneSymbol Scene(SceneSyntax node, Location location, ITypedSyntax declaration, bool isAbstract)
     {
@@ -521,13 +527,6 @@ internal sealed class Binder
 
     // ------------------------------------------------------------------------ expressions
 
-    /// <summary>A placeholder for an expression that was reported as not supported.</summary>
-    private BoundName Unsupported(ITypedSyntax node, string what)
-    {
-        NotSupported(node, what);
-        return new BoundName { Syntax = node.UnderlyingNode, Location = Loc(node) };
-    }
-
     private IBoundExpression Expression(IExprSyntax expression)
     {
         // the parser limits the depth; this guards the stack of a host with less of it
@@ -604,7 +603,11 @@ internal sealed class Binder
                 call.Values.AddRange(node.Arguments.Arguments.Select(Argument));
                 return call;
             case TemplateCallSyntax node:
-                return Unsupported(node, "A template call");
+            {
+                var template = TemplateCall(node, Req(node.Name, node, "name"));
+                template.Args.AddRange(Req(node.Arguments, node, "arguments").Arguments.Select(Argument));
+                return template;
+            }
             case TypeRefSyntax node:
                 return new BoundTypedName
                 {
@@ -678,33 +681,74 @@ internal sealed class Binder
 
     /// <summary>
     /// <c>a | f() | g()</c> nests to the left in the syntax tree; the bound tree has one node with
-    /// all calls.
+    /// all calls. A template call <c>a | #t(b)</c> is the call <c>#t(a, b)</c>: the calls before
+    /// it are its first argument, the calls after it a pipe on its result.
     /// </summary>
-    private BoundPipe Pipe(PipeSyntax node)
+    private IBoundExpression Pipe(PipeSyntax node)
     {
-        var calls = new List<PipeCallSyntax>();
+        var calls = new List<PipeSyntax>();
         IExprSyntax current = node;
         while (current is PipeSyntax pipe)
         {
-            calls.Add(Req(pipe.Call, pipe, "call"));
+            calls.Add(pipe);
             current = Req(pipe.Left, pipe, "left");
         }
         calls.Reverse();
-        var result = new BoundPipe
+        var left = Expression(current);
+        // the calls after the last template call; the place of a pipe is the one of its last call
+        var segment = new List<BoundPipeCall>();
+        PipeSyntax? last = null;
+        IBoundExpression Close()
+        {
+            if (last is null)
+                return left;
+            var result = new BoundPipe
+            {
+                Syntax = last.UnderlyingNode,
+                Location = Loc(last),
+                Left = left,
+            };
+            result.Right.AddRange(segment);
+            segment.Clear();
+            last = null;
+            return result;
+        }
+        foreach (var pipe in calls)
+        {
+            var call = Req(pipe.Call, pipe, "call");
+            var name = Req(call.Name, call, "name");
+            if (!name.Text.StartsWith('#'))
+            {
+                segment.Add(PipeCall(call));
+                last = pipe;
+                continue;
+            }
+            var value = Close();
+            var template = TemplateCall(pipe, name);
+            template.Args.Add(new BoundArgument
+            {
+                Syntax = (value as BoundNode)?.Syntax,
+                Location = value.Location,
+                Value = value,
+            });
+            template.Args.AddRange(Req(call.Arguments, call, "arguments").Arguments.Select(Argument));
+            left = template;
+        }
+        return Close();
+    }
+
+    /// <summary>A call of a template function without its arguments.</summary>
+    private BoundTemplateCall TemplateCall(ITypedSyntax node, SyntaxToken name)
+        => new()
         {
             Syntax = node.UnderlyingNode,
             Location = Loc(node),
-            Left = Expression(current),
+            Name = new Identifier(name.Text.Substring(1), Loc(name), name),
         };
-        result.Right.AddRange(calls.Select(PipeCall));
-        return result;
-    }
 
     private BoundPipeCall PipeCall(PipeCallSyntax node)
     {
         var name = Req(node.Name, node, "name");
-        if (name.Text.StartsWith('#'))
-            NotSupported(node, "A template call");
         var call = new BoundPipeCall
         {
             Syntax = node.UnderlyingNode,

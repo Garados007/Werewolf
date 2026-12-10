@@ -49,10 +49,8 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("template func t($a) { $a }", 1, "A template function")]
     [DataRow("invariant i { true }", 1, "An invariant")]
     [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
-    [DataRow("character C { template func t() { 1 } }", 15, "A template function")]
     [DataRow("label L { target { } }", 11, "An empty label target")]
     public void ReportsUnsupportedDeclarations(string declaration, int column, string what)
     {
@@ -64,14 +62,14 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("#t(1)", "#t(1)", "A template call")]
-    [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
-    public void ReportsUnsupportedExpressions(string start, string part, string what)
+    [DataRow("#t(1)", "#t(1)")]
+    [DataRow("@character | #t() | count() == 1", "#t()")]
+    public void ReportsUnknownTemplates(string start, string part)
     {
         var source = Phase(start);
         var result = Compile(("a.w5logic", source));
         var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
-        AreEqual($"a.w5logic(2,{column}): error W5L1001: {what} is not supported yet.", Format(result));
+        AreEqual($"a.w5logic(2,{column}): error W5L1105: Template `#t` not defined.", Format(result));
     }
 
     [TestMethod]

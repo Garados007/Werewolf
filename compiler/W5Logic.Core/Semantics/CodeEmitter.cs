@@ -152,6 +152,7 @@ internal static class CodeEmitter
             // the integers of the logic are 64 bit
             case BoundInteger x: output.Write(x.Value.Text + "L"); break;
             case BoundTypedName x: TypedName(output, x); break;
+            case BoundBlockExpression x: BlockExpression(output, x); break;
             default:
                 throw new InvalidOperationException($"Unexpected node {node.GetType().Name}");
         }
@@ -167,6 +168,7 @@ internal static class CodeEmitter
     private static string Variable(BoundVariable variable)
         => variable.Declaration is { } declaration ? Name(declaration, variable.Name.Text)
             : variable.Name.Text == "$this" ? "this"
+            : CompilerNames.IsGenerated(variable.Name.Text) ? CompilerNames.CSharpUnique(variable.Name.Text)
             : $"@{variable.Name.Text[1..]}";
 
     /// <summary>The C# name of a declared variable (see <see cref="VariableNames"/>).</summary>
@@ -356,6 +358,28 @@ internal static class CodeEmitter
             output.WriteBlockEnd();
             output.Write("))()");
         }
+    }
+
+    /// <summary>
+    /// An inlined template: a C# block, or with a value a lambda that is called at once (like
+    /// <c>if</c>). The statements of the block map to the template (<c>#line</c>).
+    /// </summary>
+    private static void BlockExpression(Output output, BoundBlockExpression node)
+    {
+        if (node.PostType.HasFlag(ValueType.Void))
+        {
+            output.WriteBlockBegin();
+            output.EmitBlock(node.Block, hasReturn: false);
+            output.WriteBlockEnd();
+            return;
+        }
+        output.Write("(new Func<");
+        output.WriteType(node.PostType);
+        output.Write(">(() =>");
+        output.WriteBlockBegin();
+        output.EmitBlock(node.Block, hasReturn: true);
+        output.WriteBlockEnd();
+        output.Write("))()");
     }
 
     private static void For(Output output, BoundFor node)

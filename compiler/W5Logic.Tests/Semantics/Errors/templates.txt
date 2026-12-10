@@ -1,0 +1,20 @@
+templates.w5logic(2,15): error W5L1002: `end` can't be the name of a template: `#end` is a pragma.
+templates.w5logic(3,25): error W5L1202: The template `#twice` has the argument `$a` twice.
+templates.w5logic(5,15): error W5L1101: Redefinition of template `#inc`.
+templates.w5logic(6,24): error W5L1202: Cannot use reserved variable `$_x` as an argument.
+templates.w5logic(6,29): error W5L1202: Cannot use reserved variable `$game` as an argument.
+templates.w5logic(6,29): error W5L1202: The argument `$game` of the template `#reserved` is never used.
+templates.w5logic(7,26): error W5L1202: The argument `$b` of the template `#unused` is never used.
+templates.w5logic(8,24): error W5L1202: The argument `$a` of the template `#declared` is declared again in its body.
+templates.w5logic(9,24): error W5L1202: The argument `$a` of the template `#filtered` is declared again in its body.
+templates.w5logic(11,27): error W5L1301: The template `#loop1` calls itself: `#loop1` -> `#loop2` -> `#loop1`.
+templates.w5logic(12,26): error W5L1301: The template `#self` calls itself: `#self` -> `#self`.
+templates.w5logic(13,29): error W5L1105: Template `#missing` not defined.
+templates.w5logic(14,40): error W5L1301: `#inc` takes 1 argument.
+templates.w5logic(14,50): error W5L1301: `#inc` has no argument `y`. Arguments: `x`
+templates.w5logic(14,60): error W5L1301: The argument `x` of `#inc` is missing.
+templates.w5logic(14,82): error W5L1301: The argument `x` is given twice.
+templates.w5logic(14,104): error W5L1301: A positional argument can't follow a named argument.
+templates.w5logic(16,27): error W5L1301: The template `#notifies` can only be called as a statement: its body has a `notify` statement.
+templates.w5logic(18,28): error W5L1301: The template `#statement` can only be called as a statement: its body has a `notify` statement.
+templates.w5logic(21,19): error W5L1101: Redefinition of template `#c` in character C.

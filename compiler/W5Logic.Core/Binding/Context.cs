@@ -53,12 +53,12 @@ internal sealed class Context
         {
             if (info.Type != type)
             {
-                Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {statement.Name.Text} with new type {type} when former type was {info.Type}.");
+                Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {CompilerNames.Display(statement.Name.Text)} with new type {type} when former type was {info.Type}.");
                 return;
             }
             if (info.Definition is not BoundLet)
             {
-                Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {statement.Name.Text}");
+                Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {CompilerNames.Display(statement.Name.Text)}");
                 return;
             }
             statement.Redefinition = true;
@@ -76,7 +76,7 @@ internal sealed class Context
         var type = (statement.Value?.PreType.Flag == ValueType.None ?
             statement.Value?.GetPreType(this) : statement.Value?.PreType) ?? ValueType.Void;
         if (Get(statement.Name.Text) is not null)
-            Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {statement.Name.Text}");
+            Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {CompilerNames.Display(statement.Name.Text)}");
         Variables.Add(statement.Name.Text, new VariableInfo(
             statement.Name.Text,
             new Type(type.Flag & ~ValueType.Optional, type.CollectionDepth),
@@ -90,7 +90,7 @@ internal sealed class Context
         type = type.CollectionDepth <= 1 ? type.Flag & ~ValueType.Collection :
             new Type(type.Flag, type.CollectionDepth - 1);
         if (Get(statement.Name.Text) is not null)
-            Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {statement.Name.Text}");
+            Diagnostics.Error(DiagnosticCodes.Variable, statement.Name, $"Cannot redefine variable {CompilerNames.Display(statement.Name.Text)}");
         Variables.Add(statement.Name.Text, new VariableInfo(
             statement.Name.Text,
             type,
@@ -118,6 +118,6 @@ internal sealed record VariableInfo(
     {
         if (Definition is null || Use.Count > 0)
             return;
-        diagnostics.Warning(DiagnosticCodes.Unused, Definition, $"Variable {Name} is never used and this statement can be removed.");
+        diagnostics.Warning(DiagnosticCodes.Unused, Definition, $"Variable {CompilerNames.Display(Name)} is never used and this statement can be removed.");
     }
 };

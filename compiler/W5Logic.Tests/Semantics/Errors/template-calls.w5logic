@@ -1,0 +1,25 @@
+// template functions: errors of the calls
+phase P {
+    func start { true }
+    func next { phase P }
+    func background { "b" }
+    func theme { "#000000" }
+}
+character C {
+    func create {
+        let $a = #missing(1);
+        let $b = #inc(1, 2);
+        let $c = #inc(x = 1, x = 2);
+        let $d = #inc(y = 1);
+        let $e = #inc(x = 1, 2);
+        let $f = #inc();
+        let $g = #none(1);
+        let $h = #notifies("a") == 1;
+        let $i = 1 | #notifies();
+        #notifies("a");
+        #Inc(1);
+    }
+}
+template func inc($x) { $x + 1 }
+template func none() { 1 }
+template func notifies($id) { notify $id; 1 }
