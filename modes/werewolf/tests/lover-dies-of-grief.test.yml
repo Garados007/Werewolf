@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A lover dies of grief, and only the lover who died of grief is reported
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: amor, role: Amor }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Amor
+      labels: { amor: [AmorVoteRight] }
+      votings: { AmorSelection: open }
+  - do: { vote: AmorSelection, by: amor, target: anna }
+  - do: { vote: AmorSelection, by: amor, target: ben }
+  - do: { finish: AmorSelection }
+    expect:
+      scene: Werewolf
+      labels: { amor: [], anna: [LovedCrush, LovedOne], ben: [LovedCrush, LovedOne] }
+      votings: { AmorSelection: closed, Werewolf_SelectTarget: open }
+  # the werewolves kill anna, ben dies of grief
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Major
+      alive: { anna: false, ben: false }
+      labels: { anna: [Killed, LovedCrush, LovedOne], ben: [Killed, LovedCrush, LovedOne] }
+      notifications: { KilledAtNight: [anna], KilledByLove: [ben] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
