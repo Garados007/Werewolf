@@ -51,7 +51,7 @@ internal sealed class LanguageValidateModeSettings : IValidator
         }
     }
 
-    private static bool GetInfo(Data data, string name, [NotNullWhen(true)] out Info? info)
+    private static bool GetInfo(Data data, string name, [NotNullWhen(true)] out ModeInfo? info)
     {
         foreach (var (packageName, package) in data.Infos)
         {
@@ -62,7 +62,7 @@ internal sealed class LanguageValidateModeSettings : IValidator
                     .Replace("{mode}", mode);
                 if (fullName == name)
                 {
-                    info = package;
+                    info = package.ForMode(mode);
                     return true;
                 }
             }

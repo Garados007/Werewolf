@@ -37,6 +37,8 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
         {
             foreach (var mode in info.Modes)
             {
+                // only what the mode uses: the shared texts of the group may have more
+                var modeInfo = info.ForMode(mode);
                 var fullName = this.namePackage = data.Config.ModePackagePattern.Replace("{package}", namePackage).Replace("{mode}", mode);
                 if (!data.LangModes.TryGetValue(fullName, out var package))
                     continue;
@@ -57,21 +59,21 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                     callPath.Clear();
                     CheckNodes(
                         node,
-                        info.PlayerNotification.Append("offline-player-left"),
+                        modeInfo.PlayerNotification.Append("offline-player-left"),
                         ["theme", "event", "player-notification"]
                     );
                     CheckNodes(
                         node,
-                        info.Labels
+                        modeInfo.Labels
                             .Where(x => x.Value.Target.HasFlag(LogicTools.LabelTarget.Character))
                             .Select(x => x.Key),
                         ["theme", "label"]
                     );
-                    CheckNodes(node, info.Scenes, ["theme", "scene"]);
-                    CheckNodes(node, info.Phases, ["theme", "phase"]);
+                    CheckNodes(node, modeInfo.Scenes, ["theme", "scene"]);
+                    CheckNodes(node, modeInfo.Phases, ["theme", "phase"]);
                     CheckNodes(
                         node,
-                        info.Characters.Where(x => !indexTheme.IgnoreCharacter.Contains(x)),
+                        modeInfo.Characters.Where(x => !indexTheme.IgnoreCharacter.Contains(x)),
                         ["theme", "character"],
                         new LangTree()
                         {
@@ -83,7 +85,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         });
                     if (this.tree is not null)
                         _ = this.tree.Nodes["theme"].Nodes["character"].Add(
-                            info.Characters.Select(x => (x, new LangTree()
+                            modeInfo.Characters.Select(x => (x, new LangTree()
                             {
                                 Nodes =
                                 {
@@ -95,7 +97,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                     var defaultSequence = new LangTree()
                         .Add("init", new LangTree { HasLanguageStrings = true, IsDefaultValue = true })
                         .Add("step", new LangTree { IsDefaultValue = true }
-                            .Add(info.Sequences.Values
+                            .Add(modeInfo.Sequences.Values
                                 .SelectMany(x => x.Steps)
                                 .Distinct()
                                 .Select(x => (x, new LangTree { HasLanguageStrings = true, IsDefaultValue = true }))
@@ -103,7 +105,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         );
                     CheckNodes(
                         node,
-                        new LangTree().Add(info.Sequences.Select(info =>
+                        new LangTree().Add(modeInfo.Sequences.Select(info =>
                             (info.Key, new LangTree()
                                 .Add("name", new LangTree { HasLanguageStrings = true })
                                 .Add("step", new LangTree
@@ -128,7 +130,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         ["theme", "sequence"]);
                     var defaultVoting = new LangTree()
                         .Add("options", new LangTree { IsDefaultValue = true }
-                            .Add(info.Options.Select(
+                            .Add(modeInfo.Options.Select(
                                 x => (x, new LangTree { HasLanguageStrings = true, IsDefaultValue = true })
                             ))
                             .Add("character", new LangTree { HasLanguageStrings = true, IsDefaultValue = true })
@@ -136,7 +138,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         );
                     CheckNodes(
                         node,
-                        new LangTree().Add(info.Votings.Select(voting =>
+                        new LangTree().Add(modeInfo.Votings.Select(voting =>
                             (voting.Key, new LangTree()
                                 .Add("options", new LangTree
                                 {

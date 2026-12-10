@@ -185,6 +185,24 @@ internal sealed class LangNode
         }
     }
 
+    /// <summary>
+    /// Adds the texts of <paramref name="other"/>; a text of the same key and language replaces
+    /// the one of this node.
+    /// </summary>
+    public void Override(LangNode other)
+    {
+        Languages.UnionWith(other.Languages);
+        foreach (var (lang, entry) in other.Entries)
+            Entries[lang] = entry;
+        foreach (var (key, node) in other.Nodes)
+        {
+            if (Nodes.TryGetValue(key, out var current))
+                current.Override(node);
+            else
+                Nodes.Add(key, node);
+        }
+    }
+
     public void RestrictLanguages(HashSet<string> language)
     {
         var remove = new HashSet<string>(Entries.Keys);
