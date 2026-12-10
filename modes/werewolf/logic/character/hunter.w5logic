@@ -3,7 +3,7 @@ character Hunter {
 }
 sequence HunterKill {
     step vote {
-        if empty(@all_character | has_character(character OldMan) | has(label OldManKilledByVillage)) {
+        if #villager_powers_active() {
             spawn voting HunterKill with targets({$target});
         }
     }
