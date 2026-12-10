@@ -37,6 +37,9 @@
     "Check_Filter_NotChar1": {
       "Target": "Mode"
     },
+    "Check_Filter_NotChar12": {
+      "Target": "Mode"
+    },
     "Check_Filter_NotChar2": {
       "Target": "Mode"
     },
@@ -65,6 +68,9 @@
       "Target": "Mode"
     },
     "Check_Piped_NotChar1": {
+      "Target": "Mode"
+    },
+    "Check_Piped_NotChar12": {
       "Target": "Mode"
     },
     "Check_Piped_NotChar2": {

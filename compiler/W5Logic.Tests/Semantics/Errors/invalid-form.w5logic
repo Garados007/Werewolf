@@ -12,4 +12,6 @@ voting V2 {
 }
 character C {
     func enable { labels(1 = 2) }
+    func create { spawn voting V2 with eligable(@character) with viewer(@character) with eligable(@character); }
+    func valid_usage { 9223372036854775807 + 9223372036854775808 - -9223372036854775808 - -9223372036854775809 }
 }

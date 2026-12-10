@@ -1,7 +1,0 @@
-// an internal error of the compiler: `filter` without arguments
-character C {
-    func create {
-        let $x = @character | filter();
-        notify character N($x);
-    }
-}

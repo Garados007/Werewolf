@@ -6,11 +6,13 @@ internal sealed class Has : ICallFunction, IPipedFunction
 {
     public string Name => "has";
 
+    public IReadOnlyList<string> Parameters { get; } = [];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -21,14 +23,16 @@ internal sealed class Has : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return consumedType | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
-        Args[0].SetPostType(context, Args[0].PreType.Flag & Binding.ValueType.GLOBAL_TYPES);
+        Args[0].SetPostType(context, Tools.Common(Args[0], Binding.ValueType.GLOBAL_TYPES));
         var mask = Args[0].PreType.Flag.GetLabelMaskFromValueType();
         for (int i = 1; i < Args.Count; i++)
             Args[i].SetPostType(context, Binding.ValueType.LabelType | Binding.ValueType.ExplicitTypeInfo | mask);
@@ -47,6 +51,9 @@ internal sealed class Has : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
+        // several labels or types: one check each, joined with ||, in parentheses as a whole
+        if (Args.Count > 2)
+            output.Write("(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
@@ -57,6 +64,8 @@ internal sealed class Has : ICallFunction, IPipedFunction
             output.Emit(Args[i]);
             output.Write(">()");
         }
+        if (Args.Count > 2)
+            output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
@@ -115,11 +124,13 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 {
     public string Name => "has_not";
 
+    public IReadOnlyList<string> Parameters { get; } = [];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -130,14 +141,16 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return consumedType | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
-        Args[0].SetPostType(context, Args[0].PreType.Flag & Binding.ValueType.GLOBAL_TYPES);
+        Args[0].SetPostType(context, Tools.Common(Args[0], Binding.ValueType.GLOBAL_TYPES));
         var mask = Args[0].PreType.Flag.GetLabelMaskFromValueType();
         for (int i = 1; i < Args.Count; i++)
             Args[i].SetPostType(context, Binding.ValueType.LabelType | Binding.ValueType.ExplicitTypeInfo | mask);
@@ -156,27 +169,40 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
+        if (Args.Count <= 2)
+        {
+            output.Write("!(");
+            output.Emit(Args[0]);
+            output.Write(").Labels.Contains<");
+            output.Emit(Args[1]);
+            output.Write(">()");
+            return;
+        }
+        // several labels: none of them
+        output.Write("!(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
                 output.Write(" || ");
-            output.Write("!(");
+            output.Write("(");
             output.Emit(Args[0]);
             output.Write(").Labels.Contains<");
             output.Emit(Args[i]);
             output.Write(">()");
         }
+        output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
+        // several labels: none of them
         output.Write($".Where(_x => ");
         bool first = true;
         foreach (var arg in Args)
         {
             if (first)
                 first = false;
-            else output.Write(" || ");
+            else output.Write(" && ");
             output.Write("!_x.Labels.Contains<");
             output.Emit(arg);
             output.Write(">()");
@@ -195,7 +221,7 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Bool,
             """
-            Returns true if `<item>` has at least one of the listed label is not set.
+            Returns true if `<item>` has none of the listed labels set (the opposite of `has`).
             """
         );
     }
@@ -212,8 +238,8 @@ internal sealed class HasNot : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.GLOBAL_TYPES | Binding.ValueType.Collection,
             """
-            Filters the input collection for all elements that have at least one of the listed
-            labels is not set. The returned collection type is identical to the input one.
+            Filters the input collection for all elements that have none of the listed labels set.
+            The returned collection type is identical to the input one.
             """
         );
     }
@@ -223,11 +249,13 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 {
     public string Name => "has_character";
 
+    public IReadOnlyList<string> Parameters { get; } = [];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -238,12 +266,14 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return Binding.ValueType.Character | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
         Args[0].SetPostType(context, Binding.ValueType.Character);
         for (int i = 1; i < Args.Count; i++)
@@ -260,6 +290,9 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
+        // several labels or types: one check each, joined with ||, in parentheses as a whole
+        if (Args.Count > 2)
+            output.Write("(");
         for (int i = 1; i < Args.Count; i++)
         {
             if (i > 1)
@@ -269,6 +302,8 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
             output.Write(") is ");
             output.Emit(Args[i]);
         }
+        if (Args.Count > 2)
+            output.Write(")");
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
@@ -325,11 +360,13 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 {
     public string Name => "has_not_character";
 
+    public IReadOnlyList<string> Parameters { get; } = [];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
         {
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least one argument expected");
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"At least two arguments expected: the value and what it is checked for");
             return Binding.ValueType.Void;
         }
         foreach (var arg in Args)
@@ -340,12 +377,14 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
+        if (Args.Count == 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected");
         return Binding.ValueType.Character | Binding.ValueType.Collection;
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
-        if (Args.Count == 0)
+        if (Args.Count < 2)
             return;
         Args[0].SetPostType(context, Binding.ValueType.Character);
         for (int i = 1; i < Args.Count; i++)
@@ -362,30 +401,33 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
-        for (int i = 1; i < Args.Count; i++)
-        {
-            if (i > 1)
-                output.Write(" || ");
-            output.Write("(");
-            output.Emit(Args[0]);
-            output.Write(") is not ");
-            output.Emit(Args[i]);
-        }
+        output.Write("(");
+        output.Emit(Args[0]);
+        output.Write(") is not ");
+        WriteTypes(output, Args.Skip(1));
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
-        output.Write($".Where(_x => _x is ");
-        bool first = true;
-        foreach (var arg in Args)
-        {
-            if (first)
-                first = false;
-            else output.Write(" or ");
-            output.Write(" not ");
-            output.Emit(arg);
-        }
+        output.Write(Args.Count <= 1 ? ".Where(_x => _x is  not " : ".Where(_x => _x is not ");
+        WriteTypes(output, Args);
         output.Write(")");
+    }
+
+    /// <summary>One type, or several in parentheses: <c>(A or B)</c> (the character is none of them).</summary>
+    private static void WriteTypes(Output output, IEnumerable<IBoundStatement> types)
+    {
+        var list = types.ToList();
+        if (list.Count > 1)
+            output.Write("(");
+        for (int i = 0; i < list.Count; i++)
+        {
+            if (i > 0)
+                output.Write(" or ");
+            output.Emit(list[i]);
+        }
+        if (list.Count > 1)
+            output.Write(")");
     }
 
     public void WriteCallDoc(Output output)
@@ -400,7 +442,8 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Bool,
             """
-            Returns true if `<character>` is not all of the listed character types.
+            Returns true if `<character>` is none of the listed character types (the opposite of
+            `has_character`).
             """
         );
     }
@@ -417,7 +460,7 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Character | Binding.ValueType.Collection,
             """
-            Filters the input collection for all character that is not all of the listed character
+            Filters the input collection for all character that are none of the listed character
             types.
             """
         );
@@ -549,6 +592,8 @@ internal sealed class Filter : IPipedFunction, ICustomArgumentHandler
 {
     public string Name => "filter";
 
+    public IReadOnlyList<string> Parameters { get; } = ["variable", "condition"];
+
     public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
     {
         if (Args.Count != 2)
@@ -572,6 +617,9 @@ internal sealed class Filter : IPipedFunction, ICustomArgumentHandler
 
     public Binding.Type SetPostType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
+        // the wrong number of arguments is already reported
+        if (Args.Count != 2)
+            return expected;
         var varName = Tools.ExpectVariable(context, Args[0]);
         if (varName is null)
             return Binding.ValueType.Void;
@@ -599,16 +647,17 @@ internal sealed class Filter : IPipedFunction, ICustomArgumentHandler
     {
         Registry.WritePipeDoc(
             output,
-            $"{Name}(<name>, <action>)",
+            $"{Name}(<variable>, <condition>)",
             Binding.ValueType.None | Binding.ValueType.Collection,
             [
-                ("<name>", Binding.ValueType.None),
-                ("<action>", Binding.ValueType.Bool),
+                ("<variable>", Binding.ValueType.None),
+                ("<condition>", Binding.ValueType.Bool),
             ],
             Binding.ValueType.None | Binding.ValueType.Collection,
             """
-            Filters the input for all elements for that `<action>` returns true. `<name>` is the
-            name of the variable that is only available inside `<action>`.
+            Filters the input for all elements for that `<condition>` returns true. `<variable>`
+            is the variable that is only available inside `<condition>`. The arguments can be
+            named: `filter(variable = $x, condition = $x != $this)`.
 
             ```
             let $active = $labels | filter($lbl,
@@ -646,7 +695,8 @@ internal sealed class Labels : ICallFunction
         var allowed = Binding.ValueType.Mode | Binding.ValueType.Character | Binding.ValueType.Scene |
             Binding.ValueType.Phase | Binding.ValueType.Voting;
 
-        Args.At(0)?.SetPostType(context, allowed & Args.At(0)?.PreType ?? allowed);
+        if (Args.At(0) is { } first)
+            first.SetPostType(context, Tools.Common(first, allowed));
         if (Args.Count > 0)
             Binding.TypeHelper.CheckIfOnlyOneSet(context.Diagnostics, Args[0], Args[0].PreType.Flag, allowed);
     }
@@ -701,7 +751,8 @@ internal sealed class Add : ICallFunction
         var allowed = Binding.ValueType.Mode | Binding.ValueType.Character | Binding.ValueType.Scene |
             Binding.ValueType.Phase | Binding.ValueType.Voting;
 
-        Args.At(0)?.SetPostType(context, allowed & Args.At(0)?.PreType ?? allowed);
+        if (Args.At(0) is { } first)
+            first.SetPostType(context, Tools.Common(first, allowed));
         if (Args.Count > 0)
             Binding.TypeHelper.CheckIfOnlyOneSet(context.Diagnostics, Args[0], Args[0].PreType.Flag, allowed);
 
@@ -751,7 +802,7 @@ internal sealed class Add : ICallFunction
             output.Push();
             for (int i = 2; i < Args.Count; ++i)
             {
-                output.Write($"{Args[i].Name?.Text}: ");
+                output.Write($"{CSharp.Identifier(Args[i].Name?.Text ?? "")}: ");
                 output.Emit(Args[i]);
                 if (i + 1 < Args.Count)
                     output.WriteLine(",");
@@ -905,7 +956,8 @@ internal sealed class Remove : ICallFunction
     {
         var allowed = Binding.ValueType.Mode | Binding.ValueType.Character | Binding.ValueType.Scene |
             Binding.ValueType.Phase | Binding.ValueType.Voting;
-        Args.At(0)?.SetPostType(context, allowed & Args.At(0)?.PreType ?? allowed);
+        if (Args.At(0) is { } first)
+            first.SetPostType(context, Tools.Common(first, allowed));
         if (Args.Count > 0)
             Binding.TypeHelper.CheckIfOnlyOneSet(context.Diagnostics, Args[0], Args[0].PreType.Flag, allowed);
 
@@ -1149,6 +1201,8 @@ internal sealed class Get : ICallFunction, IPipedFunction
 {
     public string Name => "get";
 
+    public IReadOnlyList<string> Parameters { get; } = ["index"];
+
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {
         if (Args.Count != 2)
@@ -1227,7 +1281,8 @@ internal sealed class Get : ICallFunction, IPipedFunction
             ],
             Binding.ValueType.Optional,
             """
-            Returns the `<index>` element from the piped collection.
+            Returns the `<index>` element from the piped collection. The argument can be named:
+            `get(index = 0)`.
             """
         );
     }
@@ -1259,9 +1314,10 @@ internal sealed class Get2 : ICallFunction
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
-        output.Write("Werewolf.Theme.Tools.GetCol(");
+        // the index of the runtime is an int, the integers of the logic are 64 bit
+        output.Write("Werewolf.Theme.Tools.GetCol((int)(");
         output.Emit(Args[0]);
-        output.Write(", ");
+        output.Write("), ");
         output.Emit(Args[1]);
         output.Write(")");
     }
@@ -1445,6 +1501,8 @@ internal sealed class Enabled : ICallFunction
 internal sealed class Flatten : ICallFunction, IPipedFunction
 {
     public string Name => "flatten";
+
+    public IReadOnlyList<string> Parameters { get; } = [];
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
     {

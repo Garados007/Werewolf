@@ -103,21 +103,51 @@ internal abstract class BoundExpression : BoundStatement, IBoundExpression
 /// <summary><c>{ statements }</c>: the value is the value of the last statement.</summary>
 internal sealed class BoundBlock : BoundNode, IBoundStatement
 {
+    private Type preType;
+    private Type postType;
+
     public List<IBoundStatement> Statements { get; } = [];
-    public Type PreType { get; set; }
-    public Type PostType { get; set; }
 
     /// <summary>
-    /// A block with the statements of all <paramref name="blocks"/>, the last one first. Its types
-    /// are not computed (the statements keep the types of their own blocks).
+    /// The blocks of a merged func or step (see <see cref="Combine"/>), the one of the bases first;
+    /// empty for a block of the source.
+    /// </summary>
+    public List<BoundBlock> Parts { get; } = [];
+
+    /// <summary>The type of the block; of a merged block the one of its last part.</summary>
+    public Type PreType
+    {
+        get => Parts.Count > 0 ? Parts[^1].PreType : preType;
+        set => preType = value;
+    }
+
+    /// <inheritdoc cref="PreType"/>
+    public Type PostType
+    {
+        get => Parts.Count > 0 ? Parts[^1].PostType : postType;
+        set => postType = value;
+    }
+
+    /// <summary>
+    /// The merged block of a func or step and the ones of the same name of its bases:
+    /// <paramref name="blocks"/> in the order of <see cref="Inheritance.Order"/>. Its parts run
+    /// one after the other in this order and the last one gives the value. A part that is
+    /// reached on two ways (a diamond of bases) runs once, at its first place. The parts keep
+    /// their own types.
     /// </summary>
     public static BoundBlock Combine(IEnumerable<BoundBlock> blocks)
     {
         var result = new BoundBlock();
-        foreach (var block in blocks.Reverse())
+        foreach (var block in blocks)
         {
-            result.Location ??= block.Location;
-            result.Statements.AddRange(block.Statements);
+            foreach (var part in block.Parts.Count > 0 ? block.Parts : [block])
+            {
+                if (result.Parts.Contains(part))
+                    continue;
+                result.Location ??= part.Location;
+                result.Parts.Add(part);
+                result.Statements.AddRange(part.Statements);
+            }
         }
         return result;
     }
@@ -165,7 +195,7 @@ internal sealed class BoundSpawnVoting : BoundStatement
     protected override void CalcPostType(Context context, Type type)
     {
         OutputEach = context.Program.Votings.TryGetValue(Name.Text, out var voting)
-            && voting.Target is VotingTarget.Each or VotingTarget.MultiEach;
+            && voting.Merged().Target is VotingTarget.Each or VotingTarget.MultiEach;
         foreach (var (name, exp) in With)
         {
             switch (name)
@@ -353,9 +383,11 @@ internal sealed class BoundConditional : BoundStatement
 }
 
 /// <summary><c>if let $name = value { } else { }</c></summary>
-internal sealed class BoundIfLet : BoundExpression
+internal sealed class BoundIfLet : BoundExpression, IVariableDeclaration
 {
     public Identifier Name { get; init; } = new("");
+
+    public string? CSharpName { get; set; }
 
     public IBoundExpression? Value { get; init; }
 
@@ -444,9 +476,11 @@ internal sealed class BoundIf : BoundExpression
 }
 
 /// <summary><c>for let $name = collection { }</c>: the value is the collection of the block values.</summary>
-internal sealed class BoundFor : BoundExpression
+internal sealed class BoundFor : BoundExpression, IVariableDeclaration
 {
     public Identifier Name { get; init; } = new("");
+
+    public string? CSharpName { get; set; }
 
     public IBoundExpression? Value { get; init; }
 
@@ -487,9 +521,14 @@ internal sealed class BoundFor : BoundExpression
 /// <c>let $name = value;</c>. A second <c>let</c> of the same name and type in an inner scope
 /// assigns the variable of the outer one (<see cref="Redefinition"/>, see <see cref="Context.Add(BoundLet)"/>).
 /// </summary>
-internal sealed class BoundLet : BoundStatement
+internal sealed class BoundLet : BoundStatement, IVariableDeclaration
 {
     public Identifier Name { get; init; } = new("");
+
+    public string? CSharpName { get; set; }
+
+    /// <summary>The <c>let</c> whose variable this one assigns (<see cref="Redefinition"/>).</summary>
+    public BoundLet? Target { get; set; }
 
     public IBoundExpression? Value { get; init; }
 
@@ -499,11 +538,18 @@ internal sealed class BoundLet : BoundStatement
     protected override void CalcPostType(Context context, Type type)
     {
         context.Add(this);
+        // (only Void itself is the type of a value with an error that is already reported)
+        if (Value is not null && Value.PreType.HasFlag(ValueType.Void)
+            && (Value.PreType.Flag != ValueType.Void || Value is BoundIf or BoundIfLet))
+            context.Diagnostics.Error(DiagnosticCodes.Type, Value, "The value of a `let` returns nothing.");
         Value?.SetPostType(context, Value.PreType);
     }
 
     protected override Type CalcPreType(Context context)
     {
+        // the types of a func of a base are computed for each element that inherits it
+        Redefinition = false;
+        Target = null;
         if (Name.Text is "$game" || Name.Text.StartsWith("$_"))
         {
             context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{Name.Text}`");
@@ -673,6 +719,60 @@ internal sealed class BoundComparison : BoundExpression
     }
 }
 
+/// <summary>
+/// <c>value in collection</c>: true if the collection contains the value (compared like
+/// <c>==</c>). Values are looked for among values and types among types.
+/// </summary>
+internal sealed class BoundIn : BoundExpression
+{
+    public IBoundExpression? Left { get; init; }
+
+    public IBoundExpression? Right { get; init; }
+
+    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO;
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        var left = (Left?.PreType ?? ValueType.Void).RemoveOptional();
+        var right = Right?.PreType ?? ValueType.Void;
+        Left?.SetPostType(context, left);
+        // an empty collection `{}` gets the type of the value
+        Right?.SetPostType(context, right.Flag == ValueType.Collection ? left.AddCollection() : right.RemoveOptional());
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        var left = Left?.GetPreType(context) ?? ValueType.Void;
+        var right = Right?.GetPreType(context) ?? ValueType.Void;
+        // collections would be compared by reference
+        if (left.CollectionDepth > 0)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, $"The left side of `in` can't be a collection. (returned: {left})");
+            return ValueType.Bool;
+        }
+        if (right.CollectionDepth == 0)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, $"The right side of `in` must be a collection. (returned: {right})");
+            return ValueType.Bool;
+        }
+        if (right.Flag == ValueType.Collection)
+            return ValueType.Bool;
+        var element = right.RemoveCollection();
+        if (left.CollectionDepth != element.CollectionDepth
+            || ((left.Flag & Kinds) != ValueType.None && (left.Flag & element.Flag & Kinds) == ValueType.None))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, $"A value of type {left} can't be in a collection of {element}.");
+        return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Left is not null)
+            yield return Left;
+        if (Right is not null)
+            yield return Right;
+    }
+}
+
 internal enum BinaryOp
 {
     Or,
@@ -681,11 +781,14 @@ internal enum BinaryOp
     Sub,
     Mul,
     Div,
+    Mod,
 }
 
 /// <summary>
 /// <c>left op right</c> with a logical (<c>||</c>, <c>&amp;&amp;</c>: bool) or an arithmetic
-/// operator (<c>+ - * /</c>: int).
+/// operator (<c>+ - * / %</c>: int; <c>%</c> is the remainder of the division with the sign of
+/// the left side, as in C#). As in C#: <c>x / 0</c> and <c>x % 0</c> fail at runtime
+/// (DivideByZeroException), the other operators wrap around on an overflow of the 64 bits.
 /// </summary>
 internal sealed class BoundBinary : BoundExpression
 {
@@ -733,6 +836,32 @@ internal sealed class BoundNot : BoundExpression
     {
         _ = Value?.GetPreType(context);
         return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Value is not null)
+            yield return Value;
+    }
+}
+
+/// <summary>
+/// <c>-value</c> (an integer literal after <c>-</c> is a negative <see cref="BoundInteger"/>).
+/// The negation of the smallest integer (-9223372036854775808) is that integer again (overflow).
+/// </summary>
+internal sealed class BoundNegate : BoundExpression
+{
+    public IBoundExpression? Value { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Value?.SetPostType(context, ValueType.Int);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Value?.GetPreType(context);
+        return ValueType.Int;
     }
 
     public override IEnumerable<ISourceNode> GetChildren()
@@ -803,6 +932,9 @@ internal sealed class BoundVariable : BoundExpression
 {
     public Identifier Name { get; init; } = new("");
 
+    /// <summary>The <c>let</c>, <c>if let</c> or <c>for let</c> of the variable; <c>null</c> for the variables of the context.</summary>
+    public IVariableDeclaration? Declaration { get; private set; }
+
     protected override void CalcPostType(Context context, Type type)
     {
     }
@@ -821,6 +953,7 @@ internal sealed class BoundVariable : BoundExpression
             return ValueType.Void;
         }
         info.Use.Add(this);
+        Declaration = info.Definition as IVariableDeclaration;
         return info.Type;
     }
 
@@ -831,17 +964,15 @@ internal sealed class BoundVariable : BoundExpression
 }
 
 /// <summary>
-/// A plain name: <c>true</c>, <c>false</c> or the name of an element of any kind. The element is
-/// looked up by the name; it must be unique among all kinds (<see cref="CalculatedType"/>).
+/// A plain name: the name of an element of any kind. The element is looked up by the name; it
+/// must be unique among all kinds (<see cref="CalculatedType"/>).
 /// </summary>
 internal sealed class BoundName : BoundExpression
 {
     public Identifier Name { get; init; } = new("");
 
-    /// <summary>The element of the name; <c>null</c> for <c>true</c> and <c>false</c> or if it is not unique.</summary>
+    /// <summary>The element of the name; <c>null</c> if it is not unique.</summary>
     public BoundTypedName? CalculatedType { get; private set; }
-
-    public bool IsBool => Name.Text is "true" or "false";
 
     protected override void CalcPostType(Context context, Type type)
     {
@@ -851,8 +982,6 @@ internal sealed class BoundName : BoundExpression
     protected override Type CalcPreType(Context context)
     {
         CalculatedType = null;
-        if (IsBool)
-            return ValueType.Bool;
         (ValueType, NameType)? Check<T>(ValueType type, NameType name, Dictionary<string, T> dict)
         {
             return dict.ContainsKey(Name.Text) ? (type, name) : null;
@@ -969,6 +1098,26 @@ internal sealed class BoundArgument : BoundNode, IBoundStatement
     }
 }
 
+/// <summary><c>true</c> or <c>false</c></summary>
+internal sealed class BoundBool : BoundExpression
+{
+    public bool Value { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        return [];
+    }
+}
+
 /// <summary>A string literal (with its quotes).</summary>
 internal sealed class BoundString : BoundExpression
 {
@@ -989,7 +1138,7 @@ internal sealed class BoundString : BoundExpression
     }
 }
 
-/// <summary>An integer literal.</summary>
+/// <summary>An integer literal; negative if it follows a <c>-</c> (<c>-5</c>).</summary>
 internal sealed class BoundInteger : BoundExpression
 {
     public Identifier Value { get; init; } = new("");
@@ -1028,7 +1177,7 @@ internal sealed class BoundTypedName : BoundExpression
             }
             if (type.HasFlag(ValueType.LabelNoWith) &&
                 context.Program.Labels.TryGetValue(Name.Text, out var label) &&
-                label.Withs.Count > 0
+                label.Merged().Withs.Count > 0
             )
             {
                 context.Diagnostics.Error(DiagnosticCodes.Type, Name, $"Label `{Name.Text}` cannot be used at this place, because it has additional information attached to it.");
@@ -1039,7 +1188,7 @@ internal sealed class BoundTypedName : BoundExpression
     private ValueType GetLabelTypeFlag(Context context, ValueType type)
     {
         return !type.HasFlag(ValueType.LabelType) ? ValueType.None :
-            context.Program.Labels[Name.Text].Target.ToType();
+            context.Program.Labels[Name.Text].Merged().Target.ToType();
     }
 
     protected override Type CalcPreType(Context context)

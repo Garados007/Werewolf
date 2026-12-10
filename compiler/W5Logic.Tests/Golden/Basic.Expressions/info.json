@@ -1,0 +1,33 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "A": {
+      "Target": "Mode"
+    },
+    "B": {
+      "Target": "Mode"
+    },
+    "Bool": {
+      "Target": "Mode"
+    },
+    "Int": {
+      "Target": "Mode"
+    }
+  },
+  "Scenes": [
+    "Check"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": []
+}

@@ -17,6 +17,9 @@ internal sealed class Binder
     private readonly DiagnosticBag diagnostics;
     private readonly List<Symbol> symbols = [];
 
+    /// <summary>The positions of the tokens whose doc comment documents something.</summary>
+    private readonly HashSet<int> documented = [];
+
     private Binder(SourceFile source, DiagnosticBag diagnostics)
     {
         this.source = source;
@@ -31,7 +34,54 @@ internal sealed class Binder
             ?? throw new InvalidOperationException("The root of the syntax tree is no file");
         foreach (var declaration in root.Declarations)
             binder.Declaration(declaration);
+        binder.ReportMisplacedDocs(root.UnderlyingNode);
         return binder.symbols;
+    }
+
+    // ------------------------------------------------------------------------ doc comments
+
+    /// <summary>The <c>///</c> lines before the token, each with its place.</summary>
+    private List<(string Text, Location Location)> DocLines(SyntaxToken token)
+    {
+        var result = new List<(string, Location)>();
+        var position = token.Position;
+        foreach (var trivia in token.Leading)
+        {
+            // `////` is an ordinary comment
+            if (trivia.Kind == (int)SyntaxKind.DocComment && !trivia.Text.StartsWith("////", StringComparison.Ordinal))
+                result.Add((trivia.Text, new Location(source, new TextSpan(position, trivia.Text.Length))));
+            position += trivia.Text.Length;
+        }
+        return result;
+    }
+
+    /// <summary>The doc comment before a declaration or member (the trivia of its first token).</summary>
+    private DocComment? Doc(ITypedSyntax node)
+    {
+        if (node.UnderlyingNode is not SyntaxNode syntax || syntax.DescendantTokens().FirstOrDefault() is not { } token)
+            return null;
+        _ = documented.Add(token.Position);
+        var lines = DocLines(token);
+        return lines.Count == 0 ? null : DocComment.Parse(lines);
+    }
+
+    /// <summary>The doc comments in a construct that is not supported are not reported again.</summary>
+    private void SkipDocs(ITypedSyntax node)
+    {
+        if (node.UnderlyingNode is SyntaxNode syntax)
+            foreach (var token in syntax.DescendantTokens())
+                _ = documented.Add(token.Position);
+    }
+
+    private void ReportMisplacedDocs(SyntaxNode root)
+    {
+        foreach (var token in root.DescendantTokens())
+        {
+            if (documented.Contains(token.Position) || DocLines(token) is not [var (_, location), ..])
+                continue;
+            diagnostics.Warning(DiagnosticCodes.DocComment, location,
+                "A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it.");
+        }
     }
 
     // ------------------------------------------------------------------------ inheritance
@@ -93,16 +143,15 @@ internal sealed class Binder
     }
 
     /// <summary>
-    /// Merges the members of the bases into every element that is not abstract (and into its
-    /// bases), each element once (<see cref="Symbol.Resolved"/>). Needs bases without errors
+    /// Merges the members of the bases into every element (abstract ones too: the code of an
+    /// abstract element is checked with the members of its bases), each element once (<see cref="Symbol.Resolved"/>). Needs bases without errors
     /// (<see cref="CheckInheritance"/>). Reports the conflicts between the members (a
     /// <c>with</c> of a label with two types).
     /// </summary>
     public static void ResolveInheritance(BoundProgram program)
     {
         foreach (var symbol in program.All)
-            if (!symbol.IsAbstract)
-                _ = Resolve(program, symbol);
+            _ = Resolve(program, symbol);
     }
 
     private static Symbol Resolve(BoundProgram program, Symbol symbol)
@@ -155,12 +204,15 @@ internal sealed class Binder
                 break;
             case TemplateSyntax node:
                 NotSupported(node, "A template function");
+                SkipDocs(node);
                 break;
             case InvariantSyntax node:
                 NotSupported(node, "An invariant");
+                SkipDocs(node);
                 break;
             case CondDeclarationSyntax node:
                 NotSupported(node, "`#if` around declarations");
+                SkipDocs(node);
                 break;
             default:
                 Element(declaration, declaration, isAbstract: false);
@@ -215,6 +267,7 @@ internal sealed class Binder
             default:
                 throw new InvalidOperationException($"Unexpected declaration {element.GetType().Name}");
         }
+        symbol.Doc = Doc(declaration);
         symbols.Add(symbol);
     }
 
@@ -240,7 +293,10 @@ internal sealed class Binder
             if (member is FuncSyntax func)
                 yield return Func(func);
             else if (member is TemplateSyntax template)
+            {
                 NotSupported(template, "A template function");
+                SkipDocs(template);
+            }
         }
     }
 
@@ -251,7 +307,10 @@ internal sealed class Binder
             if (member is StepSyntax step)
                 yield return Step(step);
             else if (member is TemplateSyntax template)
+            {
                 NotSupported(template, "A template function");
+                SkipDocs(template);
+            }
         }
     }
 
@@ -342,13 +401,13 @@ internal sealed class Binder
     }
 
     private BoundFunc Func(FuncSyntax node)
-        => new(GetId(node.Name, node, "name"), Block(Req(node.Body, node, "body")), Loc(node), node);
+        => new(GetId(node.Name, node, "name"), Block(Req(node.Body, node, "body")), Loc(node), node) { Doc = Doc(node) };
 
     private BoundWith With(WithSyntax node)
-        => new(GetId(node.Type, node, "type"), GetId(node.Name, node, "name"), Loc(node), node);
+        => new(GetId(node.Type, node, "type"), GetId(node.Name, node, "name"), Loc(node), node) { Doc = Doc(node) };
 
     private BoundStep Step(StepSyntax node)
-        => new(GetId(node.Name, node, "name"), node.Auto is not null, Block(Req(node.Body, node, "body")), Loc(node), node);
+        => new(GetId(node.Name, node, "name"), node.Auto is not null, Block(Req(node.Body, node, "body")), Loc(node), node) { Doc = Doc(node) };
 
     // ------------------------------------------------------------------------ statements
 
@@ -411,9 +470,12 @@ internal sealed class Binder
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                 };
-                // a second clause of the same name is ignored
                 foreach (var with in node.Withs)
-                    _ = voting.With.TryAdd(Req(with.Name, with, "name").Text, Expression(Req(with.Value, with, "value")));
+                {
+                    var name = GetId(with.Name, with, "name");
+                    if (!voting.With.TryAdd(name.Text, Expression(Req(with.Value, with, "value"))))
+                        diagnostics.Error(DiagnosticCodes.InvalidForm, name, $"The with clause `{name.Text}` is given twice.");
+                }
                 return voting;
             case "sequence":
                 return new BoundSpawnSequence
@@ -483,18 +545,20 @@ internal sealed class Binder
                         Location = Loc(node),
                         Value = Expression(Req(node.Operand, node, "operand")),
                     },
-                    "-" => Unsupported(node, "The unary minus"),
+                    "-" => Req(node.Operand, node, "operand") is IntegerLiteralSyntax literal
+                        ? Integer(literal, node, negative: true)
+                        : new BoundNegate
+                        {
+                            Syntax = node.UnderlyingNode,
+                            Location = Loc(node),
+                            Value = Expression(Req(node.Operand, node, "operand")),
+                        },
                     var other => throw new InvalidOperationException($"Unexpected unary operator {other}"),
                 };
             case BinarySyntax node:
                 return Binary(node);
             case IntegerLiteralSyntax node:
-                return new BoundInteger
-                {
-                    Syntax = node.UnderlyingNode,
-                    Location = Loc(node),
-                    Value = GetId(node.Value, node, "value"),
-                };
+                return Integer(node, node, negative: false);
             case StringLiteralSyntax node:
                 return new BoundString
                 {
@@ -503,12 +567,11 @@ internal sealed class Binder
                     Value = GetId(node.Value, node, "value"),
                 };
             case BoolLiteralSyntax node:
-                // `true` and `false` are names of the type bool
-                return new BoundName
+                return new BoundBool
                 {
                     Syntax = node.UnderlyingNode,
                     Location = Loc(node),
-                    Name = GetId(node.Value, node, "value"),
+                    Value = Req(node.Value, node, "value").Text == "true",
                 };
             case VariableRefSyntax node:
                 return new BoundVariable
@@ -590,6 +653,30 @@ internal sealed class Binder
     }
 
     /// <summary>
+    /// An integer literal; with <paramref name="negative"/> the literal after a <c>-</c>
+    /// (<paramref name="node"/> is the <c>-</c> with the literal). The value must fit into the
+    /// integer type of the logic (64 bit).
+    /// </summary>
+    private BoundInteger Integer(IntegerLiteralSyntax literal, ITypedSyntax node, bool negative)
+    {
+        var token = Req(literal.Value, literal, "value");
+        var digits = token.Text.TrimStart('0');
+        var limit = negative ? "9223372036854775808" : "9223372036854775807";
+        if (digits.Length > limit.Length
+            || (digits.Length == limit.Length && string.CompareOrdinal(digits, limit) > 0))
+            diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(node),
+                $"The integer {(negative ? "-" : "")}{token.Text} is out of range: an integer is from -9223372036854775808 to 9223372036854775807.");
+        if (digits.Length == 0)
+            digits = "0";
+        return new BoundInteger
+        {
+            Syntax = node.UnderlyingNode,
+            Location = Loc(node),
+            Value = new Identifier(negative ? "-" + digits : digits, Loc(node), token),
+        };
+    }
+
+    /// <summary>
     /// <c>a | f() | g()</c> nests to the left in the syntax tree; the bound tree has one node with
     /// all calls.
     /// </summary>
@@ -624,13 +711,76 @@ internal sealed class Binder
             Location = Loc(node),
             Name = GetId(name),
         };
-        foreach (var arg in Req(node.Arguments, node, "arguments").Arguments)
-        {
-            if (arg.Value is not null)
-                NotSupported(arg, "A named argument in a pipe call");
-            call.Args.Add(Expression(Req(arg.Expr, arg, "expr")));
-        }
+        call.Args.AddRange(PipeArguments(name.Text, Req(node.Arguments, node, "arguments").Arguments));
         return call;
+    }
+
+    /// <summary>
+    /// The arguments of a pipe call in the order of the parameters of the function: the
+    /// positional ones first, then the named ones at the place of their name. The arguments of an
+    /// unknown function stay in their order (the function is reported later).
+    /// </summary>
+    private List<IBoundExpression> PipeArguments(string function, IEnumerable<ArgumentSyntax> arguments)
+    {
+        var parameters = Functions.Registry.PipedFunctions.TryGetValue(function, out var func) ? func.Parameters : null;
+        var positional = new List<IBoundExpression>();
+        var named = new SortedDictionary<int, IBoundExpression>();
+        var namedSeen = false;
+        foreach (var arg in arguments)
+        {
+            var expr = Req(arg.Expr, arg, "expr");
+            if (arg.Value is null)
+            {
+                if (namedSeen)
+                    diagnostics.Error(DiagnosticCodes.Call, Loc(arg), "A positional argument can't follow a named argument.");
+                positional.Add(Expression(expr));
+                continue;
+            }
+            namedSeen = true;
+            var value = Expression(arg.Value);
+            if (expr is not NameRefSyntax { Arguments: null } nameRef)
+            {
+                diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(expr), "The name of an argument must be a plain name.");
+                // kept at its place, so the number of arguments is right
+                positional.Add(value);
+                continue;
+            }
+            var argName = GetId(nameRef.Name, nameRef, "name");
+            if (parameters is null)
+            {
+                positional.Add(value);
+                continue;
+            }
+            var index = IndexOf(parameters, argName.Text);
+            if (index < 0)
+                diagnostics.Error(DiagnosticCodes.Call, argName, parameters.Count == 0
+                    ? $"`{function}` takes no named arguments."
+                    : $"`{function}` has no argument `{argName.Text}`. Arguments: {string.Join(", ", parameters.Select(x => $"`{x}`"))}");
+            else if (index < positional.Count || named.ContainsKey(index))
+                diagnostics.Error(DiagnosticCodes.Call, argName, $"The argument `{argName.Text}` is given twice.");
+            else
+                named.Add(index, value);
+        }
+        var result = positional;
+        foreach (var pair in named)
+        {
+            if (pair.Key > result.Count)
+            {
+                diagnostics.Error(DiagnosticCodes.Call, pair.Value,
+                    $"The argument `{parameters![result.Count]}` is missing before `{parameters[pair.Key]}`.");
+                break;
+            }
+            result.Add(pair.Value);
+        }
+        return result;
+    }
+
+    private static int IndexOf(IReadOnlyList<string> list, string item)
+    {
+        for (var i = 0; i < list.Count; i++)
+            if (list[i] == item)
+                return i;
+        return -1;
     }
 
     /// <summary><c>expr</c> or <c>name = value</c></summary>
@@ -661,10 +811,16 @@ internal sealed class Binder
     private IBoundExpression Binary(BinarySyntax node)
     {
         var op = Req(node.Op, node, "op").Text;
-        if (op is "%" or "in")
-            return Unsupported(node, $"The operator `{op}`");
         var left = Expression(Req(node.Left, node, "left"));
         var right = Expression(Req(node.Right, node, "right"));
+        if (op is "in")
+            return new BoundIn
+            {
+                Syntax = node.UnderlyingNode,
+                Location = Loc(node),
+                Left = left,
+                Right = right,
+            };
         BoundExpression Comparison(CompOp compOp) => new BoundComparison
         {
             Syntax = node.UnderlyingNode,
@@ -695,6 +851,7 @@ internal sealed class Binder
             "-" => Other(BinaryOp.Sub),
             "*" => Other(BinaryOp.Mul),
             "/" => Other(BinaryOp.Div),
+            "%" => Other(BinaryOp.Mod),
             _ => throw new InvalidOperationException($"Unexpected binary operator {op}"),
         };
     }

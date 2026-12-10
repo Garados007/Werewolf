@@ -106,14 +106,22 @@ public static class DiagnosticCodes
     /// <summary>A statement without effect or an unused variable.</summary>
     public const string Unused = "W5L1901";
 
+    /// <summary>A doc comment at a place it doesn't document, or a link to an unknown element.</summary>
+    public const string DocComment = "W5L1902";
+
     /// <summary>An internal error of the compiler.</summary>
     public const string Internal = "W5L1999";
 }
 
-/// <summary>Collects the diagnostics of one compilation.</summary>
+/// <summary>
+/// Collects the diagnostics of one compilation. A diagnostic that is already in the bag (same
+/// code, place and message) is added once: the type passes visit some nodes twice.
+/// </summary>
 internal sealed class DiagnosticBag
 {
     private readonly List<LogicDiagnostic> list = [];
+
+    private readonly HashSet<LogicDiagnostic> seen = [];
 
     public bool HasErrors { get; private set; }
 
@@ -121,6 +129,8 @@ internal sealed class DiagnosticBag
 
     public void Add(LogicDiagnostic diagnostic)
     {
+        if (!seen.Add(diagnostic))
+            return;
         if (diagnostic.IsError)
             HasErrors = true;
         list.Add(diagnostic);

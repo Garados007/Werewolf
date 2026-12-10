@@ -43,7 +43,8 @@ scene Check {
         if length(@character | filter($x, has_not($x, label A))) == 3 {
             add($game, label Check_Filter_HasNot);
         }
-        if length(@character | filter($x, has_not($x, label A, label B))) == 4 {
+        // none of the labels: only the characters without a label
+        if length(@character | filter($x, has_not($x, label A, label B))) == 2 {
             add($game, label Check_Filter_HasNot2);
         }
         if length(@character | filter($x, has_character($x, character User))) == 3 {
@@ -64,6 +65,10 @@ scene Check {
         if length(@character | filter($x, has_not_character($x, character User3))) == 4 {
             add($game, label Check_Filter_NotChar3);
         }
+        // none of the types
+        if length(@character | filter($x, has_not_character($x, character User, character User2))) == 1 {
+            add($game, label Check_Filter_NotChar12);
+        }
         // pipe...
         if length(@character | has(label A)) == 2 {
             add($game, label Check_Piped_Has);
@@ -74,7 +79,7 @@ scene Check {
         if length(@character | has_not(label A)) == 3 {
             add($game, label Check_Piped_HasNot);
         }
-        if length(@character | has_not(label A, label B)) == 4 {
+        if length(@character | has_not(label A, label B)) == 2 {
             add($game, label Check_Piped_HasNot2);
         }
         if length(@character | has_character(character User)) == 3 {
@@ -95,6 +100,9 @@ scene Check {
         if length(@character | has_not_character(character User3)) == 4 {
             add($game, label Check_Piped_NotChar3);
         }
+        if length(@character | has_not_character(character User, character User2)) == 1 {
+            add($game, label Check_Piped_NotChar12);
+        }
         if empty(@character | filter($x, false)) {
             add($game, label Check_Empty);
         }
@@ -110,6 +118,7 @@ label Check_Filter_Char3 { target { mode } }
 label Check_Filter_NotChar1 { target { mode } }
 label Check_Filter_NotChar2 { target { mode } }
 label Check_Filter_NotChar3 { target { mode } }
+label Check_Filter_NotChar12 { target { mode } }
 label Check_Piped_Has { target { mode } }
 label Check_Piped_Has2 { target { mode } }
 label Check_Piped_HasNot { target { mode } }
@@ -120,4 +129,5 @@ label Check_Piped_Char3 { target { mode } }
 label Check_Piped_NotChar1 { target { mode } }
 label Check_Piped_NotChar2 { target { mode } }
 label Check_Piped_NotChar3 { target { mode } }
+label Check_Piped_NotChar12 { target { mode } }
 label Check_Empty { target { mode } }
