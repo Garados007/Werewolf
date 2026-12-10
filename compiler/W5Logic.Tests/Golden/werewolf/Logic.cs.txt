@@ -22,14 +22,14 @@ public sealed class Mode_BasicWerewolf : GameMode
     public override Phase? GetStartPhase(GameRoom game)
     {
         var phases = new List<Phase>();
-        if (BasicWerewolf.Phase_Night.IsStartPhase(game))
-            phases.Add(new BasicWerewolf.Phase_Night(game));
-        if (BasicWerewolf.Phase_Morning.IsStartPhase(game))
-            phases.Add(new BasicWerewolf.Phase_Morning(game));
-        if (BasicWerewolf.Phase_Day.IsStartPhase(game))
-            phases.Add(new BasicWerewolf.Phase_Day(game));
-        if (BasicWerewolf.Phase_Afternoon.IsStartPhase(game))
-            phases.Add(new BasicWerewolf.Phase_Afternoon(game));
+        if (global::Theme.werewolf.BasicWerewolf.Phase_Night.IsStartPhase(game))
+            phases.Add(new global::Theme.werewolf.BasicWerewolf.Phase_Night(game));
+        if (global::Theme.werewolf.BasicWerewolf.Phase_Morning.IsStartPhase(game))
+            phases.Add(new global::Theme.werewolf.BasicWerewolf.Phase_Morning(game));
+        if (global::Theme.werewolf.BasicWerewolf.Phase_Day.IsStartPhase(game))
+            phases.Add(new global::Theme.werewolf.BasicWerewolf.Phase_Day(game));
+        if (global::Theme.werewolf.BasicWerewolf.Phase_Afternoon.IsStartPhase(game))
+            phases.Add(new global::Theme.werewolf.BasicWerewolf.Phase_Afternoon(game));
         return phases.Count == 1 ? phases[0] : null;
     }
     private static readonly List<string> character = new()
@@ -67,91 +67,91 @@ public sealed class Mode_BasicWerewolf : GameMode
     public override Character? CreateCharacter(string name)
         => name switch
         {
-            "Villager" => new BasicWerewolf.Character_Villager(this),
-            "Werewolf" => new BasicWerewolf.Character_Werewolf(this),
-            "Amor" => new BasicWerewolf.Character_Amor(this),
-            "Angel" => new BasicWerewolf.Character_Angel(this),
-            "Girl" => new BasicWerewolf.Character_Girl(this),
-            "Healer" => new BasicWerewolf.Character_Healer(this),
-            "Hunter" => new BasicWerewolf.Character_Hunter(this),
-            "Idiot" => new BasicWerewolf.Character_Idiot(this),
-            "OldMan" => new BasicWerewolf.Character_OldMan(this),
-            "Oracle" => new BasicWerewolf.Character_Oracle(this),
-            "PureSoul" => new BasicWerewolf.Character_PureSoul(this),
-            "ScapeGoat" => new BasicWerewolf.Character_ScapeGoat(this),
-            "ThreeBrothers" => new BasicWerewolf.Character_ThreeBrothers(this),
-            "TwoSisters" => new BasicWerewolf.Character_TwoSisters(this),
-            "Witch" => new BasicWerewolf.Character_Witch(this),
-            "Flutist" => new BasicWerewolf.Character_Flutist(this),
+            "Villager" => new global::Theme.werewolf.BasicWerewolf.Character_Villager(this),
+            "Werewolf" => new global::Theme.werewolf.BasicWerewolf.Character_Werewolf(this),
+            "Amor" => new global::Theme.werewolf.BasicWerewolf.Character_Amor(this),
+            "Angel" => new global::Theme.werewolf.BasicWerewolf.Character_Angel(this),
+            "Girl" => new global::Theme.werewolf.BasicWerewolf.Character_Girl(this),
+            "Healer" => new global::Theme.werewolf.BasicWerewolf.Character_Healer(this),
+            "Hunter" => new global::Theme.werewolf.BasicWerewolf.Character_Hunter(this),
+            "Idiot" => new global::Theme.werewolf.BasicWerewolf.Character_Idiot(this),
+            "OldMan" => new global::Theme.werewolf.BasicWerewolf.Character_OldMan(this),
+            "Oracle" => new global::Theme.werewolf.BasicWerewolf.Character_Oracle(this),
+            "PureSoul" => new global::Theme.werewolf.BasicWerewolf.Character_PureSoul(this),
+            "ScapeGoat" => new global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat(this),
+            "ThreeBrothers" => new global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers(this),
+            "TwoSisters" => new global::Theme.werewolf.BasicWerewolf.Character_TwoSisters(this),
+            "Witch" => new global::Theme.werewolf.BasicWerewolf.Character_Witch(this),
+            "Flutist" => new global::Theme.werewolf.BasicWerewolf.Character_Flutist(this),
             _ => null,
         };
 
     public override string? GetCharacterName(Type type)
     {
-        if (type == typeof(BasicWerewolf.Character_Villager))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Villager))
             return "Villager";
-        if (type == typeof(BasicWerewolf.Character_Werewolf))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Werewolf))
             return "Werewolf";
-        if (type == typeof(BasicWerewolf.Character_Amor))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Amor))
             return "Amor";
-        if (type == typeof(BasicWerewolf.Character_Angel))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Angel))
             return "Angel";
-        if (type == typeof(BasicWerewolf.Character_Girl))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Girl))
             return "Girl";
-        if (type == typeof(BasicWerewolf.Character_Healer))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Healer))
             return "Healer";
-        if (type == typeof(BasicWerewolf.Character_Hunter))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Hunter))
             return "Hunter";
-        if (type == typeof(BasicWerewolf.Character_Idiot))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Idiot))
             return "Idiot";
-        if (type == typeof(BasicWerewolf.Character_OldMan))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_OldMan))
             return "OldMan";
-        if (type == typeof(BasicWerewolf.Character_Oracle))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Oracle))
             return "Oracle";
-        if (type == typeof(BasicWerewolf.Character_PureSoul))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_PureSoul))
             return "PureSoul";
-        if (type == typeof(BasicWerewolf.Character_ScapeGoat))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat))
             return "ScapeGoat";
-        if (type == typeof(BasicWerewolf.Character_ThreeBrothers))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers))
             return "ThreeBrothers";
-        if (type == typeof(BasicWerewolf.Character_TwoSisters))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_TwoSisters))
             return "TwoSisters";
-        if (type == typeof(BasicWerewolf.Character_Witch))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Witch))
             return "Witch";
-        if (type == typeof(BasicWerewolf.Character_Flutist))
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Flutist))
             return "Flutist";
         return null;
     }
 
     public override IEnumerable<WinConditionCheck> GetWinConditions()
     {
-        yield return BasicWerewolf.Win_Empty.Check;
-        yield return BasicWerewolf.Win_FlutistWin.Check;
-        yield return BasicWerewolf.Win_OnlyVillager.Check;
-        yield return BasicWerewolf.Win_OnlyWolves.Check;
-        yield return BasicWerewolf.Win_LoveWins.Check;
-        yield return BasicWerewolf.Win_AngelWon.Check;
+        yield return global::Theme.werewolf.BasicWerewolf.Win_Empty.Check;
+        yield return global::Theme.werewolf.BasicWerewolf.Win_FlutistWin.Check;
+        yield return global::Theme.werewolf.BasicWerewolf.Win_OnlyVillager.Check;
+        yield return global::Theme.werewolf.BasicWerewolf.Win_OnlyWolves.Check;
+        yield return global::Theme.werewolf.BasicWerewolf.Win_LoveWins.Check;
+        yield return global::Theme.werewolf.BasicWerewolf.Win_AngelWon.Check;
     }
 
     public override bool IsEnabled()
     {
         return Game is not null
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Villager) || BasicWerewolf.Character_Villager.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Werewolf) || BasicWerewolf.Character_Werewolf.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Amor) || BasicWerewolf.Character_Amor.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Angel) || BasicWerewolf.Character_Angel.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Girl) || BasicWerewolf.Character_Girl.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Healer) || BasicWerewolf.Character_Healer.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Hunter) || BasicWerewolf.Character_Hunter.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Idiot) || BasicWerewolf.Character_Idiot.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_OldMan) || BasicWerewolf.Character_OldMan.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Oracle) || BasicWerewolf.Character_Oracle.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_PureSoul) || BasicWerewolf.Character_PureSoul.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_ScapeGoat) || BasicWerewolf.Character_ScapeGoat.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_ThreeBrothers) || BasicWerewolf.Character_ThreeBrothers.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_TwoSisters) || BasicWerewolf.Character_TwoSisters.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Witch) || BasicWerewolf.Character_Witch.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is BasicWerewolf.Character_Flutist) || BasicWerewolf.Character_Flutist.IsEnabled(Game));
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Villager) || global::Theme.werewolf.BasicWerewolf.Character_Villager.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Werewolf) || global::Theme.werewolf.BasicWerewolf.Character_Werewolf.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Amor) || global::Theme.werewolf.BasicWerewolf.Character_Amor.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Angel) || global::Theme.werewolf.BasicWerewolf.Character_Angel.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Girl) || global::Theme.werewolf.BasicWerewolf.Character_Girl.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Healer) || global::Theme.werewolf.BasicWerewolf.Character_Healer.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Hunter) || global::Theme.werewolf.BasicWerewolf.Character_Hunter.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Idiot) || global::Theme.werewolf.BasicWerewolf.Character_Idiot.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_OldMan) || global::Theme.werewolf.BasicWerewolf.Character_OldMan.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Oracle) || global::Theme.werewolf.BasicWerewolf.Character_Oracle.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_PureSoul) || global::Theme.werewolf.BasicWerewolf.Character_PureSoul.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat) || global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers) || global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_TwoSisters) || global::Theme.werewolf.BasicWerewolf.Character_TwoSisters.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Witch) || global::Theme.werewolf.BasicWerewolf.Character_Witch.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Flutist) || global::Theme.werewolf.BasicWerewolf.Character_Flutist.IsEnabled(Game));
     }
     public override bool CheckRoleUsage(string character, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
@@ -165,37 +165,37 @@ public sealed class Mode_BasicWerewolf : GameMode
         switch (character)
         {
             case "Villager":
-                return BasicWerewolf.Character_Villager.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Villager.ValidUsage(ref count, oldCount, out error);
             case "Werewolf":
-                return BasicWerewolf.Character_Werewolf.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Werewolf.ValidUsage(ref count, oldCount, out error);
             case "Amor":
-                return BasicWerewolf.Character_Amor.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Amor.ValidUsage(ref count, oldCount, out error);
             case "Angel":
-                return BasicWerewolf.Character_Angel.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Angel.ValidUsage(ref count, oldCount, out error);
             case "Girl":
-                return BasicWerewolf.Character_Girl.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Girl.ValidUsage(ref count, oldCount, out error);
             case "Healer":
-                return BasicWerewolf.Character_Healer.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Healer.ValidUsage(ref count, oldCount, out error);
             case "Hunter":
-                return BasicWerewolf.Character_Hunter.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Hunter.ValidUsage(ref count, oldCount, out error);
             case "Idiot":
-                return BasicWerewolf.Character_Idiot.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Idiot.ValidUsage(ref count, oldCount, out error);
             case "OldMan":
-                return BasicWerewolf.Character_OldMan.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_OldMan.ValidUsage(ref count, oldCount, out error);
             case "Oracle":
-                return BasicWerewolf.Character_Oracle.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Oracle.ValidUsage(ref count, oldCount, out error);
             case "PureSoul":
-                return BasicWerewolf.Character_PureSoul.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_PureSoul.ValidUsage(ref count, oldCount, out error);
             case "ScapeGoat":
-                return BasicWerewolf.Character_ScapeGoat.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat.ValidUsage(ref count, oldCount, out error);
             case "ThreeBrothers":
-                return BasicWerewolf.Character_ThreeBrothers.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers.ValidUsage(ref count, oldCount, out error);
             case "TwoSisters":
-                return BasicWerewolf.Character_TwoSisters.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_TwoSisters.ValidUsage(ref count, oldCount, out error);
             case "Witch":
-                return BasicWerewolf.Character_Witch.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Witch.ValidUsage(ref count, oldCount, out error);
             case "Flutist":
-                return BasicWerewolf.Character_Flutist.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Flutist.ValidUsage(ref count, oldCount, out error);
             default:
                 error = null;
                 return true;

@@ -701,7 +701,7 @@ public partial class CompilationTest
         CSharpCheck.Compiles(code);
         IsFalse(code.Contains("Phase_A", StringComparison.Ordinal), code);
         IsFalse(code.Contains("Event_E", StringComparison.Ordinal), code);
-        StringAssert.Contains(code, "typeof(X.Event_F)");
+        StringAssert.Contains(code, "typeof(global::Test.X.Event_F)");
         AreEqual("P", string.Join(" ", result.Info!.Phases));
         AreEqual("F", string.Join(" ", result.Info.Events));
         AreEqual("M", string.Join(" ", result.Info.Labels.Keys));

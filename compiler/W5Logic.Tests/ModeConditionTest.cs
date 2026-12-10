@@ -81,8 +81,8 @@ public class ModeConditionTest
         var code = result.Code.Single().Text;
         CSharpCheck.Compiles(code);
         StringAssert.Contains(code, "namespace Test\n{\npublic sealed class Mode_A : GameMode");
-        StringAssert.Contains(code, "\"C\" => new A.Character_C(this),");
-        StringAssert.Contains(code, "\"C\" => new B.Character_C(this),");
+        StringAssert.Contains(code, "\"C\" => new global::Test.A.Character_C(this),");
+        StringAssert.Contains(code, "\"C\" => new global::Test.B.Character_C(this),");
         StringAssert.Contains(ModeCode(code, "A"), "public sealed class Character_C");
         StringAssert.Contains(ModeCode(code, "B"), "public sealed class Character_C");
         AreEqual("A B", string.Join(" ", result.Info!.RealModes.Keys));
@@ -276,6 +276,7 @@ public class ModeConditionTest
     [DataRow("mode System { }", "System", "the generated code uses the name `System`")]
     [DataRow("mode Werewolf { }", "Werewolf", "the generated code uses the name `Werewolf`")]
     [DataRow("mode class { }", "class", "can't have the name of a C# keyword")]
+    [DataRow("mode __arglist { }", "__arglist", "can't have the name of a C# keyword")]
     [DataRow("mode B { }\nmode Mode_B { }", "Mode_B", "the generated code uses the name `Mode_B`")]
     public void ReportsModeNamesThatCantBeANamespace(string modes, string name, string message)
     {
@@ -293,6 +294,27 @@ public class ModeConditionTest
     public void ModeNamesTheCodeDoesNotUseCompile()
     {
         var result = Compile(Phase + "character C { }\nmode step { character { C } }\nmode Plain { }\n");
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
+    /// <summary>
+    /// Names of members, parameters and locals of the mode class: the mode class names the
+    /// classes of a mode with the full namespace.
+    /// </summary>
+    [TestMethod]
+    [DataRow("Users", "LanguageTheme", "ToString")]
+    [DataRow("phases", "game", "events", "_")]
+    [DataRow("type", "count", "error", "name")]
+    public void ModeNamesOfMembersOfTheModeClassCompile(params string[] names)
+    {
+        var text = Phase + "character C { }\nwin W { func check { false } }\nevent E { target now { step s { } } }\n"
+            + string.Concat(names.Select(x => $"mode {x} {{ character {{ C }} win {{ W }} }}\n"));
+        var result = Compile(text);
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code.Single().Text);
+
+        result = Compilation.Compile([("a.w5logic", text)]);
         AreEqual("", Format(result));
         CSharpCheck.Compiles(result.Code.Single().Text);
     }

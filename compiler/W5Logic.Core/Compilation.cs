@@ -295,7 +295,12 @@ public static class Compilation
         var unqualified = new Output();
         foreach (var (mode, program) in runs)
         {
-            new Emitter(program).WriteMode(modeClasses, mode, mode.Name.Text + ".");
+            // fully qualified: a member, parameter or local of the mode class can have the name
+            // of a mode
+            var qualifier = options.Namespace is null
+                ? $"global::{mode.Name.Text}."
+                : $"global::{options.Namespace}.{mode.Name.Text}.";
+            new Emitter(program).WriteMode(modeClasses, mode, qualifier);
             new Emitter(program).WriteMode(unqualified, mode, "");
         }
         var elements = runs.Select(x =>

@@ -22,8 +22,8 @@ public sealed class Mode_Classic : GameMode
     public override Phase? GetStartPhase(GameRoom game)
     {
         var phases = new List<Phase>();
-        if (Classic.Phase_Day.IsStartPhase(game))
-            phases.Add(new Classic.Phase_Day(game));
+        if (global::Test.Logic.Basic.RealModes.Classic.Phase_Day.IsStartPhase(game))
+            phases.Add(new global::Test.Logic.Basic.RealModes.Classic.Phase_Day(game));
         return phases.Count == 1 ? phases[0] : null;
     }
     private static readonly List<string> character = new()
@@ -47,16 +47,16 @@ public sealed class Mode_Classic : GameMode
     public override Character? CreateCharacter(string name)
         => name switch
         {
-            "Villager" => new Classic.Character_Villager(this),
-            "Wolf" => new Classic.Character_Wolf(this),
+            "Villager" => new global::Test.Logic.Basic.RealModes.Classic.Character_Villager(this),
+            "Wolf" => new global::Test.Logic.Basic.RealModes.Classic.Character_Wolf(this),
             _ => null,
         };
 
     public override string? GetCharacterName(Type type)
     {
-        if (type == typeof(Classic.Character_Villager))
+        if (type == typeof(global::Test.Logic.Basic.RealModes.Classic.Character_Villager))
             return "Villager";
-        if (type == typeof(Classic.Character_Wolf))
+        if (type == typeof(global::Test.Logic.Basic.RealModes.Classic.Character_Wolf))
             return "Wolf";
         return null;
     }
@@ -69,8 +69,8 @@ public sealed class Mode_Classic : GameMode
     public override bool IsEnabled()
     {
         return Game is not null
-            && (!Game.AllCharacters.Any(x => x is Classic.Character_Villager) || Classic.Character_Villager.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is Classic.Character_Wolf) || Classic.Character_Wolf.IsEnabled(Game));
+            && (!Game.AllCharacters.Any(x => x is global::Test.Logic.Basic.RealModes.Classic.Character_Villager) || global::Test.Logic.Basic.RealModes.Classic.Character_Villager.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Test.Logic.Basic.RealModes.Classic.Character_Wolf) || global::Test.Logic.Basic.RealModes.Classic.Character_Wolf.IsEnabled(Game));
     }
     public override bool CheckRoleUsage(string character, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
@@ -84,9 +84,9 @@ public sealed class Mode_Classic : GameMode
         switch (character)
         {
             case "Villager":
-                return Classic.Character_Villager.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Classic.Character_Villager.ValidUsage(ref count, oldCount, out error);
             case "Wolf":
-                return Classic.Character_Wolf.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Classic.Character_Wolf.ValidUsage(ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -103,8 +103,8 @@ public sealed class Mode_Lovers : GameMode
     public override Phase? GetStartPhase(GameRoom game)
     {
         var phases = new List<Phase>();
-        if (Lovers.Phase_Day.IsStartPhase(game))
-            phases.Add(new Lovers.Phase_Day(game));
+        if (global::Test.Logic.Basic.RealModes.Lovers.Phase_Day.IsStartPhase(game))
+            phases.Add(new global::Test.Logic.Basic.RealModes.Lovers.Phase_Day(game));
         return phases.Count == 1 ? phases[0] : null;
     }
     private static readonly List<string> character = new()
@@ -129,19 +129,19 @@ public sealed class Mode_Lovers : GameMode
     public override Character? CreateCharacter(string name)
         => name switch
         {
-            "Lover" => new Lovers.Character_Lover(this),
-            "Villager" => new Lovers.Character_Villager(this),
-            "Wolf" => new Lovers.Character_Wolf(this),
+            "Lover" => new global::Test.Logic.Basic.RealModes.Lovers.Character_Lover(this),
+            "Villager" => new global::Test.Logic.Basic.RealModes.Lovers.Character_Villager(this),
+            "Wolf" => new global::Test.Logic.Basic.RealModes.Lovers.Character_Wolf(this),
             _ => null,
         };
 
     public override string? GetCharacterName(Type type)
     {
-        if (type == typeof(Lovers.Character_Lover))
+        if (type == typeof(global::Test.Logic.Basic.RealModes.Lovers.Character_Lover))
             return "Lover";
-        if (type == typeof(Lovers.Character_Villager))
+        if (type == typeof(global::Test.Logic.Basic.RealModes.Lovers.Character_Villager))
             return "Villager";
-        if (type == typeof(Lovers.Character_Wolf))
+        if (type == typeof(global::Test.Logic.Basic.RealModes.Lovers.Character_Wolf))
             return "Wolf";
         return null;
     }
@@ -154,9 +154,9 @@ public sealed class Mode_Lovers : GameMode
     public override bool IsEnabled()
     {
         return Game is not null
-            && (!Game.AllCharacters.Any(x => x is Lovers.Character_Lover) || Lovers.Character_Lover.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is Lovers.Character_Villager) || Lovers.Character_Villager.IsEnabled(Game))
-            && (!Game.AllCharacters.Any(x => x is Lovers.Character_Wolf) || Lovers.Character_Wolf.IsEnabled(Game));
+            && (!Game.AllCharacters.Any(x => x is global::Test.Logic.Basic.RealModes.Lovers.Character_Lover) || global::Test.Logic.Basic.RealModes.Lovers.Character_Lover.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Test.Logic.Basic.RealModes.Lovers.Character_Villager) || global::Test.Logic.Basic.RealModes.Lovers.Character_Villager.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Test.Logic.Basic.RealModes.Lovers.Character_Wolf) || global::Test.Logic.Basic.RealModes.Lovers.Character_Wolf.IsEnabled(Game));
     }
     public override bool CheckRoleUsage(string character, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
@@ -170,11 +170,11 @@ public sealed class Mode_Lovers : GameMode
         switch (character)
         {
             case "Lover":
-                return Lovers.Character_Lover.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Lovers.Character_Lover.ValidUsage(ref count, oldCount, out error);
             case "Villager":
-                return Lovers.Character_Villager.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Lovers.Character_Villager.ValidUsage(ref count, oldCount, out error);
             case "Wolf":
-                return Lovers.Character_Wolf.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Lovers.Character_Wolf.ValidUsage(ref count, oldCount, out error);
             default:
                 error = null;
                 return true;

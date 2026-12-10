@@ -78,8 +78,9 @@ internal sealed class Emitter(BoundProgram program)
 
     /// <summary>
     /// The class of a real mode. <paramref name="qualifier"/> is put before the names of the
-    /// classes of its elements (their namespace relative to the one of the mode class, with a
-    /// final <c>.</c>).
+    /// classes of its elements (their namespace with a final <c>.</c>, e.g.
+    /// <c>global::Theme.werewolf.Classic.</c>; empty for the elements in the namespace of the
+    /// mode class).
     /// </summary>
     public void WriteMode(Output output, ModeSymbol symbol, string qualifier)
     {
