@@ -16,8 +16,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0" PrivateAssets="all" />
-    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" PrivateAssets="all" />
+    <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all" />
     <!-- loaded next to the generator as analyzers of their own (see W5Logic.Generator.props) -->
     <ProjectReference Include="..\W5Logic.Core\W5Logic.Core.csproj" PrivateAssets="all" />
   </ItemGroup>
