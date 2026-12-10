@@ -36,7 +36,11 @@ public sealed class Info
 
     /// <summary>The elements of the real mode <paramref name="mode"/>; all elements of the group if it has no entry.</summary>
     public ModeInfo ForMode(string mode)
-        => RealModes.TryGetValue(mode, out var info) ? info : new ModeInfo
+        => RealModes.TryGetValue(mode, out var info) ? info : AllElements();
+
+    /// <summary>All elements of the group.</summary>
+    public ModeInfo AllElements()
+        => new()
         {
             PlayerNotification = PlayerNotification,
             Labels = Labels,

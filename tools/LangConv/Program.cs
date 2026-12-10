@@ -5,7 +5,7 @@ namespace LangConv;
 
 internal sealed record Configuration
 {
-    [Option('d', "directory", HelpText = "The path of the language directory (content/lang). This holds all the target files and the yml source files of the game texts as well. The modes are read from ../../modes: the texts of a group in modes/<group>/lang, of a real mode in modes/<group>/lang/<Mode> (with mode.yml), the images in modes/<group>/img and modes/<group>/img/<Mode>; the images are copied to ../img.")]
+    [Option('d', "directory", HelpText = "The path of the language directory (content/lang). This holds all the target files and the yml source files of the game texts as well. The modes are read from ../../modes: the texts of a group in modes/<group>/lang, of a real mode in modes/<group>/lang/<Mode> (with mode.yml), the images in modes/<group>/img and modes/<group>/img/<Mode> (a mode can't be named roles, stage or icons); the images are copied to ../img. A schema.json for the texts is written into modes/<group>/lang (all elements of the group) and into each mode folder (the elements of the mode).")]
     public DirectoryInfo Directory { get; set; } = new(Environment.CurrentDirectory);
 
     [Option('m', "mode", HelpText = "A mode information file. The mode group key is derived from the file name.")]
@@ -153,6 +153,10 @@ public static class Program
                 continue;
             foreach (var mode in lang.EnumerateDirectories().OrderBy(x => x.Name, StringComparer.Ordinal))
             {
+                // the images of a mode are in img/<Mode>, next to the image folders of the group
+                if (imageFolders.Any(x => string.Equals(x.From, mode.Name, StringComparison.OrdinalIgnoreCase)))
+                    throw new AbortException(AbortCode.ValidationError,
+                        $"The mode {group.Name}/{mode.Name} can't have this name: modes/{group.Name}/img/{mode.Name} is the folder of the {mode.Name.ToLowerInvariant()} images of the group (reserved names: {string.Join(", ", imageFolders.Select(x => x.From))}). Rename the mode.");
                 var id = config.ModePackagePattern.Replace("{package}", group.Name).Replace("{mode}", mode.Name);
                 var images = new DirectoryInfo(Path.Combine(group.FullName, "img"));
                 result.Add(new ModeSource(id, group.Name, mode.Name, lang, mode, images,
@@ -306,6 +310,8 @@ public static class Program
     private static LangNode? LangGame;
     private static readonly Dictionary<string, Dictionary<string, LangNode>> LangModes = [];
     private static readonly Dictionary<string, DirectoryInfo> ModeLangDirectories = [];
+    /// <summary>The folder of the shared texts of each mode group (<c>modes/&lt;group&gt;/lang</c>).</summary>
+    private static readonly Dictionary<string, DirectoryInfo> GroupLangDirectories = [];
     private static readonly object lockObject = new();
 
     private static Data? GetData(Configuration config)
@@ -325,7 +331,7 @@ public static class Program
                 ).Select(y => y.Value).Append(LangGame)
             )
         );
-        return new Data(config, infos, LangIndex, LangGame, LangModes, modeTrees, ModeLangDirectories);
+        return new Data(config, infos, LangIndex, LangGame, LangModes, modeTrees, ModeLangDirectories, GroupLangDirectories);
     }
 
     private static readonly System.Text.Json.JsonSerializerOptions jsonSerializerOptions = new()
@@ -389,6 +395,7 @@ public static class Program
         {
             LangModes.Add(source.Id, result);
             ModeLangDirectories.Add(source.Id, source.Lang);
+            GroupLangDirectories.TryAdd(source.Group, source.SharedLang);
         }
     }
 
