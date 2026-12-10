@@ -122,23 +122,26 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
 
     /// <summary>
     /// Runs the invariants of the mode at a stable point (see the class) and keeps the failures
-    /// that are new in this step.
+    /// that are new in this step. An invariant that throws is a failure of its own (see
+    /// <see cref="InvariantReport.Run"/>); an exception outside of them keeps the failures found
+    /// before it.
     /// </summary>
     /// <param name="point">the stable point, e.g. <c>after the vote of anna</c></param>
     private void CheckInvariants(string point)
     {
         var report = new InvariantReport((_, character)
             => game.TryGetId(character) is { } id && playerNames.TryGetValue(id, out var name) ? name : "?");
+        List<string> failures;
         try
         {
             game.Theme!.CheckInvariants(game, report);
+            failures = [.. report.Failures.Select(x => x.ToString())];
         }
         catch (Exception e)
         {
-            invariantFailures.Add($"the invariants threw {e.GetType().Name} {point}: {e.Message}\n{e.StackTrace}");
-            return;
+            failures = [.. report.Failures.Select(x => x.ToString()), $"the invariants threw {e.GetType().Name}: {e.Message}"];
         }
-        foreach (var failure in report.Failures.Select(x => x.ToString()))
+        foreach (var failure in failures)
             if (invariantFailuresSeen.Add(failure))
                 invariantFailures.Add($"{point}: {failure.Replace("\n", "\n  ", StringComparison.Ordinal)}");
     }

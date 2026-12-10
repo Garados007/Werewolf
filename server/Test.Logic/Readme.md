@@ -101,7 +101,7 @@ failed at, the invariant, the w5logic file and line, the message and the argumen
 
 ```text
 invariants.yml(12): step 2 (vote Wait by alice for Skip) failed (Main):
-  - after the vote of alice in Wait: invariant NobodySkips (invariants.w5logic:169): nobody skips
+  - after the vote of alice in Wait: invariant NobodySkips (invariants.w5logic:185): nobody skips
       voting = Wait (voters: alice, dave; votes: alice → Skip)
       voter = alice (Villager, enabled, labels: [])
 state after the step:
@@ -112,5 +112,9 @@ state after the step:
 A voting that the vote finished is gone from `@voting` at the next stable point, so an
 invariant sees the choices of open votings only.
 
-Characters show their player name, role, `enabled`/`disabled` and labels. The engine checks
-(the rules of `Werewolf.Theme.Base` itself) stay C# tests in `Engine`.
+Characters show their player name, role, `enabled`/`disabled` and labels; a collection of
+characters is sorted by that text. An invariant that throws fails with `threw <exception>` and
+the first line of the stack trace, and the other invariants still run; arguments of an
+`assert` that throw are reported in place of the arguments. `$game_over` is true only after the
+game ended (false before the start). The engine checks (the rules of `Werewolf.Theme.Base`
+itself) stay C# tests in `Engine`.
