@@ -1,0 +1,90 @@
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'if_let_else_if'
+      Block [1]
+        OpenBraceToken '{'
+        BlockExpressionStatement [0]
+          If [0]
+            IfKeyword 'if'
+            LetCondition [0]
+              LetKeyword 'let'
+              Variable [0] '$x'
+              EqualsToken '='
+              NameRef [1]
+                Name [0] 'f'
+                Arguments [1]
+                  OpenParenToken '('
+                  CloseParenToken ')'
+            Block [1]
+              OpenBraceToken '{'
+              ExpressionStatement [0]
+                IntegerLiteral [0]
+                  Integer [0] '1'
+              CloseBraceToken '}'
+            Else [2]
+              ElseKeyword 'else'
+              If [1]
+                IfKeyword 'if'
+                VariableRef [0]
+                  Variable [0] '$y'
+                Block [1]
+                  OpenBraceToken '{'
+                  ExpressionStatement [0]
+                    IntegerLiteral [0]
+                      Integer [0] '2'
+                  CloseBraceToken '}'
+                Else [2]
+                  ElseKeyword 'else'
+                  Block [0]
+                    OpenBraceToken '{'
+                    ExpressionStatement [0]
+                      IntegerLiteral [0]
+                        Integer [0] '3'
+                    CloseBraceToken '}'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'if_value'
+      Block [1]
+        OpenBraceToken '{'
+        CondStatement [0]
+          HashIf '#if'
+          OpenParenToken '('
+          NameRef [0]
+            Name [0] 'a'
+          CloseParenToken ')'
+          ExpressionStatement [1]
+            IntegerLiteral [0]
+              Integer [0] '1'
+          CondStatementElse [2]
+            HashElse '#else'
+            ExpressionStatement [0]
+              IntegerLiteral [0]
+                Integer [0] '2'
+          HashEnd '#end'
+        CloseBraceToken '}'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'notify_sequence'
+      Block [1]
+        OpenBraceToken '{'
+        Notify [0]
+          NotifyKeyword 'notify'
+          SequenceKeyword [1] 'sequence'
+          Name [2] 'S'
+          String [0] '"x"'
+          SemicolonToken ';'
+        Notify [0]
+          NotifyKeyword 'notify'
+          SequenceKeyword [1] 'sequence'
+          Name [2] 'S'
+          Variable [0] '$v'
+          SemicolonToken ';'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

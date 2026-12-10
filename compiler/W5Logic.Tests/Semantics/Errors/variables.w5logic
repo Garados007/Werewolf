@@ -1,0 +1,22 @@
+// errors with variables: unknown, reserved, redefined
+character C {
+    func create {
+        notify $missing;
+        let $game = 1;
+        let $_x = 1;
+        notify $_y;
+        let $a = 1;
+        if true {
+            let $a = "text";
+        }
+        let $o = @character | get(0);
+        if let $o2 = $o {
+            let $o2 = $this;
+            notify character N({ $o2 });
+        }
+        for let $this = @character {
+            enabled($this, true);
+        }
+        notify character N2({ $a });
+    }
+}

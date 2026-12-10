@@ -1,0 +1,4 @@
+mode M {
+    func f { 1 }
+    character { A }
+}

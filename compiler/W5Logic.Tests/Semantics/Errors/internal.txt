@@ -1,0 +1,2 @@
+error W5L1999: Internal compiler error: Index was out of range. Must be non-negative and less than the size of the collection. (Parameter 'index')
+internal.w5logic(4,31): error W5L1301: two arguments expected

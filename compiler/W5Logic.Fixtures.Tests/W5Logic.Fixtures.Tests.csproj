@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The compiler fixtures: every folder Basic/<Name> has a small logic (*.w5logic) and tests that
+    play it. The source generator compiles each folder as its own mode group <Name> into the
+    namespace Test.Logic.Basic.<Name> (the golden tests of W5Logic.Tests compare the same code).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!-- the generated logic is visible under obj/generated (and in the IDE under Analyzers) -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+  </PropertyGroup>
+
+  <Import Project="..\W5Logic.Generator\W5Logic.Generator.props" />
+
+  <ItemGroup>
+    <!-- one mode group per fixture folder: its name is the first folder below Basic -->
+    <AdditionalFiles Include="Basic\*\**\*.w5logic">
+      <ModeGroup>$([System.String]::Copy('%(RecursiveDir)').Replace('/', '\').Split('\')[0])</ModeGroup>
+      <W5LogicNamespace>Test.Logic.Basic.%(ModeGroup)</W5LogicNamespace>
+    </AdditionalFiles>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" Version="10.1.1" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\server\Test.Tools\Tools.csproj" />
+    <ProjectReference Include="..\..\server\Werewolf.Theme.Base\Werewolf.Theme.Base.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+    <Using Static="True" Include="Microsoft.VisualStudio.TestTools.UnitTesting.Assert" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    Import this file to compile the *.w5logic files of a project with the source generator:
+
+      <Import Project="path/to/compiler/W5Logic.Generator/W5Logic.Generator.props" />
+      <AdditionalFiles Include="logic/**/*.w5logic" ModeGroup="werewolf" />
+
+    Item metadata of the AdditionalFiles:
+      ModeGroup         the files of one group are compiled together into <group>.Logic.g.cs
+                        (default: one group for all files)
+      W5LogicNamespace  the namespace of the generated code (default: the property
+                        W5LogicNamespace, else RootNamespace); equal for all files of a group
+
+    A generator project reference does not load the generator's dependencies into the compiler,
+    so W5Logic.Core, W5Logic.Syntax and LogicTools (its netstandard2.0 build) are analyzer
+    references of their own. None of them is referenced by the compiled assembly.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="$(MSBuildThisFileDirectory)W5Logic.Generator.csproj"
+      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../W5Logic.Core/W5Logic.Core.csproj"
+      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../W5Logic.Syntax/W5Logic.Syntax.csproj"
+      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../LogicTools/LogicTools.csproj"
+      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all"
+      SetTargetFramework="TargetFramework=netstandard2.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="ModeGroup" />
+    <CompilerVisibleItemMetadata Include="AdditionalFiles" MetadataName="W5LogicNamespace" />
+    <CompilerVisibleProperty Include="W5LogicNamespace" />
+    <CompilerVisibleProperty Include="RootNamespace" />
+  </ItemGroup>
+</Project>

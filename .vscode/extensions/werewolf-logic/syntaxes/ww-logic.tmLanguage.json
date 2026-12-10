@@ -3,6 +3,12 @@
   "name": "Werewolf Logic",
   "patterns": [
     {
+      "include": "#pragma"
+    },
+    {
+      "include": "#topLevelCode"
+    },
+    {
       "include": "#firstLevel"
     },
     {
@@ -14,11 +20,60 @@
   ],
   "repository": {
     "comment": {
-      "name": "comment.line.double-slash",
-      "match": "//[^\\r\\n]*"
+      "patterns": [
+        {
+          "name": "comment.line.documentation.ww-logic",
+          "match": "///[^\\r\\n]*"
+        },
+        {
+          "name": "comment.line.double-slash.ww-logic",
+          "match": "//[^\\r\\n]*"
+        },
+        {
+          "name": "comment.block.ww-logic",
+          "begin": "/\\*",
+          "end": "\\*/"
+        }
+      ]
+    },
+    "pragma": {
+      "match": "(#else|#end|#if)(?!\\w)",
+      "name": "keyword.control.directive"
+    },
+    "topLevelCode": {
+      "begin": "\\b(?:(template)\\s+(func)|(invariant))\\b",
+      "beginCaptures": {
+        "1": {
+          "name": "storage.modifier"
+        },
+        "2": {
+          "name": "keyword.other"
+        },
+        "3": {
+          "name": "keyword.other"
+        }
+      },
+      "end": "(?<=\\})",
+      "name": "meta.top-level-code.ww-logic",
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#nestedBlock"
+        },
+        {
+          "match": "(\\$\\w+)\\b",
+          "name": "variable.parameter"
+        },
+        {
+          "match": "\\b(\\w+)\\b",
+          "name": "entity.name.function"
+        }
+      ]
     },
     "firstLevel": {
-      "begin": "\\b(?:(abstract)|(mode|phase|scene|label|character|voting|option|win|sequence|event))\\b",
+      "begin": "\\b(?:(abstract)|(character|event|label|mode|option|phase|scene|sequence|voting|win))\\b",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier"
@@ -37,7 +92,7 @@
           "include": "#firstLevelBlock"
         },
         {
-          "match": "\\b(mode|phase|scene|label|character|voting|option|win|sequence|event)\\b",
+          "match": "\\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\\b",
           "name": "storage.type"
         },
         {
@@ -158,9 +213,12 @@
         },
         {
           "name": "meta.func.ww-logic",
-          "begin": "\\b(func|step)\\b",
+          "begin": "\\b(?:(template|auto)\\s+)?(func|step)\\b",
           "beginCaptures": {
             "1": {
+              "name": "storage.modifier"
+            },
+            "2": {
               "name": "keyword.other"
             }
           },
@@ -173,6 +231,10 @@
           "patterns": [
             {
               "include": "#comment"
+            },
+            {
+              "match": "(\\$\\w+)\\b",
+              "name": "variable.parameter"
             },
             {
               "match": "\\b(\\w+)\\b",
@@ -271,6 +333,10 @@
               ]
             }
           ]
+        },
+        {
+          "match": "\\b(after|auto|before|bool|int|step|string|target|with)\\b",
+          "name": "keyword.other"
         }
       ]
     },
@@ -299,6 +365,13 @@
           "include": "#strings"
         },
         {
+          "include": "#pragma"
+        },
+        {
+          "match": "(#\\w+)\\b",
+          "name": "entity.name.function.template.ww-logic"
+        },
+        {
           "match": "(\\$\\w+)\\b",
           "name": "variable.parameter"
         },
@@ -311,11 +384,23 @@
           "name": "variable.other"
         },
         {
-          "match": "\\b(true|false)\\b",
-          "name": "variable.language"
+          "match": "\\b(false|true)\\b",
+          "name": "constant.language"
         },
         {
-          "match": "(;|\\|\\||\\||==|=|&&|&|,|\\+|-|\\*|/|<=|<|>=|>|!=|!|:)",
+          "match": "\\b(in)\\b",
+          "name": "keyword.operator.word"
+        },
+        {
+          "match": "\\b(let)\\b",
+          "name": "storage.type"
+        },
+        {
+          "match": "\\b(else|for|if|notify|spawn|with)\\b",
+          "name": "keyword.control"
+        },
+        {
+          "match": "(!=|&&|<=|==|>=|\\|\\||!|%|\\*|\\+|,|-|/|:|;|<|=|>|\\|)",
           "name": "keyword.operator"
         },
         {
@@ -323,15 +408,7 @@
           "name": "constant.numeric"
         },
         {
-          "match": "\\b(let)\\b",
-          "name": "storage.type"
-        },
-        {
-          "match": "\\b(if|else|for|notify|with|spawn)\\b",
-          "name": "keyword.control"
-        },
-        {
-          "begin": "\\b(mode|phase|scene|label|character|voting|option|win|sequence|event)\\b",
+          "begin": "\\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\\b",
           "beginCaptures": {
             "1": {
               "name": "storage.type"

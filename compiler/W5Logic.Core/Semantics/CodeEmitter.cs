@@ -1,0 +1,518 @@
+using W5Logic.Binding;
+using Type = W5Logic.Binding.Type;
+using ValueType = W5Logic.Binding.ValueType;
+
+namespace W5Logic;
+
+/// <summary>
+/// Writes the C# code of the bound tree: code blocks, statements and expressions. A node is
+/// written with its pre type (what it returns) converted to its post type (what its parent
+/// expects).
+/// </summary>
+internal static class CodeEmitter
+{
+    /// <summary>
+    /// Writes the statements of a block; with <paramref name="hasReturn"/> the last one is
+    /// returned. Nothing for <c>null</c>.
+    /// </summary>
+    public static void EmitBlock(this Output output, BoundBlock? block, bool hasReturn)
+    {
+        if (block is null)
+            return;
+        output.WriteLine($"// pre:  {block.PreType}");
+        output.WriteLine($"// post: {block.PostType}");
+        var statements = block.Statements;
+        for (int i = 0; i < statements.Count; i++)
+        {
+            output.BeginStatement(statements[i]);
+            if (hasReturn && i + 1 == statements.Count)
+                output.Write("return ");
+            output.Emit(statements[i]);
+            if (statements[i] is IBoundExpression ||
+                (statements[i] is BoundIfLet ifLet && !ifLet.PostType.HasFlag(ValueType.Void)) ||
+                (statements[i] is BoundIf @if && !@if.PostType.HasFlag(ValueType.Void))
+            )
+                output.WriteLine(";");
+            output.EndStatement();
+        }
+    }
+
+    /// <summary>
+    /// Writes the statements of a block; the last one is returned unless the block is expected to
+    /// be void (a block that merges the funcs of the bases has no types: it returns).
+    /// </summary>
+    public static void EmitBlock(this Output output, BoundBlock? block)
+        => output.EmitBlock(block, block is not null && !block.PostType.HasFlag(ValueType.Void));
+
+    /// <summary>Writes a statement, an expression, an argument (its value) or a block.</summary>
+    public static void Emit(this Output output, IBoundStatement node)
+    {
+        switch (node)
+        {
+            case BoundStatement statement:
+                Emit(output, statement);
+                break;
+            case BoundBlock block:
+                output.EmitBlock(block);
+                break;
+            case BoundArgument argument:
+                if (argument.Value is not null)
+                    output.Emit(argument.Value);
+                break;
+            default:
+                throw new InvalidOperationException($"Unexpected node {node.GetType().Name}");
+        }
+    }
+
+    private static void Emit(Output output, BoundStatement node)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        var preType = node.PreType;
+        var postType = node.PostType;
+        uint rewrap = preType.CollectionDepth < postType.CollectionDepth ? postType.CollectionDepth - preType.CollectionDepth : 0u;
+        bool mapCharacterInOption = postType.HasFlag(ValueType.OptionType) && !preType.HasFlag(ValueType.OptionType)
+            && preType.HasFlag(ValueType.Character);
+
+        for (uint i = 0; i < rewrap; i++)
+            output.Write("Werewolf.Theme.Tools.Rewrap(");
+        if (mapCharacterInOption && preType.CollectionDepth == 0)
+            output.Write("new CharacterOption(game, ");
+        EmitNode(output, node);
+        if (mapCharacterInOption)
+        {
+            if (preType.CollectionDepth > 0)
+            {
+                output.Push();
+                output.Write(".Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x)");
+                output.Pop();
+            }
+            output.Write(")");
+        }
+        for (uint i = 0; i < rewrap; i++)
+            output.Write(")");
+    }
+
+    private static void EmitNode(Output output, BoundStatement node)
+    {
+        switch (node)
+        {
+            case BoundSpawnVoting x: SpawnVoting(output, x); break;
+            case BoundSpawnSequence x: SpawnSequence(output, x); break;
+            case BoundSpawnEvent: output.WriteLine("game.AddRandomEvent();"); break;
+            case BoundNotifyCharacters x: NotifyCharacters(output, x); break;
+            case BoundNotify x: Notify(output, x); break;
+            case BoundConditional x: Conditional(output, x); break;
+            case BoundIfLet x: IfLet(output, x); break;
+            case BoundIf x: If(output, x); break;
+            case BoundFor x: For(output, x); break;
+            case BoundLet x: Let(output, x); break;
+            case BoundPipe x: Pipe(output, x); break;
+            case BoundComparison x: Comparison(output, x); break;
+            case BoundBinary x: Binary(output, x); break;
+            case BoundNot x:
+                output.Write("!(");
+                EmitOptional(output, x.Value);
+                output.Write(")");
+                break;
+            case BoundCollection x: Collection(output, x); break;
+            case BoundGlobal x: x.Global?.Write(output); break;
+            case BoundVariable x: output.Write(Variable(x.Name.Text)); break;
+            case BoundName x: Name(output, x); break;
+            case BoundCall x: x.Function?.Write(output, x.Values, x.PostType); break;
+            case BoundString x: output.Write(x.Value.Text); break;
+            case BoundInteger x: output.Write(x.Value.Text); break;
+            case BoundTypedName x: TypedName(output, x); break;
+            default:
+                throw new InvalidOperationException($"Unexpected node {node.GetType().Name}");
+        }
+    }
+
+    private static void EmitOptional(Output output, IBoundStatement? node)
+    {
+        if (node is not null)
+            output.Emit(node);
+    }
+
+    /// <summary>The C# name of a variable.</summary>
+    private static string Variable(string name) => name == "$this" ? "this" : $"@{name[1..]}";
+
+    private static void SpawnVoting(Output output, BoundSpawnVoting node)
+    {
+        if (node.OutputEach)
+        {
+            if (node.With.TryGetValue("targets", out var tar))
+            {
+                output.Write($"foreach (var _target in ");
+                output.Emit(tar);
+                output.WriteLine($")");
+            }
+            else output.WriteLine($"foreach (var _target in Voting_{node.Name.Text}.GetTargets(game))");
+            output.WriteBlockBegin();
+        }
+        output.Write($"game.AddVoting(new Voting_{node.Name.Text}(game");
+        if (node.OutputEach)
+            output.Write(", _target");
+        if (node.With.TryGetValue("choices", out var exp))
+        {
+            output.Write(", choices: ");
+            output.Emit(exp);
+            if (!exp.PreType.Flag.HasFlag(ValueType.Option))
+            {
+                output.Push();
+                output.WriteLine(".Select(_x => (Werewolf.Theme.VoteOption)new Werewolf.Theme.CharacterOption(game, _x))");
+                output.Pop();
+            }
+        }
+        if (node.With.TryGetValue("eligable", out exp))
+        {
+            output.Write(", eligable: ");
+            output.Emit(exp);
+        }
+        if (node.With.TryGetValue("viewer", out exp))
+        {
+            output.Write(", viewer: ");
+            output.Emit(exp);
+        }
+        output.WriteLine("));");
+        if (node.OutputEach)
+        {
+            output.WriteBlockEnd();
+        }
+    }
+
+    private static void SpawnSequence(Output output, BoundSpawnSequence node)
+    {
+        output.Write($"game.AddSequence(new Sequence_{node.Name.Text}(game, ");
+        EmitOptional(output, node.Value);
+        output.WriteLine("));");
+    }
+
+    private static void NotifyCharacters(Output output, BoundNotifyCharacters node)
+    {
+        output.WriteLine($"game.SendEvent(new Werewolf.Theme.Events.PlayerNotification(\"{node.Name.Text}\",");
+        output.Push();
+        EmitOptional(output, node.Value);
+        output.WriteLine();
+        output.WriteLine(".Select(x => game.TryGetId(x))");
+        output.WriteLine(".Where(x => x.HasValue)");
+        output.WriteLine(".Select(x => x!.Value)");
+        output.WriteLine(".ToArray()");
+        output.Pop();
+        output.WriteLine("));");
+    }
+
+    private static void Notify(Output output, BoundNotify node)
+    {
+        output.Write("game.SendEvent(new Werewolf.Theme.Events.CoreNotification(");
+        if (node.Sequence != null)
+            output.Write($"\"{node.Sequence.Text}\"");
+        else output.Write("null");
+        output.Write(", ");
+        if (node.Variable is not null)
+            output.Emit(node.Variable);
+        else if (node.Name.Text.StartsWith('"'))
+            output.Write($"\"{node.Name.Text[1..^1]}\"");
+        else output.Write($"\"{node.Name.Text}\"");
+        output.WriteLine("));");
+    }
+
+    private static void Conditional(Output output, BoundConditional node)
+    {
+        output.Write("if (");
+        EmitOptional(output, node.Expression);
+        output.WriteLine(")");
+        output.WriteBlockBegin();
+        foreach (var stmt in node.Success)
+        {
+            output.BeginStatement(stmt);
+            output.Emit(stmt);
+            output.EndStatement();
+        }
+        output.WriteBlockEnd();
+        if (node.Fail.Count > 0)
+        {
+            output.WriteLine("else");
+            output.WriteBlockBegin();
+            foreach (var stmt in node.Fail)
+            {
+                output.BeginStatement(stmt);
+                output.Emit(stmt);
+                output.EndStatement();
+            }
+            output.WriteBlockEnd();
+        }
+    }
+
+    private static void IfLet(Output output, BoundIfLet node)
+    {
+        var hasReturn = !node.PostType.HasFlag(ValueType.Void);
+        if (hasReturn)
+        {
+            output.Write("(new Func<");
+            output.WriteType(node.PostType);
+            output.Write(">(() =>");
+            output.WriteBlockBegin();
+        }
+        output.Write("if ((");
+        EmitOptional(output, node.Value);
+        if (node.Name.Text == "$_")
+            output.WriteLine($").TryPickT0(out _, out _))");
+        else output.WriteLine($").TryPickT0(out var @{node.Name.Text[1..]}, out _))");
+        output.WriteBlockBegin();
+        output.EmitBlock(node.Success, hasReturn);
+        output.WriteBlockEnd();
+        if (hasReturn || node.Fail != null)
+        {
+            output.WriteLine("else");
+            output.WriteBlockBegin();
+            output.EmitBlock(node.Fail, hasReturn);
+            output.WriteBlockEnd();
+        }
+        if (hasReturn)
+        {
+            output.WriteBlockEnd();
+            output.Write("))()");
+        }
+    }
+
+    private static void If(Output output, BoundIf node)
+    {
+        var hasReturn = !node.PostType.HasFlag(ValueType.Void);
+        if (hasReturn)
+        {
+            output.Write("(new Func<");
+            output.WriteType(node.PostType);
+            output.Write(">(() =>");
+            output.WriteBlockBegin();
+        }
+        output.Write("if (");
+        EmitOptional(output, node.Expression);
+        output.WriteLine(")");
+        output.WriteBlockBegin();
+        output.EmitBlock(node.Success, hasReturn);
+        output.WriteBlockEnd();
+        if (hasReturn || node.Fail != null)
+        {
+            output.WriteLine("else");
+            output.WriteBlockBegin();
+            output.EmitBlock(node.Fail, hasReturn);
+            output.WriteBlockEnd();
+        }
+        if (hasReturn)
+        {
+            output.WriteBlockEnd();
+            output.Write("))()");
+        }
+    }
+
+    private static void For(Output output, BoundFor node)
+    {
+        var hasReturn = !node.PostType.HasFlag(ValueType.Void);
+        if (hasReturn)
+        {
+            output.Write("(");
+            EmitOptional(output, node.Value);
+            output.WriteLine(")");
+            output.Push();
+            if (node.Name.Text == "$_")
+                output.WriteLine($".Select(_ =>");
+            else output.WriteLine($".Select(@{node.Name.Text[1..]} =>");
+        }
+        else
+        {
+            if (node.Name.Text == "$_")
+                output.Write($"foreach (var _ in ");
+            else output.Write($"foreach (var @{node.Name.Text[1..]} in ");
+            EmitOptional(output, node.Value);
+            output.WriteLine(")");
+        }
+        output.WriteBlockBegin();
+        output.EmitBlock(node.Loop, hasReturn);
+        if (hasReturn)
+        {
+            output.Pop();
+            output.Write("})");
+            output.Pop();
+        }
+        else
+        {
+            output.WriteBlockEnd();
+        }
+    }
+
+    private static void Let(Output output, BoundLet node)
+    {
+        if (!node.Redefinition)
+            output.Write("var ");
+        output.Write($"@{node.Name.Text[1..]} = (");
+        EmitOptional(output, node.Value);
+        if (node.Value?.PostType.HasFlag(ValueType.Collection) ?? false)
+            output.Write(").AsList(");
+        output.WriteLine(");");
+    }
+
+    private static void Pipe(Output output, BoundPipe node)
+    {
+        EmitOptional(output, node.Left);
+        output.Push();
+        var consumed = node.Left?.PostType ?? ValueType.Void;
+        foreach (var call in node.Right)
+        {
+            output.WriteLine();
+            call.Function?.Write(output, consumed, call.Args, call.PostType);
+            consumed = call.PostType;
+        }
+        output.Pop();
+        output.WriteLine();
+    }
+
+    private static void Comparison(Output output, BoundComparison node)
+    {
+        // perform the special case
+        if (node.TypeValueComparison)
+        {
+            var (obj, type) = (node.Left?.PostType.Flag & ValueType.GLOBAL_TYPES) != ValueType.None ?
+                (node.Left, node.Right) : (node.Right, node.Left);
+            EmitOptional(output, obj);
+            output.Write(" is ");
+            EmitOptional(output, type);
+            return;
+        }
+
+        output.Write("(");
+        EmitOptional(output, node.Left);
+        output.Write(" ");
+        output.Write(node.Op switch
+        {
+            CompOp.Equal => "==",
+            CompOp.Unequal => "!=",
+            CompOp.GreaterOrEqual => ">=",
+            CompOp.LowerOrEqual => "<=",
+            CompOp.Greater => ">",
+            CompOp.Lower => "<",
+            _ => "",
+        });
+        output.Write(" ");
+        EmitOptional(output, node.Right);
+        output.Write(")");
+    }
+
+    private static void Binary(Output output, BoundBinary node)
+    {
+        output.Write("(");
+        EmitOptional(output, node.Left);
+        output.Write(node.Op switch
+        {
+            BinaryOp.Or => " || ",
+            BinaryOp.And => " && ",
+            BinaryOp.Add => " + ",
+            BinaryOp.Sub => " - ",
+            BinaryOp.Mul => " * ",
+            BinaryOp.Div => " / ",
+            _ => throw new InvalidOperationException($"Unexpected operator {node.Op}"),
+        });
+        EmitOptional(output, node.Right);
+        output.Write(")");
+    }
+
+    private static void Collection(Output output, BoundCollection node)
+    {
+        if (node.Values.Count == 0)
+        {
+            output.WriteLine("[]");
+            return;
+        }
+        output.Write("new ");
+        output.WriteType(node.PostType, true);
+        output.WriteLine("()");
+        output.WriteBlockBegin();
+        foreach (var exp in node.Values)
+        {
+            output.Emit(exp);
+            if (exp.PostType.CollectionDepth > 0)
+            {
+                output.WriteLine();
+                output.Push();
+                output.WriteLine(".AsList(),");
+                output.Pop();
+            }
+            else
+            {
+                output.WriteLine(",");
+            }
+        }
+        output.Pop();
+        output.Write("}");
+    }
+
+    private static void Name(Output output, BoundName node)
+    {
+        if (node.IsBool)
+        {
+            output.Write(node.Name.Text);
+            return;
+        }
+        if (node.CalculatedType is not null)
+            output.Emit(node.CalculatedType);
+    }
+
+    private static void TypedName(Output output, BoundTypedName node)
+    {
+        if ((node.PostType.Flag & ValueType.GLOBAL_TYPES) != ValueType.None)
+            output.Write($"new {node.Type}_{node.Name.Text}()");
+        else if (node.PostType.HasFlag(ValueType.ExplicitTypeInfo))
+            output.Write($"{node.Type}_{node.Name.Text}");
+        else output.Write($"typeof({node.Type}_{node.Name.Text})");
+    }
+
+    /// <summary>Writes the C# type of a value (with <paramref name="concrete"/> a list instead of an enumerable).</summary>
+    public static void WriteType(this Output output, Type type, bool concrete = false)
+    {
+        if (type.HasFlag(ValueType.Optional))
+            output.Write("OneOf.OneOf<");
+
+        if (type.CollectionDepth > 0)
+            output.Write(concrete ? "List<" : "IEnumerable<");
+        for (var i = 1; i < type.CollectionDepth; i++)
+            output.Write("List<");
+
+        if (type.HasFlag(ValueType.Void))
+            output.Write("void");
+        else if (type.HasFlag(ValueType.Character | ValueType.OptionType))
+            output.Write("Werewolf.Theme.VoteOption");
+        else
+        {
+            var matches = new List<(ValueType, string)>
+            {
+                (ValueType.Bool, "bool"),
+                (ValueType.Int, "long"),
+                (ValueType.String, "string"),
+                (ValueType.Mode, "Werewolf.Theme.GameRoom"),
+                (ValueType.Phase, "Werewolf.Theme.Phase"),
+                (ValueType.Scene, "Werewolf.Theme.Scene"),
+                (ValueType.Label, "Werewolf.Theme.Labels.ILabel"),
+                (ValueType.Character, "Werewolf.Theme.Character"),
+                (ValueType.Voting, "Werewolf.Theme.Voting"),
+                (ValueType.Option, "Werewolf.Theme.VoteOption"),
+                (ValueType.Win, ""),
+                (ValueType.Sequence, "Werewolf.Theme.Sequence"),
+                (ValueType.Event, "Werewolf.Theme.Event"),
+                (ValueType.GLOBAL_TYPE_INFO, "System.Type"),
+            }
+                .Where(x => (type.Flag & x.Item1) != ValueType.None)
+                .ToList();
+            output.Write(matches.Count switch
+            {
+                0 => "void",
+                1 => matches[0].Item2,
+                _ => $"OneOf<{string.Join(", ", matches.Select(x => x.Item2))}>",
+            });
+        }
+
+        for (var i = 0; i < type.CollectionDepth; i++)
+            output.Write(">");
+
+        if (type.HasFlag(ValueType.Optional))
+            output.Write(", OneOf.Types.None>");
+    }
+}

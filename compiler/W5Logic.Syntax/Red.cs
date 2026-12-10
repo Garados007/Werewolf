@@ -93,8 +93,24 @@ public sealed class SyntaxNode : SyntaxElement
     {
         get
         {
-            var first = DescendantTokens().FirstOrDefault(x => x.Green.FullWidth > 0);
-            return first is null ? new(Position + Green.FullWidth, 0) : TextSpan.FromBounds(first.Span.Start, FullSpan.End);
+            // the first token with text or trivia lies in the first child with a width (the
+            // children before it are empty); walk down the green tree without creating red nodes
+            if (Green.FullWidth == 0)
+                return new(Position, 0);
+            GreenElement element = Green;
+            while (element is GreenNode node)
+            {
+                foreach (var child in node.Children)
+                {
+                    if (child.Element.FullWidth > 0)
+                    {
+                        element = child.Element;
+                        break;
+                    }
+                }
+            }
+            var start = Position + ((GreenToken)element).LeadingWidth;
+            return TextSpan.FromBounds(start, FullSpan.End);
         }
     }
 

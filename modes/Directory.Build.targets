@@ -1,44 +1,51 @@
 <Project>
   <!--
-    Compiles logic/**/*.w5logic of the mode group into obj/ and adds the result to the build.
-    Outputs:
-      $(IntermediateOutputPath)w5logic/Logic.cs   the generated code (compiled into the assembly)
-      obj/w5logic/<group>.json                    the info JSON (for the language validation and
-                                                  the scenario tests; the file name is the group;
-                                                  the same path for every configuration)
+    The source generator compiles the logic (see Directory.Build.props). This file only writes the
+    info JSON of the mode group with the command line compiler:
+      obj/w5logic/<group>.json   names of the elements, used options, ... (for the language
+                                 validation of tools/LangConv and the scenario tests; the file
+                                 name is the group; one path for every configuration: the
+                                 info does not depend on it; `dotnet clean` deletes it)
+    It runs after the C# compiler, so errors in the logic are reported once (by the source
+    generator), and again only when a logic file, the list of logic files or the compiler changes.
   -->
   <PropertyGroup>
-    <W5LogicCode>$(IntermediateOutputPath)w5logic/Logic.cs</W5LogicCode>
     <W5LogicInfo>$(BaseIntermediateOutputPath)w5logic/$(ModeGroup).json</W5LogicInfo>
     <!-- the list of source files; it changes when a file is added, deleted or renamed -->
     <W5LogicSourceList>$(IntermediateOutputPath)w5logic/sources.txt</W5LogicSourceList>
   </PropertyGroup>
 
   <Target Name="W5LogicSourceList" DependsOnTargets="ResolveProjectReferences">
-    <WriteLinesToFile File="$(W5LogicSourceList)" Lines="@(W5LogicSource->'%(Identity)'->Distinct())"
-      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <PropertyGroup>
+      <_W5LogicCompilerDir>@(W5LogicCompiler->'%(RootDir)%(Directory)')</_W5LogicCompilerDir>
+    </PropertyGroup>
     <ItemGroup>
-      <!-- the compiler and every DLL next to it (LogicTools, ANTLR runtime, ...) -->
-      <W5LogicCompilerFiles Include="@(W5LogicCompiler->'%(RootDir)%(Directory)*.dll')" />
+      <W5LogicSource Include="@(AdditionalFiles)" Condition="'%(Extension)' == '.w5logic'" />
+      <!-- the compiler and every DLL next to it (W5Logic.Core, LogicTools, ...) -->
+      <W5LogicCompilerFiles Include="$(_W5LogicCompilerDir)*.dll" Condition="'$(_W5LogicCompilerDir)' != ''" />
       <FileWrites Include="$(W5LogicSourceList)" />
     </ItemGroup>
+    <WriteLinesToFile File="$(W5LogicSourceList)" Lines="@(W5LogicSource->'%(Identity)'->Distinct())"
+      Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
-  <!-- Design-time builds (IDE) only add the code of the last real build. -->
-  <Target Name="W5LogicCompile"
-    BeforeTargets="CoreCompile"
+  <!-- Design-time builds (IDE) skip it. -->
+  <Target Name="W5LogicInfo"
+    AfterTargets="CoreCompile"
     DependsOnTargets="W5LogicSourceList"
     Condition="'$(DesignTimeBuild)' != 'true'"
     Inputs="@(W5LogicSource);$(W5LogicSourceList);@(W5LogicCompilerFiles)"
-    Outputs="$(W5LogicCode);$(W5LogicInfo)">
+    Outputs="$(W5LogicInfo)">
     <Error Condition="'@(W5LogicCompiler)' == ''" Text="The path of the logic compiler is unknown (ProjectReference with OutputItemType W5LogicCompiler)." />
-    <Exec Command="dotnet &quot;@(W5LogicCompiler->'%(FullPath)')&quot; -s &quot;$(MSBuildProjectDirectory)/logic&quot; -t &quot;$(IntermediateOutputPath)w5logic&quot; -n $(RootNamespace) --write-info-path &quot;$(W5LogicInfo)&quot;" />
+    <Exec Command="dotnet &quot;@(W5LogicCompiler->'%(FullPath)')&quot; -s &quot;$(MSBuildProjectDirectory)/logic&quot; -n $(RootNamespace) --no-build --write-info-path &quot;$(W5LogicInfo)&quot;"
+      IgnoreStandardErrorWarningFormat="true" />
   </Target>
 
-  <Target Name="W5LogicAddCode" BeforeTargets="CoreCompile" AfterTargets="W5LogicCompile">
-    <ItemGroup>
-      <Compile Include="$(W5LogicCode)" Condition="Exists('$(W5LogicCode)')" />
-      <FileWrites Include="$(W5LogicCode);$(W5LogicInfo)" />
-    </ItemGroup>
+  <!--
+    The info JSON is outside the folder of the configuration (CI and the scripts look for it at
+    one path), so the FileWrites of the build don't cover it: Clean deletes it here.
+  -->
+  <Target Name="W5LogicCleanInfo" AfterTargets="Clean">
+    <Delete Files="$(W5LogicInfo)" />
   </Target>
 </Project>

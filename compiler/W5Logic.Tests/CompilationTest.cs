@@ -1,0 +1,270 @@
+namespace W5Logic.Tests;
+
+/// <summary>
+/// <see cref="Compilation.Compile"/> on small sources: the binding of the syntax tree and the
+/// diagnostics. The output of the real logic is checked by <see cref="GoldenTest"/>.
+/// </summary>
+[TestClass]
+public class CompilationTest
+{
+    /// <summary>A phase with every required func; <c>start</c> is <paramref name="start"/>.</summary>
+    private static string Phase(string start = "true") => $$"""
+        phase P {
+            func start { {{start}} }
+            func next { phase P }
+            func background { "b" }
+            func theme { "#000000" }
+        }
+
+        """;
+
+    private static CompileResult Compile(params (string Path, string Text)[] sources)
+        => Compilation.Compile(sources, new CompileOptions { Namespace = "Test" });
+
+    private static string Format(CompileResult result)
+        => string.Join("\n", result.Diagnostics);
+
+    [TestMethod]
+    public void CompilesValidSources()
+    {
+        var result = Compile(("a.w5logic", Phase()));
+        AreEqual("", Format(result));
+        AreEqual(1, result.Code.Count);
+        AreEqual(Compilation.CodeFileName, result.Code[0].HintName);
+        StringAssert.Contains(result.Code[0].Text, "namespace Test;");
+        StringAssert.Contains(result.Code[0].Text, "public sealed class Phase_P");
+        IsNotNull(result.Info);
+        AreEqual("P", string.Join(" ", result.Info.Phases));
+    }
+
+    [TestMethod]
+    public void TheOrderOfTheSourcesDoesNotMatter()
+    {
+        (string, string) a = ("dir/a.w5logic", Phase());
+        (string, string) b = ("dir/b.w5logic", "character B { }\ncharacter A { }\n");
+        var forward = Compile(a, b);
+        var backward = Compile(b, a);
+        AreEqual("", Format(forward));
+        AreEqual(forward.Code[0].Text, backward.Code[0].Text);
+    }
+
+    [TestMethod]
+    [DataRow("template func t($a) { $a }", 1, "A template function")]
+    [DataRow("invariant i { true }", 1, "An invariant")]
+    [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
+    [DataRow("character C { template func t() { 1 } }", 15, "A template function")]
+    [DataRow("label L { target { } }", 11, "An empty label target")]
+    public void ReportsUnsupportedDeclarations(string declaration, int column, string what)
+    {
+        var result = Compile(("a.w5logic", Phase() + declaration + "\n"));
+        AreEqual($"a.w5logic(7,{column}): error W5L1001: {what} is not supported yet.",
+            Format(result));
+        AreEqual(0, result.Code.Count);
+        IsNull(result.Info);
+    }
+
+    [TestMethod]
+    [DataRow("5 % 2 == 1", "5 % 2", "The operator `%`")]
+    [DataRow("1 in {1}", "1 in {1}", "The operator `in`")]
+    [DataRow("-1 == 1", "-1", "The unary minus")]
+    [DataRow("#t(1)", "#t(1)", "A template call")]
+    [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
+    [DataRow("@character | filter(x = true) | count() == 1", "x = true", "A named argument in a pipe call")]
+    public void ReportsUnsupportedExpressions(string start, string part, string what)
+    {
+        var source = Phase(start);
+        var result = Compile(("a.w5logic", source));
+        var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
+        AreEqual($"a.w5logic(2,{column}): error W5L1001: {what} is not supported yet.", Format(result));
+    }
+
+    [TestMethod]
+    public void TheNameOfAnArgumentMustBeAName()
+    {
+        var result = Compile(("a.w5logic", Phase("labels(1 = 2)")));
+        StringAssert.Contains(Format(result), "a.w5logic(2,25): error W5L1002: The name of an argument must be a plain name.");
+    }
+
+    [TestMethod]
+    public void BindsElseIfToANestedIf()
+    {
+        var result = Compile(("a.w5logic", Phase("if false { false } else if true { true } else { false }")));
+        AreEqual("", Format(result));
+        var nested = Compile(("a.w5logic", Phase("if false { false } else { if true { true } else { false } }")));
+        AreEqual("", Format(nested));
+        AreEqual(nested.Code[0].Text, result.Code[0].Text);
+    }
+
+    [TestMethod]
+    public void BindsConditionalStatements()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            scene S {
+                phase P;
+                func start {
+                    #if (true)
+                        notify A;
+                    #else
+                        notify B;
+                    #end
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        StringAssert.Contains(code, "if (true)");
+        StringAssert.Contains(code, "CoreNotification(null, \"A\")");
+        StringAssert.Contains(code, "CoreNotification(null, \"B\")");
+    }
+
+    /// <summary>A scene of phase P with the statements as its <c>start</c>.</summary>
+    private static string Scene(string statements) => Phase() + $$"""
+        sequence S { step a { notify x; } }
+        event E { func enable { true } func finished { true } }
+        scene T {
+            phase P;
+            func start {
+                {{statements}}
+            }
+        }
+
+        """;
+
+    [TestMethod]
+    [DataRow("notify A;", "CoreNotification(null, \"A\")")]
+    [DataRow("notify \"x y\";", "CoreNotification(null, \"x y\")")]
+    [DataRow("let $x = \"a\"; notify $x;", "CoreNotification(null, @x)")]
+    [DataRow("notify sequence S x;", "CoreNotification(\"S\", \"x\")")]
+    [DataRow("notify sequence S \"x\";", "CoreNotification(\"S\", \"x\")")]
+    [DataRow("let $x = \"a\"; notify sequence S $x;", "CoreNotification(\"S\", @x)")]
+    [DataRow("spawn event *;", "game.AddRandomEvent();")]
+    public void BindsStatements(string statements, string expected)
+    {
+        var result = Compile(("a.w5logic", Scene(statements)));
+        AreEqual("", Format(result));
+        StringAssert.Contains(result.Code[0].Text, expected);
+    }
+
+    /// <summary>
+    /// A second <c>let</c> of the same name and type in an inner block assigns the variable of the
+    /// outer block: a flag that the branches set.
+    /// </summary>
+    [TestMethod]
+    public void ASecondLetOfTheSameTypeAssigns()
+    {
+        var result = Compile(("a.w5logic", """
+            label Major { target { character } }
+            sequence MajorInheritance { step a { notify x; } }
+            label Killed {
+                target { character }
+                func attach_character {
+                    let $handled = false;
+                    if has($target, label Major) {
+                        let $handled = true;
+                        spawn sequence MajorInheritance($target);
+                    }
+                    if !$handled {
+                        enabled($target, false);
+                    }
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        StringAssert.Contains(code, "var @handled = (false);\n");
+        StringAssert.Contains(code, "    @handled = (true);\n");
+        StringAssert.Contains(code, "if (!(@handled))");
+        AreEqual(1, code.Split("var @handled").Length - 1, code);
+    }
+
+    [TestMethod]
+    public void ParenthesesAreOnlyAGroup()
+    {
+        var plain = Compile(("a.w5logic", Phase("true && false")));
+        var grouped = Compile(("a.w5logic", Phase("(true) && ((false))")));
+        AreEqual("", Format(grouped));
+        AreEqual(plain.Code[0].Text, grouped.Code[0].Text);
+    }
+
+    [TestMethod]
+    public void BracesAreACollection()
+    {
+        var result = Compile(("a.w5logic", Scene("let $x = {1, 2}; let $y = $x;")));
+        StringAssert.Contains(Format(result), "Variable $y is never used");
+        StringAssert.Contains(result.Code[0].Text, "var @x = (new List<long>()");
+    }
+
+    [TestMethod]
+    public void AbstractElementsWithBases()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            abstract win A { func check { true } }
+            abstract win B : A { }
+            win C : B { }
+            mode M { win { C } }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        StringAssert.Contains(code, "class Win_C");
+        IsFalse(code.Contains("class Win_A", StringComparison.Ordinal), code);
+        IsFalse(code.Contains("class Win_B", StringComparison.Ordinal), code);
+        AreEqual("M", string.Join(" ", result.Info!.Modes));
+    }
+
+    /// <summary>Some errors are only found when the inheritance is resolved (after the other
+    /// checks); they must be reported without code as well.</summary>
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public void ReportsErrorsOfTheInheritanceWithoutCode(bool emitCode)
+    {
+        var result = Compilation.Compile([("a.w5logic", Phase() + """
+            abstract label L1 { target { character } with character x; }
+            label L2 : L1 { target { character } with int x; }
+            """)], new CompileOptions { EmitCode = emitCode });
+        StringAssert.Contains(Format(result), "error W5L1101: Cannot redefine member x with type");
+        IsTrue(result.HasErrors);
+        IsNull(result.Info);
+        AreEqual(0, result.Code.Count);
+    }
+
+    [TestMethod]
+    public void ReportsSemanticErrorsWithCodeAndPosition()
+    {
+        var result = Compile(("dir/a.w5logic", Phase("phase Q == phase P")));
+        StringAssert.Contains(Format(result), "dir/a.w5logic(2,24): error W5L1105: Phase Q not found");
+        AreEqual(0, result.Code.Count);
+        IsNull(result.Info);
+    }
+
+    [TestMethod]
+    public void ReportsSyntaxErrorsWithThePath()
+    {
+        var result = Compile(("a.w5logic", "phase P {"));
+        IsTrue(result.HasErrors);
+        IsTrue(result.Diagnostics.All(x => x.Path == "a.w5logic" && x.Code.StartsWith("W5L0", StringComparison.Ordinal)), Format(result));
+    }
+
+    [TestMethod]
+    [Timeout(60000)]
+    [DataRow(1000)]
+    [DataRow(30000)]
+    public void ALongChainIsAnErrorNotACrash(int count)
+    {
+        var chain = string.Concat(Enumerable.Repeat("1 + ", count)) + "1";
+        var result = Compile(("a.w5logic", $"character A {{ func valid_usage {{ {chain} }} }}"));
+        AreEqual(1, result.Diagnostics.Count, Format(result));
+        AreEqual("W5L0005", result.Diagnostics[0].Code, Format(result));
+    }
+
+    [TestMethod]
+    public void WritesTheDocs()
+    {
+        var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
+        AreEqual("", Format(result));
+        AreEqual(0, result.Code.Count);
+        AreEqual("Functions.md Node-Methods.md", string.Join(" ", result.Docs.Select(x => x.HintName)));
+        StringAssert.StartsWith(result.Docs[0].Text, "# Functions\n");
+        StringAssert.Contains(result.Docs[1].Text, "### func `start`");
+    }
+}

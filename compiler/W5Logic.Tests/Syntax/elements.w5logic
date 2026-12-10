@@ -1,0 +1,56 @@
+/// A mode
+mode Village : Base, Other, {
+    character { Villager, Werewolf, }
+    win { VillageWins }
+}
+abstract label Marked {
+    target { character, scene, }
+    with character amor;
+    with string reason;
+    with int count;
+    with bool flag;
+    func view { true }
+}
+phase Night : Base {
+    func enabled { true }
+    template func twice($x) { $x * 2 }
+}
+character Werewolf {
+    func view { character Werewolf }
+}
+win VillageWins {
+    func check { true }
+}
+scene Kill {
+    phase Night;
+    after { A, B }
+    before { C }
+    func start { notify Start; }
+}
+voting Vote {
+    target each;
+    func can_vote { true }
+}
+option Fast;
+sequence Story {
+    step first { notify One; }
+    auto step second { notify Two; }
+}
+event Storm {
+    target now {
+        step init { notify Storm; }
+    }
+    target phase Night {
+        step cleanup { notify End; }
+    }
+    func enable { true }
+}
+template func helper($a, $b,) { $a + $b }
+invariant one_mode {
+    assert(true);
+}
+#if (has_character(character Witch))
+option Witch;
+#else
+option NoWitch;
+#end

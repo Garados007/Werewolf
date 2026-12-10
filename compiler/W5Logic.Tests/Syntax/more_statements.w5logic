@@ -1,0 +1,16 @@
+phase P {
+    func if_let_else_if {
+        if let $x = f() { 1 } else if $y { 2 } else { 3 }
+    }
+    func if_value {
+        #if (a)
+        1
+        #else
+        2
+        #end
+    }
+    func notify_sequence {
+        notify sequence S "x";
+        notify sequence S $v;
+    }
+}

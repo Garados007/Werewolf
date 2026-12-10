@@ -1,0 +1,22 @@
+(2,5): error W5L0003: unexpected 'func'
+
+File
+  Mode [0]
+    ModeKeyword 'mode'
+    Name [0] 'M'
+    OpenBraceToken '{'
+    Error
+      FuncKeyword 'func'
+    Error
+      Name 'f'
+    Error
+      OpenBraceToken '{'
+      Integer '1'
+      CloseBraceToken '}'
+    ModeMember [2]
+      CharacterKeyword [0] 'character'
+      OpenBraceToken '{'
+      Name [1] 'A'
+      CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

@@ -1,0 +1,28 @@
+(4,1): error W5L0002: expected ';', found 'phase'
+(4,9): error W5L0002: expected ';', found '{'
+(5,1): error W5L0002: expected ';', found the end of the file
+
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'f'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          IntegerLiteral [0]
+            Integer [0] '1'
+        ExpressionStatement [0]
+          TypeRef [0]
+            PhaseKeyword [0] 'phase'
+            Name [1] 'Q'
+        ExpressionStatement [0]
+          Collection [0]
+            OpenBraceToken '{'
+            CloseBraceToken '}'
+        CloseBraceToken (missing)
+    CloseBraceToken (missing)
+  EndOfFile ''

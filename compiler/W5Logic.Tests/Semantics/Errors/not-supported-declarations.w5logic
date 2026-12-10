@@ -1,0 +1,16 @@
+// syntax the compiler can't translate yet: declarations and members
+template func t($a) { $a }
+invariant i { true }
+#if (true)
+option O;
+#end
+character C {
+    template func t() { 1 }
+}
+label L {
+    target { }
+}
+sequence S {
+    template func t() { 1 }
+    step a { notify x; }
+}

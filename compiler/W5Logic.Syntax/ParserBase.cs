@@ -181,6 +181,24 @@ public abstract class ParserBase
         Builder.FinishNode();
     }
 
+    /// <summary>
+    /// Before an operator loop wraps the left operand in one more node: the loop has already
+    /// wrapped it <paramref name="wrapped"/> times. A long chain like <c>1 + 1 + ...</c> grows the
+    /// tree without nesting rules, so the rule depth and the wraps together are limited to
+    /// <see cref="MaxDepth"/>. Too deep: reports it once per loop and returns false; the loop then keeps
+    /// the operator and its right operand in an error node, so the tree stays lossless and
+    /// its depth bounded.
+    /// </summary>
+    protected bool CanWrap(int wrapped)
+    {
+        if (depth + wrapped < MaxDepth)
+            return true;
+        // the loop calls this with one more wrap each time: it crosses the limit only once
+        if (depth + wrapped == MaxDepth && !deepReported)
+            Report("0005", "the text is nested too deep");
+        return false;
+    }
+
     protected void Exit()
     {
         if (--depth < MaxDepth / 2)
@@ -267,11 +285,42 @@ public abstract class ParserBase
         Builder.FinishNode();
     }
 
-    /// <summary>Reports the current token as unexpected and skips it.</summary>
+    /// <summary>
+    /// Reports the current token as unexpected and skips it. An opening bracket is skipped with
+    /// its content up to the matching closing bracket (e.g. the body of a member that is not
+    /// allowed here), so the closing bracket doesn't end the enclosing rule. The skip stops
+    /// before a closing bracket that matches none of the skipped opening brackets.
+    /// </summary>
     protected void SkipUnexpected()
     {
         Report("0003", $"unexpected {DescribeCurrent()}");
-        SkipOne();
+        if (!brackets.ContainsKey(Current))
+        {
+            SkipOne();
+            return;
+        }
+        var open = new Stack<int>();
+        Builder.StartNode(FixedKinds.Error, -1);
+        do
+        {
+            if (brackets.TryGetValue(Current, out var close))
+                open.Push(close);
+            else if (open.Contains(Current))
+            {
+                // closes the matching bracket and the unclosed ones inside it: `{ g(1 }`
+                while (open.Pop() != Current)
+                {
+                }
+            }
+            else if (closers.Contains(Current) && brackets.ContainsValue(Current))
+                break;
+            Skip();
+        }
+        while (open.Count > 0 && Current != FixedKinds.EndOfFile);
+        Builder.FinishNode();
+        // a closed group ends the mistake: the next unexpected token is a new one
+        if (open.Count == 0)
+            consumedSinceError = true;
     }
 
     /// <summary>Skips tokens into an error node until one of <paramref name="stop"/> or the end.</summary>

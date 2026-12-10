@@ -1,0 +1,27 @@
+(2,5): error W5L0003: unexpected ';'
+(4,5): error W5L0003: unexpected ')'
+
+File
+  Label [0]
+    LabelKeyword 'label'
+    Name [0] 'L'
+    OpenBraceToken '{'
+    Error
+      SemicolonToken ';'
+    Error
+      SemicolonToken ';'
+    With [2]
+      Name 'with'
+      Name [0] 'int'
+      Name [1] 'x'
+      SemicolonToken ';'
+    Error
+      CloseParenToken ')'
+    LabelTarget [2]
+      Name 'target'
+      OpenBraceToken '{'
+      TargetKind [0]
+        ModeKeyword [0] 'mode'
+      CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

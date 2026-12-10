@@ -22,16 +22,21 @@ updates:
       - "/server/Test.Server"
       - "/server/Test.Tools"
       - "/tools/LangConv"
-      - "/compiler/LogicCompiler"
       - "/compiler/LogicTools"
+      - "/compiler/W5Logic.Cli"
+      - "/compiler/W5Logic.Core"
+      - "/compiler/W5Logic.Fixtures.Tests"
+      - "/compiler/W5Logic.Generator"
+      - "/compiler/W5Logic.GrammarCheck.Tests"
+      - "/compiler/W5Logic.GrammarGen"
+      - "/compiler/W5Logic.GrammarGen.Tests"
+      - "/compiler/W5Logic.Syntax"
+      - "/compiler/W5Logic.Tests"
     schedule:
       interval: "weekly"
     groups:
       nuget:
         update-types: ["minor", "patch"]
-    ignore:
-      # must match compiler/LogicCompiler/antlr-4.13.1-complete.jar, which generates the parser
-      - dependency-name: "Antlr4.Runtime.Standard"
 
   # base images of docker/*.Dockerfile
   - package-ecosystem: "docker"

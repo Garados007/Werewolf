@@ -1,0 +1,11 @@
+// syntax the compiler can't translate yet: expressions
+character C {
+    func valid_usage { 5 % 2 }
+    func enable { 1 in { 1 } }
+    func create {
+        let $a = -1;
+        let $b = #t(1);
+        let $c = @character | #t();
+        let $d = @character | filter(x = true);
+    }
+}

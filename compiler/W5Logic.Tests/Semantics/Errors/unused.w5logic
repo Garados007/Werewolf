@@ -1,0 +1,8 @@
+// statements without effect and unused variables
+character C {
+    func create {
+        let $unused = 1;
+        1 + 2;
+        if true { }
+    }
+}

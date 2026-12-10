@@ -1,0 +1,28 @@
+(2,31): error W5L0002: expected one of 'if', '{', found '}'
+
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'f'
+      Block [1]
+        OpenBraceToken '{'
+        BlockExpressionStatement [0]
+          If [0]
+            IfKeyword 'if'
+            VariableRef [0]
+              Variable [0] '$a'
+            Block [1]
+              OpenBraceToken '{'
+              ExpressionStatement [0]
+                IntegerLiteral [0]
+                  Integer [0] '1'
+              CloseBraceToken '}'
+            Else [2]
+              ElseKeyword 'else'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

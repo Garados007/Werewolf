@@ -13,16 +13,21 @@
     <ModeGroup>$([System.IO.Path]::GetFileName($(MSBuildProjectDirectory)))</ModeGroup>
     <AssemblyName>Theme.$(ModeGroup)</AssemblyName>
     <RootNamespace>Theme.$(ModeGroup)</RootNamespace>
+    <!-- the generated logic is visible under obj/generated (and in the IDE under Analyzers) -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
   </PropertyGroup>
+
+  <!-- the source generator compiles logic/**/*.w5logic into the assembly (namespace Theme.<group>) -->
+  <Import Project="$(MSBuildThisFileDirectory)../compiler/W5Logic.Generator/W5Logic.Generator.props" />
 
   <ItemGroup>
     <ProjectReference Include="$(MSBuildThisFileDirectory)../server/Werewolf.Theme.Base/Werewolf.Theme.Base.csproj" />
-    <!-- the compiler is run as a built DLL; its path arrives as item W5LogicCompiler -->
-    <ProjectReference Include="$(MSBuildThisFileDirectory)../compiler/LogicCompiler/LogicCompiler.csproj"
+    <!-- the command line compiler writes the info JSON; its path arrives as item W5LogicCompiler -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)../compiler/W5Logic.Cli/W5Logic.Cli.csproj"
       ReferenceOutputAssembly="false" Private="false" OutputItemType="W5LogicCompiler" />
   </ItemGroup>
 
   <ItemGroup>
-    <W5LogicSource Include="logic/**/*.w5logic" />
+    <AdditionalFiles Include="logic/**/*.w5logic" ModeGroup="$(ModeGroup)" />
   </ItemGroup>
 </Project>

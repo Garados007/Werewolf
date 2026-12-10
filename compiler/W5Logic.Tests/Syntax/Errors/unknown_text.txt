@@ -1,0 +1,21 @@
+(2,16): error W5L0001: unexpected text '§'
+
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'f'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          IntegerLiteral [0]
+            Integer [0] '1'
+        ExpressionStatement [0]
+          IntegerLiteral [0]
+            Integer [0] '2'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

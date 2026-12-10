@@ -1,0 +1,157 @@
+File
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Mode [0]
+      ModeKeyword 'mode'
+      Name [0] 'Base'
+      OpenBraceToken '{'
+      CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Phase [0]
+      PhaseKeyword 'phase'
+      Name [0] 'BasePhase'
+      OpenBraceToken '{'
+      CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Character [0]
+      CharacterKeyword 'character'
+      Name [0] 'BaseCharacter'
+      OpenBraceToken '{'
+      CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Win [0]
+      WinKeyword 'win'
+      Name [0] 'BaseWin'
+      OpenBraceToken '{'
+      CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Scene [0]
+      SceneKeyword 'scene'
+      Name [0] 'BaseScene'
+      OpenBraceToken '{'
+      Template [2]
+        TemplateKeyword 'template'
+        FuncKeyword 'func'
+        Name [0] 's'
+        OpenParenToken '('
+        CloseParenToken ')'
+        Block [2]
+          OpenBraceToken '{'
+          ExpressionStatement [0]
+            IntegerLiteral [0]
+              Integer [0] '1'
+          CloseBraceToken '}'
+      CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Voting [0]
+      VotingKeyword 'voting'
+      Name [0] 'BaseVoting'
+      OpenBraceToken '{'
+      Template [2]
+        TemplateKeyword 'template'
+        FuncKeyword 'func'
+        Name [0] 'v'
+        OpenParenToken '('
+        CloseParenToken ')'
+        Block [2]
+          OpenBraceToken '{'
+          ExpressionStatement [0]
+            IntegerLiteral [0]
+              Integer [0] '1'
+          CloseBraceToken '}'
+      CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Sequence [0]
+      SequenceKeyword 'sequence'
+      Name [0] 'BaseSequence'
+      OpenBraceToken '{'
+      Template [2]
+        TemplateKeyword 'template'
+        FuncKeyword 'func'
+        Name [0] 'q'
+        OpenParenToken '('
+        CloseParenToken ')'
+        Block [2]
+          OpenBraceToken '{'
+          ExpressionStatement [0]
+            IntegerLiteral [0]
+              Integer [0] '1'
+          CloseBraceToken '}'
+      CloseBraceToken '}'
+  Abstract [0]
+    AbstractKeyword 'abstract'
+    Event [0]
+      EventKeyword 'event'
+      Name [0] 'BaseEvent'
+      OpenBraceToken '{'
+      EventTarget [2]
+        Name 'target'
+        SceneKeyword [0] 'scene'
+        Name [1] 'Kill'
+        OpenBraceToken '{'
+        Step [2]
+          Name 'step'
+          Name [1] 's'
+          Block [2]
+            OpenBraceToken '{'
+            Notify [0]
+              NotifyKeyword 'notify'
+              Name [0] 'S'
+              SemicolonToken ';'
+            CloseBraceToken '}'
+        CloseBraceToken '}'
+      Template [2]
+        TemplateKeyword 'template'
+        FuncKeyword 'func'
+        Name [0] 'e'
+        OpenParenToken '('
+        CloseParenToken ')'
+        Block [2]
+          OpenBraceToken '{'
+          ExpressionStatement [0]
+            IntegerLiteral [0]
+              Integer [0] '1'
+          CloseBraceToken '}'
+      CloseBraceToken '}'
+  Label [0]
+    LabelKeyword 'label'
+    Name [0] 'L'
+    OpenBraceToken '{'
+    Template [2]
+      TemplateKeyword 'template'
+      FuncKeyword 'func'
+      Name [0] 'l'
+      OpenParenToken '('
+      CloseParenToken ')'
+      Block [2]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          IntegerLiteral [0]
+            Integer [0] '1'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  CondDeclaration [0]
+    HashIf '#if'
+    OpenParenToken '('
+    NameRef [0]
+      Name [0] 'a'
+    CloseParenToken ')'
+    CondDeclaration [1]
+      HashIf '#if'
+      OpenParenToken '('
+      NameRef [0]
+        Name [0] 'b'
+      CloseParenToken ')'
+      Option [1]
+        OptionKeyword 'option'
+        Name [0] 'Nested'
+        SemicolonToken ';'
+      HashEnd '#end'
+    HashEnd '#end'
+  EndOfFile ''

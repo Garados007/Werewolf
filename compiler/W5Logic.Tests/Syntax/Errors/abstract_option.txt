@@ -1,0 +1,10 @@
+(1,10): error W5L0002: expected BodyElement, found 'option'
+
+File
+  Abstract [0]
+    AbstractKeyword 'abstract'
+  Option [0]
+    OptionKeyword 'option'
+    Name [0] 'O'
+    SemicolonToken ';'
+  EndOfFile ''

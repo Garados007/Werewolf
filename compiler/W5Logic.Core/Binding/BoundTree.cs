@@ -1,0 +1,1080 @@
+using W5Logic.Syntax;
+
+namespace W5Logic.Binding;
+
+// The bound tree: the statements and expressions of the code blocks with their names resolved
+// and their types. The types are computed in two passes (see Validator.HandleCodeBlock): the
+// pre type bottom up (what a node returns, GetPreType) and then the post type top down (what its
+// parent expects, SetPostType). The emitter writes C# from both.
+
+/// <summary>A node with children (for searches in the tree).</summary>
+internal interface IBoundParent
+{
+    IEnumerable<ISourceNode> GetChildren();
+}
+
+internal static class BoundParentExtensions
+{
+    /// <summary>
+    /// Uses a depth search to find all nodes that match the specified condition. Does also include
+    /// the start node if it also matches the condition.
+    /// </summary>
+    /// <param name="checker">the filter function</param>
+    /// <returns>the sequence of all elements that matches the condition</returns>
+    public static IEnumerable<ISourceNode> GetAll(this IBoundParent node, Func<ISourceNode, bool> checker)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        if (node is ISourceNode source && checker(source))
+            yield return source;
+        foreach (var child in node.GetChildren())
+        {
+            if (child is IBoundParent parent)
+                foreach (var sub in parent.GetAll(checker))
+                    yield return sub;
+        }
+    }
+}
+
+/// <summary>A node of the bound tree with its syntax.</summary>
+internal abstract class BoundNode : ISourceNode
+{
+    /// <summary>The syntax of the node; <c>null</c> for nodes that the compiler creates.</summary>
+    public SyntaxElement? Syntax { get; init; }
+
+    public Location? Location { get; set; }
+}
+
+internal interface IBoundStatement : ISourceNode, IBoundParent
+{
+    /// <summary>
+    /// The type that is parsed and computed bottom up
+    /// </summary>
+    Type PreType { get; set; }
+
+    /// <summary>
+    /// The type that is expected from its parent and provided top down
+    /// </summary>
+    Type PostType { get; set; }
+
+    Type GetPreType(Context context);
+
+    void SetPostType(Context context, Type type);
+}
+
+internal abstract class BoundStatement : BoundNode, IBoundStatement
+{
+    /// <summary>
+    /// The type that is parsed and computed bottom up
+    /// </summary>
+    public Type PreType { get; set; }
+
+    /// <summary>
+    /// The type that is expected from its parent and provided top down
+    /// </summary>
+    public Type PostType { get; set; }
+
+    public Type GetPreType(Context context)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        return PreType = CalcPreType(context);
+    }
+
+    public void SetPostType(Context context, Type type)
+    {
+        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
+        PostType = type;
+        TypeHelper.Check(context.Diagnostics, this, PreType, type);
+        CalcPostType(context, type);
+    }
+
+    protected abstract Type CalcPreType(Context context);
+
+    protected abstract void CalcPostType(Context context, Type type);
+
+    public abstract IEnumerable<ISourceNode> GetChildren();
+}
+
+internal interface IBoundExpression : IBoundStatement
+{ }
+
+internal abstract class BoundExpression : BoundStatement, IBoundExpression
+{ }
+
+/// <summary><c>{ statements }</c>: the value is the value of the last statement.</summary>
+internal sealed class BoundBlock : BoundNode, IBoundStatement
+{
+    public List<IBoundStatement> Statements { get; } = [];
+    public Type PreType { get; set; }
+    public Type PostType { get; set; }
+
+    /// <summary>
+    /// A block with the statements of all <paramref name="blocks"/>, the last one first. Its types
+    /// are not computed (the statements keep the types of their own blocks).
+    /// </summary>
+    public static BoundBlock Combine(IEnumerable<BoundBlock> blocks)
+    {
+        var result = new BoundBlock();
+        foreach (var block in blocks.Reverse())
+        {
+            result.Location ??= block.Location;
+            result.Statements.AddRange(block.Statements);
+        }
+        return result;
+    }
+
+    public IEnumerable<ISourceNode> GetChildren()
+    {
+        return Statements;
+    }
+
+    public Type GetPreType(Context context)
+    {
+        context = new(context);
+        Type type = ValueType.Void;
+        var mut = ValueType.None;
+        foreach (var stmt in Statements)
+        {
+            type = stmt.GetPreType(context);
+            mut |= type.Flag & ValueType.Mutable;
+        }
+        context.Check();
+        return PreType = type | mut;
+    }
+
+    public void SetPostType(Context context, Type type)
+    {
+        context = new(context);
+        for (int i = 0; i < Statements.Count - 1; i++)
+            Statements[i].SetPostType(context, ValueType.Void | ValueType.Mutable);
+        if (Statements.Count > 0)
+            Statements[^1].SetPostType(context, type);
+        PostType = type;
+    }
+}
+
+/// <summary><c>spawn voting Name with name(value) ...;</c></summary>
+internal sealed class BoundSpawnVoting : BoundStatement
+{
+    public Identifier Name { get; init; } = new("");
+
+    public Dictionary<string, IBoundExpression> With { get; } = [];
+
+    /// <summary>One voting for each target (<c>target each</c> or <c>target multi_each</c>).</summary>
+    public bool OutputEach { get; private set; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        OutputEach = context.Program.Votings.TryGetValue(Name.Text, out var voting)
+            && voting.Target is VotingTarget.Each or VotingTarget.MultiEach;
+        foreach (var (name, exp) in With)
+        {
+            switch (name)
+            {
+                case "choices":
+                    exp.SetPostType(context, ValueType.Option | ValueType.Collection);
+                    break;
+                case "eligable":
+                case "viewer":
+                    exp.SetPostType(context, ValueType.Character | ValueType.Collection);
+                    break;
+                case "targets" when OutputEach:
+                    exp.SetPostType(context, ValueType.Character | ValueType.Collection);
+                    break;
+                default:
+                    if (OutputEach)
+                        context.Diagnostics.Error(DiagnosticCodes.Call, exp, $"Unknown with clause `{name}`. Only supported: `targets`, `choices`, `eligable` and `viewer`.");
+                    else context.Diagnostics.Error(DiagnosticCodes.Call, exp, $"Unknown with clause `{name}`. Only supported: `choices`, `eligable` and `viewer`.");
+                    break;
+            }
+        }
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (!context.Program.Votings.ContainsKey(Name.Text))
+            context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"Voting {Name.Text} not found");
+        foreach (var (_, exp) in With)
+            _ = exp.GetPreType(context);
+        return ValueType.Void | ValueType.Mutable;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        foreach (var (_, exp) in With)
+            yield return exp;
+    }
+}
+
+/// <summary><c>spawn sequence Name(value);</c></summary>
+internal sealed class BoundSpawnSequence : BoundStatement
+{
+    public Identifier Name { get; init; } = new("");
+
+    public IBoundExpression? Value { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Value?.SetPostType(context, ValueType.Character);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (!context.Program.Sequences.ContainsKey(Name.Text))
+            context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"Sequence {Name.Text} not found");
+        _ = Value?.GetPreType(context);
+        return ValueType.Void | ValueType.Mutable;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        if (Value is not null)
+            yield return Value;
+    }
+}
+
+/// <summary><c>spawn event *;</c></summary>
+internal sealed class BoundSpawnEvent : BoundStatement
+{
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        return ValueType.Void | ValueType.Mutable;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        return [];
+    }
+}
+
+/// <summary><c>notify character Name(players);</c></summary>
+internal sealed class BoundNotifyCharacters : BoundStatement
+{
+    public Identifier Name { get; init; } = new("");
+
+    public IBoundExpression? Value { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Value?.SetPostType(context, ValueType.Character | ValueType.Collection);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Value?.GetPreType(context);
+        return ValueType.Void | ValueType.Mutable;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        if (Value is not null)
+            yield return Value;
+    }
+}
+
+/// <summary><c>notify [sequence S] Id;</c> with a name, a string or a variable as the id.</summary>
+internal sealed class BoundNotify : BoundStatement
+{
+    public Identifier? Sequence { get; init; }
+
+    /// <summary>The id as written: a name, a string with its quotes or a variable.</summary>
+    public Identifier Name { get; init; } = new("");
+
+    /// <summary>The variable if the id is one.</summary>
+    public BoundVariable? Variable { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Variable?.SetPostType(context, ValueType.String);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (Sequence is not null && !context.Program.Sequences.ContainsKey(Sequence.Text))
+            context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Sequence, $"Sequence {Sequence.Text} not found");
+        _ = Variable?.GetPreType(context);
+        return ValueType.Void | ValueType.Mutable;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Sequence is not null)
+            yield return Sequence;
+        yield return Variable is not null ? Variable : Name;
+    }
+}
+
+/// <summary><c>#if (condition) statements #else statements #end</c> around statements.</summary>
+internal sealed class BoundConditional : BoundStatement
+{
+    public IBoundExpression? Expression { get; init; }
+
+    public List<IBoundStatement> Success { get; } = [];
+
+    public List<IBoundStatement> Fail { get; } = [];
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        var mut = type.Flag & ValueType.Mutable;
+        Expression?.SetPostType(context, ValueType.Bool);
+        foreach (var stmt in Success)
+            stmt.SetPostType(context, ValueType.Void | mut);
+        foreach (var stmt in Fail)
+            stmt.SetPostType(context, ValueType.Void | mut);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        ValueType mut = ValueType.None;
+        if (Expression is not null)
+            mut |= Expression.GetPreType(context).Flag & ValueType.Mutable;
+        foreach (var stmt in Success)
+            mut |= stmt.GetPreType(context).Flag & ValueType.Mutable;
+        foreach (var stmt in Fail)
+            mut |= stmt.GetPreType(context).Flag & ValueType.Mutable;
+        return ValueType.Void | mut;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Expression is not null)
+            yield return Expression;
+        foreach (var stmt in Success)
+            yield return stmt;
+        foreach (var stmt in Fail)
+            yield return stmt;
+    }
+}
+
+/// <summary><c>if let $name = value { } else { }</c></summary>
+internal sealed class BoundIfLet : BoundExpression
+{
+    public Identifier Name { get; init; } = new("");
+
+    public IBoundExpression? Value { get; init; }
+
+    public BoundBlock? Success { get; init; }
+
+    public BoundBlock? Fail { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        var value = Value?.PreType ?? ValueType.Void;
+        Value?.SetPostType(context, value | ValueType.Optional);
+        var successContext = new Context(context);
+        if (Name.Text != "$_")
+            successContext.Add(this);
+        Success?.SetPostType(successContext, type);
+        Fail?.SetPostType(context, type);
+        if (Fail is null && !type.HasFlag(ValueType.Void))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, "An else branch is expected that returns a value");
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        var value = Value?.GetPreType(context) ?? ValueType.Void;
+        if (!value.HasFlag(ValueType.Optional))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, $"The checked value is not an optional type and cannot therefore assigned to this one. Returned type: {value}");
+        var successContext = new Context(context);
+        if (Name.Text != "$_")
+            successContext.Add(this);
+        var success = Success?.GetPreType(successContext) ?? ValueType.Void;
+        successContext.Check();
+        var fail = Fail?.GetPreType(context) ?? ValueType.Void;
+        return success | fail;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        if (Value is not null)
+            yield return Value;
+        if (Success is not null)
+            yield return Success;
+        if (Fail is not null)
+            yield return Fail;
+    }
+}
+
+/// <summary><c>if condition { } else { }</c>; <c>else if</c> is an else block with the inner if.</summary>
+internal sealed class BoundIf : BoundExpression
+{
+    public IBoundExpression? Expression { get; init; }
+
+    public BoundBlock? Success { get; init; }
+
+    public BoundBlock? Fail { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Expression?.SetPostType(context, ValueType.Bool);
+        Success?.SetPostType(context, type);
+        Fail?.SetPostType(context, type);
+        if (Fail is null && !type.HasFlag(ValueType.Void))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, "An else branch is expected that returns a value");
+        if (type.HasFlag(ValueType.OptionType))
+        {
+            PreType = new Type(PreType.Flag & ~ValueType.Character, PreType.CollectionDepth);
+        }
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Expression?.GetPreType(context);
+        var success = Success?.GetPreType(context) ?? ValueType.Void;
+        var fail = Fail?.GetPreType(context) ?? ValueType.Void;
+        return success | fail;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Expression is not null)
+            yield return Expression;
+        if (Success is not null)
+            yield return Success;
+        if (Fail is not null)
+            yield return Fail;
+    }
+}
+
+/// <summary><c>for let $name = collection { }</c>: the value is the collection of the block values.</summary>
+internal sealed class BoundFor : BoundExpression
+{
+    public Identifier Name { get; init; } = new("");
+
+    public IBoundExpression? Value { get; init; }
+
+    public BoundBlock? Loop { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        var value = Value?.PreType ?? ValueType.Void;
+        Value?.SetPostType(context, value.EnforceCollection());
+        var loopContext = new Context(context);
+        if (Name.Text != "$_")
+            loopContext.Add(this);
+        Loop?.SetPostType(loopContext, type.RemoveCollection());
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Value?.GetPreType(context) ?? ValueType.Void;
+        var loopContext = new Context(context);
+        if (Name.Text != "$_")
+            loopContext.Add(this);
+        var loop = Loop?.GetPreType(loopContext) ?? ValueType.Void;
+        loopContext.Check();
+        return loop.AddCollection();
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        if (Value is not null)
+            yield return Value;
+        if (Loop is not null)
+            yield return Loop;
+    }
+}
+
+/// <summary>
+/// <c>let $name = value;</c>. A second <c>let</c> of the same name and type in an inner scope
+/// assigns the variable of the outer one (<see cref="Redefinition"/>, see <see cref="Context.Add(BoundLet)"/>).
+/// </summary>
+internal sealed class BoundLet : BoundStatement
+{
+    public Identifier Name { get; init; } = new("");
+
+    public IBoundExpression? Value { get; init; }
+
+    /// <summary>This <c>let</c> assigns a variable of an outer <c>let</c>.</summary>
+    public bool Redefinition { get; set; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        context.Add(this);
+        Value?.SetPostType(context, Value.PreType);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (Name.Text is "$game" || Name.Text.StartsWith("$_"))
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{Name.Text}`");
+            return ValueType.Void;
+        }
+        PreType = ValueType.Void | ValueType.Mutable;
+        context.Add(this);
+        return ValueType.Void | ValueType.Mutable;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        if (Value is not null)
+            yield return Value;
+    }
+}
+
+/// <summary><c>left | call() | call() ...</c></summary>
+internal sealed class BoundPipe : BoundExpression
+{
+    public IBoundExpression? Left { get; init; }
+
+    public List<BoundPipeCall> Right { get; } = [];
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        for (int i = Right.Count - 1; i >= 0; i--)
+        {
+            var consumed = i > 0 ? Right[i - 1].PreType : Left?.PreType ?? ValueType.Void;
+            var next = Right[i].SetPostType(context, consumed, type);
+            // undo introduced option conversion. We only want this at the last step of the pipeline
+            type = type.HasFlag(ValueType.OptionType)
+                && !Right[i].PreType.HasFlag(ValueType.OptionType)
+                && Right[i].PreType.HasFlag(ValueType.Character)
+                ? new Type(next.Flag & (~ValueType.OptionType), next.CollectionDepth)
+                : next;
+        }
+        Left?.SetPostType(context, type);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        var consumed = Left?.GetPreType(context) ?? ValueType.Void;
+        foreach (var pipe in Right)
+            consumed = pipe.GetPreType(context, consumed);
+        return consumed;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Left is not null)
+            yield return Left;
+        foreach (var stmt in Right)
+            yield return stmt;
+    }
+}
+
+/// <summary>A call of a pipe: <c>| name(args)</c>.</summary>
+internal sealed class BoundPipeCall : BoundNode, IBoundParent
+{
+    public Identifier Name { get; init; } = new("");
+
+    public List<IBoundExpression> Args { get; } = [];
+
+    public Type PreType { get; set; }
+    public Type PostType { get; set; }
+
+    public Functions.IPipedFunction? Function
+        => Functions.Registry.PipedFunctions.TryGetValue(Name.Text, out var func) ? func : null;
+
+    public Type GetPreType(Context context, Type consumedType)
+    {
+        if (Function is not { } func)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"Function `{Name.Text}` not defined");
+            return ValueType.Void;
+        }
+        if (func is not Functions.ICustomArgumentHandler)
+            foreach (var value in Args)
+                _ = value.GetPreType(context);
+        return PreType = func.GetPreType(Name, context, consumedType, Args);
+    }
+
+    public Type SetPostType(Context context, Type consumedType, Type setType)
+    {
+        TypeHelper.Check(context.Diagnostics, this, PreType, setType);
+        PostType = setType;
+        return Function is not { } func
+            ? (Type)ValueType.Void
+            : func.SetPostType(Name, context, consumedType, Args, setType);
+    }
+
+    public IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        if (Function is Functions.ICustomChildrenIterator<IBoundExpression> iter)
+        {
+            foreach (var arg in iter.GetChildren(Args))
+                yield return arg;
+        }
+        else
+        {
+            foreach (var arg in Args)
+                yield return arg;
+        }
+    }
+}
+
+internal enum CompOp
+{
+    Equal,
+    Unequal,
+    GreaterOrEqual,
+    LowerOrEqual,
+    Greater,
+    Lower,
+}
+
+/// <summary><c>left op right</c> with a comparison operator.</summary>
+internal sealed class BoundComparison : BoundExpression
+{
+    public IBoundExpression? Left { get; init; }
+
+    public CompOp Op { get; init; }
+
+    public IBoundExpression? Right { get; init; }
+
+    /// <summary>A value is compared with a type: <c>value is Type</c>.</summary>
+    public bool TypeValueComparison { get; private set; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        var left = Left?.PreType ?? ValueType.Void;
+        var right = Right?.PreType ?? ValueType.Void;
+        // special case: we compare a value with a type, no collection allowed
+        if (((left.Flag & ValueType.GLOBAL_TYPES) != ValueType.None) != ((right.Flag & ValueType.GLOBAL_TYPES) != ValueType.None)
+            && ((left.Flag & ValueType.GLOBAL_TYPE_INFO) != ValueType.None) != ((right.Flag & ValueType.GLOBAL_TYPE_INFO) != ValueType.None)
+            && !left.HasFlag(ValueType.Collection)
+            && !right.HasFlag(ValueType.Collection)
+        )
+        {
+            TypeValueComparison = true;
+            Left?.SetPostType(context, left.RemoveOptional() | ValueType.ExplicitTypeInfo);
+            Right?.SetPostType(context, right.RemoveOptional() | ValueType.ExplicitTypeInfo);
+            return;
+        }
+        TypeValueComparison = false;
+        var common = left | right;
+        Left?.SetPostType(context, common);
+        Right?.SetPostType(context, common);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Left?.GetPreType(context);
+        _ = Right?.GetPreType(context);
+        return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Left is not null)
+            yield return Left;
+        if (Right is not null)
+            yield return Right;
+    }
+}
+
+internal enum BinaryOp
+{
+    Or,
+    And,
+    Add,
+    Sub,
+    Mul,
+    Div,
+}
+
+/// <summary>
+/// <c>left op right</c> with a logical (<c>||</c>, <c>&amp;&amp;</c>: bool) or an arithmetic
+/// operator (<c>+ - * /</c>: int).
+/// </summary>
+internal sealed class BoundBinary : BoundExpression
+{
+    public IBoundExpression? Left { get; init; }
+
+    public BinaryOp Op { get; init; }
+
+    public IBoundExpression? Right { get; init; }
+
+    private ValueType OperandType => Op is BinaryOp.Or or BinaryOp.And ? ValueType.Bool : ValueType.Int;
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Left?.SetPostType(context, OperandType);
+        Right?.SetPostType(context, OperandType);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Left?.GetPreType(context);
+        _ = Right?.GetPreType(context);
+        return OperandType;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Left is not null)
+            yield return Left;
+        if (Right is not null)
+            yield return Right;
+    }
+}
+
+/// <summary><c>!value</c></summary>
+internal sealed class BoundNot : BoundExpression
+{
+    public IBoundExpression? Value { get; init; }
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Value?.SetPostType(context, ValueType.Bool);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        _ = Value?.GetPreType(context);
+        return ValueType.Bool;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Value is not null)
+            yield return Value;
+    }
+}
+
+/// <summary><c>{ a, b, ... }</c></summary>
+internal sealed class BoundCollection : BoundExpression
+{
+    public List<IBoundExpression> Values { get; } = [];
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        var subType = type.RemoveCollection();
+        foreach (var expr in Values)
+            expr.SetPostType(context, subType);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (Values.Count == 0)
+            return ValueType.Collection;
+        Type type = ValueType.None;
+        foreach (var expr in Values)
+            type |= expr.GetPreType(context);
+        return type.AddCollection();
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        return Values;
+    }
+}
+
+/// <summary><c>@name</c></summary>
+internal sealed class BoundGlobal : BoundExpression
+{
+    public Identifier Name { get; init; } = new("");
+
+    public Functions.IGlobal? Global
+        => Functions.Registry.Globals.TryGetValue(Name.Text, out var func) ? func : null;
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (Global is not { } func)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"Global `{Name.Text}` not defined");
+            return ValueType.Void;
+        }
+        return func.GetPreType(Name, context);
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+    }
+}
+
+/// <summary><c>$name</c></summary>
+internal sealed class BoundVariable : BoundExpression
+{
+    public Identifier Name { get; init; } = new("");
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (Name.Text.StartsWith("$_"))
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{Name.Text}`");
+            return ValueType.Void;
+        }
+        var info = context.Get(Name.Text);
+        if (info is null)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Variable {Name.Text} not defined");
+            return ValueType.Void;
+        }
+        info.Use.Add(this);
+        return info.Type;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+    }
+}
+
+/// <summary>
+/// A plain name: <c>true</c>, <c>false</c> or the name of an element of any kind. The element is
+/// looked up by the name; it must be unique among all kinds (<see cref="CalculatedType"/>).
+/// </summary>
+internal sealed class BoundName : BoundExpression
+{
+    public Identifier Name { get; init; } = new("");
+
+    /// <summary>The element of the name; <c>null</c> for <c>true</c> and <c>false</c> or if it is not unique.</summary>
+    public BoundTypedName? CalculatedType { get; private set; }
+
+    public bool IsBool => Name.Text is "true" or "false";
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        CalculatedType?.SetPostType(context, type);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        CalculatedType = null;
+        if (IsBool)
+            return ValueType.Bool;
+        (ValueType, NameType)? Check<T>(ValueType type, NameType name, Dictionary<string, T> dict)
+        {
+            return dict.ContainsKey(Name.Text) ? (type, name) : null;
+        }
+        var result = new List<(ValueType, NameType)?>()
+        {
+            Check(ValueType.ModeType, NameType.Mode, context.Program.Modes),
+            Check(ValueType.CharacterType, NameType.Character, context.Program.Characters),
+            Check(ValueType.WinType, NameType.Win, context.Program.Wins),
+            Check(ValueType.PhaseType, NameType.Phase, context.Program.Phases),
+            Check(ValueType.SceneType, NameType.Scene, context.Program.Scenes),
+            Check(ValueType.VotingType, NameType.Voting, context.Program.Votings),
+            Check(ValueType.SequenceType, NameType.Sequence, context.Program.Sequences),
+            Check(ValueType.EventType, NameType.Event, context.Program.Events),
+            Check(ValueType.OptionType, NameType.Option, context.Program.Options),
+            Check(ValueType.LabelType, NameType.Label, context.Program.Labels),
+        }.Where(x => x.HasValue).Select(x => x!.Value).ToList();
+        if (result.Count == 0)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"Name {Name.Text} not found");
+            return ValueType.Void;
+        }
+        if (result.Count == 1)
+        {
+            CalculatedType = new BoundTypedName
+            {
+                Syntax = Syntax,
+                Location = Location,
+                Name = Name,
+                Type = result[0].Item2,
+            };
+            return CalculatedType.GetPreType(context);
+        }
+        context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"The name {Name.Text} is defined multiple times (as {string.Join(", ", result.Select(x => x.Item2.ToString()))}). Annotate the correct type to select which one you want to use.");
+        var type = result.Select(x => x.Item1).Aggregate(ValueType.None, (x, y) => x | y);
+        return type == ValueType.None ? ValueType.Void : type;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return CalculatedType is null ? Name : CalculatedType;
+    }
+}
+
+/// <summary><c>name(args)</c>: a call of a function.</summary>
+internal sealed class BoundCall : BoundExpression
+{
+    public Identifier Name { get; init; } = new("");
+
+    public List<BoundArgument> Values { get; } = [];
+
+    public Functions.ICallFunction? Function
+        => Functions.Registry.CallFunctions.TryGetValue(Name.Text, out var func) ? func : null;
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        Function?.SetPostType(Name, context, Values, type);
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        if (Function is not { } func)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"Function `{Name.Text}` not defined");
+            return ValueType.Void;
+        }
+        if (func is not Functions.ICustomArgumentHandler)
+            foreach (var value in Values)
+                _ = value.GetPreType(context);
+        var result = func.GetPreType(Name, context, Values);
+        return result;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+        if (Function is Functions.ICustomChildrenIterator<BoundArgument> iter)
+        {
+            foreach (var arg in iter.GetChildren(Values))
+                yield return arg;
+        }
+        foreach (var arg in Values)
+            yield return arg;
+    }
+}
+
+/// <summary>An argument of a call: <c>value</c> or <c>name = value</c>.</summary>
+internal sealed class BoundArgument : BoundNode, IBoundStatement
+{
+    public Identifier? Name { get; init; }
+
+    public IBoundExpression? Value { get; init; }
+
+    public Type PreType { get; set; }
+    public Type PostType { get; set; }
+
+    public IEnumerable<ISourceNode> GetChildren()
+    {
+        if (Name is not null)
+            yield return Name;
+        if (Value is not null)
+            yield return Value;
+    }
+
+    public Type GetPreType(Context context)
+    {
+        return PreType = Value?.GetPreType(context) ?? ValueType.None;
+    }
+
+    public void SetPostType(Context context, Type type)
+    {
+        Value?.SetPostType(context, type);
+        PostType = Value?.PostType ?? ValueType.None;
+    }
+}
+
+/// <summary>A string literal (with its quotes).</summary>
+internal sealed class BoundString : BoundExpression
+{
+    public Identifier Value { get; init; } = new("");
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        return ValueType.String;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Value;
+    }
+}
+
+/// <summary>An integer literal.</summary>
+internal sealed class BoundInteger : BoundExpression
+{
+    public Identifier Value { get; init; } = new("");
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        return ValueType.Int;
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Value;
+    }
+}
+
+/// <summary><c>kind Name</c>: an element of the kind (or the type of the element).</summary>
+internal sealed class BoundTypedName : BoundExpression
+{
+    public NameType Type { get; init; }
+
+    public Identifier Name { get; init; } = new("");
+
+    protected override void CalcPostType(Context context, Type type)
+    {
+        if (PreType.HasFlag(ValueType.LabelType))
+        {
+            var existingMask = PreType.Flag & ValueType.LABEL_TARGET;
+            var expectingMask = type.Flag & ValueType.LABEL_TARGET;
+            if ((existingMask & expectingMask) != expectingMask)
+            {
+                context.Diagnostics.Error(DiagnosticCodes.Type, Name, $"Label `{Name.Text}` cannot be used for {{{expectingMask}}} but can only used for {{{existingMask}}}");
+            }
+            if (type.HasFlag(ValueType.LabelNoWith) &&
+                context.Program.Labels.TryGetValue(Name.Text, out var label) &&
+                label.Withs.Count > 0
+            )
+            {
+                context.Diagnostics.Error(DiagnosticCodes.Type, Name, $"Label `{Name.Text}` cannot be used at this place, because it has additional information attached to it.");
+            }
+        }
+    }
+
+    private ValueType GetLabelTypeFlag(Context context, ValueType type)
+    {
+        return !type.HasFlag(ValueType.LabelType) ? ValueType.None :
+            context.Program.Labels[Name.Text].Target.ToType();
+    }
+
+    protected override Type CalcPreType(Context context)
+    {
+        ValueType Check<T>(ValueType type, Dictionary<string, T> dict)
+            where T : Symbol
+        {
+            if (!dict.TryGetValue(Name.Text, out var value))
+            {
+                context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"{Type} {Name.Text} not found");
+                return ValueType.Void;
+            }
+            if (value.IsAbstract)
+                context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"{Type} {Name.Text} is defined as abstract and therefore cannot be referenced.");
+            return type;
+        }
+        var type = Type switch
+        {
+            NameType.Mode => Check(ValueType.ModeType, context.Program.Modes),
+            NameType.Character => Check(ValueType.CharacterType, context.Program.Characters),
+            NameType.Win => Check(ValueType.WinType, context.Program.Wins),
+            NameType.Phase => Check(ValueType.PhaseType, context.Program.Phases),
+            NameType.Scene => Check(ValueType.SceneType, context.Program.Scenes),
+            NameType.Voting => Check(ValueType.VotingType, context.Program.Votings),
+            NameType.Sequence => Check(ValueType.SequenceType, context.Program.Sequences),
+            NameType.Event => Check(ValueType.EventType, context.Program.Events),
+            NameType.Option => Check(ValueType.OptionType, context.Program.Options),
+            NameType.Label => Check(ValueType.LabelType, context.Program.Labels),
+            _ => throw new InvalidOperationException($"Invalid type {Type}"),
+        };
+        return type | GetLabelTypeFlag(context, type);
+    }
+
+    public override IEnumerable<ISourceNode> GetChildren()
+    {
+        yield return Name;
+    }
+}

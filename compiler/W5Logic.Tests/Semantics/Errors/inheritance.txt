@@ -1,0 +1,6 @@
+inheritance.w5logic(2,15): error W5L1102: Base type `Missing` not found
+inheritance.w5logic(4,15): error W5L1102: Dependency loop found: B -> C -> B
+inheritance.w5logic(5,1): error W5L1103: required function `background` not defined
+inheritance.w5logic(5,1): error W5L1103: required function `next` not defined
+inheritance.w5logic(5,1): error W5L1103: required function `theme` not defined
+inheritance.w5logic(5,20): error W5L1102: Dependency loop found: D -> D

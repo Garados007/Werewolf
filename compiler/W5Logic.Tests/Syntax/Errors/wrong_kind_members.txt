@@ -1,0 +1,64 @@
+(2,5): error W5L0003: unexpected 'step'
+(3,5): error W5L0003: unexpected 'target'
+(4,12): error W5L0002: expected '{', found ';'
+(8,5): error W5L0003: unexpected 'with'
+
+File
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'P'
+    OpenBraceToken '{'
+    Error
+      Name 'step'
+    Error
+      Name 's'
+    Error
+      OpenBraceToken '{'
+      Integer '1'
+      CloseBraceToken '}'
+    Error
+      Name 'target'
+    Error
+      Name 'X'
+    Error
+      SemicolonToken ';'
+    CloseBraceToken (missing)
+  Phase [0]
+    PhaseKeyword 'phase'
+    Name [0] 'Q'
+    Error
+      SemicolonToken ';'
+    OpenBraceToken (missing)
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'f'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          IntegerLiteral [0]
+            Integer [0] '1'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  Voting [0]
+    VotingKeyword 'voting'
+    Name [0] 'V'
+    OpenBraceToken '{'
+    Error
+      Name 'with'
+    Error
+      Name 'int'
+    Error
+      Name 'x'
+    Error
+      SemicolonToken ';'
+    Func [2]
+      FuncKeyword 'func'
+      Name [0] 'g'
+      Block [1]
+        OpenBraceToken '{'
+        ExpressionStatement [0]
+          IntegerLiteral [0]
+            Integer [0] '1'
+        CloseBraceToken '}'
+    CloseBraceToken '}'
+  EndOfFile ''

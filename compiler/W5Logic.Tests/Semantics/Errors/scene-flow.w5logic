@@ -1,0 +1,36 @@
+// the scene order: missing phase, unknown scenes, links between phases, cycles
+phase P1 {
+    func next { phase P1 }
+    func background { "b" }
+    func theme { "#000000" }
+}
+phase P2 {
+    func next { phase P2 }
+    func background { "b" }
+    func theme { "#000000" }
+}
+scene NoPhase { }
+scene Unknown {
+    phase P1;
+    before { Missing }
+    after { Missing2 }
+}
+scene Other {
+    phase P2;
+    after { Unknown }
+}
+scene Root {
+    phase P1;
+}
+scene Cycle1 {
+    phase P1;
+    after { Root, Cycle2 }
+}
+scene Cycle2 {
+    phase P1;
+    after { Cycle1 }
+}
+scene Self {
+    phase P1;
+    after { Self }
+}

@@ -1,0 +1,2 @@
+cross-file/b.w5logic(1,1): error W5L1101: Redefinition of character `C`.
+cross-file/b.w5logic(2,15): error W5L1102: Dependency loop found: X -> Y -> X

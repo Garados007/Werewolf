@@ -218,6 +218,7 @@ public sealed partial class Parser : ParserBase
             return;
         }
         var checkpoint = Builder.Checkpoint();
+        var wrapped = 0;
         switch (Current)
         {
             case (int)SyntaxKind.MinusToken:
@@ -264,7 +265,10 @@ public sealed partial class Parser : ParserBase
                 case (int)SyntaxKind.SlashToken:
                 {
                     if (4 < minPower) return;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Binary, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     ExpectOneOf(Set13, "one of '*', '/'", 1, recovery | Set5);
                     ParseExpr(2, recovery | Set11, 5);
                     Builder.FinishNode();
@@ -274,7 +278,10 @@ public sealed partial class Parser : ParserBase
                 case (int)SyntaxKind.PlusToken:
                 {
                     if (2 < minPower) return;
-                    Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Sum, field, 0);
+                    if (CanWrap(wrapped++))
+                        Builder.StartNodeAt(checkpoint, (int)SyntaxKind.Sum, field, 0);
+                    else
+                        Builder.StartNode((int)SyntaxKind.Error, -1);
                     ExpectOneOf(Set14, "one of '-', '+'", 1, recovery | Set5);
                     ParseExpr(2, recovery | Set11, 3);
                     Builder.FinishNode();

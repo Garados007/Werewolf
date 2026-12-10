@@ -1,0 +1,21 @@
+variables.w5logic(4,16): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = String, CollectionDepth = 0 })
+variables.w5logic(4,16): error W5L1202: Variable $missing not defined
+variables.w5logic(4,16): error W5L1201: type Void was returned but String was expected
+variables.w5logic(5,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+variables.w5logic(5,13): error W5L1202: Cannot redefine variable $game with new type Type { Flag = Int, CollectionDepth = 0 } when former type was Type { Flag = Mode, CollectionDepth = 0 }.
+variables.w5logic(5,13): error W5L1202: Cannot use reserved variable `$game`
+variables.w5logic(6,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+variables.w5logic(6,13): error W5L1202: Cannot use reserved variable `$_x`
+variables.w5logic(7,16): error W5L1202: Cannot use reserved variable `$_y`
+variables.w5logic(7,16): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = String, CollectionDepth = 0 })
+variables.w5logic(7,16): error W5L1201: type Void was returned but String was expected
+variables.w5logic(10,17): error W5L1202: Cannot redefine variable $a with new type Type { Flag = String, CollectionDepth = 0 } when former type was Type { Flag = Int, CollectionDepth = 0 }.
+variables.w5logic(10,17): error W5L1202: Cannot redefine variable $a with new type Type { Flag = String, CollectionDepth = 0 } when former type was Type { Flag = Int, CollectionDepth = 0 }.
+variables.w5logic(14,17): error W5L1202: Cannot redefine variable $o2
+variables.w5logic(14,17): error W5L1202: Cannot redefine variable $o2
+variables.w5logic(17,17): error W5L1202: Cannot redefine variable $this
+variables.w5logic(17,17): error W5L1202: Cannot redefine variable $this
+variables.w5logic(20,29): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+variables.w5logic(20,29): error W5L1201: type Int, Collection was returned but Collection, Character was expected
+variables.w5logic(20,31): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+variables.w5logic(20,31): error W5L1201: type Int was returned but Character was expected

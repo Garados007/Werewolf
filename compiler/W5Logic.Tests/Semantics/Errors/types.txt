@@ -1,0 +1,26 @@
+types.w5logic(10,5): error W5L1201: type String was returned but Int was expected
+types.w5logic(10,24): error W5L1201: type String was returned but Int was expected
+types.w5logic(11,5): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Bool, Void, CollectionDepth = 0 }, expected: Type { Flag = Bool, CollectionDepth = 0 })
+types.w5logic(11,19): error W5L1201: An else branch is expected that returns a value
+types.w5logic(11,19): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Bool, Void, CollectionDepth = 0 }, expected: Type { Flag = Bool, CollectionDepth = 0 })
+types.w5logic(14,9): error W5L1201: The checked value is not an optional type and cannot therefore assigned to this one. Returned type: Type { Flag = Int, CollectionDepth = 0 }
+types.w5logic(14,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+types.w5logic(14,9): warning W5L1901: Variable $x is never used and this statement can be removed.
+types.w5logic(15,26): error W5L1201: Label `OnlyPhase` cannot be used for {TargetCharacter} but can only used for {TargetPhase}
+types.w5logic(18,17): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Character, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+types.w5logic(20,17): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Character, CollectionDepth = 2 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+types.w5logic(21,21): error W5L1201: The expected value type is not returned. Expected: Label, Character. Returned: LabelType
+types.w5logic(26,5): error W5L1201: type Int was returned but Bool was expected
+types.w5logic(26,18): error W5L1201: type Int was returned but Bool was expected
+types.w5logic(27,5): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Mode
+types.w5logic(27,5): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Mode, CollectionDepth = 2 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
+types.w5logic(27,19): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Mode
+types.w5logic(27,19): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Mode, CollectionDepth = 2 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
+types.w5logic(27,21): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Mode
+types.w5logic(27,21): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Mode, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+types.w5logic(27,23): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Mode
+types.w5logic(34,29): error W5L1201: The statement is expected to return only one type but it does Mode, Character, Voting
+types.w5logic(35,28): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
+types.w5logic(35,28): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetVoting, TargetCharacter, CollectionDepth = 2 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
+types.w5logic(35,30): error W5L1201: The expected value type is not returned. Expected: Character. Returned: Label
+types.w5logic(35,30): error W5L1201: The returned type has a higher collection depth than expected from its consumer. (returned: Type { Flag = Collection, Label, TargetVoting, TargetCharacter, CollectionDepth = 1 }, expected: Type { Flag = Character, CollectionDepth = 0 })
