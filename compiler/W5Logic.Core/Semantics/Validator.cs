@@ -15,7 +15,12 @@ internal sealed class Validator(BoundProgram data, Output? docs)
 
     public IReadOnlyList<LogicDiagnostic> Validate()
     {
+        // the checks use the members of the bases: the inheritance is resolved first if it has no
+        // errors (resolving finds more, e.g. a `with` of a label redefined with another type)
+        var count = data.Diagnostics.Items.Count;
         Binder.CheckInheritance(data);
+        if (!data.Diagnostics.Items.Skip(count).Any(x => x.IsError))
+            Binder.ResolveInheritance(data);
 
         RestrictNames(data.Phases, [
             new Method(this, "start", Binding.ValueType.Bool)
@@ -385,11 +390,15 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         ]);
         foreach (var (_, voting) in data.Votings)
         {
-            if (voting.Target is not VotingTarget.MultiEach)
+            if (voting.Merged().Target is not VotingTarget.MultiEach)
                 continue;
             foreach (var func in voting.Funcs.Where(x => x.Name.Text == "unanimous"))
                 data.Diagnostics.Error(DiagnosticCodes.Member, func.Name,
                     "`func unanimous` is not allowed with `target multi_each`; `func choice` gets all results");
+            if (!voting.IsAbstract && voting.Funcs.All(x => x.Name.Text != "unanimous")
+                && voting.Merged().Funcs.Any(x => x.Name.Text == "unanimous"))
+                data.Diagnostics.Error(DiagnosticCodes.Member, voting.Name,
+                    "`func unanimous` of a base is not allowed with `target multi_each`; `func choice` gets all results");
         }
         RestrictNames(data.Wins, [
             new Method(this, "check", Binding.ValueType.Bool)
@@ -453,6 +462,8 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             foreach (var method in methods)
                 method.WriteDoc(docs);
         }
+        // the element that declares a func body
+        var owners = new Dictionary<BoundBlock, T>();
         foreach (var (_, item) in dict)
         {
             foreach (var func in item.Funcs)
@@ -464,13 +475,48 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                         $"Unsupported name `{func.Name.Text}`. Expected: {string.Join(", ", methods.Select(x => $"`{x.Name}`"))}");
                     continue;
                 }
-                HandleCodeBlock(func, func.Body, method.GetContext(item), method.Type);
+                owners[func.Body] = item;
+                HandleCodeBlock(func, func.Body, method.GetContext(item.Merged()), method.Type);
             }
+        }
+        foreach (var (_, item) in dict)
+        {
+            // an abstract element is only a base: the elements that use it need the funcs
+            if (item.IsAbstract)
+                continue;
+            CheckInheritedFuncs(item, methods, owners);
             foreach (var method in methods.Where(x => x.IsRequired))
             {
-                if (item.Funcs.Any(x => x.Name.Text == method.Name))
+                if (item.Merged().Funcs.Any(x => x.Name.Text == method.Name))
                     continue;
                 data.Diagnostics.Error(DiagnosticCodes.Member, item, $"required function `{method.Name}` not defined");
+            }
+        }
+    }
+
+    /// <summary>
+    /// A func of a base is also code of the element that inherits it, whose variables may differ
+    /// (a voting with another target has no <c>$target</c>): every inherited part is checked again
+    /// in the context of the element. The types of the part are then computed again in the
+    /// context of the base that declares it (the code is written with them).
+    /// </summary>
+    private void CheckInheritedFuncs<T>(T item, List<Method> methods, Dictionary<BoundBlock, T> owners)
+        where T : CodeSymbol
+    {
+        foreach (var func in item.Merged().Funcs)
+        {
+            if (methods.Find(x => x.Name == func.Name.Text) is not { } method)
+                continue;
+            foreach (var part in func.Body.Parts.Count > 0 ? func.Body.Parts : [func.Body])
+            {
+                if (!owners.TryGetValue(part, out var owner) || owner == item)
+                    continue;
+                var count = data.Diagnostics.Items.Count;
+                HandleCodeBlock(part, part, method.GetContext(item.Merged()), method.Type);
+                if (data.Diagnostics.Items.Skip(count).Any(x => x.IsError))
+                    data.Diagnostics.Error(DiagnosticCodes.Inheritance, item.Name,
+                        $"`func {func.Name.Text}` of {owner.KindName} {owner.Name.Text} doesn't fit {item.KindName} {item.Name.Text}; see the errors there.");
+                HandleCodeBlock(part, part, method.GetContext(owner.Merged()), method.Type);
             }
         }
     }
@@ -562,9 +608,10 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         var ctx = new Context(context);
         var result = code.GetPreType(ctx);
         ctx.Check();
-        // An empty body of a function without result is an explicit "do nothing" (e.g.
-        // `func empty { }`), not a statement without effect.
-        if (code.Statements.Count > 0 || !expected.Flag.HasFlag(Binding.ValueType.Void))
+        // The statements are checked against the type of the func (SetPostType); only an empty
+        // body is checked here. An empty body of a function without result is an explicit "do
+        // nothing" (e.g. `func empty { }`), not a statement without effect.
+        if (code.Statements.Count == 0 && !expected.Flag.HasFlag(Binding.ValueType.Void))
             TypeHelper.Check(context.Diagnostics, source, result, expected);
         code.SetPostType(ctx, expected);
     }
@@ -573,19 +620,20 @@ internal sealed class Validator(BoundProgram data, Output? docs)
     {
         foreach (var (_, mode) in modes)
         {
+            // an abstract element has no class: it can't be played
             foreach (var character in mode.Characters)
             {
-                if (!data.Characters.ContainsKey(character.Text))
-                {
+                if (!data.Characters.TryGetValue(character.Text, out var symbol))
                     data.Diagnostics.Error(DiagnosticCodes.UnknownReference, character, $"Character {character.Text} not found");
-                }
+                else if (symbol.IsAbstract)
+                    data.Diagnostics.Error(DiagnosticCodes.UnknownReference, character, $"Character {character.Text} is abstract and can't be part of a mode");
             }
             foreach (var win in mode.Wins)
             {
-                if (!data.Wins.ContainsKey(win.Text))
-                {
+                if (!data.Wins.TryGetValue(win.Text, out var symbol))
                     data.Diagnostics.Error(DiagnosticCodes.UnknownReference, win, $"Win {win.Text} not found");
-                }
+                else if (symbol.IsAbstract)
+                    data.Diagnostics.Error(DiagnosticCodes.UnknownReference, win, $"Win {win.Text} is abstract and can't be part of a mode");
             }
         }
     }

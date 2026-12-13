@@ -1831,8 +1831,8 @@ public sealed class Label_HasHealPotion : Werewolf.Theme.Labels.ILabel, Werewolf
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
-        // pre:  Type { Flag = None, CollectionDepth = 0 }
-        // post: Type { Flag = None, CollectionDepth = 0 }
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
             if ((@viewer).TryPickT0(out var @target, out _))
@@ -1888,8 +1888,8 @@ public sealed class Label_HasDeathPotion : Werewolf.Theme.Labels.ILabel, Werewol
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
-        // pre:  Type { Flag = None, CollectionDepth = 0 }
-        // post: Type { Flag = None, CollectionDepth = 0 }
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
             if ((@viewer).TryPickT0(out var @target, out _))
@@ -1945,8 +1945,8 @@ public sealed class Label_HealPotionTarget : Werewolf.Theme.Labels.ILabel, Werew
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
-        // pre:  Type { Flag = None, CollectionDepth = 0 }
-        // post: Type { Flag = None, CollectionDepth = 0 }
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
             if ((@viewer).TryPickT0(out var @target, out _))
@@ -2002,8 +2002,8 @@ public sealed class Label_DeathPotionTarget : Werewolf.Theme.Labels.ILabel, Were
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
-        // pre:  Type { Flag = None, CollectionDepth = 0 }
-        // post: Type { Flag = None, CollectionDepth = 0 }
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
             if ((@viewer).TryPickT0(out var @target, out _))
@@ -2841,7 +2841,7 @@ public sealed class Character_ThreeBrothers : Character
         // post: Type { Flag = Int, CollectionDepth = 0 }
         return (new Func<long>(() =>
         {
-            if (((@count < 0) || (@count > 3)))
+            if (((@count < 0L) || (@count > 3L)))
             {
                 // pre:  Type { Flag = Int, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
@@ -2857,13 +2857,13 @@ public sealed class Character_ThreeBrothers : Character
                     {
                         // pre:  Type { Flag = Int, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
-                        return 3;
+                        return 3L;
                     }
                     else
                     {
                         // pre:  Type { Flag = Int, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
-                        return 0;
+                        return 0L;
                     }
                 }
                 ))();
@@ -2939,7 +2939,7 @@ public sealed class Character_TwoSisters : Character
         // post: Type { Flag = Int, CollectionDepth = 0 }
         return (new Func<long>(() =>
         {
-            if (((@count < 0) || (@count > 2)))
+            if (((@count < 0L) || (@count > 2L)))
             {
                 // pre:  Type { Flag = Int, CollectionDepth = 0 }
                 // post: Type { Flag = Int, CollectionDepth = 0 }
@@ -2955,13 +2955,13 @@ public sealed class Character_TwoSisters : Character
                     {
                         // pre:  Type { Flag = Int, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
-                        return 2;
+                        return 2L;
                     }
                     else
                     {
                         // pre:  Type { Flag = Int, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
-                        return 0;
+                        return 0L;
                     }
                 }
                 ))();
@@ -3471,7 +3471,7 @@ public sealed class Voting_GirlSpy : Voting
                     Werewolf.Theme.Tools.MakeVisible(game, @wolf, @target);
                 }
                 ;
-                if ((Werewolf.Theme.Tools.GetRandom(@aliveCount) == 0))
+                if ((Werewolf.Theme.Tools.GetRandom(@aliveCount) == 0L))
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -5428,7 +5428,7 @@ public sealed class Voting_AmorSelection : Voting
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return ((@characters).Count() == 2);
+        return ((@characters).Count() == 2L);
     }
 
     protected override void Execute(GameRoom game, int id)
@@ -5444,7 +5444,7 @@ public sealed class Voting_AmorSelection : Voting
     {
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        var @complete = (((@characters).Count() == 2));
+        var @complete = (((@characters).Count() == 2L));
         foreach (var @first in @characters
             .Where(@x =>
             {

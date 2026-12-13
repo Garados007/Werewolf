@@ -24,6 +24,12 @@ internal interface ICallFunction : IFunction
 
 internal interface IPipedFunction : IFunction
 {
+    /// <summary>
+    /// The names of the arguments in their order, for named arguments (<c>| get(index = 0)</c>);
+    /// empty if the function takes no named arguments.
+    /// </summary>
+    IReadOnlyList<string> Parameters { get; }
+
     Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args);
 
     Binding.Type SetPostType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected);

@@ -20,6 +20,8 @@ character C {
         enabled($nested, true);
         set_visible(label WithMember, @character);
         remove($this, label WithMember);
+        let $void = if true { };
+        notify character N({ $void });
     }
 }
 win W {

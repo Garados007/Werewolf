@@ -164,11 +164,11 @@ public sealed class Scene_Scene : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0)).TryPickT0(out var @single, out _))
+        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @single, out _))
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 1)).TryPickT0(out var @second, out _))
+            if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 1L)).TryPickT0(out var @second, out _))
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -216,12 +216,12 @@ public sealed class Scene_Scene2 : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0)).TryPickT0(out var @single, out _))
+        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @single, out _))
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if ((game.EnabledCharacters
-                .Get(1)
+                .Get(1L)
             ).TryPickT0(out var @second, out _))
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -231,7 +231,7 @@ public sealed class Scene_Scene2 : Scene
                     {
                         return @x is Label_VisibleToCustom;
                     })
-                    .Get(0)
+                    .Get(0L)
                 ).TryPickT0(out var @lbl, out _))
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }

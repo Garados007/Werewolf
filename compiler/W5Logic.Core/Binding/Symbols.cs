@@ -23,6 +23,32 @@ internal sealed class Identifier(string text, Location? location = null, SyntaxT
     public override string ToString() => Text;
 }
 
+internal static class SymbolExtensions
+{
+    /// <summary>
+    /// The element with the members of its bases if the inheritance is resolved (it is unless it
+    /// has errors or the element is abstract and no base), otherwise the element itself.
+    /// </summary>
+    public static T Merged<T>(this T symbol)
+        where T : Symbol
+        => symbol.IsResolved ? (T)symbol.Resolved : symbol;
+}
+
+/// <summary>The order in which the members of an element and of its bases run.</summary>
+internal static class Inheritance
+{
+    /// <summary>
+    /// Declaration order: the members of the bases in the order the bases are listed (each base
+    /// with its own bases first, depth first), then the own members. With
+    /// <c>D : B, C</c>, <c>B : A</c> and <c>C : A</c> the code of a func runs A, B, C, D (a base
+    /// reached twice runs once, at its first place: see <see cref="BoundBlock.Combine"/>).
+    /// <paramref name="bases"/> are the members of the resolved bases, so they are already in
+    /// this order.
+    /// </summary>
+    public static IEnumerable<T> Order<T>(IEnumerable<T> own, IEnumerable<IEnumerable<T>> bases)
+        => bases.SelectMany(x => x).Concat(own);
+}
+
 internal enum SymbolKind
 {
     Mode,
@@ -61,6 +87,9 @@ internal abstract class Symbol(SymbolKind kind, Identifier name, bool isAbstract
 
     public List<Identifier> Bases { get; } = [];
 
+    /// <summary>The doc comment of the declaration.</summary>
+    public DocComment? Doc { get; set; }
+
     /// <summary>The keyword of the kind (<c>character</c>, <c>phase</c>, ...).</summary>
     public string KindName => Kind.ToString().ToLowerInvariant();
 
@@ -94,7 +123,7 @@ internal abstract class CodeSymbol(SymbolKind kind, Identifier name, bool isAbst
     public BoundFunc? Get(string name) => Funcs.Find(x => x.Name.Text == name);
 
     protected void MergeFuncs(CodeSymbol result, IReadOnlyList<Symbol> bases)
-        => result.Funcs.AddRange(BoundFunc.Combine(Funcs.Concat(bases.Cast<CodeSymbol>().SelectMany(x => x.Funcs))));
+        => result.Funcs.AddRange(BoundFunc.Combine(Inheritance.Order(Funcs, bases.Cast<CodeSymbol>().Select(x => x.Funcs))));
 }
 
 internal sealed class ModeSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
@@ -225,20 +254,33 @@ internal sealed class OptionSymbol(Identifier name, bool isAbstract, Location lo
     internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
 }
 
-/// <summary>A win condition. Its members are not inherited: the code uses its own funcs only.</summary>
 internal sealed class WinSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : CodeSymbol(SymbolKind.Win, name, isAbstract, location, declaration)
 {
-    internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
+    public new WinSymbol Resolved => (WinSymbol)base.Resolved;
+
+    internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
+    {
+        var result = new WinSymbol(Name, IsAbstract, Location!, Declaration);
+        MergeFuncs(result, bases);
+        return result;
+    }
 }
 
-/// <summary>A sequence. Its steps are not inherited: the code uses its own steps only.</summary>
+/// <summary>A sequence: its steps run in order, the steps of the bases first.</summary>
 internal sealed class SequenceSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : Symbol(SymbolKind.Sequence, name, isAbstract, location, declaration)
 {
     public List<BoundStep> Steps { get; } = [];
 
-    internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
+    public new SequenceSymbol Resolved => (SequenceSymbol)base.Resolved;
+
+    internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
+    {
+        var result = new SequenceSymbol(Name, IsAbstract, Location!, Declaration);
+        result.Steps.AddRange(BoundStep.Combine(Steps, bases.Cast<SequenceSymbol>().Select(x => x.Steps)));
+        return result;
+    }
 }
 
 internal enum TypeSpecifier
@@ -247,13 +289,36 @@ internal enum TypeSpecifier
     Scene,
 }
 
-/// <summary>An event. Its members are not inherited: the code uses its own funcs and targets only.</summary>
+/// <summary>An event. Its targets merge with the ones of the bases like the steps of a sequence.</summary>
 internal sealed class EventSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : CodeSymbol(SymbolKind.Event, name, isAbstract, location, declaration)
 {
     public List<BoundEventTarget> Targets { get; } = [];
 
-    internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
+    public new EventSymbol Resolved => (EventSymbol)base.Resolved;
+
+    internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
+    {
+        var result = new EventSymbol(Name, IsAbstract, Location!, Declaration);
+        MergeFuncs(result, bases);
+        var all = bases.Cast<EventSymbol>().ToList();
+        // one target per scope and name
+        var targets = Inheritance.Order(Targets, all.Select(x => x.Targets))
+            .GroupBy(x => (x.TargetSpecifier, x.Target.Text));
+        foreach (var group in targets)
+        {
+            var own = Targets.Where(x => x.TargetSpecifier == group.Key.TargetSpecifier && x.Target.Text == group.Key.Text).ToList();
+            var first = own.FirstOrDefault() ?? group.First();
+            var target = new BoundEventTarget(first.Target, first.TargetSpecifier, first.Location!, first.Syntax);
+            target.Steps.AddRange(BoundStep.Combine(
+                own.SelectMany(x => x.Steps),
+                all.Select(x => x.Targets
+                    .Where(y => y.TargetSpecifier == group.Key.TargetSpecifier && y.Target.Text == group.Key.Text)
+                    .SelectMany(y => y.Steps))));
+            result.Targets.Add(target);
+        }
+        return result;
+    }
 }
 
 /// <summary><c>target [phase | scene] Name { steps }</c> of an event.</summary>
@@ -280,6 +345,8 @@ internal sealed class BoundWith(Identifier type, Identifier name, Location locat
     public Location? Location { get; } = location;
 
     public WithSyntax Syntax { get; } = syntax;
+
+    public DocComment? Doc { get; init; }
 
     /// <summary>The members by name; a name with two types is an error.</summary>
     public static IEnumerable<BoundWith> Combine(IEnumerable<BoundWith> withs, DiagnosticBag diagnostics)
@@ -322,14 +389,21 @@ internal sealed class BoundFunc(Identifier name, BoundBlock body, Location? loca
     /// <summary><c>null</c> for a func that merges the funcs of the same name of the bases.</summary>
     public FuncSyntax? Syntax { get; } = syntax;
 
+    public DocComment? Doc { get; init; }
+
     /// <summary>
-    /// One func per name (in the order of the first one); the body has the statements of all
-    /// funcs of the name, the last one first.
+    /// One func per name (<paramref name="funcs"/> in the order of <see cref="Inheritance.Order"/>);
+    /// a name with several funcs gets a merged body (<see cref="BoundBlock.Combine"/>) and the
+    /// doc of the nearest func that has one.
     /// </summary>
     public static IEnumerable<BoundFunc> Combine(IEnumerable<BoundFunc> funcs)
     {
-        return funcs.GroupBy(x => x.Name.Text)
-            .Select(x => new BoundFunc(new Identifier(x.Key), BoundBlock.Combine(x.Select(x => x.Body)), null, null));
+        return funcs.Distinct().GroupBy(x => x.Name.Text)
+            .Select(x => x.Count() == 1 ? x.First()
+                : new BoundFunc(new Identifier(x.Key), BoundBlock.Combine(x.Select(x => x.Body)), null, null)
+                {
+                    Doc = x.Reverse().Select(x => x.Doc).FirstOrDefault(x => x is not null),
+                });
     }
 }
 
@@ -349,4 +423,26 @@ internal sealed class BoundStep(Identifier name, bool isAuto, BoundBlock body, L
     public Location? Location { get; } = location;
 
     public StepSyntax Syntax { get; } = syntax;
+
+    public DocComment? Doc { get; init; }
+
+    /// <summary>
+    /// One step per name, in the order of <see cref="Inheritance.Order"/> (a step keeps the place
+    /// of its first part). A name with several steps gets a merged body
+    /// (<see cref="BoundBlock.Combine"/>); it is an auto step only if every part is one, otherwise
+    /// it would hide a step that needs the players.
+    /// </summary>
+    public static IEnumerable<BoundStep> Combine(IEnumerable<BoundStep> own, IEnumerable<IEnumerable<BoundStep>> bases)
+    {
+        foreach (var group in Inheritance.Order(own, bases).Distinct().GroupBy(x => x.Name.Text))
+        {
+            var steps = group.ToList();
+            var last = steps[^1];
+            yield return steps.Count == 1 ? last
+                : new BoundStep(last.Name, steps.All(x => x.IsAuto), BoundBlock.Combine(steps.Select(x => x.Body)), last.Location!, last.Syntax)
+                {
+                    Doc = steps.AsEnumerable().Reverse().Select(x => x.Doc).FirstOrDefault(x => x is not null),
+                };
+        }
+    }
 }

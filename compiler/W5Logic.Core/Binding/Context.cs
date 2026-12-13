@@ -62,6 +62,7 @@ internal sealed class Context
                 return;
             }
             statement.Redefinition = true;
+            statement.Target = (BoundLet)info.Definition;
         }
         else
         {

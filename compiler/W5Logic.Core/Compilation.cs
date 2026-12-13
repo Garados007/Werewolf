@@ -168,6 +168,7 @@ public static class Compilation
         cancellation.ThrowIfCancellationRequested();
 
         var program = new Binding.BoundProgram(symbols, diagnostics);
+        DocWriter.Check(program);
         if (options.WriteDocs)
         {
             var functions = new Output();
@@ -178,14 +179,14 @@ public static class Compilation
         _ = new Validator(program, methods).Validate();
         if (methods is not null)
             docs.Add(new GeneratedFile("Node-Methods.md", methods.ToString()));
+        // after the checks: they resolve the inheritance
+        if (options.WriteDocs)
+            docs.Add(new GeneratedFile(DocWriter.FileName, DocWriter.Write(program)));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();
 
         var info = InfoBuilder.Build(program);
-        // the inheritance is resolved after the checks; it finds more errors (e.g. a `with` of a
-        // label redefined with another type)
-        Binding.Binder.ResolveInheritance(program);
         // the code is written without EmitCode as well (and thrown away): an error while writing
         // fails an info-only run too
         var output = new Output(options.LineDirectives);

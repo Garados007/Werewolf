@@ -1,0 +1,28 @@
+// A scene inherits its phase and its start func: the func of the base runs first.
+mode Mode {
+    character { User }
+}
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+character User {}
+abstract scene Base {
+    phase Phase;
+    func start {
+        let $x = 1;
+        add($game, label FromBase, value = $x);
+    }
+}
+scene Check : Base {
+    func start {
+        let $x = 2;
+        if has($game, label FromBase) {
+            add($game, label AfterBase, value = $x);
+        }
+    }
+}
+label FromBase { target { mode } with int value; }
+label AfterBase { target { mode } with int value; }

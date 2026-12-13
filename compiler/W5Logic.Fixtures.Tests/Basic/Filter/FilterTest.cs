@@ -34,6 +34,7 @@ public class FilterTest
         game.ExpectLabel<IGameRoomLabel, Label_Check_Filter_NotChar1>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Filter_NotChar2>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Filter_NotChar3>();
+        game.ExpectLabel<IGameRoomLabel, Label_Check_Filter_NotChar12>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Piped_Has>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Piped_Has2>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Piped_HasNot>();
@@ -44,6 +45,7 @@ public class FilterTest
         game.ExpectLabel<IGameRoomLabel, Label_Check_Piped_NotChar1>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Piped_NotChar2>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Piped_NotChar3>();
+        game.ExpectLabel<IGameRoomLabel, Label_Check_Piped_NotChar12>();
         game.ExpectLabel<IGameRoomLabel, Label_Check_Empty>();
     }
 }

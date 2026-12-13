@@ -1,0 +1,83 @@
+// Every check adds `Int` or `Bool` with its name and the computed value to the game; the test
+// compares them with the values C# computes for the same expression.
+mode Mode {
+    character { User }
+}
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+character User {}
+label A { target { mode } }
+label B { target { mode } }
+label Int {
+    target { mode }
+    with string name;
+    with int value;
+}
+label Bool {
+    target { mode }
+    with string name;
+    with bool value;
+}
+scene Check {
+    phase Phase;
+    func start {
+        add($game, label A);
+        let $a = 2;
+        let $b = 3;
+        let $c = 4;
+        let $t = true;
+        let $f = false;
+        // precedence and grouping
+        add($game, label Int, name = "(a+b)*c", value = ($a + $b) * $c);
+        add($game, label Int, name = "a+b*c", value = $a + $b * $c);
+        add($game, label Int, name = "a-(b-c)", value = $a - ($b - $c));
+        add($game, label Int, name = "a-b-c", value = $a - $b - $c);
+        add($game, label Int, name = "c/a*b", value = $c / $a * $b);
+        add($game, label Int, name = "c/(a*b)", value = $c / ($a * $b));
+        add($game, label Bool, name = "!(t&&f)", value = !($t && $f));
+        add($game, label Bool, name = "!f&&t", value = !$f && $t);
+        add($game, label Bool, name = "f&&f||t", value = $f && $f || $t);
+        add($game, label Bool, name = "t||t&&f", value = $t || $t && $f);
+        add($game, label Bool, name = "(t||t)&&f", value = ($t || $t) && $f);
+        add($game, label Bool, name = "a<b&&b<c", value = $a < $b && $b < $c);
+        add($game, label Bool, name = "a+b==5&&c>a", value = $a + $b == 5 && $c > $a);
+        add($game, label Bool, name = "has(A,B)&&f", value = has($game, label A, label B) && $f);
+        add($game, label Bool, name = "f||has(B,A)", value = $f || has($game, label B, label A));
+        // unary minus and remainder
+        add($game, label Int, name = "-a", value = -$a);
+        add($game, label Int, name = "-3+b", value = -3 + $b);
+        add($game, label Int, name = "a- -b", value = $a - -$b);
+        add($game, label Int, name = "-(a+b)", value = -($a + $b));
+        add($game, label Int, name = "- -a", value = - -$a);
+        add($game, label Int, name = "a*-b", value = $a * -$b);
+        add($game, label Int, name = "c%3", value = $c % 3);
+        add($game, label Int, name = "-7%3", value = -7 % 3);
+        add($game, label Int, name = "7%-3", value = 7 % -3);
+        add($game, label Int, name = "a+c%b*a", value = $a + $c % $b * $a);
+        add($game, label Int, name = "-9223372036854775808", value = -9223372036854775808);
+        // 64-bit integers
+        let $big = 2;
+        let $big = 3000000000;
+        add($game, label Int, name = "big", value = $big);
+        add($game, label Int, name = "a*2000000000", value = $a * 2000000000);
+        // membership
+        add($game, label Bool, name = "a in {1,2,3}", value = $a in {1, 2, 3});
+        add($game, label Bool, name = "c in {1,2,3}", value = $c in {1, 2, 3});
+        add($game, label Bool, name = "b in {}", value = $b in {});
+        add($game, label Bool, name = "\"y\" in {\"x\",\"y\"}", value = "y" in {"x", "y"});
+        add($game, label Bool, name = "a+1 in {b}&&t", value = $a + 1 in {$b} && $t);
+        add($game, label Bool, name = "!(a in {b})", value = !($a in {$b}));
+        if let $user = get(0, @character) {
+            add($game, label Bool, name = "user in @character", value = $user in @character);
+            add($game, label Bool, name = "user in {}", value = $user in @character | filter($x, false));
+        }
+        // literals, else if, trailing commas and block comments
+        add($game, label Bool, name = "true&&!false", value = true && !false);
+        add($game, label Int, name = "else if", value = if $a > 3 { 1 } else if $a > 1 { 2 } else { 3 },);
+        add($game, label Int, name = "{a,b,}", value = length({$a, $b, /* $c, */}),);
+    }
+}

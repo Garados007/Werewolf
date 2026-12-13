@@ -1,31 +1,30 @@
 unknown-reference.w5logic(3,20): error W5L1105: Character Missing not found
+unknown-reference.w5logic(3,29): error W5L1105: Character AbstractCharacter is abstract and can't be part of a mode
 unknown-reference.w5logic(4,11): error W5L1105: Win MissingWin not found
-unknown-reference.w5logic(8,22): error W5L1105: Voting MissingVoting not found
-unknown-reference.w5logic(9,24): error W5L1105: Sequence MissingSequence not found
-unknown-reference.w5logic(10,25): error W5L1105: Sequence MissingSequence not found
-unknown-reference.w5logic(11,18): error W5L1105: Name missing_name not found
-unknown-reference.w5logic(12,28): error W5L1105: Character MissingCharacter not found
-unknown-reference.w5logic(13,18): error W5L1105: The name Twice is defined multiple times (as Character, Option). Annotate the correct type to select which one you want to use.
-unknown-reference.w5logic(14,24): error W5L1105: Phase Abstract is defined as abstract and therefore cannot be referenced.
-unknown-reference.w5logic(15,18): error W5L1105: Function `missing_function` not defined
-unknown-reference.w5logic(16,31): error W5L1105: Function `missing_pipe` not defined
-unknown-reference.w5logic(17,18): error W5L1105: Global `@missing_global` not defined
-unknown-reference.w5logic(18,28): error W5L1201: The expected value type is not returned. Expected: Character. Returned: PhaseType, CharacterType, OptionType
-unknown-reference.w5logic(18,28): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Collection, Void, PhaseType, CharacterType, OptionType, CollectionDepth = 1 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
-unknown-reference.w5logic(18,30): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
-unknown-reference.w5logic(18,30): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-unknown-reference.w5logic(18,34): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
-unknown-reference.w5logic(18,34): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-unknown-reference.w5logic(18,38): error W5L1201: The expected value type is not returned. Expected: Character. Returned: CharacterType, OptionType
-unknown-reference.w5logic(18,42): error W5L1201: The expected value type is not returned. Expected: Character. Returned: PhaseType
-unknown-reference.w5logic(18,46): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
-unknown-reference.w5logic(18,46): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-unknown-reference.w5logic(18,50): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
-unknown-reference.w5logic(18,50): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-unknown-reference.w5logic(18,54): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
-unknown-reference.w5logic(18,54): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
-unknown-reference.w5logic(23,1): error W5L1103: required function `background` not defined
-unknown-reference.w5logic(23,1): error W5L1103: required function `next` not defined
-unknown-reference.w5logic(23,1): error W5L1103: required function `theme` not defined
-unknown-reference.w5logic(27,18): error W5L1105: Phase `MissingPhase` not found
-unknown-reference.w5logic(28,18): error W5L1105: Scene `MissingScene` not found
+unknown-reference.w5logic(4,23): error W5L1105: Win AbstractWin is abstract and can't be part of a mode
+unknown-reference.w5logic(10,22): error W5L1105: Voting MissingVoting not found
+unknown-reference.w5logic(11,24): error W5L1105: Sequence MissingSequence not found
+unknown-reference.w5logic(12,25): error W5L1105: Sequence MissingSequence not found
+unknown-reference.w5logic(13,18): error W5L1105: Name missing_name not found
+unknown-reference.w5logic(14,28): error W5L1105: Character MissingCharacter not found
+unknown-reference.w5logic(15,18): error W5L1105: The name Twice is defined multiple times (as Character, Option). Annotate the correct type to select which one you want to use.
+unknown-reference.w5logic(16,24): error W5L1105: Phase Abstract is defined as abstract and therefore cannot be referenced.
+unknown-reference.w5logic(17,18): error W5L1105: Function `missing_function` not defined
+unknown-reference.w5logic(18,31): error W5L1105: Function `missing_pipe` not defined
+unknown-reference.w5logic(19,18): error W5L1105: Global `@missing_global` not defined
+unknown-reference.w5logic(20,28): error W5L1201: The expected value type is not returned. Expected: Character. Returned: PhaseType, CharacterType, OptionType
+unknown-reference.w5logic(20,28): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Collection, Void, PhaseType, CharacterType, OptionType, CollectionDepth = 1 }, expected: Type { Flag = Collection, Character, CollectionDepth = 1 })
+unknown-reference.w5logic(20,30): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+unknown-reference.w5logic(20,30): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+unknown-reference.w5logic(20,34): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+unknown-reference.w5logic(20,34): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+unknown-reference.w5logic(20,38): error W5L1201: The expected value type is not returned. Expected: Character. Returned: CharacterType, OptionType
+unknown-reference.w5logic(20,42): error W5L1201: The expected value type is not returned. Expected: Character. Returned: PhaseType
+unknown-reference.w5logic(20,46): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+unknown-reference.w5logic(20,46): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+unknown-reference.w5logic(20,50): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+unknown-reference.w5logic(20,50): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+unknown-reference.w5logic(20,54): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None
+unknown-reference.w5logic(20,54): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+unknown-reference.w5logic(29,18): error W5L1105: Phase `MissingPhase` not found
+unknown-reference.w5logic(30,18): error W5L1105: Scene `MissingScene` not found

@@ -32,6 +32,9 @@ character C {
         let $m = labels($this) | filter($x, if let $v = get_with($x, label L, 1) { $v == 1 } else { false });
         spawn voting V with targets(@character) with other(@character);
         spawn voting VE with other(@character);
-        notify character N({ $l, $w, $n, $m });
+        let $f = @character | filter();
+        let $h = has($this) || has_character($this);
+        let $r = remove($this, label L);
+        notify character N({ $l, $w, $n, $m, $f });
     }
 }

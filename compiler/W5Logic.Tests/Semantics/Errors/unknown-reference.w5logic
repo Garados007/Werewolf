@@ -1,8 +1,10 @@
 // references to elements, functions and globals that are not defined
 mode M {
-    character { C, Missing }
-    win { MissingWin }
+    character { C, Missing, AbstractCharacter }
+    win { MissingWin, AbstractWin }
 }
+abstract character AbstractCharacter { }
+abstract win AbstractWin { }
 character C {
     func create {
         spawn voting MissingVoting;

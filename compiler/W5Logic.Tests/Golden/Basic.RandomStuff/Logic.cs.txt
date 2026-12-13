@@ -162,7 +162,7 @@ public sealed class Scene_Random : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        foreach (var @user in Werewolf.Theme.Tools.GetCol(0, Werewolf.Theme.Tools.Split(2, Werewolf.Theme.Tools.Shuffle(game.EnabledCharacters))))
+        foreach (var @user in Werewolf.Theme.Tools.GetCol((int)(0L), Werewolf.Theme.Tools.Split(2L, Werewolf.Theme.Tools.Shuffle(game.EnabledCharacters))))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }

@@ -1,0 +1,18 @@
+// doc comments at places they don't document and links to unknown elements
+
+/// A link to [character Hunter] and to [label Missing], which doesn't exist.
+/// @see voting Nothing
+/// @param $x there is no argument
+character Hunter {
+    func create {
+        /// not before a statement
+        notify x;
+    }
+}
+
+scene S {
+    /// not before the phase of a scene
+    phase P;
+}
+
+/// at the end of the file

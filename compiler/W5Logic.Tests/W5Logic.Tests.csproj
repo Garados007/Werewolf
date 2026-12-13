@@ -24,6 +24,8 @@
     <ProjectReference Include="..\W5Logic.Generator\W5Logic.Generator.csproj" />
     <!-- runs the generator itself for the snapshot of the generated code -->
     <ProjectReference Include="..\W5Logic.GrammarGen\W5Logic.GrammarGen.csproj" />
+    <!-- the runtime library: the generated code is compiled against it (CSharpCheck) -->
+    <ProjectReference Include="..\..\server\Werewolf.Theme.Base\Werewolf.Theme.Base.csproj" />
   </ItemGroup>
 
   <ItemGroup>

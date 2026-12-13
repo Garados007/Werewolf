@@ -75,9 +75,6 @@
     "WerewolfSelectedTarget": {
       "Target": "Character"
     },
-    "WitchLabel": {
-      "Target": 0
-    },
     "WitchSelectedTarget": {
       "Target": "Character"
     }

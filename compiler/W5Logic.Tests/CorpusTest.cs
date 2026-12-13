@@ -103,11 +103,13 @@ public class CorpusTest
     /// tighter (pipe, comparisons, &amp;&amp; and || on one level, + -, * /, and a prefix
     /// <c>!</c> takes everything after it). Every operator nested without parentheses in the
     /// logic files must give the same tree in both, so the logic files mean the same under
-    /// either reading.
+    /// either reading. The fixture Expressions tests the precedence itself and is left out.
     /// </summary>
     [TestMethod]
     public void PrecedenceKeepsTheMeaningOfTheLogicFiles()
-        => AreEqual("", string.Join("\n", Repo.LogicFiles().SelectMany(file => PrecedenceChanges(Repo.Read(file)).Select(x => file + x))));
+        => AreEqual("", string.Join("\n", Repo.LogicFiles()
+            .Where(file => !file.Contains("/Basic/Expressions/", StringComparison.Ordinal))
+            .SelectMany(file => PrecedenceChanges(Repo.Read(file)).Select(x => file + x))));
 
     /// <summary>The check finds the places where the old grammar reads the text differently.</summary>
     [TestMethod]

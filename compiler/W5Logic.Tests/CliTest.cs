@@ -36,7 +36,7 @@ public class CliTest
             var target = Path.Combine(temp.FullName, "out");
             var (exitCode, output) = Run("-s", Path.Combine(temp.FullName, "src"), "-t", target, "--write-info", "--write-docs");
             AreEqual(0, exitCode, output);
-            AreEqual("Functions.md Logic.cs Node-Methods.md info.json",
+            AreEqual("Elements.md Functions.md Logic.cs Node-Methods.md info.json",
                 string.Join(" ", Directory.GetFiles(target).Select(Path.GetFileName).Order(StringComparer.Ordinal)));
         }
         finally

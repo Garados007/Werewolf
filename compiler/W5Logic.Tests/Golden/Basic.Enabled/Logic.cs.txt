@@ -165,7 +165,7 @@ public sealed class Scene_Scene1 : Scene
         // pre:  Type { Flag = Bool, Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((game.EnabledCharacters
-            .Get(0)
+            .Get(0L)
         ).TryPickT0(out var @user, out _))
         {
             // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }

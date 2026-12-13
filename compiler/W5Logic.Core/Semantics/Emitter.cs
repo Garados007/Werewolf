@@ -83,7 +83,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine("public override Phase? GetStartPhase(GameRoom game)");
         output.WriteBlockBegin();
         output.WriteLine("var phases = new List<Phase>();");
-        foreach (var (phase, _) in Phases)
+        foreach (var (phase, _) in Phases.Where(x => !x.Value.IsAbstract))
         {
             output.WriteLine($"if (Phase_{phase}.IsStartPhase(game))");
             output.Push();
@@ -109,7 +109,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
 
         output.Write("private static readonly Type[] events = ");
-        output.WriteCommaSeparatedList("{", Events.Keys.Select(x => $"typeof(Event_{x})"), "}");
+        output.WriteCommaSeparatedList("{", Events.Where(x => !x.Value.IsAbstract).Select(x => $"typeof(Event_{x.Key})"), "}");
         output.WriteLine(";");
         output.WriteLine();
         output.WriteLine("public override ReadOnlySpan<Type> GetEvents()");
@@ -228,7 +228,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         output.WriteLine("get");
         output.WriteBlockBegin();
-        output.EmitBlock(phase.Get("background")?.Body, true);
+        output.EmitBody(phase.Get("background")?.Body, true);
         output.WriteBlockEnd();
         output.WriteBlockEnd();
         output.WriteLine();
@@ -236,7 +236,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         output.WriteLine("get");
         output.WriteBlockBegin();
-        output.EmitBlock(phase.Get("theme")?.Body, true);
+        output.EmitBody(phase.Get("theme")?.Body, true);
         output.WriteBlockEnd();
         output.WriteBlockEnd();
 
@@ -244,7 +244,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         var func = phase.Get("start");
         if (func is not null)
-            output.EmitBlock(func.Body, true);
+            output.EmitBody(func.Body, true);
         else output.WriteLine("return false;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -256,7 +256,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
         output.WriteLine("private Type GetNextPhaseType(GameRoom game)");
         output.WriteBlockBegin();
-        output.EmitBlock(phase.Get("next")?.Body, true);
+        output.EmitBody(phase.Get("next")?.Body, true);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -274,7 +274,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         var func = scene.Get("enable");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -283,7 +283,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = scene.Get("run_on");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -292,7 +292,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = scene.Get("can_message");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -302,7 +302,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine("base.Init(game);");
         func = scene.Get("start");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -311,7 +311,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine("base.Exit(game);");
         func = scene.Get("stop");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -352,13 +352,13 @@ internal sealed class Emitter(BoundProgram program)
                     first = false;
                 else output.Write(", ");
                 output.WriteType(with.GetValueType());
-                output.Write($" {with.Name.Text}");
+                output.Write($" {CSharp.Identifier(with.Name.Text)}");
             }
             output.WriteLine(")");
             output.WriteBlockBegin();
             foreach (var with in label.Withs)
             {
-                output.WriteLine($"Member_{with.Name.Text} = {with.Name.Text};");
+                output.WriteLine($"Member_{with.Name.Text} = {CSharp.Identifier(with.Name.Text)};");
             }
             output.WriteBlockEnd();
             output.WriteLine();
@@ -412,7 +412,7 @@ internal sealed class Emitter(BoundProgram program)
             output.Pop();
             var func = label.Get("view");
             if (func is not null)
-                output.EmitBlock(func.Body);
+                output.EmitBody(func.Body);
             else output.WriteLine("return false;");
             output.WriteBlockEnd();
             output.WriteLine();
@@ -439,7 +439,7 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteBlockBegin();
             var func = label.Get($"attach_{name}");
             if (func is not null)
-                output.EmitBlock(func.Body);
+                output.EmitBody(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
 
@@ -450,7 +450,7 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteBlockBegin();
             func = label.Get($"detach_{name}");
             if (func is not null)
-                output.EmitBlock(func.Body);
+                output.EmitBody(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -475,7 +475,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         var func = character.Get("view");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return GetType();");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -484,7 +484,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = character.Get("enable");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -514,7 +514,7 @@ internal sealed class Emitter(BoundProgram program)
 
             output.WriteLine("private static long ValidUsage(long count, long old)");
             output.WriteBlockBegin();
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         }
         else
         {
@@ -529,7 +529,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine("base.Init(game);");
         func = character.Get("create");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -660,7 +660,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         var func = voting.Get("targets");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return Enumerable.Empty<Character>();");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -669,7 +669,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = voting.Get("voting_option");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return Enumerable.Empty<VoteOption>();");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -689,7 +689,7 @@ internal sealed class Emitter(BoundProgram program)
         output.Pop();
         func = voting.Get("can_view");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -709,7 +709,7 @@ internal sealed class Emitter(BoundProgram program)
         output.Pop();
         func = voting.Get("can_vote");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -718,7 +718,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = voting.Get("create");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -728,7 +728,7 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteBlockBegin();
             func = voting.Get("can_finish");
             if (func is not null)
-                output.EmitBlock(func.Body);
+                output.EmitBody(func.Body);
             else output.WriteLine("return true;");
             output.WriteBlockEnd();
             output.WriteLine();
@@ -751,7 +751,7 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteBlockBegin();
             func = voting.Get("choice");
             if (func is not null)
-                output.EmitBlock(func.Body);
+                output.EmitBody(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -774,7 +774,7 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteBlockBegin();
             func = voting.Get("choice");
             if (func is not null)
-                output.EmitBlock(func.Body);
+                output.EmitBody(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
         }
@@ -811,7 +811,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = voting.Get("empty");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -821,7 +821,7 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteBlockBegin();
             func = voting.Get("unanimous");
             if (func is not null)
-                output.EmitBlock(func.Body);
+                output.EmitBody(func.Body);
             else
             {
                 // default: vote again with only the tied options, same target, voters and viewers
@@ -860,8 +860,9 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
     }
 
-    private static void Write(Output output, WinSymbol win)
+    private static void Write(Output output, WinSymbol symbol)
     {
+        var win = symbol.Resolved;
         output.WriteLine($"public static class Win_{win.Name.Text}");
         output.WriteBlockBegin();
         output.WriteLine($"public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Character>? winner)");
@@ -876,7 +877,7 @@ internal sealed class Emitter(BoundProgram program)
 
             output.WriteLine($"private static IEnumerable<Character> HasOne(GameRoom game)");
             output.WriteBlockBegin();
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
             output.WriteBlockEnd();
 
             output.WriteBlockEnd();
@@ -898,7 +899,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = win.Get("check");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return false;");
         output.WriteBlockEnd();
         output.WriteLine();
@@ -907,7 +908,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = win.Get("winner");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return Enumerable.Empty<Character>();");
         output.WriteBlockEnd();
 
@@ -915,8 +916,9 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
     }
 
-    private static void Write(Output output, SequenceSymbol sequence)
+    private static void Write(Output output, SequenceSymbol symbol)
     {
+        var sequence = symbol.Resolved;
         output.WriteLine($"public sealed class Sequence_{sequence.Name.Text} : Sequence");
         output.WriteBlockBegin();
         output.WriteLine("private readonly Character target;");
@@ -999,20 +1001,21 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteLine();
             output.WriteLine($"private void Do{steps[i].Name.Text}(GameRoom game)");
             output.WriteBlockBegin();
-            output.EmitBlock(steps[i].Body);
+            output.EmitBody(steps[i].Body);
             output.WriteBlockEnd();
         }
     }
 
-    private static void Write(Output output, EventSymbol @event)
+    private static void Write(Output output, EventSymbol symbol)
     {
+        var @event = symbol.Resolved;
         output.WriteLine($"public sealed class Event_{@event.Name.Text} : Event");
         output.WriteBlockBegin();
         output.WriteLine("public override bool Enable(GameRoom game)");
         output.WriteBlockBegin();
         var func = @event.Get("enable");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
 
@@ -1020,7 +1023,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteBlockBegin();
         func = @event.Get("finished");
         if (func is not null)
-            output.EmitBlock(func.Body);
+            output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
 

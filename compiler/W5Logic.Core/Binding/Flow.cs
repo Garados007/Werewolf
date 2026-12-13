@@ -1,6 +1,9 @@
 namespace W5Logic.Binding;
 
-/// <summary>The order of the scenes of each phase (from <c>before</c> and <c>after</c>) and its checks.</summary>
+/// <summary>
+/// The order of the scenes of each phase (from <c>before</c> and <c>after</c>) and its checks. Only
+/// the scenes that run, with the members of their bases (abstract scenes are bases only).
+/// </summary>
 internal sealed class Flow
 {
     private readonly Dictionary<string, HashSet<string>> nextScenes = [];
@@ -17,12 +20,12 @@ internal sealed class Flow
 
     private void AddAll(BoundProgram program)
     {
-        foreach (var (name, _) in program.Scenes)
+        foreach (var (name, _) in Scenes(program))
         {
             nextScenes.Add(name, []);
             _ = roots.Add(name);
         }
-        foreach (var (_, scene) in program.Scenes)
+        foreach (var (_, scene) in Scenes(program))
         {
             if (scene.Phase is null)
             {
@@ -39,6 +42,10 @@ internal sealed class Flow
         }
     }
 
+    private static IEnumerable<KeyValuePair<string, SceneSymbol>> Scenes(BoundProgram program)
+        => program.Scenes.Where(x => !x.Value.IsAbstract)
+            .Select(x => new KeyValuePair<string, SceneSymbol>(x.Key, x.Value.Merged()));
+
     private void Link(BoundProgram program, Identifier refName, Identifier source, Identifier target)
     {
         if (!program.Scenes.TryGetValue(source.Text, out var sourceScene))
@@ -51,6 +58,14 @@ internal sealed class Flow
             program.Diagnostics.Error(DiagnosticCodes.SceneFlow, target, $"Scene {target.Text} is not defined");
             return;
         }
+        if (sourceScene.IsAbstract || targetScene.IsAbstract)
+        {
+            var name = sourceScene.IsAbstract ? source : target;
+            program.Diagnostics.Error(DiagnosticCodes.SceneFlow, name, $"Scene {name.Text} is abstract and doesn't run");
+            return;
+        }
+        sourceScene = sourceScene.Merged();
+        targetScene = targetScene.Merged();
         if (sourceScene.Phase is null || targetScene.Phase is null)
         {
             // already reported
@@ -84,7 +99,7 @@ internal sealed class Flow
                     {
                         if (refs.close.HasValue)
                             continue;
-                        var scene = program.Scenes[job.name];
+                        var scene = program.Scenes[job.name].Merged();
                         var path = ids.Where(x => !x.Value.close.HasValue)
                             .Where(x => x.Value.open >= refs.open)
                             .OrderBy(x => x.Value.open)
@@ -108,7 +123,7 @@ internal sealed class Flow
         foreach (var (name, _) in nextScenes)
             if (!allMarked.Contains(name))
             {
-                var scene = program.Scenes[name];
+                var scene = program.Scenes[name].Merged();
                 program.Diagnostics.Error(DiagnosticCodes.SceneFlow, scene.Name, $"Scene {name} is not reachable from any root scene and therefore part of a cycle!");
             }
     }

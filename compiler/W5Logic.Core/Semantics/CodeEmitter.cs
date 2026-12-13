@@ -19,6 +19,26 @@ internal static class CodeEmitter
     {
         if (block is null)
             return;
+        if (block.Parts.Count > 0)
+        {
+            // a merged block: each part in its own C# block (the variables of a part are its
+            // own); the values of the parts of the bases are unused, the last part gives the value
+            for (var i = 0; i < block.Parts.Count; i++)
+            {
+                var part = block.Parts[i];
+                var last = i + 1 == block.Parts.Count;
+                output.WriteBlockBegin();
+                output.EmitBlock(part, hasReturn && last, discard: !last && !part.PostType.HasFlag(ValueType.Void));
+                output.WriteBlockEnd();
+            }
+            return;
+        }
+        output.EmitBlock(block, hasReturn, discard: false);
+    }
+
+    /// <param name="discard">the value of the last statement is not used: <c>_ = value;</c></param>
+    private static void EmitBlock(this Output output, BoundBlock block, bool hasReturn, bool discard)
+    {
         output.WriteLine($"// pre:  {block.PreType}");
         output.WriteLine($"// post: {block.PostType}");
         var statements = block.Statements;
@@ -27,6 +47,8 @@ internal static class CodeEmitter
             output.BeginStatement(statements[i]);
             if (hasReturn && i + 1 == statements.Count)
                 output.Write("return ");
+            else if (discard && i + 1 == statements.Count)
+                output.Write("_ = ");
             output.Emit(statements[i]);
             if (statements[i] is IBoundExpression ||
                 (statements[i] is BoundIfLet ifLet && !ifLet.PostType.HasFlag(ValueType.Void)) ||
@@ -39,7 +61,7 @@ internal static class CodeEmitter
 
     /// <summary>
     /// Writes the statements of a block; the last one is returned unless the block is expected to
-    /// be void (a block that merges the funcs of the bases has no types: it returns).
+    /// be void.
     /// </summary>
     public static void EmitBlock(this Output output, BoundBlock? block)
         => output.EmitBlock(block, block is not null && !block.PostType.HasFlag(ValueType.Void));
@@ -109,18 +131,26 @@ internal static class CodeEmitter
             case BoundPipe x: Pipe(output, x); break;
             case BoundComparison x: Comparison(output, x); break;
             case BoundBinary x: Binary(output, x); break;
+            case BoundIn x: In(output, x); break;
             case BoundNot x:
                 output.Write("!(");
                 EmitOptional(output, x.Value);
                 output.Write(")");
                 break;
+            case BoundNegate x:
+                output.Write("-(");
+                EmitOptional(output, x.Value);
+                output.Write(")");
+                break;
             case BoundCollection x: Collection(output, x); break;
             case BoundGlobal x: x.Global?.Write(output); break;
-            case BoundVariable x: output.Write(Variable(x.Name.Text)); break;
+            case BoundVariable x: output.Write(Variable(x)); break;
             case BoundName x: Name(output, x); break;
             case BoundCall x: x.Function?.Write(output, x.Values, x.PostType); break;
             case BoundString x: output.Write(x.Value.Text); break;
-            case BoundInteger x: output.Write(x.Value.Text); break;
+            case BoundBool x: output.Write(x.Value ? "true" : "false"); break;
+            // the integers of the logic are 64 bit
+            case BoundInteger x: output.Write(x.Value.Text + "L"); break;
             case BoundTypedName x: TypedName(output, x); break;
             default:
                 throw new InvalidOperationException($"Unexpected node {node.GetType().Name}");
@@ -134,7 +164,30 @@ internal static class CodeEmitter
     }
 
     /// <summary>The C# name of a variable.</summary>
-    private static string Variable(string name) => name == "$this" ? "this" : $"@{name[1..]}";
+    private static string Variable(BoundVariable variable)
+        => variable.Declaration is { } declaration ? Name(declaration, variable.Name.Text)
+            : variable.Name.Text == "$this" ? "this"
+            : $"@{variable.Name.Text[1..]}";
+
+    /// <summary>The C# name of a declared variable (see <see cref="VariableNames"/>).</summary>
+    private static string Name(IVariableDeclaration declaration, string name)
+        => (declaration.CSharpName ?? name[1..]) is var csharp && csharp == "_" ? csharp : "@" + csharp;
+
+    /// <summary>
+    /// Writes the body of a func or step: a block with the C# names of its variables
+    /// (<see cref="VariableNames"/>).
+    /// </summary>
+    public static void EmitBody(this Output output, BoundBlock? block, bool hasReturn)
+    {
+        if (block is null)
+            return;
+        VariableNames.Assign(block);
+        output.EmitBlock(block, hasReturn);
+    }
+
+    /// <inheritdoc cref="EmitBody(Output, BoundBlock?, bool)"/>
+    public static void EmitBody(this Output output, BoundBlock? block)
+        => output.EmitBody(block, block is not null && !block.PostType.HasFlag(ValueType.Void));
 
     private static void SpawnVoting(Output output, BoundSpawnVoting node)
     {
@@ -257,7 +310,7 @@ internal static class CodeEmitter
         EmitOptional(output, node.Value);
         if (node.Name.Text == "$_")
             output.WriteLine($").TryPickT0(out _, out _))");
-        else output.WriteLine($").TryPickT0(out var @{node.Name.Text[1..]}, out _))");
+        else output.WriteLine($").TryPickT0(out var {Name(node, node.Name.Text)}, out _))");
         output.WriteBlockBegin();
         output.EmitBlock(node.Success, hasReturn);
         output.WriteBlockEnd();
@@ -314,15 +367,11 @@ internal static class CodeEmitter
             EmitOptional(output, node.Value);
             output.WriteLine(")");
             output.Push();
-            if (node.Name.Text == "$_")
-                output.WriteLine($".Select(_ =>");
-            else output.WriteLine($".Select(@{node.Name.Text[1..]} =>");
+            output.WriteLine($".Select({Name(node, node.Name.Text)} =>");
         }
         else
         {
-            if (node.Name.Text == "$_")
-                output.Write($"foreach (var _ in ");
-            else output.Write($"foreach (var @{node.Name.Text[1..]} in ");
+            output.Write($"foreach (var {Name(node, node.Name.Text)} in ");
             EmitOptional(output, node.Value);
             output.WriteLine(")");
         }
@@ -344,7 +393,7 @@ internal static class CodeEmitter
     {
         if (!node.Redefinition)
             output.Write("var ");
-        output.Write($"@{node.Name.Text[1..]} = (");
+        output.Write($"{Name(node.Redefinition && node.Target is { } target ? target : node, node.Name.Text)} = (");
         EmitOptional(output, node.Value);
         if (node.Value?.PostType.HasFlag(ValueType.Collection) ?? false)
             output.Write(").AsList(");
@@ -409,9 +458,27 @@ internal static class CodeEmitter
             BinaryOp.Sub => " - ",
             BinaryOp.Mul => " * ",
             BinaryOp.Div => " / ",
+            BinaryOp.Mod => " % ",
             _ => throw new InvalidOperationException($"Unexpected operator {node.Op}"),
         });
         EmitOptional(output, node.Right);
+        output.Write(")");
+    }
+
+    private static void In(Output output, BoundIn node)
+    {
+        output.Write("System.Linq.Enumerable.Contains");
+        // the empty collection `[]` needs a type
+        if (node.Right is BoundCollection { Values.Count: 0 } && node.Left is not null)
+        {
+            output.Write("<");
+            output.WriteType(node.Left.PostType);
+            output.Write(">");
+        }
+        output.Write("(");
+        EmitOptional(output, node.Right);
+        output.Write(", ");
+        EmitOptional(output, node.Left);
         output.Write(")");
     }
 
@@ -447,11 +514,6 @@ internal static class CodeEmitter
 
     private static void Name(Output output, BoundName node)
     {
-        if (node.IsBool)
-        {
-            output.Write(node.Name.Text);
-            return;
-        }
         if (node.CalculatedType is not null)
             output.Emit(node.CalculatedType);
     }
