@@ -22,7 +22,7 @@
       OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
     <ProjectReference Include="..\W5Logic.Syntax\W5Logic.Syntax.csproj" />
     <ProjectReference Include="..\LogicTools\LogicTools.csproj" />
-    <PackageReference Include="PolySharp" Version="1.15.0" PrivateAssets="all" />
+    <PackageReference Include="PolySharp" Version="1.17.1" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
