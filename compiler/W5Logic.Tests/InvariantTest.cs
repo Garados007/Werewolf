@@ -3,7 +3,8 @@ namespace W5Logic.Tests;
 /// <summary>
 /// The invariants (<c>invariant name { ... }</c>): the code the compiler writes for them and the
 /// paths of their asserts. The rules of the binder are in the diagnostics snapshot
-/// <c>Semantics/Errors/invariants.w5logic</c>.
+/// <c>Semantics/Errors/invariants.w5logic</c>, the runtime in the fixture <c>Basic/Invariants</c>
+/// of W5Logic.Fixtures.Tests.
 /// </summary>
 [TestClass]
 public class InvariantTest
