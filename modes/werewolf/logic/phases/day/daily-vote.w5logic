@@ -77,13 +77,19 @@ voting DailyVoting {
             add($scapegoat, label Killed);
             notify character KilledScapegoat({$scapegoat});
         } else {
-            // perform major voting if we have a valid one
-            if any(@all_character | has(label Major)) {
+            // the major decides the tie if he may vote today: on the day after the scapegoat's
+            // death only if the scapegoat chose him
+            let $majors = @all_character
+                | has(label Major)
+                | filter($m,
+                    has_not($game, label HasRestrictedVoteRights) || has($m, label IsAllowedToVote)
+                );
+            if any($majors) {
                 #end_vote_restriction();
                 spawn voting DailyVotingByMajor with choices($choices);
             } else {
-                // the vote is repeated on the same day: the voters chosen by the scapegoat
-                // stay the only voters
+                // no major who may vote: the vote is repeated on the same day, the voters chosen
+                // by the scapegoat stay the only voters
                 spawn voting DailyVoting with choices($choices);
             }
         }

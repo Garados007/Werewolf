@@ -4815,9 +4815,14 @@ public sealed class Voting_DailyVoting : Voting
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            if (game.AllCharacters
+            var @majors = (game.AllCharacters
                 .Where(_x => _x.Labels.Contains<Label_Major>())
-                .Any()
+                .Where(@m =>
+                {
+                    return (!(@game).Labels.Contains<Label_HasRestrictedVoteRights>() || (@m).Labels.Contains<Label_IsAllowedToVote>());
+                })
+            ).AsList();
+            if (@majors.Any()
             )
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
