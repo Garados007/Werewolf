@@ -17,6 +17,9 @@ internal sealed class Binder
     private readonly DiagnosticBag diagnostics;
     private readonly List<Symbol> symbols = [];
 
+    /// <summary>The template functions at the root of the file.</summary>
+    private readonly List<BoundTemplate> templates = [];
+
     /// <summary>The positions of the tokens whose doc comment documents something.</summary>
     private readonly HashSet<int> documented = [];
 
@@ -26,8 +29,11 @@ internal sealed class Binder
         this.diagnostics = diagnostics;
     }
 
-    /// <summary>The elements of one file without syntax errors, in declaration order.</summary>
-    public static IReadOnlyList<Symbol> BindFile(SourceFile source, SyntaxTree tree, DiagnosticBag diagnostics)
+    /// <summary>
+    /// The elements of one file without syntax errors, in declaration order; the template
+    /// functions at the root of the file are added to <paramref name="templates"/>.
+    /// </summary>
+    public static IReadOnlyList<Symbol> BindFile(SourceFile source, SyntaxTree tree, DiagnosticBag diagnostics, List<BoundTemplate>? templates = null)
     {
         var binder = new Binder(source, diagnostics);
         var root = SyntaxNodes.Wrap(tree.Root) as FileSyntax
@@ -35,6 +41,7 @@ internal sealed class Binder
         foreach (var declaration in root.Declarations)
             binder.Declaration(declaration);
         binder.ReportMisplacedDocs(root.UnderlyingNode);
+        templates?.AddRange(binder.templates);
         return binder.symbols;
     }
 
@@ -203,8 +210,7 @@ internal sealed class Binder
                 Element(Req(node.Element, node, "element"), node, isAbstract: true);
                 break;
             case TemplateSyntax node:
-                NotSupported(node, "A template function");
-                SkipDocs(node);
+                templates.Add(Template(node, null));
                 break;
             case InvariantSyntax node:
                 NotSupported(node, "An invariant");
@@ -256,7 +262,7 @@ internal sealed class Binder
                 break;
             case SequenceSyntax node:
                 var sequence = new SequenceSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
-                sequence.Steps.AddRange(SequenceMembers(node.Members));
+                sequence.Steps.AddRange(SequenceMembers(sequence, node.Members));
                 symbol = WithBases(sequence, node.Bases);
                 break;
             case EventSyntax node:
@@ -281,38 +287,38 @@ internal sealed class Binder
     private T WithFuncs<T>(T symbol, BaseListSyntax? bases, IEnumerable<ITypedSyntax> members)
         where T : CodeSymbol
     {
-        symbol.Funcs.AddRange(CodeMembers(members));
+        symbol.Funcs.AddRange(CodeMembers(symbol, members));
         return WithBases(symbol, bases);
     }
 
-    /// <summary>The funcs of the members; a template is reported as not supported.</summary>
-    private IEnumerable<BoundFunc> CodeMembers(IEnumerable<ITypedSyntax> members)
+    /// <summary>The funcs of the members; the templates are added to the element.</summary>
+    private IEnumerable<BoundFunc> CodeMembers(Symbol symbol, IEnumerable<ITypedSyntax> members)
     {
         foreach (var member in members)
         {
             if (member is FuncSyntax func)
                 yield return Func(func);
             else if (member is TemplateSyntax template)
-            {
-                NotSupported(template, "A template function");
-                SkipDocs(template);
-            }
+                symbol.Templates.Add(Template(template, symbol));
         }
     }
 
-    private IEnumerable<BoundStep> SequenceMembers(IEnumerable<ISequenceMemberSyntax> members)
+    private IEnumerable<BoundStep> SequenceMembers(Symbol symbol, IEnumerable<ISequenceMemberSyntax> members)
     {
         foreach (var member in members)
         {
             if (member is StepSyntax step)
                 yield return Step(step);
             else if (member is TemplateSyntax template)
-            {
-                NotSupported(template, "A template function");
-                SkipDocs(template);
-            }
+                symbol.Templates.Add(Template(template, symbol));
         }
     }
+
+    private BoundTemplate Template(TemplateSyntax node, Symbol? owner)
+        => new(GetId(node.Name, node, "name"), [.. node.Parameters.Select(GetId)], Block(Req(node.Body, node, "body")), Loc(node), node, owner)
+        {
+            Doc = Doc(node),
+        };
 
     private SceneSymbol Scene(SceneSyntax node, Location location, ITypedSyntax declaration, bool isAbstract)
     {

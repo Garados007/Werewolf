@@ -139,13 +139,13 @@ public class DocCommentTest
     public void ADocCommentInAConstructThatIsNotSupportedIsNotReported()
     {
         var result = Compile("""
-            /// a template
-            template func t($a) {
+            /// an invariant
+            invariant i {
                 /// inside
-                $a
+                true
             }
             """);
-        AreEqual("a.w5logic(8,1): error W5L1001: A template function is not supported yet.", Format(result));
+        AreEqual("a.w5logic(8,1): error W5L1001: An invariant is not supported yet.", Format(result));
     }
 
     [TestMethod]

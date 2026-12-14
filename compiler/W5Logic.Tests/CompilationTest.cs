@@ -49,10 +49,8 @@ public partial class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("template func t($a) { $a }", 1, "A template function")]
     [DataRow("invariant i { true }", 1, "An invariant")]
     [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
-    [DataRow("character C { template func t() { 1 } }", 15, "A template function")]
     [DataRow("label L { target { } }", 11, "An empty label target")]
     public void ReportsUnsupportedDeclarations(string declaration, int column, string what)
     {

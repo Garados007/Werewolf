@@ -1,0 +1,15 @@
+// template functions: errors of the declarations
+template func end($a) { $a }
+template func twice($a, $a) { $a }
+template func inc($x) { $x + 1 }
+template func inc($y) { $y + 2 }
+template func reserved($_x, $game) { $_x }
+template func unused($a, $b) { $a }
+template func declared($a) { let $a = 1; $a }
+template func filtered($a) { @character | filter($a, true) }
+template func notifies($a) { notify $a; }
+template func implicit() { let $this = 1; for let $target = {1} { $target } }
+character C {
+    template func c($a) { $a }
+    template func c($b) { $b }
+}

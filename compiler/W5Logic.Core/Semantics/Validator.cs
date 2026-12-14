@@ -9,6 +9,16 @@ namespace W5Logic;
 /// </summary>
 internal sealed class Validator(BoundProgram data, Output? docs)
 {
+    /// <summary>
+    /// The variables that the funcs and steps get from the engine (<c>$this</c>, <c>$target</c>,
+    /// ...): the code can't declare them again.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ImplicitVariables =
+    [
+        "$character", "$characters", "$choice", "$choices", "$count", "$current", "$game", "$label",
+        "$old", "$target", "$this", "$viewer", "$voter",
+    ];
+
     private readonly BoundProgram data = data;
 
     private readonly Output? docs = docs;
