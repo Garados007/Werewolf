@@ -455,11 +455,23 @@ internal static class CodeEmitter
         // perform the special case
         if (node.TypeValueComparison)
         {
-            var (obj, type) = (node.Left?.PostType.Flag & ValueType.GLOBAL_TYPES) != ValueType.None ?
-                (node.Left, node.Right) : (node.Right, node.Left);
-            EmitOptional(output, obj);
-            output.Write(node.Op is CompOp.Unequal ? " is not " : " is ");
-            EmitOptional(output, type);
+            var (obj, type) = node.TypeValueSides;
+            // a type ref is a C# type pattern; a computed type (`role($c)`) a System.Type, checked
+            // the same way: the value is of the type or of a type derived from it
+            if (type is BoundTypedName)
+            {
+                EmitOptional(output, obj);
+                output.Write(node.Op is CompOp.Unequal ? " is not " : " is ");
+                EmitOptional(output, type);
+            }
+            else
+            {
+                output.Write(node.Op is CompOp.Unequal ? "!(" : "(");
+                EmitOptional(output, type);
+                output.Write(").IsInstanceOfType(");
+                EmitOptional(output, obj);
+                output.Write(")");
+            }
             return;
         }
 

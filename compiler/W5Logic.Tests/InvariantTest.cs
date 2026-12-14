@@ -25,6 +25,39 @@ public class InvariantTest
         => string.Join("\n", result.Diagnostics);
 
     [TestMethod]
+    public void EachRealModeGetsItsInvariantsWithItsIfBranch()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            mode A { character { C } }
+            mode B { character { C, D } }
+            character C { }
+            character D { }
+            invariant Roles {
+                for let $c = @all_character {
+                    #if (character D)
+                        assert(role($c) == character C || role($c) == character D, "C or D", character = $c);
+                    #else
+                        assert(role($c) == character C, "only C", character = $c);
+                    #end
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        // the mode classes run the invariants of their own class set
+        StringAssert.Contains(code, "global::Test.A.Invariants.Check(game, report);");
+        StringAssert.Contains(code, "global::Test.B.Invariants.Check(game, report);");
+        var a = code[code.IndexOf("namespace Test.A", StringComparison.Ordinal)..code.IndexOf("namespace Test.B", StringComparison.Ordinal)];
+        var b = code[code.IndexOf("namespace Test.B", StringComparison.Ordinal)..];
+        StringAssert.Contains(a, "private static void Invariant_Roles(GameRoom game, Werewolf.Theme.InvariantReport _report)");
+        StringAssert.Contains(a, "\"only C\"");
+        IsFalse(a.Contains("\"C or D\"", StringComparison.Ordinal), a);
+        StringAssert.Contains(b, "\"C or D\"");
+        IsFalse(b.Contains("\"only C\"", StringComparison.Ordinal), b);
+    }
+
+    [TestMethod]
     public void WithoutInvariantsThereIsNoInvariantCode()
     {
         var result = Compile(("a.w5logic", Phase + "mode A { character { C } }\ncharacter C { }\n"));
@@ -56,6 +89,67 @@ public class InvariantTest
     [DataRow(new[] { "c.w5logic", "a/d.w5logic" }, "")]
     public void TheSourceRootIsTheFolderAllSourcesHaveInCommon(string[] paths, string root)
         => AreEqual(root, Compilation.SourceRoot(paths));
+
+    [TestMethod]
+    public void AValueComparesWithAComputedType()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            character C { }
+            character U { }
+            invariant I {
+                for let $c = @character {
+                    for let $d = @character {
+                        assert($c == role($d), "same role");
+                        assert(role($d) != $c, "other role");
+                        assert(role($c) in {character U, character C}, "known");
+                        assert(seen_role($c, $d) == role($d), "seen");
+                    }
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(code, "((@d).GetType()).IsInstanceOfType(@c)");
+        StringAssert.Contains(code, "!((@d).GetType()).IsInstanceOfType(@c)");
+        CSharpCheck.Compiles(code);
+    }
+
+    [TestMethod]
+    public void OutsideOfAnInvariantItsVariableNamesAreFree()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            template func t() { let $phase = 1; $phase + 1 }
+            character C {
+                func create {
+                    let $scene = 2;
+                    let $game_over = #t();
+                    let $game_running = 3;
+                    add($this, label L, n = $scene + $game_over + $game_running);
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
+    [TestMethod]
+    public void ACharacterArgumentIsNamedByItsKind()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            character C { }
+            invariant I {
+                for let $c = @all_character {
+                    assert(enabled($c), "enabled", character = $c, phase = $phase);
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(code, "new Werewolf.Theme.InvariantArgument(\"character\", @c)");
+        StringAssert.Contains(code, "new Werewolf.Theme.InvariantArgument(\"phase\", @phase)");
+        CSharpCheck.Compiles(code);
+    }
 
     [TestMethod]
     public void AnInvariantChangesItsOwnVariables()

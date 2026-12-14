@@ -12,7 +12,8 @@ internal sealed class Context
     public Dictionary<string, VariableInfo> Variables { get; } = [];
 
     /// <summary>
-    /// The code of an invariant: only here is <c>assert</c> allowed.
+    /// The code of an invariant: only here are <c>assert</c> and the other built-ins of the
+    /// invariants allowed (see <see cref="Validator.InvariantVariables"/>).
     /// </summary>
     public bool IsInvariant { get; }
 

@@ -83,6 +83,18 @@ internal sealed class Emitter(BoundProgram program)
             output.WriteLine();
             output.WriteLine($"private static void Invariant_{name}(GameRoom game, Werewolf.Theme.InvariantReport _report)");
             output.WriteBlockBegin();
+            // the variables of the invariant that its body reads
+            var used = new HashSet<string>(invariant.Body
+                .GetAll(x => x is BoundVariable { Declaration: null })
+                .Select(x => ((BoundVariable)x).Name.Text));
+            if (used.Contains("$phase"))
+                output.WriteLine("var @phase = Werewolf.Theme.InvariantTools.CurrentPhase(game);");
+            if (used.Contains("$scene"))
+                output.WriteLine("var @scene = Werewolf.Theme.InvariantTools.CurrentScene(game);");
+            if (used.Contains("$game_running"))
+                output.WriteLine("var @game_running = Werewolf.Theme.InvariantTools.IsGameRunning(game);");
+            if (used.Contains("$game_over"))
+                output.WriteLine("var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);");
             output.Invariant = (name, program.SourceRoot);
             output.EmitBody(invariant.Body);
             output.Invariant = null;

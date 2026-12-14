@@ -19,6 +19,24 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         "$old", "$target", "$this", "$viewer", "$voter",
     ];
 
+    /// <summary>
+    /// The variables of an invariant besides <c>$game</c>, with their types. Only an invariant
+    /// has them, so only an invariant can't declare them again; other code may use the names.
+    /// <c>$phase</c> and <c>$scene</c> are optional: the game has none before the start and
+    /// after the end, and no scene between two scenes.
+    /// </summary>
+    public static readonly IReadOnlyList<(string Name, Binding.Type Type, string Doc)> InvariantVariables =
+    [
+        ("$phase", Binding.ValueType.Phase | Binding.ValueType.Optional,
+            "The current phase; empty before the start and after the end of the game."),
+        ("$scene", Binding.ValueType.Scene | Binding.ValueType.Optional,
+            "The current scene; empty without a phase."),
+        ("$game_running", Binding.ValueType.Bool,
+            "True while a game runs; false before the first start and after the end."),
+        ("$game_over", Binding.ValueType.Bool,
+            "True if the results of a finished game are available; false before the first start and while a game runs."),
+    ];
+
     private readonly BoundProgram data = data;
 
     private readonly Output? docs = docs;
@@ -615,13 +633,15 @@ internal sealed class Validator(BoundProgram data, Output? docs)
     }
 
     /// <summary>
-    /// The invariants: their code has the variable <c>$game</c> and only reads the game
-    /// (<see cref="CheckReadOnly"/>).
+    /// The invariants: their code has the variables of <see cref="InvariantVariables"/> and only
+    /// reads the game (<see cref="CheckReadOnly"/>).
     /// </summary>
     private void CheckInvariants()
     {
         var context = new Context(data, isInvariant: true);
         context.Add("$game", Binding.ValueType.Mode);
+        foreach (var (name, type, _) in InvariantVariables)
+            context.Add(name, type);
         if (docs is not null)
         {
             docs.WriteLine("## Invariant");
@@ -639,6 +659,12 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             docs.Write("- `$game`: ");
             ((Binding.Type)Binding.ValueType.Mode).WriteDoc(docs);
             docs.WriteLine();
+            foreach (var (name, type, doc) in InvariantVariables)
+            {
+                docs.Write($"- `{name}`: ");
+                type.WriteDoc(docs);
+                docs.WriteLine($". {doc}");
+            }
             docs.WriteLine();
         }
         foreach (var (_, invariant) in data.Invariants)

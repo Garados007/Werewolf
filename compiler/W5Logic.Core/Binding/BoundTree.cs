@@ -703,6 +703,14 @@ internal sealed class BoundComparison : BoundExpression
     /// <summary>A value is compared with a type: <c>value is Type</c>.</summary>
     public bool TypeValueComparison { get; private set; }
 
+    /// <summary>
+    /// The value side of a comparison with a type (see <see cref="TypeValueComparison"/>), and
+    /// the type side.
+    /// </summary>
+    public (IBoundExpression? Value, IBoundExpression? Type) TypeValueSides
+        => ((Left?.PostType.Flag ?? ValueType.None) & ValueType.GLOBAL_TYPES) != ValueType.None
+            ? (Left, Right) : (Right, Left);
+
     private string OpText => Op switch
     {
         CompOp.Equal => "==",
@@ -1002,6 +1010,8 @@ internal sealed class BoundVariable : BoundExpression
             var name = CompilerNames.Display(Name.Text);
             context.Diagnostics.Error(DiagnosticCodes.Variable, Name, CompilerNames.IsGenerated(Name.Text)
                 ? $"Variable {name} not defined (the template declares `{name}`, so every `{name}` in it is its own)"
+                : !context.IsInvariant && Validator.InvariantVariables.Any(x => x.Name == Name.Text)
+                ? $"Variable {name} not defined: it only exists inside an invariant"
                 : $"Variable {name} not defined");
             return ValueType.Void;
         }
