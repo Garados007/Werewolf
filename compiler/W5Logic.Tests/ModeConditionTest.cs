@@ -48,6 +48,7 @@ public class ModeConditionTest
         StringAssert.Contains(code, "\"C\" => new global::Test.B.Character_C(this),");
         StringAssert.Contains(ModeCode(code, "A"), "public sealed class Character_C");
         StringAssert.Contains(ModeCode(code, "B"), "public sealed class Character_C");
+        AreEqual("A B", string.Join(" ", result.Info!.RealModes.Keys));
     }
 
     [TestMethod]

@@ -217,6 +217,8 @@ public static class Compilation
             return null;
         if (options.EmitCode)
             code.Add(new GeneratedFile(CodeFileName, text));
+        foreach (var mode in modes)
+            info.RealModes.Add(mode.Name.Text, InfoBuilder.Usage(program, mode, info));
         return info;
     }
 
