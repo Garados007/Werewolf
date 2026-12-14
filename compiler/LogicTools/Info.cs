@@ -33,6 +33,25 @@ public sealed class Info
     /// without real modes.
     /// </summary>
     public Dictionary<string, ModeInfo> RealModes { get; set; } = [];
+
+    /// <summary>The elements of the real mode <paramref name="mode"/>; all elements of the group if it has no entry.</summary>
+    public ModeInfo ForMode(string mode)
+        => RealModes.TryGetValue(mode, out var info) ? info : AllElements();
+
+    /// <summary>All elements of the group.</summary>
+    public ModeInfo AllElements()
+        => new()
+        {
+            PlayerNotification = PlayerNotification,
+            Labels = Labels,
+            Scenes = Scenes,
+            Phases = Phases,
+            Characters = Characters,
+            Sequences = Sequences,
+            Votings = Votings,
+            Options = Options,
+            Events = Events,
+        };
 }
 
 /// <summary>The elements one real mode uses (see <see cref="Info.RealModes"/>).</summary>

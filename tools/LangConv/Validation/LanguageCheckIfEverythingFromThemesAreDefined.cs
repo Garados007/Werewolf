@@ -12,8 +12,16 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
     private bool ignoreWarning;
     private LangTree? tree;
 
+    /// <summary>Report the missing texts (off for the schema of the shared texts of a group).</summary>
+    private bool report = true;
+
+    /// <summary>The folder the schema of the current mode is written into.</summary>
+    private DirectoryInfo? schemaDirectory;
+
     private void Error(string message, bool canBeWarning = false)
     {
+        if (!report)
+            return;
         var msg = $"{message}; Mode={namePackage} Theme={nameTheme} Path={string.Join('.', callPath.Reverse())}";
         if (canBeWarning && optional)
         {
@@ -35,9 +43,17 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
         ignoreWarning = data.Config.NoPrintMissingLangStringWarning;
         foreach (var (namePackage, info) in data.Infos)
         {
-            foreach (var mode in info.Modes)
+            // first the schema of the shared texts of the group with all its elements (the texts
+            // of a mode decide what is missing), then each mode with only what it uses: the shared
+            // texts of the group may have more
+            var passes = info.Modes.Take(1)
+                .Select(mode => (Mode: mode, Info: info.AllElements(), Report: false, Schema: data.GroupLangDirectories.GetValueOrDefault(namePackage)))
+                .Concat(info.Modes.Select(mode => (Mode: mode, Info: info.ForMode(mode), Report: true, Schema: (DirectoryInfo?)null)));
+            foreach (var (mode, modeInfo, report, schema) in passes)
             {
                 var fullName = this.namePackage = data.Config.ModePackagePattern.Replace("{package}", namePackage).Replace("{mode}", mode);
+                this.report = report;
+                schemaDirectory = report ? data.ModeLangDirectories.GetValueOrDefault(fullName) : schema;
                 if (!data.LangModes.TryGetValue(fullName, out var package))
                     continue;
                 if (!data.LangIndex.Modes.TryGetValue(fullName, out var indexMode))
@@ -57,21 +73,21 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                     callPath.Clear();
                     CheckNodes(
                         node,
-                        info.PlayerNotification.Append("offline-player-left"),
+                        modeInfo.PlayerNotification.Append("offline-player-left"),
                         ["theme", "event", "player-notification"]
                     );
                     CheckNodes(
                         node,
-                        info.Labels
+                        modeInfo.Labels
                             .Where(x => x.Value.Target.HasFlag(LogicTools.LabelTarget.Character))
                             .Select(x => x.Key),
                         ["theme", "label"]
                     );
-                    CheckNodes(node, info.Scenes, ["theme", "scene"]);
-                    CheckNodes(node, info.Phases, ["theme", "phase"]);
+                    CheckNodes(node, modeInfo.Scenes, ["theme", "scene"]);
+                    CheckNodes(node, modeInfo.Phases, ["theme", "phase"]);
                     CheckNodes(
                         node,
-                        info.Characters.Where(x => !indexTheme.IgnoreCharacter.Contains(x)),
+                        modeInfo.Characters.Where(x => !indexTheme.IgnoreCharacter.Contains(x)),
                         ["theme", "character"],
                         new LangTree()
                         {
@@ -83,7 +99,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         });
                     if (this.tree is not null)
                         _ = this.tree.Nodes["theme"].Nodes["character"].Add(
-                            info.Characters.Select(x => (x, new LangTree()
+                            modeInfo.Characters.Select(x => (x, new LangTree()
                             {
                                 Nodes =
                                 {
@@ -95,7 +111,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                     var defaultSequence = new LangTree()
                         .Add("init", new LangTree { HasLanguageStrings = true, IsDefaultValue = true })
                         .Add("step", new LangTree { IsDefaultValue = true }
-                            .Add(info.Sequences.Values
+                            .Add(modeInfo.Sequences.Values
                                 .SelectMany(x => x.Steps)
                                 .Distinct()
                                 .Select(x => (x, new LangTree { HasLanguageStrings = true, IsDefaultValue = true }))
@@ -103,7 +119,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         );
                     CheckNodes(
                         node,
-                        new LangTree().Add(info.Sequences.Select(info =>
+                        new LangTree().Add(modeInfo.Sequences.Select(info =>
                             (info.Key, new LangTree()
                                 .Add("name", new LangTree { HasLanguageStrings = true })
                                 .Add("step", new LangTree
@@ -128,7 +144,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         ["theme", "sequence"]);
                     var defaultVoting = new LangTree()
                         .Add("options", new LangTree { IsDefaultValue = true }
-                            .Add(info.Options.Select(
+                            .Add(modeInfo.Options.Select(
                                 x => (x, new LangTree { HasLanguageStrings = true, IsDefaultValue = true })
                             ))
                             .Add("character", new LangTree { HasLanguageStrings = true, IsDefaultValue = true })
@@ -136,7 +152,7 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         );
                     CheckNodes(
                         node,
-                        new LangTree().Add(info.Votings.Select(voting =>
+                        new LangTree().Add(modeInfo.Votings.Select(voting =>
                             (voting.Key, new LangTree()
                                 .Add("options", new LangTree
                                 {
@@ -171,21 +187,19 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         ),
                         ["theme", "voting"]
                     );
-                    WriteSchema(data);
+                    WriteSchema();
                     this.tree = null;
                 }
             }
         }
     }
 
-    private void WriteSchema(Data data)
+    private void WriteSchema()
     {
-        if (tree is null || namePackage is null)
+        if (tree is null || namePackage is null || schemaDirectory is null)
             return;
-        Console.WriteLine($"INFO: Write schema {namePackage}");
-        if (!data.ModeLangDirectories.TryGetValue(namePackage, out var directory))
-            return;
-        var path = Path.Combine(directory.FullName, "schema.json");
+        var path = Path.Combine(schemaDirectory.FullName, "schema.json");
+        Console.WriteLine($"INFO: Write schema {path}");
         using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.Read);
         using var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true });
         tree.Write(writer, true);

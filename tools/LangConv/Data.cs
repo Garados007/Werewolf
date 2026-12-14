@@ -9,7 +9,8 @@ internal sealed record class Data(
     LangNode LangGame,
     Dictionary<string, Dictionary<string, LangNode>> LangModes,
     Dictionary<string, LangTree> ModeTrees,
-    Dictionary<string, DirectoryInfo> ModeLangDirectories
+    Dictionary<string, DirectoryInfo> ModeLangDirectories,
+    Dictionary<string, DirectoryInfo> GroupLangDirectories
 )
 {
     public void Cleanup()
