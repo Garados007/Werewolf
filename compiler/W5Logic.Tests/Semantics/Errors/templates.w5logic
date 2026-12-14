@@ -7,6 +7,9 @@ template func reserved($_x, $game) { $_x }
 template func unused($a, $b) { $a }
 template func declared($a) { let $a = 1; $a }
 template func filtered($a) { @character | filter($a, true) }
+template func loop1($a) { #loop2($a) }
+template func loop2($a) { #loop1($a) }
+template func self($a) { #self($a) + 1 }
 template func unknown($a) { #missing($a) }
 template func arguments($a) { #inc($a, 2) + #inc(y = $a) + #inc() + #inc(x = $a, x = 1) + #inc(x = $a, 1) }
 template func notifies($a) { notify $a; }

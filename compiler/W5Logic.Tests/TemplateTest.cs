@@ -302,6 +302,31 @@ public class TemplateTest
     }
 
     [TestMethod]
+    public void TooManyNestedCallsAreAnError()
+    {
+        // each level calls the one below twice: 2^20 calls
+        var templates = string.Concat(Enumerable.Range(1, 20).Select(i => $"template func t{i}($x) {{ #t{i - 1}($x) + #t{i - 1}($x) }}\n"));
+        var result = Compile(("a.w5logic", Phase + """
+            template func t0($x) { $x }
+            character C { func create { let $a = #t20(1); } }
+
+            """ + templates));
+        StringAssert.Contains(Format(result), "error W5L1301: Too many template calls to inline (more than 10000); the templates call each other too often.");
+        AreEqual(1, result.Diagnostics.Count, Format(result));
+    }
+
+    [TestMethod]
+    public void ALongChainOfCallsIsSearchedForLoopsWithoutOverflowingTheStack()
+    {
+        // t10000 calls t9999 ... calls t0, without a loop; the search for loops starts at the
+        // first declared template, t10000, and follows the whole chain
+        const int length = 10000;
+        var templates = string.Concat(Enumerable.Range(1, length).Reverse().Select(i => $"template func t{i}() {{ #t{i - 1}() + 1 }}\n"));
+        var result = Compile(("a.w5logic", Phase + templates + "template func t0() { 0 }\n"));
+        AreEqual("", Format(result));
+    }
+
+    [TestMethod]
     public void AnUncalledTemplateIsCheckedForNamesArgumentsAndLoopsButNotForTypes()
     {
         var result = Compile(("a.w5logic", Phase + """

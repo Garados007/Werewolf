@@ -55,10 +55,14 @@ internal static class CompilerNames
 /// directives map the statements of the body to the template.</item>
 /// </list>
 /// The templates are checked once where they are declared: their names and parameters, unused
-/// parameters and the calls in their bodies.
+/// parameters, the calls in their bodies and calls in a loop.
 /// </summary>
 internal sealed class TemplateExpander
 {
+    /// <summary>The most calls that are inlined in one compilation (a guard against nesting
+    /// that grows exponentially).</summary>
+    private const int MaxExpansions = 10000;
+
     private static readonly string[] ReservedNames = ["if", "else", "end"];
 
     private readonly BoundProgram program;
@@ -66,6 +70,10 @@ internal sealed class TemplateExpander
     private readonly Dictionary<BoundTemplate, Info> infos = [];
 
     private int counter;
+
+    private int expansions;
+
+    private bool limitReported;
 
     /// <summary>Calls that were left without a reported error (a bug of the expander).</summary>
     private int silentFailures;
@@ -100,6 +108,9 @@ internal sealed class TemplateExpander
 
         /// <summary>The template has errors: its calls are not inlined.</summary>
         public bool HasErrors { get; set; }
+
+        /// <summary>The template calls itself (directly or through other templates).</summary>
+        public bool InCycle { get; set; }
 
         /// <summary><see cref="StatementOnly"/> is computed.</summary>
         public bool StatementOnlyDone { get; set; }
@@ -142,6 +153,7 @@ internal sealed class TemplateExpander
             infos[template] = Analyze(template);
         foreach (var template in all)
             ResolveCalls(template);
+        FindCycles(all);
         foreach (var template in all)
             CheckStatementCalls(template);
         CheckHiddenTemplates();
@@ -352,6 +364,59 @@ internal sealed class TemplateExpander
     }
 
     /// <summary>
+    /// A step of <see cref="FindCycles"/>: enter <see cref="Template"/> (through the call
+    /// <see cref="Call"/>, <c>null</c> for a start) or, with <see cref="Finish"/>, leave it.
+    /// </summary>
+    private readonly record struct CycleStep(BoundTemplate Template, bool Finish, BoundTemplateCall? Call);
+
+    /// <summary>
+    /// Reports the calls that close a loop of calls: a depth-first search over the calls in the
+    /// order of the templates and of the calls in their bodies. The steps are kept on a stack on
+    /// the heap, so a long chain of calls can't overflow the stack of the thread.
+    /// </summary>
+    private void FindCycles(List<BoundTemplate> all)
+    {
+        // entered: on the path or finished; finished: all calls of the template are searched
+        var entered = new HashSet<BoundTemplate>();
+        var finished = new HashSet<BoundTemplate>();
+        var path = new List<BoundTemplate>();
+        var steps = new Stack<CycleStep>();
+        for (var i = all.Count - 1; i >= 0; i--)
+            steps.Push(new CycleStep(all[i], Finish: false, Call: null));
+        while (steps.Count > 0)
+        {
+            var step = steps.Pop();
+            var template = step.Template;
+            if (step.Finish)
+            {
+                _ = finished.Add(template);
+                path.RemoveAt(path.Count - 1);
+                continue;
+            }
+            if (entered.Contains(template))
+            {
+                if (!finished.Contains(template) && step.Call is { } call)
+                {
+                    var cycle = path.Skip(path.IndexOf(template)).ToList();
+                    foreach (var member in cycle)
+                        infos[member].InCycle = true;
+                    Diagnostics.Error(DiagnosticCodes.Call, call.Location,
+                        $"The template `{template.Display}` calls itself: {string.Join(" -> ", cycle.Append(template).Select(x => $"`{x.Display}`"))}.");
+                }
+                continue;
+            }
+            _ = entered.Add(template);
+            path.Add(template);
+            steps.Push(step with { Finish = true });
+            // the calls are searched in their order: the first one is on the top
+            var info = infos[template];
+            for (var i = info.Calls.Count - 1; i >= 0; i--)
+                if (info.Targets[i] is { } target)
+                    steps.Push(new CycleStep(target, Finish: false, info.Calls[i].Call));
+        }
+    }
+
+    /// <summary>
     /// Warns about a template that has the name of a template that the code of a base calls: the
     /// code of the base keeps calling its own one (the lookup starts where the code is written).
     /// </summary>
@@ -427,7 +492,7 @@ internal sealed class TemplateExpander
             // a call that is a statement of the body: its statements are statements of the body
             // (a pipe call is a loop: its body is a statement of the loop)
             if (info.Calls[i].Statement && !info.Calls[i].Call.Piped && template.Body.Statements.Contains(info.Calls[i].Call)
-                && info.Targets[i] is { } target)
+                && info.Targets[i] is { } target && !infos[target].InCycle)
                 info.StatementOnly = StatementOnly(target);
         }
         return info.StatementOnly;
@@ -437,7 +502,7 @@ internal sealed class TemplateExpander
     {
         var info = infos[template];
         for (var i = 0; i < info.Calls.Count; i++)
-            if (!info.Calls[i].Statement && !info.Calls[i].Call.Piped && info.Targets[i] is { } target
+            if (!info.Calls[i].Statement && !info.Calls[i].Call.Piped && info.Targets[i] is { } target && !infos[target].InCycle
                 && StatementOnly(target) is { } kind)
             {
                 ReportStatementOnly(info.Calls[i].Call.Location, target, kind);
@@ -811,7 +876,7 @@ internal sealed class TemplateExpander
             return Failed(call, location, args, env);
         }
         var info = infos[template];
-        if (info.HasErrors)
+        if (info.HasErrors || info.InCycle)
             return Failed(call, location, args, env);
         if (!statement && StatementOnly(template) is { } kind)
         {
@@ -821,6 +886,14 @@ internal sealed class TemplateExpander
         }
         if (Match(template, args, call.Piped, location, env.Report) is not { } values)
             return Failed(call, location, args, env);
+        if (++expansions > MaxExpansions)
+        {
+            if (!limitReported)
+                Diagnostics.Error(DiagnosticCodes.Call, location,
+                    $"Too many template calls to inline (more than {MaxExpansions}); the templates call each other too often.");
+            limitReported = true;
+            return Failed(call, location, args, env);
+        }
 
         // every argument is computed exactly once, at the start, in the order of the call. A
         // literal, name or variable is copied to its uses instead: that can't be told apart,
