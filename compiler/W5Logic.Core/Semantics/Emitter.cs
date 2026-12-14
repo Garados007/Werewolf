@@ -57,6 +57,39 @@ internal sealed class Emitter(BoundProgram program)
         foreach (var (_, @event) in program.Events)
             if (!@event.IsAbstract)
                 Write(output, @event);
+        if (program.Invariants.Count > 0)
+            WriteInvariants(output);
+    }
+
+    /// <summary>
+    /// The class <c>Invariants</c>: one method per invariant and <c>Check</c>, which runs all of
+    /// them (the mode class calls it in <c>CheckInvariants</c>). The code is always generated;
+    /// only the tests call it.
+    /// </summary>
+    private void WriteInvariants(Output output)
+    {
+        output.WriteLine("public static class Invariants");
+        output.WriteBlockBegin();
+        output.WriteLine("public static void Check(GameRoom game, Werewolf.Theme.InvariantReport report)");
+        output.WriteBlockBegin();
+        // an exception ends only its invariant (InvariantReport.Run)
+        foreach (var (name, invariant) in program.Invariants)
+            output.WriteLine($"report.Run({CSharp.String(name)}, "
+                + $"{CSharp.String(CodeEmitter.SourceLocation(invariant.Location, program.SourceRoot))}, "
+                + $"() => Invariant_{name}(game, report));");
+        output.WriteBlockEnd();
+        foreach (var (name, invariant) in program.Invariants)
+        {
+            output.WriteLine();
+            output.WriteLine($"private static void Invariant_{name}(GameRoom game, Werewolf.Theme.InvariantReport _report)");
+            output.WriteBlockBegin();
+            output.Invariant = (name, program.SourceRoot);
+            output.EmitBody(invariant.Body);
+            output.Invariant = null;
+            output.WriteBlockEnd();
+        }
+        output.WriteBlockEnd();
+        output.WriteLine();
     }
 
     public static void WriteBanner(Output output)
@@ -208,6 +241,15 @@ internal sealed class Emitter(BoundProgram program)
         output.Pop();
         output.WriteBlockEnd();
         output.WriteBlockEnd();
+
+        if (program.Invariants.Count > 0)
+        {
+            output.WriteLine();
+            output.WriteLine("public override void CheckInvariants(GameRoom game, Werewolf.Theme.InvariantReport report)");
+            output.WriteBlockBegin();
+            output.WriteLine($"{qualifier}Invariants.Check(game, report);");
+            output.WriteBlockEnd();
+        }
 
         output.WriteBlockEnd();
         output.WriteLine();

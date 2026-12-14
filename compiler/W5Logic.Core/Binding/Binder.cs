@@ -20,6 +20,9 @@ internal sealed class Binder
     /// <summary>The template functions at the root of the file.</summary>
     private readonly List<BoundTemplate> templates = [];
 
+    /// <summary>The invariants of the file.</summary>
+    private readonly List<BoundInvariant> invariants = [];
+
     /// <summary>The positions of the tokens whose doc comment documents something.</summary>
     private readonly HashSet<int> documented = [];
 
@@ -47,7 +50,8 @@ internal sealed class Binder
     /// branch its condition chooses for that real mode (the other branch is not bound). Without
     /// it both branches are bound and the <c>#if</c> stays a <see cref="BoundConditional"/>; it is
     /// added to <paramref name="conditionals"/> with the element it is in (for the check of its
-    /// condition and of the branches no real mode takes).
+    /// condition and of the branches no real mode takes). The invariants of the file are added to
+    /// <paramref name="invariants"/>.
     /// </summary>
     public static IReadOnlyList<Symbol> BindFile(
         SourceFile source,
@@ -55,7 +59,8 @@ internal sealed class Binder
         DiagnosticBag diagnostics,
         List<BoundTemplate>? templates = null,
         ModeFacts? facts = null,
-        List<(BoundConditional Conditional, Symbol? Owner)>? conditionals = null)
+        List<(BoundConditional Conditional, Symbol? Owner)>? conditionals = null,
+        List<BoundInvariant>? invariants = null)
     {
         var binder = new Binder(source, diagnostics, facts, conditionals);
         var root = SyntaxNodes.Wrap(tree.Root) as FileSyntax
@@ -64,6 +69,7 @@ internal sealed class Binder
             binder.Declaration(declaration);
         binder.ReportMisplacedDocs(root.UnderlyingNode);
         templates?.AddRange(binder.templates);
+        invariants?.AddRange(binder.invariants);
         return binder.symbols;
     }
 
@@ -235,8 +241,10 @@ internal sealed class Binder
                 templates.Add(Template(node, null));
                 break;
             case InvariantSyntax node:
-                NotSupported(node, "An invariant");
-                SkipDocs(node);
+                invariants.Add(new BoundInvariant(GetId(node.Name, node, "name"), Block(Req(node.Body, node, "body")), Loc(node), node)
+                {
+                    Doc = Doc(node),
+                });
                 break;
             case CondDeclarationSyntax node:
                 NotSupported(node, "`#if` around declarations");

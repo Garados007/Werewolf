@@ -49,7 +49,6 @@ public partial class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("invariant i { true }", 1, "An invariant")]
     [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
     [DataRow("label L { target { } }", 11, "An empty label target")]
     public void ReportsUnsupportedDeclarations(string declaration, int column, string what)

@@ -1,0 +1,87 @@
+namespace W5Logic.Tests;
+
+/// <summary>
+/// The invariants (<c>invariant name { ... }</c>): the code the compiler writes for them and the
+/// paths of their asserts. The rules of the binder are in the diagnostics snapshot
+/// <c>Semantics/Errors/invariants.w5logic</c>.
+/// </summary>
+[TestClass]
+public class InvariantTest
+{
+    private const string Phase = """
+        phase P {
+            func start { true }
+            func next { phase P }
+            func background { "b" }
+            func theme { "#000000" }
+        }
+
+        """;
+
+    private static CompileResult Compile(params (string Path, string Text)[] sources)
+        => Compilation.Compile(sources, new CompileOptions { Namespace = "Test" });
+
+    private static string Format(CompileResult result)
+        => string.Join("\n", result.Diagnostics);
+
+    [TestMethod]
+    public void WithoutInvariantsThereIsNoInvariantCode()
+    {
+        var result = Compile(("a.w5logic", Phase + "mode A { character { C } }\ncharacter C { }\n"));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        IsFalse(code.Contains("Invariants", StringComparison.Ordinal), code);
+        IsFalse(code.Contains("CheckInvariants", StringComparison.Ordinal), code);
+    }
+
+    [TestMethod]
+    [DataRow("/repo/modes/group/logic/", "/repo/modes/group/logic/sub/b.w5logic", "sub/b.w5logic:2")]
+    [DataRow("C:\\repo\\logic\\", "C:\\repo\\logic\\b.w5logic", "b.w5logic:2")]
+    [DataRow("", "b.w5logic", "b.w5logic:2")]
+    public void TheAssertNamesItsFileRelativeToTheSources(string root, string path, string location)
+    {
+        var result = Compile(
+            (root + "a.w5logic", Phase),
+            (path, "invariant I {\n    assert(true, \"m\");\n}\n"));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(code, $"_report.Assert(game, true, \"I\", \"{location}\", \"m\")");
+        CSharpCheck.Compiles(code);
+    }
+
+    [TestMethod]
+    [DataRow(new[] { "a/b/c.w5logic", "a/b/d/e.w5logic" }, "a/b/")]
+    [DataRow(new[] { "a\\b\\c.w5logic", "a/x.w5logic" }, "a/")]
+    [DataRow(new[] { "/abs/c.w5logic" }, "/abs/")]
+    [DataRow(new[] { "c.w5logic", "a/d.w5logic" }, "")]
+    public void TheSourceRootIsTheFolderAllSourcesHaveInCommon(string[] paths, string root)
+        => AreEqual(root, Compilation.SourceRoot(paths));
+
+    [TestMethod]
+    public void TemplatesExpandInAnInvariantAlsoThroughAPipe()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            character C { }
+            label L { target { character } }
+            template func check($c, $m) { assert(enabled($c), $m, character = $c); }
+            template func marked($c) { has($c, label L) }
+            invariant I {
+                // a statement: the loop of the statements
+                @all_character | #check("enabled");
+                // a value: the collection of the values
+                let $marked = @character | #marked() | filter($b, $b);
+                assert(length($marked) <= length(@character), "marked", count = length($marked));
+                // a call inside the loop of a pipe
+                for let $d = @character { { $d } | #check("in loop"); }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        // both pipes are loops over the elements; the assert names the line in the template
+        StringAssert.Contains(code, "foreach (var @_t_item in game.AllCharacters)");
+        StringAssert.Contains(code, ".Select(@_t_item =>");
+        StringAssert.Contains(code, "\"I\", \"a.w5logic:9\", \"enabled\"");
+        StringAssert.Contains(code, "\"I\", \"a.w5logic:9\", \"in loop\"");
+    }
+}

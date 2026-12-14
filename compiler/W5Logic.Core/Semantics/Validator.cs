@@ -455,6 +455,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         HandleModes(data.Modes);
         CheckSteps(data.Sequences);
         CheckSteps(data.Events);
+        CheckInvariants();
 
         data.Flow = new Flow(data);
 
@@ -611,6 +612,33 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             var what = node is BoundSpawnVoting ? "voting" : "sequence";
             diagnostics.Error(DiagnosticCodes.Call, node, $"auto step `{step.Name.Text}` must not spawn a {what}");
         }
+    }
+
+    /// <summary>The invariants: their code has the variable <c>$game</c>.</summary>
+    private void CheckInvariants()
+    {
+        var context = new Context(data, isInvariant: true);
+        context.Add("$game", Binding.ValueType.Mode);
+        if (docs is not null)
+        {
+            docs.WriteLine("## Invariant");
+            docs.WriteLine();
+            docs.WriteLine(
+                """
+                `invariant name { ... }` at the root of a file: a rule that holds at every stable
+                point of a game. The body reads the game and reports broken rules with `assert`. The
+                tests run the invariants, the server never does.
+                """);
+            docs.WriteLine();
+            docs.WriteLine("Variables:");
+            docs.WriteLine();
+            docs.Write("- `$game`: ");
+            ((Binding.Type)Binding.ValueType.Mode).WriteDoc(docs);
+            docs.WriteLine();
+            docs.WriteLine();
+        }
+        foreach (var (_, invariant) in data.Invariants)
+            HandleCodeBlock(invariant, invariant.Body, context, Binding.ValueType.Void);
     }
 
     private static void HandleCodeBlock(ISourceNode source, BoundBlock code, Context context, Binding.Type expected)

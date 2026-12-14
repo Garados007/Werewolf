@@ -1,0 +1,8 @@
+invariants.w5logic(10,9): error W5L1301: `assert` is only allowed inside an invariant.
+invariants.w5logic(14,11): error W5L1101: Redefinition of invariant `Changes`.
+invariants.w5logic(16,5): error W5L1301: `assert` expects a condition and a message: `assert(<condition>, <message>, <args...>)`
+invariants.w5logic(17,18): error W5L1301: The message of `assert` is not allowed to have a name
+invariants.w5logic(18,34): error W5L1301: The argument `a` is given twice.
+invariants.w5logic(19,30): error W5L1301: An argument of `assert` needs a value: it is shown when the assert fails.
+invariants.w5logic(20,12): error W5L1201: type Int was returned but Bool was expected
+invariants.w5logic(20,15): error W5L1201: type Int was returned but String was expected

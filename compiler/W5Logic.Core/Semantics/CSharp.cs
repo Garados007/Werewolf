@@ -19,4 +19,24 @@ internal static class CSharp
 
     /// <summary>A name of the logic as a C# identifier (with <c>@</c> if it is a keyword).</summary>
     public static string Identifier(string name) => Keywords.Contains(name) ? "@" + name : name;
+
+    /// <summary>A text as a C# string literal.</summary>
+    public static string String(string text)
+    {
+        var sb = new System.Text.StringBuilder("\"");
+        foreach (var c in text)
+        {
+            _ = c switch
+            {
+                '"' => sb.Append("\\\""),
+                '\\' => sb.Append("\\\\"),
+                '\n' => sb.Append("\\n"),
+                '\r' => sb.Append("\\r"),
+                '\t' => sb.Append("\\t"),
+                < ' ' => sb.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture)),
+                _ => sb.Append(c),
+            };
+        }
+        return sb.Append('"').ToString();
+    }
 }

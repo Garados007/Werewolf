@@ -1,5 +1,4 @@
 // syntax the compiler can't translate yet: declarations and members
-invariant i { true }
 #if (true)
 option O;
 #end
