@@ -1,4 +1,4 @@
-// comparisons: no optional values
+// comparisons: types only with == and != (and in), no optional values
 mode M { character { C } win { W } }
 label L { target { character } }
 phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
@@ -8,6 +8,9 @@ character C {
         let $first = @character | get(0);
         if $first == $this { add($this, label L); }
         if $this != $first { add($this, label L); }
+        if $this < character C { add($this, label L); }
+        if $this >= character C { add($this, label L); }
+        if character C > character C { add($this, label L); }
         if $this == character C || $this != character C { add($this, label L); }
     }
 }

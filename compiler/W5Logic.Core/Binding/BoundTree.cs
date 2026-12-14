@@ -703,14 +703,29 @@ internal sealed class BoundComparison : BoundExpression
     /// <summary>A value is compared with a type: <c>value is Type</c>.</summary>
     public bool TypeValueComparison { get; private set; }
 
+    private string OpText => Op switch
+    {
+        CompOp.Equal => "==",
+        CompOp.Unequal => "!=",
+        CompOp.GreaterOrEqual => ">=",
+        CompOp.LowerOrEqual => "<=",
+        CompOp.Greater => ">",
+        _ => "<",
+    };
+
     /// <summary>
     /// Values compare with values and with types (<c>$c == character Wolf</c>), types with types.
-    /// An optional value must be taken with <c>if let</c> first.
+    /// An optional value must be taken with <c>if let</c> first. Types only compare with
+    /// <c>==</c> and <c>!=</c> (and <c>in</c>).
     /// </summary>
     protected override void CalcPostType(Context context, Type type)
     {
         var left = Left?.PreType ?? ValueType.Void;
         var right = Right?.PreType ?? ValueType.Void;
+        if (((left.Flag | right.Flag) & ValueType.GLOBAL_TYPE_INFO) != ValueType.None
+            && Op is not (CompOp.Equal or CompOp.Unequal))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                $"Types have no order: `{OpText}` doesn't work with a type. Compare types with `==`, `!=` or `in`.");
         // special case: we compare a value with a type, no collection allowed
         if (((left.Flag & ValueType.GLOBAL_TYPES) != ValueType.None) != ((right.Flag & ValueType.GLOBAL_TYPES) != ValueType.None)
             && ((left.Flag & ValueType.GLOBAL_TYPE_INFO) != ValueType.None) != ((right.Flag & ValueType.GLOBAL_TYPE_INFO) != ValueType.None)
