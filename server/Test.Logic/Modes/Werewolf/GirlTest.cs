@@ -1,6 +1,7 @@
 using System.Reflection;
 using Test.Tools;
 using Theme.werewolf;
+using Theme.werewolf.BasicWerewolf;
 using Werewolf.Theme.Labels;
 
 namespace Test.Logic.Modes.Werewolf;

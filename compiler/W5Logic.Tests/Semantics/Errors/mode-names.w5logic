@@ -1,0 +1,8 @@
+// the classes of a real mode are written into a namespace of its name
+mode Phase { }
+mode System { }
+mode class { }
+mode B { }
+mode Mode_B { }
+// abstract modes have no classes
+abstract mode Character { }

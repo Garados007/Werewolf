@@ -124,6 +124,9 @@ public static class DiagnosticCodes
     /// <summary>A referenced element (character, voting, name, ...) is not defined.</summary>
     public const string UnknownReference = "W5L1105";
 
+    /// <summary>A real mode with a name the generated C# can't use as its namespace.</summary>
+    public const string ModeName = "W5L1107";
+
     /// <summary>A type error.</summary>
     public const string Type = "W5L1201";
 

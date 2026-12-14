@@ -5,7 +5,11 @@ namespace W5Logic;
 /// <summary>The options of <see cref="Compilation.Compile(IEnumerable{ParsedSource}, CompileOptions?, CancellationToken)"/>.</summary>
 public sealed record CompileOptions
 {
-    /// <summary>The namespace of the generated code; <c>null</c> for none.</summary>
+    /// <summary>
+    /// The namespace of the mode classes; <c>null</c> for none. The other classes of a real mode
+    /// <c>M</c> are in the namespace <c>&lt;Namespace&gt;.M</c> (<c>M</c> without a namespace). A
+    /// group without real modes has all its classes in this namespace.
+    /// </summary>
     public string? Namespace { get; init; }
 
     /// <summary>Generate the C# code (otherwise only check the sources and create the info).</summary>
@@ -197,10 +201,89 @@ public static class Compilation
         var info = InfoBuilder.Build(program);
         // the code is written without EmitCode as well (and thrown away): an error while writing
         // fails an info-only run too
-        var output = new Output(options.LineDirectives);
-        new Emitter(program).Write(options.Namespace, output);
+        var modes = program.Modes.Values.Where(x => !x.IsAbstract).ToList();
+        if (modes.Count == 0)
+        {
+            var output = new Output(options.LineDirectives);
+            new Emitter(program).Write(options.Namespace, output);
+            if (options.EmitCode)
+                code.Add(new GeneratedFile(CodeFileName, output.ToString()));
+            return info;
+        }
+
+        // every real mode gets its own class set in its own namespace
+        var text = WriteModes(options, [.. modes.Select(x => (x, program))], diagnostics);
+        if (diagnostics.HasErrors)
+            return null;
         if (options.EmitCode)
-            code.Add(new GeneratedFile(CodeFileName, output.ToString()));
+            code.Add(new GeneratedFile(CodeFileName, text));
         return info;
+    }
+
+    /// <summary>
+    /// The code of the real modes: the mode classes in the namespace of the group, the classes of
+    /// the other elements of each mode in the namespace <c>&lt;group namespace&gt;.&lt;Mode&gt;</c>.
+    /// A mode whose name can't be such a namespace is reported (<see cref="DiagnosticCodes.ModeName"/>).
+    /// </summary>
+    private static string WriteModes(
+        CompileOptions options,
+        List<(Binding.ModeSymbol Mode, Binding.BoundProgram Program)> runs,
+        DiagnosticBag diagnostics)
+    {
+        var modeClasses = new Output(options.LineDirectives);
+        var unqualified = new Output();
+        foreach (var (mode, program) in runs)
+        {
+            // fully qualified: a member, parameter or local of the mode class can have the name
+            // of a mode
+            var qualifier = options.Namespace is null
+                ? $"global::{mode.Name.Text}."
+                : $"global::{options.Namespace}.{mode.Name.Text}.";
+            new Emitter(program).WriteMode(modeClasses, mode, qualifier);
+            new Emitter(program).WriteMode(unqualified, mode, "");
+        }
+        var elements = runs.Select(x =>
+        {
+            var output = new Output(options.LineDirectives);
+            new Emitter(x.Program).WriteElements(output);
+            return output.ToString();
+        }).ToList();
+
+        // in the namespace of a mode, a name the code uses that is the name of a mode would be
+        // the namespace of that mode
+        var names = new HashSet<string>(CSharpNames.Identifiers(unqualified.ToString()), StringComparer.Ordinal);
+        foreach (var text in elements)
+            names.UnionWith(CSharpNames.Identifiers(text));
+        names.UnionWith(runs.Select(x => $"Mode_{x.Mode.Name.Text}"));
+        foreach (var (mode, _) in runs)
+        {
+            var name = mode.Name;
+            if (CSharpNames.IsKeyword(name.Text))
+                diagnostics.Error(DiagnosticCodes.ModeName, name,
+                    $"The real mode `{name.Text}` can't have the name of a C# keyword: the classes of a mode are written into a namespace of its name.");
+            else if (names.Contains(name.Text))
+                diagnostics.Error(DiagnosticCodes.ModeName, name,
+                    $"The real mode `{name.Text}` can't have this name: the generated code uses the name `{name.Text}`, and the classes of a mode are written into a namespace of its name.");
+        }
+
+        var result = new System.Text.StringBuilder();
+        var banner = new Output();
+        Emitter.WriteBanner(banner);
+        result.Append(banner.ToString());
+        if (options.Namespace is not null)
+            result.Append("namespace ").Append(options.Namespace).Append("\n{\n");
+        result.Append(modeClasses.ToString());
+        if (options.Namespace is not null)
+            result.Append("}\n\n");
+        for (var i = 0; i < runs.Count; i++)
+        {
+            var @namespace = options.Namespace is null ? runs[i].Mode.Name.Text : $"{options.Namespace}.{runs[i].Mode.Name.Text}";
+            result.Append("namespace ").Append(@namespace).Append("\n{\n");
+            result.Append(elements[i]);
+            result.Append("}\n");
+            if (i < runs.Count - 1)
+                result.Append('\n');
+        }
+        return result.ToString();
     }
 }

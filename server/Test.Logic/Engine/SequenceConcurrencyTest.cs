@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using Test.Tools;
 using Theme.werewolf;
+using Theme.werewolf.BasicWerewolf;
 using Werewolf.Theme;
 
 namespace Test.Logic.Engine;

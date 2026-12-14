@@ -1,3 +1,4 @@
+using Test.Logic.Basic.SimpleGeneration.Simple;
 using Test.Tools;
 
 namespace Test.Logic.Basic.SimpleGeneration;

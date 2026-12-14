@@ -10,7 +10,7 @@ public sealed record Options
     [Option('t', "target", HelpText = "Output directory for the generated code (unless --emit or --emit-file is given), the info (--write-info) and the docs (--write-docs). Default: the current directory.")]
     public string? TargetDir { get; set; }
 
-    [Option('n', "namespace", HelpText = "Namespace of the generated code. Omit this option to use no namespace at all.")]
+    [Option('n', "namespace", HelpText = "Namespace of the mode classes; the other classes of a real mode <Mode> are in <namespace>.<Mode>. Omit this option to use no namespace for the mode classes.")]
     public string? Namespace { get; set; }
 
     [Option("emit", HelpText = "Directory for the generated C# code (one file per generated part).")]

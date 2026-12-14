@@ -1,3 +1,4 @@
+using Test.Logic.Basic.Inheritance.Mode;
 using Test.Tools;
 
 namespace Test.Logic.Basic.Inheritance;
