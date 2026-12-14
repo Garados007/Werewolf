@@ -120,28 +120,6 @@ public partial class CompilationTest
         AreEqual(nested.Code[0].Text, result.Code[0].Text);
     }
 
-    [TestMethod]
-    public void BindsConditionalStatements()
-    {
-        var result = Compile(("a.w5logic", Phase() + """
-            scene S {
-                phase P;
-                func start {
-                    #if (true)
-                        notify A;
-                    #else
-                        notify B;
-                    #end
-                }
-            }
-            """));
-        AreEqual("", Format(result));
-        var code = result.Code[0].Text;
-        StringAssert.Contains(code, "if (true)");
-        StringAssert.Contains(code, "CoreNotification(null, \"A\")");
-        StringAssert.Contains(code, "CoreNotification(null, \"B\")");
-    }
-
     /// <summary>A scene of phase P with the statements as its <c>start</c>.</summary>
     private static string Scene(string statements) => Phase() + $$"""
         sequence S { step a { notify x; } }

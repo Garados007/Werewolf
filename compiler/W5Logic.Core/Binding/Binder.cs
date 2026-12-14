@@ -23,19 +23,37 @@ internal sealed class Binder
     /// <summary>The positions of the tokens whose doc comment documents something.</summary>
     private readonly HashSet<int> documented = [];
 
-    private Binder(SourceFile source, DiagnosticBag diagnostics)
+    /// <summary>The real mode the <c>#if</c> statements are resolved for (see <see cref="BindFile"/>).</summary>
+    private readonly ModeFacts? facts;
+
+    /// <summary>The <c>#if</c> statements that are kept (without <see cref="facts"/>).</summary>
+    private readonly List<BoundConditional>? conditionals;
+
+    private Binder(SourceFile source, DiagnosticBag diagnostics, ModeFacts? facts, List<BoundConditional>? conditionals)
     {
         this.source = source;
         this.diagnostics = diagnostics;
+        this.facts = facts;
+        this.conditionals = conditionals;
     }
 
     /// <summary>
     /// The elements of one file without syntax errors, in declaration order; the template
-    /// functions at the root of the file are added to <paramref name="templates"/>.
+    /// functions at the root of the file are added to <paramref name="templates"/>. With
+    /// <paramref name="facts"/> every <c>#if</c> statement is replaced by the statements of the
+    /// branch its condition chooses for that real mode (the other branch is not bound). Without
+    /// it both branches are bound and the <c>#if</c> stays a <see cref="BoundConditional"/>; it is
+    /// added to <paramref name="conditionals"/> (for the check of its condition).
     /// </summary>
-    public static IReadOnlyList<Symbol> BindFile(SourceFile source, SyntaxTree tree, DiagnosticBag diagnostics, List<BoundTemplate>? templates = null)
+    public static IReadOnlyList<Symbol> BindFile(
+        SourceFile source,
+        SyntaxTree tree,
+        DiagnosticBag diagnostics,
+        List<BoundTemplate>? templates = null,
+        ModeFacts? facts = null,
+        List<BoundConditional>? conditionals = null)
     {
-        var binder = new Binder(source, diagnostics);
+        var binder = new Binder(source, diagnostics, facts, conditionals);
         var root = SyntaxNodes.Wrap(tree.Root) as FileSyntax
             ?? throw new InvalidOperationException("The root of the syntax tree is no file");
         foreach (var declaration in root.Declarations)
@@ -425,8 +443,21 @@ internal sealed class Binder
             Syntax = node.UnderlyingNode,
             Location = Loc(node),
         };
-        block.Statements.AddRange(node.Statements.Select(Statement));
+        block.Statements.AddRange(node.Statements.SelectMany(Statements));
         return block;
+    }
+
+    /// <summary>
+    /// A statement; an <c>#if</c> that is resolved for a real mode gives the statements of its
+    /// chosen branch (none, one or more), as if they were written in place of the <c>#if</c>.
+    /// </summary>
+    private IEnumerable<IBoundStatement> Statements(IStatementSyntax statement)
+    {
+        if (facts is null || statement is not CondStatementSyntax node)
+            return [Statement(statement)];
+        var condition = Expression(Req(node.Condition, node, "condition"));
+        var branch = facts.Evaluate(condition) ? node.Statements : node.Else?.Statements ?? [];
+        return [.. branch.SelectMany(Statements)];
     }
 
     private IBoundStatement Statement(IStatementSyntax statement)
@@ -457,9 +488,10 @@ internal sealed class Binder
                     Location = Loc(node),
                     Expression = Expression(Req(node.Condition, node, "condition")),
                 };
-                conditional.Success.AddRange(node.Statements.Select(Statement));
+                conditional.Success.AddRange(node.Statements.SelectMany(Statements));
                 if (node.Else is not null)
-                    conditional.Fail.AddRange(node.Else.Statements.Select(Statement));
+                    conditional.Fail.AddRange(node.Else.Statements.SelectMany(Statements));
+                conditionals?.Add(conditional);
                 return conditional;
             default:
                 throw new InvalidOperationException($"Unexpected statement {statement.GetType().Name}");

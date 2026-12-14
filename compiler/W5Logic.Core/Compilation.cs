@@ -15,7 +15,11 @@ public sealed record CompileOptions
     /// <summary>Generate the C# code (otherwise only check the sources and create the info).</summary>
     public bool EmitCode { get; init; } = true;
 
-    /// <summary>Create the docs of the functions and the element methods (Markdown).</summary>
+    /// <summary>
+    /// Create the docs of the functions, the element methods and the documented elements
+    /// (Markdown). With several real modes the docs come from the run of the first real mode (in
+    /// the order of the sources); an <c>#if</c> branch that only other modes take is not in them.
+    /// </summary>
     public bool WriteDocs { get; init; }
 
     /// <summary>
@@ -163,11 +167,90 @@ public static class Compilation
         if (diagnostics.HasErrors)
             return null;
 
-        // bind the declarations and code blocks
+        // the whole group with both branches of every #if: the binder errors, the real modes and
+        // the conditions of the #if
+        var symbols = new List<Binding.Symbol>();
+        var conditionals = new List<Binding.BoundConditional>();
+        foreach (var (file, tree) in trees)
+            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, conditionals: conditionals));
+        if (diagnostics.HasErrors)
+            return null;
+        // a redefinition is reported by the runs of the modes
+        var group = new Binding.BoundProgram(symbols, new DiagnosticBag());
+        foreach (var conditional in conditionals)
+            Binding.ModeFacts.Check(group, conditional.Expression, diagnostics);
+        var modes = group.Modes.Values.Where(x => !x.IsAbstract).ToList();
+        if (diagnostics.HasErrors)
+            return null;
+        cancellation.ThrowIfCancellationRequested();
+
+        // the code is written without EmitCode as well (and thrown away): an error while writing
+        // fails an info-only run too
+        if (modes.Count == 0)
+        {
+            var single = RunMode(trees, Binding.ModeFacts.None, options, diagnostics, docs, cancellation);
+            if (single is null)
+                return null;
+            var output = new Output(options.LineDirectives);
+            new Emitter(single.Value.Program).Write(options.Namespace, output);
+            if (options.EmitCode)
+                code.Add(new GeneratedFile(CodeFileName, output.ToString()));
+            return single.Value.Info;
+        }
+
+        // one complete run per real mode: the #if are resolved for the mode, then its code is
+        // checked and written into its own namespace
+        var runs = new List<(Binding.ModeSymbol Mode, Binding.BoundProgram Program, LogicTools.Info Info)>();
+        var found = new Dictionary<LogicDiagnostic, List<string>>();
+        foreach (var mode in modes)
+        {
+            var bag = new DiagnosticBag();
+            var run = RunMode(trees, Binding.ModeFacts.Of(group, mode), options, bag, runs.Count == 0 ? docs : null, cancellation);
+            foreach (var diagnostic in bag.Items)
+            {
+                if (!found.TryGetValue(diagnostic, out var list))
+                    found.Add(diagnostic, list = []);
+                list.Add(mode.Name.Text);
+            }
+            if (run is not null)
+                runs.Add((run.Value.Program.Modes[mode.Name.Text], run.Value.Program, run.Value.Info));
+        }
+        // a diagnostic of only some of the modes names them
+        foreach (var (diagnostic, names) in found.Where(x => !diagnostics.Contains(x.Key)))
+            diagnostics.Add(names.Count == modes.Count ? diagnostic : diagnostic with
+            {
+                Message = $"{diagnostic.Message} (in the real mode{(names.Count > 1 ? "s" : "")} {string.Join(", ", names.Select(x => $"`{x}`"))})",
+            });
+        if (diagnostics.HasErrors)
+            return null;
+
+        var text = WriteModes(options, runs.Select(x => (x.Mode, x.Program)).ToList(), diagnostics);
+        if (diagnostics.HasErrors)
+            return null;
+        if (options.EmitCode)
+            code.Add(new GeneratedFile(CodeFileName, text));
+        var info = InfoBuilder.Union([.. runs.Select(x => x.Info)]);
+        foreach (var (mode, program, modeInfo) in runs)
+            info.RealModes.Add(mode.Name.Text, InfoBuilder.Usage(program, mode, modeInfo));
+        return info;
+    }
+
+    /// <summary>
+    /// Binds the sources for one real mode (<paramref name="facts"/>), expands the templates and
+    /// checks the code; <c>null</c> on errors. Writes the docs if <paramref name="docs"/> is given.
+    /// </summary>
+    private static (Binding.BoundProgram Program, LogicTools.Info Info)? RunMode(
+        List<(SourceFile file, Syntax.SyntaxTree tree)> trees,
+        Binding.ModeFacts facts,
+        CompileOptions options,
+        DiagnosticBag diagnostics,
+        List<GeneratedFile>? docs,
+        CancellationToken cancellation)
+    {
         var symbols = new List<Binding.Symbol>();
         var templates = new List<Binding.BoundTemplate>();
         foreach (var (file, tree) in trees)
-            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, templates));
+            symbols.AddRange(Binding.Binder.BindFile(file, tree, diagnostics, templates, facts));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();
@@ -181,45 +264,25 @@ public static class Compilation
             return null;
         cancellation.ThrowIfCancellationRequested();
         DocWriter.Check(program);
-        if (options.WriteDocs)
+        var writeDocs = options.WriteDocs && docs is not null;
+        if (writeDocs)
         {
             var functions = new Output();
             Functions.Registry.WriteDoc(functions);
-            docs.Add(new GeneratedFile("Functions.md", functions.ToString()));
+            docs!.Add(new GeneratedFile("Functions.md", functions.ToString()));
         }
-        var methods = options.WriteDocs ? new Output() : null;
+        var methods = writeDocs ? new Output() : null;
         _ = new Validator(program, methods).Validate();
         if (methods is not null)
-            docs.Add(new GeneratedFile("Node-Methods.md", methods.ToString()));
+            docs!.Add(new GeneratedFile("Node-Methods.md", methods.ToString()));
         // after the checks: they resolve the inheritance
-        if (options.WriteDocs)
-            docs.Add(new GeneratedFile(DocWriter.FileName, DocWriter.Write(program)));
+        if (writeDocs)
+            docs!.Add(new GeneratedFile(DocWriter.FileName, DocWriter.Write(program)));
         if (diagnostics.HasErrors)
             return null;
         cancellation.ThrowIfCancellationRequested();
 
-        var info = InfoBuilder.Build(program);
-        // the code is written without EmitCode as well (and thrown away): an error while writing
-        // fails an info-only run too
-        var modes = program.Modes.Values.Where(x => !x.IsAbstract).ToList();
-        if (modes.Count == 0)
-        {
-            var output = new Output(options.LineDirectives);
-            new Emitter(program).Write(options.Namespace, output);
-            if (options.EmitCode)
-                code.Add(new GeneratedFile(CodeFileName, output.ToString()));
-            return info;
-        }
-
-        // every real mode gets its own class set in its own namespace
-        var text = WriteModes(options, [.. modes.Select(x => (x, program))], diagnostics);
-        if (diagnostics.HasErrors)
-            return null;
-        if (options.EmitCode)
-            code.Add(new GeneratedFile(CodeFileName, text));
-        foreach (var mode in modes)
-            info.RealModes.Add(mode.Name.Text, InfoBuilder.Usage(program, mode, info));
-        return info;
+        return (program, InfoBuilder.Build(program));
     }
 
     /// <summary>

@@ -94,6 +94,43 @@ internal static class InfoBuilder
     }
 
     /// <summary>
+    /// The info of all real modes together: the names of every list, the used options of a
+    /// voting and the notifications of all modes (their programs differ only in the code that an
+    /// <c>#if</c> chose).
+    /// </summary>
+    public static Info Union(IReadOnlyList<Info> infos)
+    {
+        static List<string> Names(IEnumerable<string> names)
+            => [.. names.Distinct().Order(StringComparer.Ordinal)];
+        static Dictionary<string, T> Table<T>(IEnumerable<KeyValuePair<string, T>> items, Func<T, T, T> merge)
+        {
+            var result = new SortedDictionary<string, T>(StringComparer.Ordinal);
+            foreach (var (key, value) in items)
+                result[key] = result.TryGetValue(key, out var old) ? merge(old, value) : value;
+            return new(result, StringComparer.Ordinal);
+        }
+        return new Info
+        {
+            Modes = Names(infos.SelectMany(x => x.Modes)),
+            Phases = Names(infos.SelectMany(x => x.Phases)),
+            Scenes = Names(infos.SelectMany(x => x.Scenes)),
+            Labels = Table(infos.SelectMany(x => x.Labels), (a, _) => a),
+            Characters = Names(infos.SelectMany(x => x.Characters)),
+            Votings = Table(infos.SelectMany(x => x.Votings), (a, b) => new VotingInfo
+            {
+                UsedOptions = Names(a.UsedOptions.Concat(b.UsedOptions)),
+            }),
+            Options = Names(infos.SelectMany(x => x.Options)),
+            Sequences = Table(infos.SelectMany(x => x.Sequences), (a, b) => new SequenceInfo
+            {
+                Steps = Names(a.Steps.Concat(b.Steps)),
+            }),
+            Events = Names(infos.SelectMany(x => x.Events)),
+            PlayerNotification = Names(infos.SelectMany(x => x.PlayerNotification)),
+        };
+    }
+
+    /// <summary>
     /// The elements the real mode <paramref name="mode"/> uses, from its program
     /// (<paramref name="info"/> is <see cref="Build"/> of it): its characters and wins, every
     /// phase with its scenes and every event (the engine picks them), and what the code of the
