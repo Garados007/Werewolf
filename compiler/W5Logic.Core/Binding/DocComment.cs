@@ -168,9 +168,10 @@ internal sealed class DocComment
 
     /// <summary>
     /// Reports the links to elements that don't exist and the tags at a place where they mean
-    /// nothing (<paramref name="isTemplate"/>: <c>@param</c> is only for template functions).
+    /// nothing: <c>@param</c> is only for the parameters of a template function
+    /// (<paramref name="template"/>).
     /// </summary>
-    public void Check(BoundProgram program, bool isTemplate = false)
+    public void Check(BoundProgram program, BoundTemplate? template = null)
     {
         foreach (var link in Links)
         {
@@ -179,10 +180,27 @@ internal sealed class DocComment
                 program.Diagnostics.Warning(DiagnosticCodes.DocComment, link.Location,
                     $"The link names {link.Kind} `{link.Name}`, which is not defined.");
         }
-        if (!isTemplate)
-            foreach (var tag in Tags.Where(x => x.Name == "param"))
+        foreach (var tag in Tags.Where(x => x.Name == "param"))
+        {
+            if (template is null)
+            {
                 program.Diagnostics.Warning(DiagnosticCodes.DocComment, tag.Location,
                     "`@param` documents an argument of a template function; there is none here.");
+                continue;
+            }
+            var name = ParamName(tag);
+            if (!template.Parameters.Any(x => x.Text == name))
+                program.Diagnostics.Warning(DiagnosticCodes.DocComment, tag.Location, name.Length == 0
+                    ? $"`@param` needs the name of an argument of `{template.Display}`."
+                    : $"`@param` documents `{name}`, which is no argument of `{template.Display}`.");
+        }
+    }
+
+    /// <summary>The name of the argument of a <c>@param</c> tag: its first word.</summary>
+    public static string ParamName(Tag tag)
+    {
+        var end = tag.Text.IndexOf(' ');
+        return end < 0 ? tag.Text : tag.Text.Substring(0, end);
     }
 
     /// <summary>
