@@ -1,0 +1,28 @@
+// the funcs the invariants run (`view`, `can_vote`, `can_view`) only read the game
+mode M { character { C } win { W } }
+label L {
+    target { character }
+    func view { if let $v = $viewer { add($v, label L); } true }
+}
+sequence S { step s { } }
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+win W { func check { false } }
+character C {
+    func view {
+        add($viewer, label L);
+        enabled($viewer, false);
+        spawn sequence S($viewer);
+        notify Hello;
+        let $r = rand(2);
+        if $r == 1 { character C } else { character C }
+    }
+    // other funcs may change the game
+    func create { add($this, label L); let $r = rand(2); notify Hi; }
+}
+voting V {
+    func voting_option { @character }
+    func can_vote { remove($voter, label L); true }
+    func can_view { rand(2) == 1 }
+    func choice { }
+    func empty { }
+}

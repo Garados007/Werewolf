@@ -20,6 +20,12 @@ internal sealed class Validator(BoundProgram data, Output? docs)
     ];
 
     /// <summary>
+    /// The funcs that the invariants run through their built-ins (<c>seen_role</c>,
+    /// <c>voters</c>, the debug form of a voting): like an invariant they only read the game.
+    /// </summary>
+    private static readonly HashSet<string> ReadOnlyFuncs = ["view", "can_vote", "can_view"];
+
+    /// <summary>
     /// The variables of an invariant besides <c>$game</c>, with their types. Only an invariant
     /// has them, so only an invariant can't declare them again; other code may use the names.
     /// <c>$phase</c> and <c>$scene</c> are optional: the game has none before the start and
@@ -506,6 +512,9 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 }
                 owners[func.Body] = item;
                 HandleCodeBlock(func, func.Body, method.GetContext(item.Merged()), method.Type);
+                if (ReadOnlyFuncs.Contains(func.Name.Text))
+                    CheckReadOnly(func.Body, $"A `{func.Name.Text}` func",
+                        $"`func {func.Name.Text}` of {item.KindName} `{item.Name.Text}`", data.Diagnostics);
             }
         }
         foreach (var (_, item) in dict)
@@ -689,13 +698,13 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         });
 
     /// <summary>
-    /// Code that only reads the game, like an invariant: no <c>spawn</c>, no <c>notify</c>, no
-    /// function that changes the game (<c>add</c>, <c>remove</c>, ...) and no random numbers
-    /// (they would change the seeded generator of the test). Its own variables may change
-    /// (<c>let</c> again).
+    /// Code that only reads the game, an invariant or a func that the invariants run (see
+    /// <see cref="ReadOnlyFuncs"/>): no <c>spawn</c>, no <c>notify</c>, no function that changes
+    /// the game (<c>add</c>, <c>remove</c>, ...) and no random numbers (they would change the
+    /// seeded generator of the test). Its own variables may change (<c>let</c> again).
     /// </summary>
     /// <param name="body">the code</param>
-    /// <param name="what">the start of the message: <c>An invariant</c></param>
+    /// <param name="what">the start of the message: <c>An invariant</c>, <c>A `view` func</c></param>
     /// <param name="where">the code by its name: <c>invariant `X`</c></param>
     /// <param name="diagnostics">the diagnostics</param>
     private static void CheckReadOnly(BoundBlock body, string what, string where, DiagnosticBag diagnostics)
