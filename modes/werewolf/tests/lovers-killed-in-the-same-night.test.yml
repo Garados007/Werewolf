@@ -1,0 +1,43 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A lover who is killed in the same night as the partner doesn't die of grief
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: amor, role: Amor }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: wanda, role: Witch }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Amor
+      labels: { amor: [AmorVoteRight], wanda: [HasDeathPotion, HasHealPotion] }
+      votings: { AmorSelection: open }
+  - do: { vote: AmorSelection, by: amor, target: anna }
+  - do: { vote: AmorSelection, by: amor, target: ben }
+  - do: { finish: AmorSelection }
+    expect:
+      scene: Werewolf
+      labels: { amor: [], anna: [LovedCrush, LovedOne], ben: [LovedCrush, LovedOne] }
+      votings: { AmorSelection: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Witch
+      labels: { anna: [LovedCrush, LovedOne, WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_HealPotion: open, Witch_DeathPotion: open }
+  - do: { vote: Witch_HealPotion, by: wanda, target: None }
+    expect:
+      votings: { Witch_HealPotion: closed }
+  # the werewolves kill anna and the witch poisons ben: both die of that, nobody of grief
+  - do: { vote: Witch_DeathPotion, by: wanda, target: ben }
+    expect:
+      scene: Major
+      alive: { anna: false, ben: false }
+      labels:
+        anna: [Killed, LovedCrush, LovedOne]
+        ben: [Killed, LovedCrush, LovedOne]
+        wanda: [HasHealPotion]
+      notifications: { KilledAtNight: [anna, ben] }
+      votings: { Witch_DeathPotion: closed, MajorSelection: open }

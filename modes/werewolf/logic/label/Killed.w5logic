@@ -34,8 +34,12 @@ label Killed {
         for let $crush = labels($target) | filter($x, $x == label LovedCrush) {
             if let $partner = get_with($crush, LovedCrush, partner) {
                 // a partner who is already dead (e.g. whose death killed this lover) doesn't die
-                // of grief
-                if has_not($partner, label Killed) {
+                // of grief, nor does a partner whom the werewolves or the witch kill in the same
+                // night: the night kills kill and report him
+                if has_not($partner, label Killed)
+                    && has_not($partner, label WerewolfSelectedTarget)
+                    && has_not($partner, label WitchSelectedTarget)
+                {
                     // add kill label and potentially trigger a chain reaction
                     add($partner, label Killed);
                     notify character KilledByLove({$partner});

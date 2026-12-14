@@ -2130,7 +2130,7 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                if (!(@partner).Labels.Contains<Label_Killed>())
+                if (((!(@partner).Labels.Contains<Label_Killed>() && !(@partner).Labels.Contains<Label_WerewolfSelectedTarget>()) && !(@partner).Labels.Contains<Label_WitchSelectedTarget>()))
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
