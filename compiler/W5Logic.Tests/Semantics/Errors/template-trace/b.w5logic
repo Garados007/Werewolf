@@ -1,0 +1,5 @@
+template func outer($v) { #inner($v) }
+template func inner($w) {
+    let $unused = 1;
+    $w + "text"
+}

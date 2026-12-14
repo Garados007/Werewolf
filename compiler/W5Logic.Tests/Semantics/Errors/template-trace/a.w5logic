@@ -1,0 +1,17 @@
+// errors in the body of an inlined template are reported in the template with the calls
+phase P {
+    func start { true }
+    func next { phase P }
+    func background { "b" }
+    func theme { "#000000" }
+}
+character C {
+    func create {
+        let $a = #outer(1);
+        add($this, label L, count = $a);
+    }
+}
+label L {
+    target { character }
+    with int count;
+}

@@ -169,8 +169,8 @@ public static class Compilation
         cancellation.ThrowIfCancellationRequested();
 
         var program = new Binding.BoundProgram(symbols, diagnostics, templates);
-        // the template functions are checked before the types; an error in a template stops here
-        // like an error of the binder
+        // the calls of the template functions are replaced by their bodies before the types are
+        // checked; an error in a template or a call stops here like an error of the binder
         var count = diagnostics.Items.Count;
         Binding.TemplateExpander.Expand(program);
         if (diagnostics.Items.Skip(count).Any(x => x.IsError))

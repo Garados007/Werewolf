@@ -527,13 +527,6 @@ internal sealed class Binder
 
     // ------------------------------------------------------------------------ expressions
 
-    /// <summary>A placeholder for an expression that was reported as not supported.</summary>
-    private BoundName Unsupported(ITypedSyntax node, string what)
-    {
-        NotSupported(node, what);
-        return new BoundName { Syntax = node.UnderlyingNode, Location = Loc(node) };
-    }
-
     private IBoundExpression Expression(IExprSyntax expression)
     {
         // the parser limits the depth; this guards the stack of a host with less of it
@@ -610,7 +603,11 @@ internal sealed class Binder
                 call.Values.AddRange(node.Arguments.Arguments.Select(Argument));
                 return call;
             case TemplateCallSyntax node:
-                return Unsupported(node, "A template call");
+            {
+                var template = TemplateCall(node, Req(node.Name, node, "name"));
+                template.Args.AddRange(Req(node.Arguments, node, "arguments").Arguments.Select(Argument));
+                return template;
+            }
             case TypeRefSyntax node:
                 return new BoundTypedName
                 {
@@ -705,6 +702,15 @@ internal sealed class Binder
         result.Right.AddRange(calls.Select(PipeCall));
         return result;
     }
+
+    /// <summary>A call of a template function without its arguments.</summary>
+    private BoundTemplateCall TemplateCall(ITypedSyntax node, SyntaxToken name)
+        => new()
+        {
+            Syntax = node.UnderlyingNode,
+            Location = Loc(node),
+            Name = new Identifier(name.Text.Substring(1), Loc(name), name),
+        };
 
     private BoundPipeCall PipeCall(PipeCallSyntax node)
     {

@@ -219,6 +219,43 @@ public partial class LogicGeneratorTest
     }
 
     [TestMethod]
+    public void TheStatementsOfAnInlinedTemplateMapToTheTemplate()
+    {
+        const string caller = """
+            character C {
+                func create {
+                    if #twice(1) == 4 {
+                        #mark($this);
+                    }
+                }
+            }
+            label L { target { character } }
+
+            """;
+        const string templates = """
+            template func twice($x) {
+                let $y = $x * 2;
+                $y + $y
+            }
+            template func mark($c) { add($c, label L); }
+
+            """;
+        var callerPath = AbsolutePath("caller.w5logic");
+        var templatePath = AbsolutePath("templates.w5logic");
+        var result = Run([new Input(callerPath, Phase + caller, "g"), new Input(templatePath, templates, "g")]);
+        AreEqual(0, result.Diagnostics.Length, string.Join("\n", result.Diagnostics));
+        var tree = result.GeneratedTrees.Single();
+        var code = tree.GetText().ToString();
+        // the `if` at the call, the statements of the body in the template (lines 2 and 3), the
+        // call as a statement at the expression of its body (line 5)
+        StringAssert.Contains(code, $"#line (9,9)-(11,10) 9 \"{callerPath}\"");
+        StringAssert.Contains(code, $"#line (2,5)-(2,21) 13 \"{templatePath}\"");
+        StringAssert.Contains(code, $"#line (3,5)-(3,12) 13 \"{templatePath}\"");
+        StringAssert.Contains(code, $"#line (5,26)-(5,42) 13 \"{templatePath}\"");
+        CheckLineMapping(tree);
+    }
+
+    [TestMethod]
     public void TheLineDirectivesCompile()
     {
         var path = AbsolutePath("a.w5logic");

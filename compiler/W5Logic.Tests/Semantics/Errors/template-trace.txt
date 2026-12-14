@@ -1,0 +1,2 @@
+template-trace/b.w5logic(3,5): warning W5L1901: Variable $unused is never used and this statement can be removed.
+template-trace/b.w5logic(4,10): error W5L1201: type String was returned but Int was expected (in template `#inner` called at template-trace/b.w5logic(1,27), in template `#outer` called at template-trace/a.w5logic(10,18))
