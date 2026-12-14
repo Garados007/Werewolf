@@ -703,6 +703,10 @@ internal sealed class BoundComparison : BoundExpression
     /// <summary>A value is compared with a type: <c>value is Type</c>.</summary>
     public bool TypeValueComparison { get; private set; }
 
+    /// <summary>
+    /// Values compare with values and with types (<c>$c == character Wolf</c>), types with types.
+    /// An optional value must be taken with <c>if let</c> first.
+    /// </summary>
     protected override void CalcPostType(Context context, Type type)
     {
         var left = Left?.PreType ?? ValueType.Void;
@@ -720,7 +724,8 @@ internal sealed class BoundComparison : BoundExpression
             return;
         }
         TypeValueComparison = false;
-        var common = left | right;
+        // C# can't compare an optional (OneOf) with a value: it must be taken with `if let`
+        var common = (left | right).RemoveOptional();
         Left?.SetPostType(context, common);
         Right?.SetPostType(context, common);
     }

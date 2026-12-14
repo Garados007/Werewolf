@@ -1,0 +1,2 @@
+comparisons.w5logic(9,12): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Character, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
+comparisons.w5logic(10,21): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Character, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, CollectionDepth = 0 })
