@@ -35,7 +35,7 @@ steps:
       scene: Werewolf
       alive: { otto: false }
       labels: { anna: [], otto: [Killed, OldManAdditionalLive, OldManKilledByVillage] }
-      notifications: { KilledByVillage: [otto], OldManAndIdiotKilled: [] }
+      notifications: { KilledByVillage: [otto] }
       votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
   - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
     expect:

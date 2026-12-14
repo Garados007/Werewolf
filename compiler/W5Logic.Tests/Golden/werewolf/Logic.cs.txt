@@ -2167,13 +2167,20 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
                 Werewolf.Theme.Tools.Add(game, @idiot, new Label_Killed());
             }
             ;
-            game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("OldManAndIdiotKilled",
-                @idiots
-                .Select(x => game.TryGetId(x))
-                .Where(x => x.HasValue)
-                .Select(x => x!.Value)
-                .ToArray()
-            ));
+            if (@idiots.Any()
+            )
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("OldManAndIdiotKilled",
+                    @idiots
+                    .Select(x => game.TryGetId(x))
+                    .Where(x => x.HasValue)
+                    .Select(x => x!.Value)
+                    .ToArray()
+                ));
+            }
+            ;
         }
         ;
     }

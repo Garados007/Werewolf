@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The village is told about the idiot only when an idiot dies with the old man
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ida, role: Idiot }
+    - { name: otto, role: OldMan }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { otto: [OldManAdditionalLive] }
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: open }
+  # the village kills the old man; the idiot isn't revealed, so he doesn't die with him and
+  # there is nothing to tell about him
+  - do: { vote: DailyVoting, by: [anna, ida, otto, wolf], target: otto }
+    expect:
+      scene: Werewolf
+      alive: { otto: false }
+      labels: { otto: [Killed, OldManAdditionalLive, OldManKilledByVillage] }
+      notifications: { KilledByVillage: [otto] }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }

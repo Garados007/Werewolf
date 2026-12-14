@@ -51,7 +51,9 @@ label Killed {
             for let $idiot = $idiots {
                 add($idiot, label Killed);
             }
-            notify character OldManAndIdiotKilled($idiots);
+            if any($idiots) {
+                notify character OldManAndIdiotKilled($idiots);
+            }
         }
     }
 }
