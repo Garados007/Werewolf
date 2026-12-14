@@ -828,7 +828,7 @@ public sealed class Scene_DailyVote : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         var @restricted = ((@game).Labels.Contains<Label_HasRestrictedVoteRights>());
         var @voters = (game.EnabledCharacters
@@ -837,9 +837,21 @@ public sealed class Scene_DailyVote : Scene
         ).AsList();
         if ((@restricted && !(@voters).Any()))
         {
-            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+            {
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+                foreach (var @_t_char in game.AllCharacters)
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Remove<Label_IsAllowedToVote>(game, @_t_char);
+                }
+                ;
+            }
+            ;
         }
         else
         {
@@ -4629,7 +4641,19 @@ public sealed class Voting_DailyVoting : Voting
     {
         // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+            foreach (var @_t_char in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_IsAllowedToVote>(game, @_t_char);
+            }
+            ;
+        }
+        ;
         if ((@character).TryPickT0(out var @char, out _))
         {
             // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
@@ -4687,9 +4711,21 @@ public sealed class Voting_DailyVoting : Voting
 
     private void ExecuteEmpty(GameRoom game)
     {
-        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+            foreach (var @_t_char in game.AllCharacters)
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_IsAllowedToVote>(game, @_t_char);
+            }
+            ;
+        }
+        ;
     }
 
     private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)
@@ -4705,7 +4741,19 @@ public sealed class Voting_DailyVoting : Voting
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+            {
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+                foreach (var @_t_char in game.AllCharacters)
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Remove<Label_IsAllowedToVote>(game, @_t_char);
+                }
+                ;
+            }
+            ;
             Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_ScapeGoatWasKilledByVillage());
             Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_Killed());
             game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledScapegoat",
@@ -4731,7 +4779,19 @@ public sealed class Voting_DailyVoting : Voting
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+                {
+                    // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Remove<Label_HasRestrictedVoteRights>(@game);
+                    foreach (var @_t_char in game.AllCharacters)
+                    {
+                        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Remove<Label_IsAllowedToVote>(game, @_t_char);
+                    }
+                    ;
+                }
+                ;
                 game.AddVoting(new Voting_DailyVotingByMajor(game, choices: @choices));
             }
             else

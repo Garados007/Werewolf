@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The voting rights the scapegoat gives end with the vote of the next day
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: dora, role: Villager }
+    - { name: sam, role: ScapeGoat }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: open }
+  # a tie: the scapegoat dies and chooses who may vote at the next day
+  - do: { vote: DailyVoting, by: anna, target: carl }
+  - do: { vote: DailyVoting, by: ben, target: dora }
+  - do: continue
+    expect:
+      labels: { sam: [Killed, ScapeGoatWasKilledByVillage] }
+      notifications: { KilledScapegoat: [sam] }
+      votings: { DailyVoting: closed, ScapeGoat: { voters: [sam] } }
+  - do: { vote: ScapeGoat, by: sam, target: anna }
+  - do: { vote: ScapeGoat, by: sam, target: ben }
+  - do: { finish: ScapeGoat }
+    expect:
+      scene: Werewolf
+      alive: { sam: false }
+      labels: { anna: [IsAllowedToVote], ben: [IsAllowedToVote] }
+      notifications: { ScapegoatVoted: [anna, ben] }
+      votings: { ScapeGoat: closed, Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: { voters: [anna, ben] } }
+  # the vote of this day ends the restriction: anna and ben lose their voting right label
+  - do: { vote: DailyVoting, by: [anna, ben], target: carl }
+    expect:
+      scene: Werewolf
+      alive: { carl: false }
+      labels: { anna: [], ben: [], carl: [Killed] }
+      notifications: { KilledByVillage: [carl] }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  # at the next day everybody votes again
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: { voters: [anna, ben, dora, wolf] } }

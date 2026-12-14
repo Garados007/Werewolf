@@ -1,3 +1,12 @@
+/// Ends the restriction of the scapegoat: everybody may vote again, also the voters the scapegoat
+/// chose lose their mark.
+template func end_vote_restriction() {
+    remove($game, label HasRestrictedVoteRights);
+    for let $char = @all_character {
+        remove($char, label IsAllowedToVote);
+    }
+}
+
 scene DailyVote {
     phase Day;
     after { Major }
@@ -12,7 +21,7 @@ scene DailyVote {
             | has(label IsAllowedToVote)
             | has_not(label IdiotShowToVillage);
         if $restricted && empty($voters) {
-            remove($game, label HasRestrictedVoteRights);
+            #end_vote_restriction();
         } else {
             spawn voting DailyVoting;
         }
@@ -38,7 +47,7 @@ voting DailyVoting {
         }
     }
     func choice {
-        remove($game, label HasRestrictedVoteRights);
+        #end_vote_restriction();
         if let $char = $character {
             if $char == character Idiot
                 && empty(@all_character | has_character(character OldMan) | has(label Killed))
@@ -53,14 +62,14 @@ voting DailyVoting {
     func unanimous {
         let $scapegoats = @character | has_character(character ScapeGoat);
         if let $scapegoat = $scapegoats | get(rand(length($scapegoats))) {
-            remove($game, label HasRestrictedVoteRights);
+            #end_vote_restriction();
             add($scapegoat, label ScapeGoatWasKilledByVillage);
             add($scapegoat, label Killed);
             notify character KilledScapegoat({$scapegoat});
         } else {
             // perform major voting if we have a valid one
             if any(@all_character | has(label Major) | has_not(label IdiotShowToVillage)) {
-                remove($game, label HasRestrictedVoteRights);
+                #end_vote_restriction();
                 spawn voting DailyVotingByMajor with choices($choices);
             } else {
                 // the vote is repeated on the same day: the voters chosen by the scapegoat
@@ -71,7 +80,7 @@ voting DailyVoting {
     }
     func empty {
         // nobody dies today
-        remove($game, label HasRestrictedVoteRights);
+        #end_vote_restriction();
     }
 }
 voting DailyVotingByMajor {

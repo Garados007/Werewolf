@@ -59,6 +59,6 @@ steps:
     expect:
       scene: Werewolf
       alive: { carl: false }
-      labels: { carl: [Killed] }
+      labels: { anna: [], ben: [], carl: [Killed] }
       notifications: { KilledByVillage: [carl] }
       votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
