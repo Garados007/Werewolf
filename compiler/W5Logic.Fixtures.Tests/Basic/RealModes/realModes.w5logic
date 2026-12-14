@@ -1,0 +1,50 @@
+// two real modes in one mode group: each gets its own class set, and `#if` picks the code of a
+// mode at compile time
+abstract mode Base {
+    character { Villager, Wolf }
+}
+mode Classic : Base { }
+mode Lovers : Base {
+    character { Lover }
+    flag { Kiss }
+}
+
+phase Day {
+    func start { true }
+    func next { phase Day }
+    func background { "bg" }
+    func theme { "#000000" }
+}
+
+scene Mark {
+    phase Day;
+    func start {
+        #if (Kiss)
+            for let $c = @character | has_not_character(character Wolf) {
+                add($c, label Kissed);
+            }
+        #else
+            for let $c = @character | has_character(character Villager) {
+                add($c, label Marked);
+            }
+        #end
+        #if (mode Classic && !character Lover)
+            notify ClassicOnly;
+        #end
+        spawn voting Wait;
+    }
+}
+
+character Villager { }
+character Wolf { }
+character Lover { }
+
+label Marked { target { character } }
+label Kissed { target { character } }
+
+voting Wait {
+    target all;
+    func voting_option { @character }
+    func choice { }
+    func empty { }
+}

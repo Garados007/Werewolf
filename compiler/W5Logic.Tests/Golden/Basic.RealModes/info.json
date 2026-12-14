@@ -1,0 +1,89 @@
+{
+  "Modes": [
+    "Classic",
+    "Lovers"
+  ],
+  "PlayerNotification": [],
+  "Labels": {
+    "Kissed": {
+      "Target": "Character"
+    },
+    "Marked": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Mark"
+  ],
+  "Phases": [
+    "Day"
+  ],
+  "Characters": [
+    "Lover",
+    "Villager",
+    "Wolf"
+  ],
+  "Sequences": {},
+  "Votings": {
+    "Wait": {
+      "UsedOptions": []
+    }
+  },
+  "Options": [],
+  "Events": [],
+  "RealModes": {
+    "Classic": {
+      "PlayerNotification": [],
+      "Labels": {
+        "Marked": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Mark"
+      ],
+      "Phases": [
+        "Day"
+      ],
+      "Characters": [
+        "Villager",
+        "Wolf"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "Wait": {
+          "UsedOptions": []
+        }
+      },
+      "Options": [],
+      "Events": []
+    },
+    "Lovers": {
+      "PlayerNotification": [],
+      "Labels": {
+        "Kissed": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Mark"
+      ],
+      "Phases": [
+        "Day"
+      ],
+      "Characters": [
+        "Lover",
+        "Villager",
+        "Wolf"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "Wait": {
+          "UsedOptions": []
+        }
+      },
+      "Options": [],
+      "Events": []
+    }
+  }
+}
