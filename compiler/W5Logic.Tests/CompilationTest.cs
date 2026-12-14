@@ -275,6 +275,29 @@ public partial class CompilationTest
     }
 
     [TestMethod]
+    public void AnUnequalComparisonWithATypeIsNegated()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            option O;
+            character C { func view { if $viewer != character C && $this == character C { character C } else { character C } } }
+            voting V {
+                func voting_option { @character }
+                func choice {
+                    if $choice != option O { notify NotO; }
+                    if option O == $choice { notify O; }
+                }
+                func empty { }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "@viewer is not Character_C");
+        StringAssert.Contains(code, "@choice is not Option_O");
+        StringAssert.Contains(code, "@choice is Option_O");
+    }
+
+    [TestMethod]
     [DataRow("true", "true")]
     [DataRow("!false", "!(false)")]
     [DataRow("true == false", "(true == false)")]
