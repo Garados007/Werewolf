@@ -326,6 +326,16 @@ public partial class CompilationTest
     }
 
     [TestMethod]
+    public void FlattenNeedsACollectionOfCollections()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            label L { target { character } }
+            character C { func create { flatten(1); add($this, label L); } }
+            """));
+        StringAssert.Contains(Format(result), "a.w5logic(8,29): error W5L1201: `flatten` needs a collection of collections");
+    }
+
+    [TestMethod]
     [DataRow("true", "true")]
     [DataRow("!false", "!(false)")]
     [DataRow("true == false", "(true == false)")]
