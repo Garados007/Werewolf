@@ -462,6 +462,19 @@ internal static class CodeEmitter
             return;
         }
 
+        // an option (a VoteOption) and a character: the option of the character
+        if (node.Op is CompOp.Equal or CompOp.Unequal && OptionAndCharacter(node) is var (option, character))
+        {
+            if (node.Op is CompOp.Unequal)
+                output.Write("!");
+            output.Write("Werewolf.Theme.Tools.IsOptionOf(");
+            EmitOptional(output, option);
+            output.Write(", ");
+            EmitOptional(output, character);
+            output.Write(")");
+            return;
+        }
+
         output.Write("(");
         EmitOptional(output, node.Left);
         output.Write(" ");
@@ -478,6 +491,25 @@ internal static class CodeEmitter
         output.Write(" ");
         EmitOptional(output, node.Right);
         output.Write(")");
+    }
+
+    /// <summary>
+    /// The sides of a comparison of an option (C# <c>VoteOption</c>: its type has
+    /// <see cref="ValueType.Option"/>) with a character (C# <c>Character</c>), which C# can't
+    /// compare with <c>==</c>; <c>null</c> for other comparisons.
+    /// </summary>
+    private static (IBoundExpression Option, IBoundExpression Character)? OptionAndCharacter(BoundComparison node)
+    {
+        static bool IsOption(IBoundExpression? x)
+            => x is not null && x.PreType.CollectionDepth == 0 && x.PreType.HasFlag(ValueType.Option);
+        static bool IsCharacter(IBoundExpression? x)
+            => x is not null && x.PreType.CollectionDepth == 0
+                && x.PreType.HasFlag(ValueType.Character) && !x.PreType.HasFlag(ValueType.Option);
+        if (IsOption(node.Left) && IsCharacter(node.Right))
+            return (node.Left!, node.Right!);
+        if (IsCharacter(node.Left) && IsOption(node.Right))
+            return (node.Right!, node.Left!);
+        return null;
     }
 
     private static void Binary(Output output, BoundBinary node)

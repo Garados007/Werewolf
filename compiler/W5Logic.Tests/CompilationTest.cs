@@ -298,6 +298,34 @@ public partial class CompilationTest
     }
 
     [TestMethod]
+    public void AnOptionComparesWithACharacter()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            option O;
+            character C { }
+            voting V {
+                func voting_option { @character }
+                func choice {
+                    if let $c = $character {
+                        if $choice == $c { notify Same; }
+                        if $c != $choice { notify Other; }
+                    }
+                    if $choice == option O { notify O; }
+                    if $choice != option O { notify NotO; }
+                }
+                func empty { }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(code, "Werewolf.Theme.Tools.IsOptionOf(@choice, @c)");
+        StringAssert.Contains(code, "!Werewolf.Theme.Tools.IsOptionOf(@choice, @c)");
+        StringAssert.Contains(code, "@choice is Option_O)");
+        StringAssert.Contains(code, "@choice is not Option_O)");
+        CSharpCheck.Compiles(code);
+    }
+
+    [TestMethod]
     [DataRow("true", "true")]
     [DataRow("!false", "!(false)")]
     [DataRow("true == false", "(true == false)")]
