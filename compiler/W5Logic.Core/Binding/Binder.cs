@@ -604,7 +604,7 @@ internal sealed class Binder
                 return call;
             case TemplateCallSyntax node:
             {
-                var template = TemplateCall(node, Req(node.Name, node, "name"));
+                var template = TemplateCall(node, Req(node.Name, node, "name"), piped: false);
                 template.Args.AddRange(Req(node.Arguments, node, "arguments").Arguments.Select(Argument));
                 return template;
             }
@@ -681,32 +681,68 @@ internal sealed class Binder
 
     /// <summary>
     /// <c>a | f() | g()</c> nests to the left in the syntax tree; the bound tree has one node with
-    /// all calls.
+    /// all calls. A template call <c>a | #t(b)</c> calls <c>#t(x, b)</c> for each element
+    /// <c>x</c> of <c>a</c> (see <see cref="TemplateExpander"/>): the calls before it are the
+    /// collection, the calls after it a pipe on the collection of its values.
     /// </summary>
-    private BoundPipe Pipe(PipeSyntax node)
+    private IBoundExpression Pipe(PipeSyntax node)
     {
-        var calls = new List<PipeCallSyntax>();
+        var calls = new List<PipeSyntax>();
         IExprSyntax current = node;
         while (current is PipeSyntax pipe)
         {
-            calls.Add(Req(pipe.Call, pipe, "call"));
+            calls.Add(pipe);
             current = Req(pipe.Left, pipe, "left");
         }
         calls.Reverse();
-        var result = new BoundPipe
+        var left = Expression(current);
+        // the calls after the last template call; the place of a pipe is the one of its last call
+        var segment = new List<BoundPipeCall>();
+        PipeSyntax? last = null;
+        IBoundExpression Close()
         {
-            Syntax = node.UnderlyingNode,
-            Location = Loc(node),
-            Left = Expression(current),
-        };
-        result.Right.AddRange(calls.Select(PipeCall));
-        return result;
+            if (last is null)
+                return left;
+            var result = new BoundPipe
+            {
+                Syntax = last.UnderlyingNode,
+                Location = Loc(last),
+                Left = left,
+            };
+            result.Right.AddRange(segment);
+            segment.Clear();
+            last = null;
+            return result;
+        }
+        foreach (var pipe in calls)
+        {
+            var call = Req(pipe.Call, pipe, "call");
+            var name = Req(call.Name, call, "name");
+            if (!name.Text.StartsWith('#'))
+            {
+                segment.Add(PipeCall(call));
+                last = pipe;
+                continue;
+            }
+            var value = Close();
+            var template = TemplateCall(pipe, name, piped: true);
+            template.Args.Add(new BoundArgument
+            {
+                Syntax = (value as BoundNode)?.Syntax,
+                Location = value.Location,
+                Value = value,
+            });
+            template.Args.AddRange(Req(call.Arguments, call, "arguments").Arguments.Select(Argument));
+            left = template;
+        }
+        return Close();
     }
 
     /// <summary>A call of a template function without its arguments.</summary>
-    private BoundTemplateCall TemplateCall(ITypedSyntax node, SyntaxToken name)
+    private BoundTemplateCall TemplateCall(ITypedSyntax node, SyntaxToken name, bool piped)
         => new()
         {
+            Piped = piped,
             Syntax = node.UnderlyingNode,
             Location = Loc(node),
             Name = new Identifier(name.Text.Substring(1), Loc(name), name),
@@ -715,8 +751,6 @@ internal sealed class Binder
     private BoundPipeCall PipeCall(PipeCallSyntax node)
     {
         var name = Req(node.Name, node, "name");
-        if (name.Text.StartsWith('#'))
-            NotSupported(node, "A template call");
         var call = new BoundPipeCall
         {
             Syntax = node.UnderlyingNode,

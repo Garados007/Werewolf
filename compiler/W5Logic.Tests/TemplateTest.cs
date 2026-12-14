@@ -78,6 +78,7 @@ public class TemplateTest
                 template func count() { length(@character | filter($x, has($x, label M))) }
                 func create {
                     #tell(#id("a"));
+                    { "d" } | #tell();
                     let $x = #twice(#twice(length(@character)));
                     add($this, label L, n = #twice($x) + #twice(#count()));
                     #each(@character);
@@ -135,6 +136,56 @@ public class TemplateTest
         AreEqual(
             "a.w5logic(7,30): error W5L1201: type String was returned but Int was expected (in template `#bad` called at a.w5logic(10,12))",
             Format(result));
+    }
+
+    [TestMethod]
+    public void APipeIntoATemplateMapsEachElement()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            label M { target { character } }
+            template func marked($x) { has($x, label M) }
+            template func plus($x, $y) { $x + $y }
+            template func mark($c, $l) { add($c, $l); }
+            character C {
+                func create {
+                    // a value: the collection of the values
+                    add($this, label L, n = length(@character | #marked() | filter($b, $b)));
+                    add($this, label L, n = length({ 1, 2 } | #plus(length(@character)) | #plus(1)));
+                    // built-in pipes before and after
+                    add($this, label L, n = length(@character | has(label M) | #marked() | flatten()));
+                    // a single value is a call
+                    add($this, label L, n = if #marked($this) { 1 } else { 0 });
+                    // a statement: the loop of the statements
+                    @character | #mark(label M);
+                    for let $item = @character { { $item } | #mark(label M); }
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        // the loop variable has a name that the logic can't use
+        StringAssert.Contains(code, ".Select(@_t_item =>");
+        StringAssert.Contains(code, "foreach (var @_t_item in ");
+    }
+
+    [TestMethod]
+    [DataRow("1 | #mark();", "1 | #mark()")]
+    [DataRow("$this | #mark();", "$this | #mark()")]
+    public void APipeIntoATemplateNeedsACollection(string statement, string part)
+    {
+        var line = $"    func create {{ {statement} }}";
+        var result = Compile(("a.w5logic", Phase + $$"""
+            label M { target { character } }
+            template func mark($c) { add($c, label M); }
+            character C {
+            {{line}}
+            }
+            """));
+        // (the body of the template may report more errors about the type of the value)
+        StringAssert.Contains(Format(result),
+            $"a.w5logic(10,{line.IndexOf(part, StringComparison.Ordinal) + 1}): error W5L1201: The value before `| #mark(...)` must be a collection: the pipe calls `#mark` for each element. Call `#mark(value, ...)` for a single value.");
     }
 
     [TestMethod]

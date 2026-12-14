@@ -48,6 +48,8 @@ internal static class CompilerNames
 /// <item>A body of one expression without temporary variables replaces the call; otherwise the
 /// call becomes a <see cref="BoundBlockExpression"/>. A body with a <c>spawn</c>,
 /// <c>notify</c> or <c>#if</c> statement can only be called as a statement.</item>
+/// <item>A pipe call <c>collection | #name(b)</c> is a loop that calls <c>#name(x, b)</c> for each
+/// element <c>x</c> (see <see cref="Map"/>).</item>
 /// <item>The inlined nodes keep their place in the template, with the call trace
 /// (<see cref="TemplateTrace"/>): the diagnostics name the calls, and the <c>#line</c>
 /// directives map the statements of the body to the template.</item>
@@ -344,7 +346,7 @@ internal sealed class TemplateExpander
                 Diagnostics.Error(DiagnosticCodes.UnknownReference, call.Name, $"Template `{call.Display}` not defined.");
                 info.HasErrors = true;
             }
-            else if (Match(target, call.Args, call.Location, report: true) is null)
+            else if (Match(target, call.Args, call.Piped, call.Location, report: true) is null)
                 info.HasErrors = true;
         }
     }
@@ -423,7 +425,8 @@ internal sealed class TemplateExpander
         for (var i = 0; i < info.Calls.Count && info.StatementOnly is null; i++)
         {
             // a call that is a statement of the body: its statements are statements of the body
-            if (info.Calls[i].Statement && template.Body.Statements.Contains(info.Calls[i].Call)
+            // (a pipe call is a loop: its body is a statement of the loop)
+            if (info.Calls[i].Statement && !info.Calls[i].Call.Piped && template.Body.Statements.Contains(info.Calls[i].Call)
                 && info.Targets[i] is { } target)
                 info.StatementOnly = StatementOnly(target);
         }
@@ -434,7 +437,8 @@ internal sealed class TemplateExpander
     {
         var info = infos[template];
         for (var i = 0; i < info.Calls.Count; i++)
-            if (!info.Calls[i].Statement && info.Targets[i] is { } target && StatementOnly(target) is { } kind)
+            if (!info.Calls[i].Statement && !info.Calls[i].Call.Piped && info.Targets[i] is { } target
+                && StatementOnly(target) is { } kind)
             {
                 ReportStatementOnly(info.Calls[i].Call.Location, target, kind);
                 info.HasErrors = true;
@@ -474,7 +478,8 @@ internal sealed class TemplateExpander
     /// The value of each parameter: the positional arguments in order, then the named ones
     /// (<c>name = value</c> for the parameter <c>$name</c>); <c>null</c> if they don't fit.
     /// </summary>
-    private IBoundExpression[]? Match(BoundTemplate template, List<BoundArgument> args, Location? call, bool report)
+    /// <param name="piped">the first argument is an element of the collection before the <c>|</c>: an error about it is reported at the call</param>
+    private IBoundExpression[]? Match(BoundTemplate template, List<BoundArgument> args, bool piped, Location? call, bool report)
     {
         var values = new IBoundExpression?[template.Parameters.Count];
         var ok = true;
@@ -498,7 +503,7 @@ internal sealed class TemplateExpander
                 if (named)
                     Error(arg, "A positional argument can't follow a named argument.");
                 else if (position >= values.Length)
-                    Error(arg, $"`{template.Display}` takes {values.Length} argument{(values.Length == 1 ? "" : "s")}.");
+                    Error(piped && arg == args[0] ? null : arg, $"`{template.Display}` takes {values.Length} argument{(values.Length == 1 ? "" : "s")}.");
                 else
                     values[position++] = arg.Value;
                 continue;
@@ -646,6 +651,7 @@ internal sealed class TemplateExpander
                     Name = Var(x.Name, env),
                     Value = Expr(x.Value, env),
                     Loop = Block(x.Loop, env),
+                    Template = x.Template,
                 };
             case BoundLet x:
                 return new BoundLet { Syntax = syntax, Location = location, Name = Var(x.Name, env), Value = Expr(x.Value, env), IsTemporary = x.IsTemporary };
@@ -747,17 +753,56 @@ internal sealed class TemplateExpander
     {
         if (!env.Report && !Diagnostics.HasErrors)
             silentFailures++;
-        var result = new BoundTemplateCall { Syntax = call.Syntax, Location = location, Name = Id(call.Name, env) };
+        var result = new BoundTemplateCall { Syntax = call.Syntax, Location = location, Name = Id(call.Name, env), Piped = call.Piped };
         result.Args.AddRange(args);
         return result;
     }
 
-    /// <summary>The body of the template of a call with its arguments (see <see cref="TemplateExpander"/>).</summary>
+    /// <summary>
+    /// The body of the template of a call with its arguments (see <see cref="TemplateExpander"/>);
+    /// a pipe call is a loop over the value before the <c>|</c> (see <see cref="Map"/>).
+    /// </summary>
     private IBoundExpression Expand(BoundTemplateCall call, Env env, bool statement)
     {
         var location = Loc(call.Location, env);
         // the arguments belong to the place of the call: inlined there
         var args = call.Args.Select(x => Argument(x, env)).ToList();
+        return call.Piped ? Map(call, location, args, env) : Inline(call, location, args, env, statement);
+    }
+
+    /// <summary>
+    /// <c>value | #t(b)</c> maps each element of the collection <c>value</c>: it is the loop
+    /// <c>for let $item'n = value { #t($item'n, b) }</c>. The loop variable has a name that only
+    /// the compiler can create; the other arguments are computed for each element, like the
+    /// arguments of a call in the loop. With a value the loop is the collection of the values,
+    /// otherwise a statement.
+    /// </summary>
+    private BoundFor Map(BoundTemplateCall call, Location? location, List<BoundArgument> args, Env env)
+    {
+        var item = CompilerNames.Create("$item", ++counter);
+        var collection = args[0];
+        var element = new BoundArgument
+        {
+            Syntax = collection.Syntax,
+            Location = collection.Location,
+            Value = new BoundVariable { Location = collection.Location, Name = new Identifier(item, collection.Location) },
+        };
+        var loop = new BoundBlock { Syntax = call.Syntax, Location = location };
+        loop.Statements.Add(Inline(call, location, [element, .. args.Skip(1)], env, statement: true));
+        return new BoundFor
+        {
+            Syntax = call.Syntax,
+            Location = location,
+            Name = new Identifier(item, location),
+            Value = collection.Value,
+            Loop = loop,
+            Template = call.Display,
+        };
+    }
+
+    /// <summary>The body of the template of a call with its arguments.</summary>
+    private IBoundExpression Inline(BoundTemplateCall call, Location? location, List<BoundArgument> args, Env env, bool statement)
+    {
         var template = Resolve(call.Name.Text, env.Scope);
         if (template is null)
         {
@@ -774,7 +819,7 @@ internal sealed class TemplateExpander
                 ReportStatementOnly(location, template, kind);
             return Failed(call, location, args, env);
         }
-        if (Match(template, args, location, env.Report) is not { } values)
+        if (Match(template, args, call.Piped, location, env.Report) is not { } values)
             return Failed(call, location, args, env);
 
         // every argument is computed exactly once, at the start, in the order of the call. A

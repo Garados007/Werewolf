@@ -1,6 +1,0 @@
-// syntax the compiler can't translate yet: expressions
-character C {
-    func create {
-        let $c = @character | #t();
-    }
-}

@@ -62,17 +62,8 @@ public partial class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
-    public void ReportsUnsupportedExpressions(string start, string part, string what)
-    {
-        var source = Phase(start);
-        var result = Compile(("a.w5logic", source));
-        var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
-        AreEqual($"a.w5logic(2,{column}): error W5L1001: {what} is not supported yet.", Format(result));
-    }
-
-    [TestMethod]
     [DataRow("#t(1)", "#t(1)")]
+    [DataRow("@character | #t() | count() == 1", "#t()")]
     public void ReportsUnknownTemplates(string start, string part)
     {
         var source = Phase(start);

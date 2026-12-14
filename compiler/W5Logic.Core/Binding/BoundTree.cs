@@ -486,6 +486,12 @@ internal sealed class BoundFor : BoundExpression, IVariableDeclaration
 
     public BoundBlock? Loop { get; init; }
 
+    /// <summary>
+    /// The loop of a pipe into a template, <c>value | #t(...)</c> (see <see cref="TemplateExpander"/>):
+    /// <c>#t</c>, for the messages; <c>null</c> for a <c>for let</c>.
+    /// </summary>
+    public string? Template { get; init; }
+
     protected override void CalcPostType(Context context, Type type)
     {
         var value = Value?.PreType ?? ValueType.Void;
@@ -498,7 +504,11 @@ internal sealed class BoundFor : BoundExpression, IVariableDeclaration
 
     protected override Type CalcPreType(Context context)
     {
-        _ = Value?.GetPreType(context) ?? ValueType.Void;
+        var value = Value?.GetPreType(context) ?? ValueType.Void;
+        // (Void alone is the type of a value with an error that is already reported)
+        if (Template is not null && Value is not null && value.Flag != ValueType.Void && !value.HasFlag(ValueType.Collection))
+            context.Diagnostics.Error(DiagnosticCodes.Type, Value,
+                $"The value before `| {Template}(...)` must be a collection: the pipe calls `{Template}` for each element. Call `{Template}(value, ...)` for a single value.");
         var loopContext = new Context(context);
         if (Name.Text != "$_")
             loopContext.Add(this);
@@ -1241,8 +1251,9 @@ internal sealed class BoundTypedName : BoundExpression
 }
 
 /// <summary>
-/// <c>#name(args)</c>: a call of a template function. The <see cref="TemplateExpander"/> replaces
-/// it by the body of the template before the types are computed; the types of a call that is
+/// <c>#name(args)</c> or <c>collection | #name(args)</c>: a call of a template function. The
+/// <see cref="TemplateExpander"/> replaces it by the body of the template before the types are
+/// computed (a pipe call by a loop that calls it for each element); the types of a call that is
 /// left (it has errors) are not computed.
 /// </summary>
 internal sealed class BoundTemplateCall : BoundExpression
@@ -1250,7 +1261,14 @@ internal sealed class BoundTemplateCall : BoundExpression
     /// <summary>The name without <c>#</c>.</summary>
     public Identifier Name { get; init; } = new("");
 
+    /// <summary>The arguments; of a pipe call the collection before the <c>|</c> first.</summary>
     public List<BoundArgument> Args { get; } = [];
+
+    /// <summary>
+    /// A pipe call: the first argument is the collection before the <c>|</c>, and the template
+    /// is called with each of its elements as the first argument.
+    /// </summary>
+    public bool Piped { get; init; }
 
     /// <summary><c>#name</c> for the messages.</summary>
     public string Display => "#" + Name.Text;
