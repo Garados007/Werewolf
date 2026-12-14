@@ -778,6 +778,27 @@ public partial class CompilationTest
     }
 
     [TestMethod]
+    public void AValueThatIsNotUsedIsDiscardedInCSharp()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            label M { target { character } }
+            character C {
+                func create {
+                    if has($this, label M) { add($this, label M); 1 } else { 2 };
+                    add($this, label M);
+                }
+            }
+            """));
+        // the values of the `if` are reported
+        AreEqual("10 10", string.Join(" ", result.Diagnostics.Select(x => x.Line)), Format(result));
+        IsFalse(result.HasErrors);
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "_ = (1L);");
+        StringAssert.Contains(code, "_ = (2L);");
+    }
+
+    [TestMethod]
     public void WritesTheDocs()
     {
         var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
