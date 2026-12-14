@@ -42,8 +42,9 @@ label Killed {
                 }
             }
         }
-        // let the idiot also die if the old man was killed
-        if $target == character OldMan {
+        // a village that kills the old man revises its decision to spare the revealed idiot: he
+        // dies with the old man
+        if $target == character OldMan && has($target, label OldManKilledByVillage) {
             let $idiots = @character
                 | has_character(character Idiot)
                 | has_not(label Killed)

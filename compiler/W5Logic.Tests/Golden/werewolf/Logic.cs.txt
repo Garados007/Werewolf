@@ -2151,7 +2151,7 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             ;
         }
         ;
-        if (@target is Character_OldMan)
+        if ((@target is Character_OldMan && (@target).Labels.Contains<Label_OldManKilledByVillage>()))
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
