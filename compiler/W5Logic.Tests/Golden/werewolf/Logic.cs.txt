@@ -1880,7 +1880,7 @@ public sealed class Label_HasHealPotion : Werewolf.Theme.Labels.ILabel, Werewolf
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return @target is Character_Witch;
+                return (@target == @current);
             }
             else
             {
@@ -1937,7 +1937,7 @@ public sealed class Label_HasDeathPotion : Werewolf.Theme.Labels.ILabel, Werewol
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return @target is Character_Witch;
+                return (@target == @current);
             }
             else
             {
@@ -2382,22 +2382,7 @@ public sealed class Character_Amor : Character
     {
         // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-        return (new Func<System.Type>(() =>
-        {
-            if (@viewer is Character_Amor)
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Amor);
-            }
-            else
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Unknown);
-            }
-        }
-        ))();
+        return typeof(Character_Unknown);
     }
 
     public static bool IsEnabled(GameRoom game)
@@ -2535,22 +2520,7 @@ public sealed class Character_Healer : Character
     {
         // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-        return (new Func<System.Type>(() =>
-        {
-            if (@viewer is Character_Healer)
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Healer);
-            }
-            else
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Unknown);
-            }
-        }
-        ))();
+        return typeof(Character_Unknown);
     }
 
     public static bool IsEnabled(GameRoom game)
@@ -3107,22 +3077,7 @@ public sealed class Character_Witch : Character
     {
         // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-        return (new Func<System.Type>(() =>
-        {
-            if (@viewer is Character_Witch)
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Witch);
-            }
-            else
-            {
-                // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
-                // post: Type { Flag = CharacterType, CollectionDepth = 0 }
-                return typeof(Character_Unknown);
-            }
-        }
-        ))();
+        return typeof(Character_Unknown);
     }
 
     public static bool IsEnabled(GameRoom game)
