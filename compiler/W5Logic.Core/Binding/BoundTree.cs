@@ -716,7 +716,8 @@ internal sealed class BoundComparison : BoundExpression
     /// <summary>
     /// Values compare with values and with types (<c>$c == character Wolf</c>), types with types.
     /// An optional value must be taken with <c>if let</c> first. Types only compare with
-    /// <c>==</c> and <c>!=</c> (and <c>in</c>).
+    /// <c>==</c> and <c>!=</c> (and <c>in</c>), and an option is never a character or another
+    /// element: it compares with an option type only.
     /// </summary>
     protected override void CalcPostType(Context context, Type type)
     {
@@ -734,6 +735,10 @@ internal sealed class BoundComparison : BoundExpression
         )
         {
             TypeValueComparison = true;
+            var (value, typeInfo) = (left.Flag & ValueType.GLOBAL_TYPES) != ValueType.None ? (left, right) : (right, left);
+            if (value.HasFlag(ValueType.Option) && (typeInfo.Flag & ValueType.GLOBAL_TYPE_INFO & ~ValueType.OptionType) != ValueType.None)
+                context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                    "An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).");
             Left?.SetPostType(context, left.RemoveOptional() | ValueType.ExplicitTypeInfo);
             Right?.SetPostType(context, right.RemoveOptional() | ValueType.ExplicitTypeInfo);
             return;
