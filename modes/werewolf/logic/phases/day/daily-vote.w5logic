@@ -7,6 +7,16 @@ template func end_vote_restriction() {
     }
 }
 
+/// The village spares the voted-out idiot and reveals him: he loses his vote. If he was the major,
+/// the title is lost for good and no major is elected any more.
+template func reveal_idiot($idiot) {
+    add($idiot, label IdiotShowToVillage);
+    if has($idiot, label Major) {
+        remove($idiot, label Major);
+        add($game, label MajorLost);
+    }
+}
+
 scene DailyVote {
     phase Day;
     after { Major }
@@ -52,7 +62,7 @@ voting DailyVoting {
             if $char == character Idiot
                 && empty(@all_character | has_character(character OldMan) | has(label Killed))
             {
-                add($char, label IdiotShowToVillage);
+                #reveal_idiot($char);
             } else {
                 add($char, label DailyVictim);
                 notify character KilledByVillage({$char});
@@ -68,7 +78,7 @@ voting DailyVoting {
             notify character KilledScapegoat({$scapegoat});
         } else {
             // perform major voting if we have a valid one
-            if any(@all_character | has(label Major) | has_not(label IdiotShowToVillage)) {
+            if any(@all_character | has(label Major)) {
                 #end_vote_restriction();
                 spawn voting DailyVotingByMajor with choices($choices);
             } else {
@@ -85,7 +95,7 @@ voting DailyVoting {
 }
 voting DailyVotingByMajor {
     func can_vote {
-        has($voter, label Major) && has_not($voter, label IdiotShowToVillage)
+        has($voter, label Major)
     }
     func can_view {
         true
@@ -95,7 +105,7 @@ voting DailyVotingByMajor {
             if $char == character Idiot
                 && empty(@all_character | has_character(character OldMan) | has(label Killed))
             {
-                add($char, label IdiotShowToVillage)
+                #reveal_idiot($char);
             } else {
                 add($char, label DailyVictim);
                 notify character KilledByMajor({$char});

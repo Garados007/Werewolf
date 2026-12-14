@@ -310,7 +310,7 @@ public class IdiotTest
     }
 
     [TestMethod]
-    public async Task RevealedIdiotCanDiscardMajor()
+    public async Task RevealedIdiotLosesTheMajorForGood()
     {
         // create runner and fill with data
         var runner = new Runner<Mode_BasicWerewolf>()
@@ -339,16 +339,18 @@ public class IdiotTest
             IsInstanceOfType<Scene_DailyVote>(room.Phase?.CurrentScene);
         }
 
-        // village tries to kill idiot
+        // village tries to kill idiot: he is revealed and loses the major title for good
         {
             var voting = room.ExpectVoting<Voting_DailyVoting>();
             IsNull(voting.Vote(room, vill1, idiot));
             voting.FinishVoting(room);
             room.Continue();
             IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
+            IsTrue(idiot.Labels.Contains<Label_IdiotShowToVillage>());
+            IsFalse(room.AllCharacters.Any(x => x.Labels.Contains<Label_Major>()));
         }
 
-        // they should be no new major selection phase
+        // there is no new major selection phase
         room.Continue(true);
         IsInstanceOfType<Scene_DailyVote>(room.Phase?.CurrentScene);
 
@@ -362,17 +364,17 @@ public class IdiotTest
             room.ExpectNoVoting<Voting_DailyVotingByMajor>();
         }
 
-        // and the major role is never transmitted to the next player
+        // and also after the death of the idiot no major is elected
         {
             room.Continue(true);
             IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
             var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
             IsNull(voting.Vote(room, wolf, idiot));
             voting.FinishVoting(room);
-            room.Continue();
-            room.Continue();
-            room.Continue();
-            IsInstanceOfType<Scene_Major>(room.Phase?.CurrentScene);
+            for (int i = 0; i < 5 && room.Phase?.CurrentScene is not (Scene_Major or Scene_DailyVote); i++)
+                room.Continue();
+            IsInstanceOfType<Scene_DailyVote>(room.Phase?.CurrentScene);
+            IsFalse(idiot.Enabled);
         }
     }
 

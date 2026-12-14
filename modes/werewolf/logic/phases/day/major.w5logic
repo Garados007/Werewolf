@@ -2,7 +2,7 @@ scene Major {
     phase Day;
     func enable { true }
     func run_on {
-        empty(@character | has(label Major))
+        empty(@character | has(label Major)) && has_not($game, label MajorLost)
     }
     func can_message { true }
     func start {
@@ -12,6 +12,10 @@ scene Major {
 label Major {
     target { character }
     func view { true }
+}
+// The major was a revealed idiot: the title is lost for good.
+label MajorLost {
+    target { mode }
 }
 voting MajorSelection {
     func voting_option {
@@ -37,14 +41,11 @@ voting MajorSelection {
 
 sequence MajorInheritance {
     step vote {
-        // Cannot inherit major if the current major is a revealed Idiot. If so, the major is lost
-        // and not inherited. At the next day we will have a new voting for a new major.
-        // Nobody can inherit it if everyone else dies right now as well.
+        // Nobody can inherit it if everyone else dies right now as well. Then the next day has a
+        // new voting for a new major.
         let $candidates = @character | has_not(label Major) | has_not(label Killed);
-        if has_not($target, label IdiotShowToVillage) {
-            if any($candidates) {
-                spawn voting InheritMajor;
-            }
+        if any($candidates) {
+            spawn voting InheritMajor;
         }
     }
     auto step die {

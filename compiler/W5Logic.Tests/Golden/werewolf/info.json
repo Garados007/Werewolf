@@ -57,6 +57,9 @@
     "Major": {
       "Target": "Character"
     },
+    "MajorLost": {
+      "Target": "Mode"
+    },
     "OldManAdditionalLive": {
       "Target": "Character"
     },
@@ -256,6 +259,9 @@
         },
         "Major": {
           "Target": "Character"
+        },
+        "MajorLost": {
+          "Target": "Mode"
         },
         "OldManAdditionalLive": {
           "Target": "Character"

@@ -883,9 +883,9 @@ public sealed class Scene_Major : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return !(game.EnabledCharacters
+        return (!(game.EnabledCharacters
             .Where(_x => _x.Labels.Contains<Label_Major>())
-        ).Any();
+        ).Any() && !(@game).Labels.Contains<Label_MajorLost>());
     }
 
     public override bool CanMessage(GameRoom game, Character character)
@@ -2270,6 +2270,30 @@ public sealed class Label_Major : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.L
     }
 
     public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    {
+    }
+
+}
+
+public sealed class Label_MajorLost : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IGameRoomLabel
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is Label_MajorLost other;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(nameof(Label_MajorLost));
+        return hash.ToHashCode();
+    }
+
+    public void OnAttachGameRoom(GameRoom game, Werewolf.Theme.Labels.IGameRoomLabel label)
+    {
+    }
+
+    public void OnDetachGameRoom(GameRoom game, Werewolf.Theme.Labels.IGameRoomLabel label)
     {
     }
 
@@ -4670,9 +4694,22 @@ public sealed class Voting_DailyVoting : Voting
                 .Where(_x => _x.Labels.Contains<Label_Killed>())
             ).Any()))
             {
-                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
+                {
+                    // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
+                    if ((@char).Labels.Contains<Label_Major>())
+                    {
+                        // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Remove<Label_Major>(game, @char);
+                        Werewolf.Theme.Tools.Add(@game, new Label_MajorLost());
+                    }
+                    ;
+                }
+                ;
             }
             else
             {
@@ -4780,7 +4817,6 @@ public sealed class Voting_DailyVoting : Voting
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if (game.AllCharacters
                 .Where(_x => _x.Labels.Contains<Label_Major>())
-                .Where(_x => !_x.Labels.Contains<Label_IdiotShowToVillage>())
                 .Any()
             )
             {
@@ -4888,7 +4924,7 @@ public sealed class Voting_DailyVotingByMajor : Voting
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return ((@voter).Labels.Contains<Label_Major>() && !(@voter).Labels.Contains<Label_IdiotShowToVillage>());
+        return (@voter).Labels.Contains<Label_Major>();
     }
 
     private void Create(GameRoom game)
@@ -4917,9 +4953,22 @@ public sealed class Voting_DailyVotingByMajor : Voting
                 .Where(_x => _x.Labels.Contains<Label_Killed>())
             ).Any()))
             {
-                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
+                {
+                    // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
+                    if ((@char).Labels.Contains<Label_Major>())
+                    {
+                        // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Remove<Label_Major>(game, @char);
+                        Werewolf.Theme.Tools.Add(@game, new Label_MajorLost());
+                    }
+                    ;
+                }
+                ;
             }
             else
             {
@@ -6569,18 +6618,12 @@ public sealed class Sequence_MajorInheritance : Sequence
             .Where(_x => !_x.Labels.Contains<Label_Major>())
             .Where(_x => !_x.Labels.Contains<Label_Killed>())
         ).AsList();
-        if (!(@target).Labels.Contains<Label_IdiotShowToVillage>())
+        if (@candidates.Any()
+        )
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            if (@candidates.Any()
-            )
-            {
-                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                // post: Type { Flag = Void, CollectionDepth = 0 }
-                game.AddVoting(new Voting_InheritMajor(game));
-            }
-            ;
+            game.AddVoting(new Voting_InheritMajor(game));
         }
         ;
     }
