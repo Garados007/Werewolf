@@ -5,7 +5,7 @@ namespace W5Logic.Tests;
 /// diagnostics. The output of the real logic is checked by <see cref="GoldenTest"/>.
 /// </summary>
 [TestClass]
-public class CompilationTest
+public partial class CompilationTest
 {
     /// <summary>A phase with every required func; <c>start</c> is <paramref name="start"/>.</summary>
     private static string Phase(string start = "true") => $$"""
@@ -49,10 +49,8 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("template func t($a) { $a }", 1, "A template function")]
     [DataRow("invariant i { true }", 1, "An invariant")]
     [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
-    [DataRow("character C { template func t() { 1 } }", 15, "A template function")]
     [DataRow("label L { target { } }", 11, "An empty label target")]
     public void ReportsUnsupportedDeclarations(string declaration, int column, string what)
     {
@@ -64,14 +62,14 @@ public class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("#t(1)", "#t(1)", "A template call")]
-    [DataRow("@character | #t() | count() == 1", "#t()", "A template call")]
-    public void ReportsUnsupportedExpressions(string start, string part, string what)
+    [DataRow("#t(1)", "#t(1)")]
+    [DataRow("@character | #t() | count() == 1", "#t()")]
+    public void ReportsUnknownTemplates(string start, string part)
     {
         var source = Phase(start);
         var result = Compile(("a.w5logic", source));
         var column = source.Split('\n')[1].IndexOf(part, StringComparison.Ordinal) + 1;
-        AreEqual($"a.w5logic(2,{column}): error W5L1001: {what} is not supported yet.", Format(result));
+        AreEqual($"a.w5logic(2,{column}): error W5L1105: Template `#t` not defined.", Format(result));
     }
 
     [TestMethod]
@@ -582,7 +580,10 @@ public class CompilationTest
 
     /// <summary>The notifications of a class in the order of the code.</summary>
     private static string Notifications(string code)
-        => string.Join(" ", System.Text.RegularExpressions.Regex.Matches(code, "CoreNotification\\(null, \"([a-z0-9]+)\"\\)").Select(x => x.Groups[1].Value));
+        => string.Join(" ", NotificationPattern().Matches(code).Select(x => x.Groups[1].Value));
+
+    [System.Text.RegularExpressions.GeneratedRegex("CoreNotification\\(null, \"([a-z0-9]+)\"\\)")]
+    private static partial System.Text.RegularExpressions.Regex NotificationPattern();
 
     /// <summary>
     /// The parts of a merged func run in declaration order: the bases as listed, each with its
@@ -772,6 +773,67 @@ public class CompilationTest
         var result = Compile(("a.w5logic", $"character A {{ func valid_usage {{ {chain} }} }}"));
         AreEqual(1, result.Diagnostics.Count, Format(result));
         AreEqual("W5L0005", result.Diagnostics[0].Code, Format(result));
+    }
+
+    [TestMethod]
+    public void AValueThatIsNotUsedIsDiscardedInCSharp()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            label M { target { character } }
+            character C {
+                func create {
+                    if has($this, label M) { add($this, label M); 1 } else { 2 };
+                    add($this, label M);
+                }
+            }
+            """));
+        // the values of the `if` are reported
+        AreEqual("10 10", string.Join(" ", result.Diagnostics.Select(x => x.Line)), Format(result));
+        IsFalse(result.HasErrors);
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "_ = (1L);");
+        StringAssert.Contains(code, "_ = (2L);");
+    }
+
+    [TestMethod]
+    [DataRow("let $a = length({});", "{}")]
+    [DataRow("let $a = if has($this, label M) { {} } else { {} };", "{}")]
+    public void AnEmptyCollectionWithoutAKnownTypeIsAnError(string statement, string part)
+    {
+        var line = $"    func create {{ {statement} add($this, label L, n = length($a)); }}";
+        var result = Compile(("a.w5logic", Phase() + $$"""
+            label L { target { character } with int n; }
+            label M { target { character } }
+            character C {
+            {{line}}
+            }
+            """));
+        StringAssert.StartsWith(Format(result),
+            $"a.w5logic(10,{line.IndexOf(part, StringComparison.Ordinal) + 1}): error W5L1201: The type of an empty collection can't be inferred here.");
+        IsFalse(result.Diagnostics.Any(x => !x.IsError && x.Code != "W5L1901"));
+    }
+
+    [TestMethod]
+    public void AnEmptyCollectionWhereCSharpCantInferItsTypeIsWrittenWithItsType()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            voting V { func choice { } func empty { } }
+            voting VE { target each; func choice { } func empty { } }
+            character C {
+                func create {
+                    notify character X({});
+                    spawn voting V with choices({}) with eligable({}) with viewer({});
+                    spawn voting VE with targets({});
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "new List<Werewolf.Theme.Character>()\n");
+        StringAssert.Contains(code, "choices: new List<Werewolf.Theme.VoteOption>(), eligable: []");
+        StringAssert.Contains(code, "foreach (var _target in new List<Werewolf.Theme.Character>())");
     }
 
     [TestMethod]

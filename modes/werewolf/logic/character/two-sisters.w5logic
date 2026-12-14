@@ -1,15 +1,5 @@
 character TwoSisters {
-    func valid_usage {
-        if $count < 0 || $count > 2 {
-            $old
-        } else {
-            if $old < $count {
-                2
-            } else {
-                0
-            }
-        }
-    }
+    func valid_usage { #group_valid_usage($count, $old, 2) }
     func view {
         if $viewer == character TwoSisters {
             character TwoSisters
@@ -27,7 +17,7 @@ scene TwoSisters {
     }
     func run_on {
         any(@character | has_character(character TwoSisters)) &&
-        empty(@all_character | has_character(character OldMan) | has(label OldManKilledByVillage))
+        #villager_powers_active()
     }
     func can_message {
         $character == character TwoSisters

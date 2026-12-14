@@ -139,13 +139,46 @@ public class DocCommentTest
     public void ADocCommentInAConstructThatIsNotSupportedIsNotReported()
     {
         var result = Compile("""
-            /// a template
-            template func t($a) {
+            /// an invariant
+            invariant i {
                 /// inside
-                $a
+                true
             }
             """);
-        AreEqual("a.w5logic(8,1): error W5L1001: A template function is not supported yet.", Format(result));
+        AreEqual("a.w5logic(8,1): error W5L1001: An invariant is not supported yet.", Format(result));
+    }
+
+    [TestMethod]
+    public void ChecksTheParamTagsOfTemplatesAndWritesThemOnTheElementsPage()
+    {
+        var text = """
+            /// Adds one.
+            /// @param $x the value
+            /// @param $y no argument
+            /// @param
+            template func inc($x) {
+                /// not here
+                $x + 1
+            }
+            character C {
+                /// The value of [character C].
+                /// @param $v the value
+                template func value($v) { #inc($v) }
+                func create { }
+            }
+            """;
+        var result = Compile(text, docs: true);
+        var lines = (Phase + text).Split('\n');
+        int Line(string part) => Array.FindIndex(lines, x => x.Contains(part, StringComparison.Ordinal)) + 1;
+        int Column(string part) => lines[Line(part) - 1].IndexOf(part, StringComparison.Ordinal) + 1;
+        AreEqual(string.Join("\n",
+            $"a.w5logic({Line("@param $y")},{Column("@param $y")}): warning W5L1902: `@param` documents `$y`, which is no argument of `#inc`.",
+            $"a.w5logic({Array.IndexOf(lines, "/// @param") + 1},5): warning W5L1902: `@param` needs the name of an argument of `#inc`.",
+            $"a.w5logic({Line("/// not here")},{Column("/// not here")}): warning W5L1902: A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it."),
+            Format(result));
+        var page = result.Docs.Single(x => x.HintName == "Elements.md").Text;
+        StringAssert.Contains(page, "#### `template func value($v)`\n\nThe value of [character C](#character-c).\n\n- **Argument** $v the value\n");
+        StringAssert.EndsWith(page, "## Template functions\n\n### `template func inc($x)`\n\nAdds one.\n\n- **Argument** $x the value\n- **Argument** $y no argument\n- **Argument** \n");
     }
 
     [TestMethod]

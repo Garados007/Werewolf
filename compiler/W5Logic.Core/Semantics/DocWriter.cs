@@ -31,7 +31,13 @@ internal static class DocWriter
         foreach (var symbol in program.All)
             foreach (var doc in Docs(symbol))
                 doc.Check(program);
+        foreach (var template in program.Templates.Values.Concat(program.All.SelectMany(x => x.Templates)))
+            template.Doc?.Check(program, template);
     }
+
+    /// <summary><c>template func name($a, $b)</c></summary>
+    private static string Signature(BoundTemplate template)
+        => $"template func {template.Name.Text}({string.Join(", ", template.Parameters.Select(x => x.Text))})";
 
     private static readonly (SymbolKind Kind, string Title)[] Sections =
     [
@@ -94,6 +100,18 @@ internal static class DocWriter
             foreach (var symbol in symbols)
                 WriteSymbol(output, symbol, anchor);
         }
+        var templates = program.Templates.Values.OrderBy(x => x.Name.Text, StringComparer.Ordinal).ToList();
+        if (templates.Count > 0)
+        {
+            output.WriteLine();
+            output.WriteLine("## Template functions");
+            foreach (var template in templates)
+            {
+                output.WriteLine();
+                output.WriteLine($"### `{Signature(template)}`");
+                WriteDoc(output, template.Doc, anchor);
+            }
+        }
         return output.ToString();
     }
 
@@ -127,6 +145,7 @@ internal static class DocWriter
                 var scope = target.TargetSpecifier is { } specifier ? specifier.ToString().ToLowerInvariant() + " " : "";
                 members.AddRange(target.Steps.Select(x => ($"target {scope}{target.Target.Text}: {(x.IsAuto ? "auto " : "")}step {x.Name.Text}", x.Doc)));
             }
+        members.AddRange(symbol.Templates.Select(x => (Signature(x), x.Doc)));
         foreach (var (name, doc) in members.Where(x => x.Doc is not null))
         {
             output.WriteLine();

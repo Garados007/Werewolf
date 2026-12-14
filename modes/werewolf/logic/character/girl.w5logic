@@ -4,7 +4,7 @@ character Girl {
 voting GirlSpy {
     target each;
     func targets {
-        if empty(@all_character | has_character(character OldMan) | has(label OldManKilledByVillage)) {
+        if #villager_powers_active() {
             @character | has_character(character Girl)
         } else {
             {}

@@ -467,8 +467,10 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
     }
 }
 
-internal sealed class SetVisible : ICallFunction
+internal sealed class SetVisible : ICallFunction, IEffectFunction
 {
+    public bool HasEffect(int argumentCount) => true;
+
     public string Name => "set_visible";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
@@ -527,8 +529,10 @@ internal sealed class SetVisible : ICallFunction
     }
 }
 
-internal sealed class SetInvisible : ICallFunction
+internal sealed class SetInvisible : ICallFunction, IEffectFunction
 {
+    public bool HasEffect(int argumentCount) => true;
+
     public string Name => "set_invisible";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
@@ -725,8 +729,10 @@ internal sealed class Labels : ICallFunction
     }
 }
 
-internal sealed class Add : ICallFunction
+internal sealed class Add : ICallFunction, IEffectFunction
 {
+    public bool HasEffect(int argumentCount) => true;
+
     public string Name => "add";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
@@ -935,8 +941,10 @@ internal sealed class GetWith : ICallFunction, ICustomArgumentHandler, ICustomCh
     }
 }
 
-internal sealed class Remove : ICallFunction
+internal sealed class Remove : ICallFunction, IEffectFunction
 {
+    public bool HasEffect(int argumentCount) => true;
+
     public string Name => "remove";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
@@ -1153,8 +1161,10 @@ internal sealed class Length : ICallFunction
     }
 }
 
-internal sealed class Rand : ICallFunction
+internal sealed class Rand : ICallFunction, IEffectFunction
 {
+    public bool HasEffect(int argumentCount) => true;
+
     public string Name => "rand";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
@@ -1340,8 +1350,10 @@ internal sealed class Get2 : ICallFunction
     }
 }
 
-internal sealed class Shuffle : ICallFunction
+internal sealed class Shuffle : ICallFunction, IEffectFunction
 {
+    public bool HasEffect(int argumentCount) => true;
+
     public string Name => "shuffle";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
@@ -1440,8 +1452,11 @@ internal sealed class Split : ICallFunction
     }
 }
 
-internal sealed class Enabled : ICallFunction
+internal sealed class Enabled : ICallFunction, IEffectFunction
 {
+    /// <summary>With a second argument it enables or disables the character.</summary>
+    public bool HasEffect(int argumentCount) => argumentCount == 2;
+
     public string Name => "enabled";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
@@ -1579,8 +1594,10 @@ internal sealed class Flatten : ICallFunction, IPipedFunction
     }
 }
 
-internal sealed class Cancel : ICallFunction
+internal sealed class Cancel : ICallFunction, IEffectFunction
 {
+    public bool HasEffect(int argumentCount) => true;
+
     public string Name => "cancel";
 
     public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)

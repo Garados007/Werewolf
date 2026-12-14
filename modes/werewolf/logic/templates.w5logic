@@ -1,0 +1,22 @@
+/// True until the village kills the [character OldMan]: then the villagers lose their special
+/// powers.
+template func villager_powers_active() {
+    empty(@all_character | has_character(character OldMan) | has(label OldManKilledByVillage))
+}
+
+/// The `valid_usage` of a role that is played by a group of `$size` players: the number goes
+/// from 0 to `$size` and back, other numbers keep the old one.
+/// @param $count the new number of the role
+/// @param $old the old number of the role
+/// @param $size the number of players in the group
+template func group_valid_usage($count, $old, $size) {
+    if $count < 0 || $count > $size {
+        $old
+    } else {
+        if $old < $count {
+            $size
+        } else {
+            0
+        }
+    }
+}
