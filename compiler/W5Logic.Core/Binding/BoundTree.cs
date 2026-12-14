@@ -878,6 +878,9 @@ internal sealed class BoundCollection : BoundExpression
 
     protected override void CalcPostType(Context context, Type type)
     {
+        // C# needs the type of the items of `[]`
+        if (Values.Count == 0 && (type.Flag & (ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO)) == ValueType.None)
+            context.Diagnostics.Error(DiagnosticCodes.Type, this, "The type of an empty collection can't be inferred here.");
         var subType = type.RemoveCollection();
         foreach (var expr in Values)
             expr.SetPostType(context, subType);

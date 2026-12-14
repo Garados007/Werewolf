@@ -799,6 +799,46 @@ public partial class CompilationTest
     }
 
     [TestMethod]
+    [DataRow("let $a = length({});", "{}")]
+    [DataRow("let $a = if has($this, label M) { {} } else { {} };", "{}")]
+    public void AnEmptyCollectionWithoutAKnownTypeIsAnError(string statement, string part)
+    {
+        var line = $"    func create {{ {statement} add($this, label L, n = length($a)); }}";
+        var result = Compile(("a.w5logic", Phase() + $$"""
+            label L { target { character } with int n; }
+            label M { target { character } }
+            character C {
+            {{line}}
+            }
+            """));
+        StringAssert.StartsWith(Format(result),
+            $"a.w5logic(10,{line.IndexOf(part, StringComparison.Ordinal) + 1}): error W5L1201: The type of an empty collection can't be inferred here.");
+        IsFalse(result.Diagnostics.Any(x => !x.IsError && x.Code != "W5L1901"));
+    }
+
+    [TestMethod]
+    public void AnEmptyCollectionWhereCSharpCantInferItsTypeIsWrittenWithItsType()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            voting V { func choice { } func empty { } }
+            voting VE { target each; func choice { } func empty { } }
+            character C {
+                func create {
+                    notify character X({});
+                    spawn voting V with choices({}) with eligable({}) with viewer({});
+                    spawn voting VE with targets({});
+                }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "new List<Werewolf.Theme.Character>()\n");
+        StringAssert.Contains(code, "choices: new List<Werewolf.Theme.VoteOption>(), eligable: []");
+        StringAssert.Contains(code, "foreach (var _target in new List<Werewolf.Theme.Character>())");
+    }
+
+    [TestMethod]
     public void WritesTheDocs()
     {
         var result = Compilation.Compile([("a.w5logic", Phase())], new CompileOptions { WriteDocs = true, EmitCode = false });
