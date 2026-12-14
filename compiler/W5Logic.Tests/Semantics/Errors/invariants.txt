@@ -1,8 +1,25 @@
 invariants.w5logic(10,9): error W5L1301: `assert` is only allowed inside an invariant.
-invariants.w5logic(14,11): error W5L1101: Redefinition of invariant `Changes`.
-invariants.w5logic(16,5): error W5L1301: `assert` expects a condition and a message: `assert(<condition>, <message>, <args...>)`
-invariants.w5logic(17,18): error W5L1301: The message of `assert` is not allowed to have a name
-invariants.w5logic(18,34): error W5L1301: The argument `a` is given twice.
-invariants.w5logic(19,30): error W5L1301: An argument of `assert` needs a value: it is shown when the assert fails.
-invariants.w5logic(20,12): error W5L1201: type Int was returned but Bool was expected
-invariants.w5logic(20,15): error W5L1201: type Int was returned but String was expected
+invariants.w5logic(13,26): error W5L1301: An invariant can't change the game: `add` is not allowed in invariant `Changes`. (in template `#mark` called at invariants.w5logic(20,9))
+invariants.w5logic(16,9): error W5L1301: An invariant can't change the game: `add` is not allowed in invariant `Changes`.
+invariants.w5logic(17,9): error W5L1301: An invariant can't change the game: `remove` is not allowed in invariant `Changes`.
+invariants.w5logic(18,9): error W5L1301: An invariant can't change the game: `set_visible` is not allowed in invariant `Changes`.
+invariants.w5logic(19,9): error W5L1301: An invariant can't change the game: `enabled` with a new state is not allowed in invariant `Changes`.
+invariants.w5logic(21,9): error W5L1301: An invariant can't change the game: `spawn` is not allowed in invariant `Changes`.
+invariants.w5logic(22,9): error W5L1301: An invariant can't change the game: `notify` is not allowed in invariant `Changes`.
+invariants.w5logic(23,18): error W5L1301: An invariant can't use random numbers: `rand` is not allowed in invariant `Changes`.
+invariants.w5logic(24,18): error W5L1301: An invariant can't use random numbers: `shuffle` is not allowed in invariant `Changes`.
+invariants.w5logic(28,11): error W5L1101: Redefinition of invariant `Changes`.
+invariants.w5logic(30,5): error W5L1301: `assert` expects a condition and a message: `assert(<condition>, <message>, <args...>)`
+invariants.w5logic(31,18): error W5L1301: The message of `assert` is not allowed to have a name
+invariants.w5logic(32,34): error W5L1301: The argument `a` is given twice.
+invariants.w5logic(33,30): error W5L1301: An argument of `assert` needs a value: it is shown when the assert fails.
+invariants.w5logic(34,12): error W5L1201: type Int was returned but Bool was expected
+invariants.w5logic(34,15): error W5L1201: type Int was returned but String was expected
+invariants.w5logic(38,9): error W5L1202: Cannot redefine variable $this: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(39,5): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Collection, Void, CollectionDepth = 1 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+invariants.w5logic(39,5): warning W5L1901: Variable $viewer is never used and this statement can be removed.
+invariants.w5logic(39,13): error W5L1202: Cannot redefine variable $viewer: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(40,5): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+invariants.w5logic(40,5): warning W5L1901: Variable $target is never used and this statement can be removed.
+invariants.w5logic(40,12): error W5L1202: Cannot redefine variable $target: the funcs and steps have it, so invariant `Names` can't declare it.
+invariants.w5logic(41,5): warning W5L1901: Variable $n is never used and this statement can be removed.

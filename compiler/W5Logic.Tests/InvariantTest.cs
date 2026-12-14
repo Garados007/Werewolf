@@ -58,6 +58,28 @@ public class InvariantTest
         => AreEqual(root, Compilation.SourceRoot(paths));
 
     [TestMethod]
+    public void AnInvariantChangesItsOwnVariables()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            character C { }
+            label L { target { character } }
+            template func count($col) { length($col) }
+            invariant I {
+                let $enabled = 0;
+                let $seen = @character;
+                for let $c = @all_character {
+                    if enabled($c) {
+                        let $enabled = $enabled + 1;
+                    }
+                }
+                assert($enabled == #count(@character), "count", $enabled, $seen | has(label L));
+            }
+            """));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
+    [TestMethod]
     public void TemplatesExpandInAnInvariantAlsoThroughAPipe()
     {
         var result = Compile(("a.w5logic", Phase + """

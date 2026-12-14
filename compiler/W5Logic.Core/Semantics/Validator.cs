@@ -11,7 +11,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
 {
     /// <summary>
     /// The variables that the funcs and steps get from the engine (<c>$this</c>, <c>$target</c>,
-    /// ...): the code can't declare them again.
+    /// ...): the code can't declare them again, neither can a template or an invariant.
     /// </summary>
     public static readonly IReadOnlyList<string> ImplicitVariables =
     [
@@ -614,7 +614,10 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         }
     }
 
-    /// <summary>The invariants: their code has the variable <c>$game</c>.</summary>
+    /// <summary>
+    /// The invariants: their code has the variable <c>$game</c> and only reads the game
+    /// (<see cref="CheckReadOnly"/>).
+    /// </summary>
     private void CheckInvariants()
     {
         var context = new Context(data, isInvariant: true);
@@ -626,8 +629,9 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             docs.WriteLine(
                 """
                 `invariant name { ... }` at the root of a file: a rule that holds at every stable
-                point of a game. The body reads the game and reports broken rules with `assert`. The
-                tests run the invariants, the server never does.
+                point of a game. The body reads the game and reports broken rules with `assert`; it
+                must not change the game or use random numbers. The tests run the invariants, the
+                server never does.
                 """);
             docs.WriteLine();
             docs.WriteLine("Variables:");
@@ -638,7 +642,60 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             docs.WriteLine();
         }
         foreach (var (_, invariant) in data.Invariants)
+        {
             HandleCodeBlock(invariant, invariant.Body, context, Binding.ValueType.Void);
+            var where = $"invariant `{invariant.Name.Text}`";
+            CheckReadOnly(invariant.Body, "An invariant", where, data.Diagnostics);
+            // `$game` is a variable of the invariant itself: the context reports it
+            foreach (var name in Declarations(invariant.Body).Where(x => x.Text != "$game" && ImplicitVariables.Contains(x.Text)))
+                data.Diagnostics.Error(DiagnosticCodes.Variable, name,
+                    $"Cannot redefine variable {name.Text}: the funcs and steps have it, so {where} can't declare it.");
+        }
+    }
+
+    /// <summary>The names that <c>let</c>, <c>if let</c> and <c>for let</c> declare in a block.</summary>
+    private static IEnumerable<Identifier> Declarations(BoundBlock body)
+        => body.GetAll(x => x is BoundLet or BoundIfLet or BoundFor).Select(x => x switch
+        {
+            BoundLet let => let.Name,
+            BoundIfLet ifLet => ifLet.Name,
+            _ => ((BoundFor)x).Name,
+        });
+
+    /// <summary>
+    /// Code that only reads the game, like an invariant: no <c>spawn</c>, no <c>notify</c>, no
+    /// function that changes the game (<c>add</c>, <c>remove</c>, ...) and no random numbers
+    /// (they would change the seeded generator of the test). Its own variables may change
+    /// (<c>let</c> again).
+    /// </summary>
+    /// <param name="body">the code</param>
+    /// <param name="what">the start of the message: <c>An invariant</c></param>
+    /// <param name="where">the code by its name: <c>invariant `X`</c></param>
+    /// <param name="diagnostics">the diagnostics</param>
+    private static void CheckReadOnly(BoundBlock body, string what, string where, DiagnosticBag diagnostics)
+    {
+        foreach (var node in body.GetAll(_ => true))
+        {
+            switch (node)
+            {
+                case BoundSpawnVoting or BoundSpawnSequence or BoundSpawnEvent:
+                    diagnostics.Error(DiagnosticCodes.Call, node, $"{what} can't change the game: `spawn` is not allowed in {where}.");
+                    break;
+                case BoundNotify or BoundNotifyCharacters:
+                    diagnostics.Error(DiagnosticCodes.Call, node, $"{what} can't change the game: `notify` is not allowed in {where}.");
+                    break;
+                case BoundCall { Function: Functions.IEffectFunction effect } call when effect.HasEffect(call.Values.Count):
+                    diagnostics.Error(DiagnosticCodes.Call, call.Name, effect is Functions.AllFunctions.Rand or Functions.AllFunctions.Shuffle
+                        ? $"{what} can't use random numbers: `{call.Name.Text}` is not allowed in {where}."
+                        : $"{what} can't change the game: `{call.Name.Text}`{(call.Name.Text == "enabled" ? " with a new state" : "")} is not allowed in {where}.");
+                    break;
+                case BoundPipeCall { Function: Functions.IEffectFunction effect } call when effect.HasEffect(call.Args.Count + 1):
+                    diagnostics.Error(DiagnosticCodes.Call, call.Name, effect is Functions.AllFunctions.Shuffle
+                        ? $"{what} can't use random numbers: `{call.Name.Text}` is not allowed in {where}."
+                        : $"{what} can't change the game: `{call.Name.Text}` is not allowed in {where}.");
+                    break;
+            }
+        }
     }
 
     private static void HandleCodeBlock(ISourceNode source, BoundBlock code, Context context, Binding.Type expected)

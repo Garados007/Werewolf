@@ -1,4 +1,4 @@
-// invariants: their built-ins only exist inside them
+// invariants only read the game; their built-ins only exist inside them
 mode M { character { C } win { W } }
 label L { target { character } }
 sequence S { step s { } }
@@ -10,7 +10,21 @@ character C {
         assert(true, "outside");
     }
 }
-invariant Changes { }
+template func mark($c) { add($c, label L) }
+invariant Changes {
+    for let $c = @character {
+        add($c, label L);
+        remove($c, label L);
+        set_visible($c, $c);
+        enabled($c, false);
+        #mark($c);
+        spawn sequence S($c);
+        notify Hello;
+        let $x = rand(3);
+        let $y = shuffle(@character);
+        assert(enabled($c), "only the own variables change", $x, $y);
+    }
+}
 invariant Changes { }
 invariant Arguments {
     assert(true);
@@ -18,4 +32,11 @@ invariant Arguments {
     assert(true, "twice", a = 1, a = 2);
     assert(true, "no value", if true { });
     assert(1, 2);
+}
+invariant Names {
+    // the variables of the funcs and steps: a template could mean them
+    let $this = 1;
+    for let $viewer = @character { }
+    if let $target = @character | get(0) { }
+    let $n = $this;
 }
