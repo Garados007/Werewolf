@@ -52,4 +52,13 @@ public abstract class GameMode
     public abstract ReadOnlySpan<Type> GetEvents();
 
     public abstract bool IsEnabled();
+
+    /// <summary>
+    /// Runs the invariants of the mode (the <c>invariant</c> blocks of its w5logic) and adds the
+    /// failed asserts to <paramref name="report"/>. Only the tests call this, at the stable points
+    /// of a game; the server never does. Without invariants nothing is checked.
+    /// </summary>
+    public virtual void CheckInvariants(GameRoom game, InvariantReport report)
+    {
+    }
 }
