@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Without auto finish rounds the leader moves the game to the next scene
+mode: BasicWerewolf
+setup:
+  config: { auto-finish-rounds: false }
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  # the end of the voting doesn't move the game on
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed }
+  - do: continue
+    expect: {}
+  # the leader does, one scene at a time
+  - do: skip
+    expect:
+      scene: NightKills
+      alive: { anna: false }
+      labels: { anna: [Killed] }
+      notifications: { KilledAtNight: [anna] }
+  - do: skip
+    expect:
+      scene: Major
+      votings: { MajorSelection: open }

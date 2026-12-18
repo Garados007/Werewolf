@@ -310,6 +310,13 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         where T : Chats.ChatServiceMessage
         => SendEvent(message);
 
+    /// <summary>
+    /// Continues the game: the next step of the active sequences, and after the last one the next
+    /// scene. Open votings block it, unless <paramref name="force"/> is set.
+    /// </summary>
+    /// <param name="force">The leader moves the game on: the open votings are dropped without a
+    /// result, and the game enters the next scene even if <see cref="AutoFinishRounds"/> is off.
+    /// </param>
     public void Continue(bool force = false)
     {
         // check win condition
@@ -354,8 +361,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         // check again before entering the next scene.
         if (TryFinishGame())
             return;
-        // continue to the next active scene
-        if (AutoFinishRounds)
+        // continue to the next active scene; without auto finish rounds only the leader does
+        if (AutoFinishRounds || force)
             NextScene();
     }
 
