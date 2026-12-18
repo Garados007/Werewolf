@@ -22,6 +22,12 @@ public class LabelCollection<THostLabel> : IEnumerable<THostLabel>
     public event Action<THostLabel>? Added;
 
     /// <summary>
+    /// This event is called before an effect is added or effects are removed or cleared. It is
+    /// also called for a removal that finds nothing to remove.
+    /// </summary>
+    public event Action? Changing;
+
+    /// <summary>
     /// Add an effect to the collection
     /// </summary>
     /// <param name="item">the effect to add</param>
@@ -29,6 +35,7 @@ public class LabelCollection<THostLabel> : IEnumerable<THostLabel>
     public TLabel Add<TLabel>(TLabel item)
         where TLabel : THostLabel
     {
+        Changing?.Invoke();
         items.Add(item);
         Added?.Invoke(item);
         return item;
@@ -45,6 +52,7 @@ public class LabelCollection<THostLabel> : IEnumerable<THostLabel>
     /// </summary>
     public void Clear()
     {
+        Changing?.Invoke();
         items.Clear();
         Removed?.Invoke(null);
     }
@@ -84,6 +92,7 @@ public class LabelCollection<THostLabel> : IEnumerable<THostLabel>
     public int Remove<TLabel>()
         where TLabel : THostLabel
     {
+        Changing?.Invoke();
         List<THostLabel>? publish = Removed is null ? null : [];
         int removed = items.RemoveAll(x => x is TLabel, publish);
         publish?.ForEach(x => Removed?.Invoke(x));
@@ -92,6 +101,7 @@ public class LabelCollection<THostLabel> : IEnumerable<THostLabel>
 
     public int Remove(Type type)
     {
+        Changing?.Invoke();
         List<THostLabel>? publish = Removed is null ? null : [];
         int removed = items.RemoveAll(x => x.GetType() == type, publish);
         publish?.ForEach(x => Removed?.Invoke(x));
@@ -107,6 +117,7 @@ public class LabelCollection<THostLabel> : IEnumerable<THostLabel>
     public bool Remove<TLabel>(TLabel item)
         where TLabel : THostLabel
     {
+        Changing?.Invoke();
         if (!items.Remove(item))
             return false;
         Removed?.Invoke(item);
