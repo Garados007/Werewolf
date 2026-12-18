@@ -1,0 +1,9 @@
+mode-conditions.w5logic(9,24): error W5L1105: `#if` tests the character `X`, but there is no character `X`.
+mode-conditions.w5logic(9,34): error W5L1105: `#if` tests the mode `X`, but there is no mode `X`.
+mode-conditions.w5logic(9,43): error W5L1105: `#if` tests the win `X`, but there is no win `X`.
+mode-conditions.w5logic(10,14): error W5L1105: No mode sets the flag `Unknown` (`flag { Unknown }` in a mode).
+mode-conditions.w5logic(11,14): error W5L1105: No mode sets the flag `C`. To test the character, write `character C`.
+mode-conditions.w5logic(12,14): error W5L1106: A mode doesn't list its phases: `#if` can't test `phase P`. A condition is made of `mode Name`, `character Name`, `win Name`, flags of the mode, `true` and `false`, with `!`, `&&` and `||`.
+mode-conditions.w5logic(13,24): error W5L1106: `#if` tests facts of the real mode, not values of a game. A condition is made of `mode Name`, `character Name`, `win Name`, flags of the mode, `true` and `false`, with `!`, `&&` and `||`.
+mode-conditions.w5logic(14,14): error W5L1106: `#if` tests facts of the real mode, not values of a game. A condition is made of `mode Name`, `character Name`, `win Name`, flags of the mode, `true` and `false`, with `!`, `&&` and `||`.
+mode-conditions.w5logic(15,28): error W5L1106: `#if` tests facts of the real mode, not values of a game. A condition is made of `mode Name`, `character Name`, `win Name`, flags of the mode, `true` and `false`, with `!`, `&&` and `||`.

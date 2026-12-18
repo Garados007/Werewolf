@@ -124,6 +124,12 @@ public static class DiagnosticCodes
     /// <summary>A referenced element (character, voting, name, ...) is not defined.</summary>
     public const string UnknownReference = "W5L1105";
 
+    /// <summary>An <c>#if</c> condition that is no fact of a real mode (see <c>Binding.ModeFacts</c>).</summary>
+    public const string ModeCondition = "W5L1106";
+
+    /// <summary>A real mode with a name the generated C# can't use as its namespace.</summary>
+    public const string ModeName = "W5L1107";
+
     /// <summary>A type error.</summary>
     public const string Type = "W5L1201";
 
@@ -156,6 +162,8 @@ internal sealed class DiagnosticBag
     public bool HasErrors { get; private set; }
 
     public IReadOnlyList<LogicDiagnostic> Items => list;
+
+    public bool Contains(LogicDiagnostic diagnostic) => seen.Contains(diagnostic);
 
     public void Add(LogicDiagnostic diagnostic)
     {

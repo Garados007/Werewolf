@@ -1,3 +1,4 @@
+using Test.Logic.Basic.LabelVisibility.Mode;
 using Test.Tools;
 
 namespace Test.Logic.Basic.LabelVisibility;

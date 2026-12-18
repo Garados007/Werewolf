@@ -136,17 +136,6 @@ internal sealed class VariableNames
                 Block(@for.Loop, new Scope(inner, isFunction: false));
                 return;
             }
-            case BoundConditional conditional:
-            {
-                Node(conditional.Expression, scope);
-                var success = new Scope(scope, isFunction: false);
-                foreach (var statement in conditional.Success)
-                    Node(statement, success);
-                var fail = new Scope(scope, isFunction: false);
-                foreach (var statement in conditional.Fail)
-                    Node(statement, fail);
-                return;
-            }
             case BoundBlockExpression expression:
                 // with a value it is a lambda
                 Block(expression.Block, new Scope(scope, isFunction: !expression.PostType.HasFlag(ValueType.Void)));

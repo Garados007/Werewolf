@@ -10,7 +10,7 @@ public sealed record Options
     [Option('t', "target", HelpText = "Output directory for the generated code (unless --emit or --emit-file is given), the info (--write-info) and the docs (--write-docs). Default: the current directory.")]
     public string? TargetDir { get; set; }
 
-    [Option('n', "namespace", HelpText = "Namespace of the generated code. Omit this option to use no namespace at all.")]
+    [Option('n', "namespace", HelpText = "Namespace of the mode classes; the other classes of a real mode <Mode> are in <namespace>.<Mode>. Omit this option to use no namespace for the mode classes.")]
     public string? Namespace { get; set; }
 
     [Option("emit", HelpText = "Directory for the generated C# code (one file per generated part).")]
@@ -31,7 +31,7 @@ public sealed record Options
     [Option("write-info-path", HelpText = "Write the info JSON to this file. Implies --write-info.")]
     public string? WriteInfoPath { get; set; }
 
-    [Option("write-docs", HelpText = "Write the docs of the functions, the element methods and the documented elements of the logic (Functions.md, Node-Methods.md, Elements.md) into the target directory.")]
+    [Option("write-docs", HelpText = "Write the docs of the functions, the element methods and the documented elements of the logic (Functions.md, Node-Methods.md, Elements.md) into the target directory. With several real modes the docs come from the code of the first one (in the order of the sources): an `#if` branch that only other modes take is missing.")]
     public bool WriteDocs { get; set; }
 
     [Option("write-editor", HelpText = "Regenerate the TextMate grammar of the VS Code extension below this repository root and exit.")]

@@ -36,5 +36,24 @@
   },
   "Votings": {},
   "Options": [],
-  "Events": []
+  "Events": [],
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Labels": {},
+      "Scenes": [
+        "Scene"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "User"
+      ],
+      "Sequences": {},
+      "Votings": {},
+      "Options": [],
+      "Events": []
+    }
+  }
 }

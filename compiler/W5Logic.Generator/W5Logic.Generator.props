@@ -8,8 +8,9 @@
     Item metadata of the AdditionalFiles:
       ModeGroup         the files of one group are compiled together into <group>.Logic.g.cs
                         (default: one group for all files)
-      W5LogicNamespace  the namespace of the generated code (default: the property
-                        W5LogicNamespace, else RootNamespace); equal for all files of a group
+      W5LogicNamespace  the namespace of the mode classes (default: the property
+                        W5LogicNamespace, else RootNamespace); equal for all files of a group.
+                        The other classes of a real mode <Mode> are in <namespace>.<Mode>.
 
     A generator project reference does not load the generator's dependencies into the compiler,
     so W5Logic.Core, W5Logic.Syntax and LogicTools (its netstandard2.0 build) are analyzer

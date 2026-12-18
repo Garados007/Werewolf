@@ -143,7 +143,6 @@ internal static class CodeEmitter
             case BoundSpawnEvent: output.WriteLine("game.AddRandomEvent();"); break;
             case BoundNotifyCharacters x: NotifyCharacters(output, x); break;
             case BoundNotify x: Notify(output, x); break;
-            case BoundConditional x: Conditional(output, x); break;
             case BoundIfLet x: IfLet(output, x); break;
             case BoundIf x: If(output, x); break;
             case BoundFor x: For(output, x); break;
@@ -307,33 +306,6 @@ internal static class CodeEmitter
             output.Write($"\"{node.Name.Text[1..^1]}\"");
         else output.Write($"\"{node.Name.Text}\"");
         output.WriteLine("));");
-    }
-
-    private static void Conditional(Output output, BoundConditional node)
-    {
-        output.Write("if (");
-        EmitOptional(output, node.Expression);
-        output.WriteLine(")");
-        output.WriteBlockBegin();
-        foreach (var stmt in node.Success)
-        {
-            output.BeginStatement(stmt);
-            output.Emit(stmt);
-            output.EndStatement();
-        }
-        output.WriteBlockEnd();
-        if (node.Fail.Count > 0)
-        {
-            output.WriteLine("else");
-            output.WriteBlockBegin();
-            foreach (var stmt in node.Fail)
-            {
-                output.BeginStatement(stmt);
-                output.Emit(stmt);
-                output.EndStatement();
-            }
-            output.WriteBlockEnd();
-        }
     }
 
     private static void IfLet(Output output, BoundIfLet node)

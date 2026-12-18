@@ -1,5 +1,6 @@
 using Test.Tools;
 using Theme.werewolf;
+using Theme.werewolf.BasicWerewolf;
 using Werewolf.Theme;
 using ErrorMessage = Werewolf.Theme.Events.ErrorMessage;
 

@@ -35,9 +35,10 @@ internal sealed record GroupOutput(string HintName, string? Code, EquatableArray
 
 /// <summary>
 /// Compiles the <c>*.w5logic</c> files in <c>AdditionalFiles</c>. The files of one mode group
-/// (item metadata <c>ModeGroup</c>) are compiled together into <c>&lt;group&gt;.Logic.g.cs</c>,
-/// in the namespace of the item metadata <c>W5LogicNamespace</c> (default: the property
-/// <c>W5LogicNamespace</c>, else <c>RootNamespace</c>). The diagnostics are reported at their place
+/// (item metadata <c>ModeGroup</c>) are compiled together into <c>&lt;group&gt;.Logic.g.cs</c>:
+/// the mode classes in the namespace of the item metadata <c>W5LogicNamespace</c> (default: the
+/// property <c>W5LogicNamespace</c>, else <c>RootNamespace</c>), the other classes of each real
+/// mode in <c>&lt;namespace&gt;.&lt;Mode&gt;</c>. The diagnostics are reported at their place
 /// in the w5logic files; with any error the group adds no code. The code maps its statements to
 /// the w5logic files with <c>#line</c> directives.
 /// </summary>

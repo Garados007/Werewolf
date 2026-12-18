@@ -10,5 +10,18 @@
   "Sequences": {},
   "Votings": {},
   "Options": [],
-  "Events": []
+  "Events": [],
+  "RealModes": {
+    "Simple": {
+      "PlayerNotification": [],
+      "Labels": {},
+      "Scenes": [],
+      "Phases": [],
+      "Characters": [],
+      "Sequences": {},
+      "Votings": {},
+      "Options": [],
+      "Events": []
+    }
+  }
 }

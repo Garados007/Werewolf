@@ -44,7 +44,7 @@ keyword
     true false;
 
 // keywords only where a rule expects them; elsewhere ordinary names
-contextual target step auto with after before string int bool;
+contextual target step auto with after before string int bool flag;
 
 // ============================================================================ declarations
 
@@ -67,8 +67,8 @@ BaseList = ':' bases:Name ++ ',';
 Option = 'option' name:Name ';';
 
 Mode = 'mode' name:Name bases:BaseList? '{' members:ModeMember* '}';
-/// `character { A, B }`, `win { W1, W2 }`
-ModeMember = kind:('character' | 'win') '{' names:Name ** ',' '}';
+/// `character { A, B }`, `win { W1, W2 }`, `flag { F1, F2 }` (the flags the mode sets, for `#if`)
+ModeMember = kind:('character' | 'win' | 'flag') '{' names:Name ** ',' '}';
 
 Phase = 'phase' name:Name bases:BaseList? '{' members:CodeMember* '}';
 Character = 'character' name:Name bases:BaseList? '{' members:CodeMember* '}';
