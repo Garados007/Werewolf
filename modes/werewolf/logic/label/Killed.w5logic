@@ -11,8 +11,9 @@ label Killed {
         if has($target, label Major) {
             spawn sequence MajorInheritance($target);
         }
-        // Hunter kill
-        if $target == character Hunter {
+        // the hunter shoots once more, unless the village has lost its special powers: then he
+        // dies without a shot
+        if $target == character Hunter && #villager_powers_active() {
             spawn sequence HunterKill($target);
         }
         if has($target, label ScapeGoatWasKilledByVillage) {
