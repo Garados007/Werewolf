@@ -400,21 +400,32 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         return true;
     }
 
+    /// <summary>
+    /// Waits before the sequences continue automatically (see <see cref="BackgroundTimers"/>).
+    /// Tests replace it to decide when the timers fire.
+    /// </summary>
+    public Func<TimeSpan, Task> AutoContinueDelay { get; set; } = Task.Delay;
+
     private int lastSequenceCounter;
+
+    /// <summary>
+    /// Continues the sequences after a delay. Every call restarts the wait: only the timer of the
+    /// last call continues, the older ones do nothing.
+    /// </summary>
     private void AutoContinueSequence()
     {
         if (!AutoFinishRounds || !BackgroundTimers)
             return;
-        var expectedCounter = Interlocked.Increment(ref lastSequenceCounter) + 1;
+        var expectedCounter = Interlocked.Increment(ref lastSequenceCounter);
         lock (sequencesLock)
             if (sequences.Count == 0)
                 return;
         var gameStep = ExecutionRound;
         _ = Task.Run(async () =>
         {
-            await Task.Delay(TimeSpan.FromSeconds(5));
-            var currentCounter = lastSequenceCounter;
-            if (currentCounter != lastSequenceCounter || gameStep != ExecutionRound)
+            await AutoContinueDelay(TimeSpan.FromSeconds(5));
+            if (Volatile.Read(ref lastSequenceCounter) != expectedCounter
+                || gameStep != ExecutionRound)
                 return;
             Continue(false);
         });
