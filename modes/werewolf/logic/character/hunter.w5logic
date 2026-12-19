@@ -3,9 +3,7 @@ character Hunter {
 }
 sequence HunterKill {
     step vote {
-        if #villager_powers_active() {
-            spawn voting HunterKill with targets({$target});
-        }
+        spawn voting HunterKill with targets({$target});
     }
     auto step die {
         notify character HunterKill({$target});

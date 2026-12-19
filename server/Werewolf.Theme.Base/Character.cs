@@ -11,8 +11,9 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     public Character(GameMode mode)
     {
         Mode = mode;
-        Labels.Added += _ => SendRoleInfoChanged();
-        Labels.Removed += _ => SendRoleInfoChanged();
+        Labels.Changing += () => viewBeforeChange = GetView();
+        Labels.Added += _ => OnOwnStateChanged();
+        Labels.Removed += _ => OnOwnStateChanged();
     }
 
     public LabelCollection<ICharacterLabel> Labels { get; } = new();
@@ -23,8 +24,9 @@ public abstract class Character : ILabelHost<ICharacterLabel>
         get => enabled;
         set
         {
+            viewBeforeChange = GetView();
             enabled = value;
-            SendRoleInfoChanged();
+            OnOwnStateChanged();
         }
     }
 
@@ -44,6 +46,53 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     public void SendRoleInfoChanged()
     {
         Mode.Game?.SendEvent(new Events.OnRoleInfoChanged(this));
+    }
+
+    /// <summary>
+    /// What the player of this character sees of the other characters before the current change
+    /// of its labels or <see cref="Enabled"/> state.
+    /// </summary>
+    private Dictionary<Character, (Type? role, string tags)>? viewBeforeChange;
+
+    /// <summary>
+    /// The labels or the <see cref="Enabled"/> state of this character changed. Everyone gets the
+    /// new info of this character. The labels and the state can also change what the player of
+    /// this character sees of the others (e.g. the labels the other enchanted players have): the
+    /// player gets the info of every other character whose view changed.
+    /// </summary>
+    private void OnOwnStateChanged()
+    {
+        SendRoleInfoChanged();
+        var before = viewBeforeChange;
+        var after = GetView();
+        viewBeforeChange = after;
+        if (after is null || Mode.Game is not GameRoom game || game.TryGetId(this) is not UserId id)
+            return;
+        foreach (var (other, seen) in after)
+            if (before is null || !before.TryGetValue(other, out var old) || old != seen)
+                game.SendEvent(new Events.OnRoleInfoChanged(other, target: id));
+    }
+
+    /// <summary>
+    /// Gets the role and the tags the player of this character sees of every other character, or
+    /// <c>null</c> if this character has no player in a game.
+    /// </summary>
+    private Dictionary<Character, (Type? role, string tags)>? GetView()
+    {
+        if (Mode.Game is not GameRoom game || game.TryGetId(this) is not UserId id
+            || !game.Users.TryGetValue(id, out var entry))
+            return null;
+        var view = new Dictionary<Character, (Type? role, string tags)>();
+        foreach (var (otherId, otherEntry) in game.Users)
+        {
+            if (otherEntry.Character is not Character other || other == this)
+                continue;
+            view[other] = (
+                GetSeenRole(game, null, entry.User, otherId, other),
+                string.Join('\n', GetSeenTags(game, entry.User, this, other))
+            );
+        }
+        return view;
     }
 
     public GameMode Mode { get; }

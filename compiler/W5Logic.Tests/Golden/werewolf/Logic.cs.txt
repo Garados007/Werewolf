@@ -2072,7 +2072,10 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             game.AddSequence(new Sequence_MajorInheritance(game, @target));
         }
         ;
-        if (@target is Character_Hunter)
+        if ((@target is Character_Hunter && !(game.AllCharacters
+            .Where(_x => _x is Character_OldMan)
+            .Where(_x => _x.Labels.Contains<Label_OldManKilledByVillage>())
+        ).Any()))
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -6428,22 +6431,13 @@ public sealed class Sequence_HunterKill : Sequence
     {
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
-        if (!(game.AllCharacters
-            .Where(_x => _x is Character_OldMan)
-            .Where(_x => _x.Labels.Contains<Label_OldManKilledByVillage>())
-        ).Any())
+        foreach (var _target in new List<Werewolf.Theme.Character>()
         {
-            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            // post: Type { Flag = Void, CollectionDepth = 0 }
-            foreach (var _target in new List<Werewolf.Theme.Character>()
-            {
-                @target,
-            })
-            {
-                game.AddVoting(new Voting_HunterKill(game, _target));
-            }
+            @target,
+        })
+        {
+            game.AddVoting(new Voting_HunterKill(game, _target));
         }
-        ;
     }
 
     private void Dodie(GameRoom game)

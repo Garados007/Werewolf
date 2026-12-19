@@ -310,6 +310,13 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         where T : Chats.ChatServiceMessage
         => SendEvent(message);
 
+    /// <summary>
+    /// Continues the game: the next step of the active sequences, and after the last one the next
+    /// scene. Open votings block it, unless <paramref name="force"/> is set.
+    /// </summary>
+    /// <param name="force">The leader moves the game on: the open votings are dropped without a
+    /// result, and the game enters the next scene even if <see cref="AutoFinishRounds"/> is off.
+    /// </param>
     public void Continue(bool force = false)
     {
         // check win condition
@@ -354,8 +361,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         // check again before entering the next scene.
         if (TryFinishGame())
             return;
-        // continue to the next active scene
-        if (AutoFinishRounds)
+        // continue to the next active scene; without auto finish rounds only the leader does
+        if (AutoFinishRounds || force)
             NextScene();
     }
 
@@ -400,21 +407,32 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         return true;
     }
 
+    /// <summary>
+    /// Waits before the sequences continue automatically (see <see cref="BackgroundTimers"/>).
+    /// Tests replace it to decide when the timers fire.
+    /// </summary>
+    public Func<TimeSpan, Task> AutoContinueDelay { get; set; } = Task.Delay;
+
     private int lastSequenceCounter;
+
+    /// <summary>
+    /// Continues the sequences after a delay. Every call restarts the wait: only the timer of the
+    /// last call continues, the older ones do nothing.
+    /// </summary>
     private void AutoContinueSequence()
     {
         if (!AutoFinishRounds || !BackgroundTimers)
             return;
-        var expectedCounter = Interlocked.Increment(ref lastSequenceCounter) + 1;
+        var expectedCounter = Interlocked.Increment(ref lastSequenceCounter);
         lock (sequencesLock)
             if (sequences.Count == 0)
                 return;
         var gameStep = ExecutionRound;
         _ = Task.Run(async () =>
         {
-            await Task.Delay(TimeSpan.FromSeconds(5));
-            var currentCounter = lastSequenceCounter;
-            if (currentCounter != lastSequenceCounter || gameStep != ExecutionRound)
+            await AutoContinueDelay(TimeSpan.FromSeconds(5));
+            if (Volatile.Read(ref lastSequenceCounter) != expectedCounter
+                || gameStep != ExecutionRound)
                 return;
             Continue(false);
         });

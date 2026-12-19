@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The hunter hanged by the village after the old man dies without a shot
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: hank, role: Hunter }
+    - { name: otto, role: OldMan }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { otto: [OldManAdditionalLive] }
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: open }
+  # the village kills the old man: all villagers lose their special powers
+  - do: { vote: DailyVoting, by: [anna, ben, hank, otto, wolf], target: otto }
+    expect:
+      scene: Werewolf
+      alive: { otto: false }
+      labels: { otto: [Killed, OldManAdditionalLive, OldManKilledByVillage] }
+      notifications: { KilledByVillage: [otto] }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: open }
+  # the hunter dies without a shot, and the night begins
+  - do: { vote: DailyVoting, by: [anna, ben, hank, wolf], target: hank }
+    expect:
+      scene: Werewolf
+      alive: { hank: false }
+      labels: { hank: [Killed] }
+      notifications: { KilledByVillage: [hank], HunterKill: none }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
