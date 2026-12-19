@@ -7,8 +7,9 @@ namespace W5Logic;
 /// its templates expanded). The roots are the characters and wins of the mode and its bases,
 /// every phase, scene and event of the group (the engine picks them, a mode doesn't list them)
 /// and the invariants. From there everything the code of a used element names is used too (typed
-/// names, <c>spawn</c>, <c>notify</c> with a sequence), until nothing new is found. The info of
-/// the mode lists these elements (<see cref="InfoBuilder.Usage"/>).
+/// names, <c>spawn</c>, <c>notify</c> with a sequence), until nothing new is found. The code of
+/// the mode has a class for each of these elements and no other (<see cref="Emitter"/>), the info
+/// of the mode lists the same elements (<see cref="InfoBuilder.Usage"/>).
 /// </summary>
 internal sealed class ModeUsage
 {

@@ -32,6 +32,25 @@ public class RealModesTest
     }
 
     [TestMethod]
+    public void AModeHasOnlyTheClassesItUses()
+    {
+        static Type? Find(string name)
+            => typeof(Mode_Classic).Assembly.GetType($"Test.Logic.Basic.RealModes.{name}");
+        // Classic has no lover and runs only the branch that marks
+        IsNotNull(Find("Classic.Label_Marked"));
+        IsNull(Find("Classic.Label_Kissed"));
+        IsNull(Find("Classic.Character_Lover"));
+        // Lovers runs only the branch that kisses
+        IsNotNull(Find("Lovers.Label_Kissed"));
+        IsNotNull(Find("Lovers.Character_Lover"));
+        IsNull(Find("Lovers.Label_Marked"));
+        // both use the phase, the scene and the voting
+        foreach (var mode in new[] { "Classic", "Lovers" })
+            foreach (var name in new[] { "Phase_Day", "Scene_Mark", "Voting_Wait", "Character_Villager", "Character_Wolf" })
+                IsNotNull(Find($"{mode}.{name}"), $"{mode}.{name}");
+    }
+
+    [TestMethod]
     public async Task TheClassicModeRunsItsBranch()
     {
         var runner = new Runner<Mode_Classic>()
@@ -44,7 +63,6 @@ public class RealModesTest
 
         game.GetCharacter<Classic.Character_Villager>(0).ExpectLabel<ICharacterLabel, Classic.Label_Marked>();
         game.GetCharacter<Classic.Character_Wolf>(0).ExpectNoLabel<ICharacterLabel, Classic.Label_Marked>();
-        game.GetCharacter<Classic.Character_Villager>(0).ExpectNoLabel<ICharacterLabel, Classic.Label_Kissed>();
         IsTrue(runner.HasCapturedEvents<CoreNotification>(x => x.Message == "ClassicOnly"));
     }
 
@@ -63,7 +81,6 @@ public class RealModesTest
         game.GetCharacter<Lovers.Character_Villager>(0).ExpectLabel<ICharacterLabel, Lovers.Label_Kissed>();
         game.GetCharacter<Lovers.Character_Lover>(0).ExpectLabel<ICharacterLabel, Lovers.Label_Kissed>();
         game.GetCharacter<Lovers.Character_Wolf>(0).ExpectNoLabel<ICharacterLabel, Lovers.Label_Kissed>();
-        game.GetCharacter<Lovers.Character_Villager>(0).ExpectNoLabel<ICharacterLabel, Lovers.Label_Marked>();
         IsFalse(runner.HasCapturedEvents<CoreNotification>(x => x.Message == "ClassicOnly"));
     }
 }
