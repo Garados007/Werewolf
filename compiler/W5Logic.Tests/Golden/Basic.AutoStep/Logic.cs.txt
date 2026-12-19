@@ -100,6 +100,8 @@ public sealed class Phase_Phase : Phase
         this.game = game;
         if (Scene_Scene.Enabled(game))
             EnabledScenes.Add(new Scene_Scene());
+        if (Scene_Disabled.Enabled(game))
+            EnabledScenes.Add(new Scene_Disabled());
     }
 
     public override string LanguageId => "Phase";
@@ -172,6 +174,48 @@ public sealed class Scene_Scene : Scene
     }
 
     public override string LanguageId => "Scene";
+}
+
+public sealed class Scene_Disabled : Scene
+{
+    public static bool Enabled(GameRoom game)
+    {
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return false;
+    }
+
+    public override bool CanExecute(GameRoom game)
+    {
+        return true;
+    }
+
+    public override bool CanMessage(GameRoom game, Character character)
+    {
+        return true;
+    }
+
+    public override void Init(GameRoom game)
+    {
+        base.Init(game);
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @c in game.EnabledCharacters)
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            game.AddSequence(new Sequence_Mixed(game, @c));
+            game.AddSequence(new Sequence_OnlyAuto(game, @c));
+        }
+        ;
+    }
+
+    public override void Exit(GameRoom game)
+    {
+        base.Exit(game);
+    }
+
+    public override string LanguageId => "Disabled";
 }
 
 public sealed class Label_First : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel

@@ -27,3 +27,15 @@ sequence OnlyAuto {
     auto step first { add($target, label First); }
     auto step second { add($target, label Second); }
 }
+// never enabled: it makes the mode use the sequences, which the tests start themselves
+scene Disabled {
+    phase Phase;
+    after { Scene }
+    func enable { false }
+    func start {
+        for let $c = @character {
+            spawn sequence Mixed($c);
+            spawn sequence OnlyAuto($c);
+        }
+    }
+}
