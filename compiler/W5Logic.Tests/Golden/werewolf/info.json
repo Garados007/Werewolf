@@ -24,9 +24,6 @@
     "DailyVictim": {
       "Target": "Character"
     },
-    "DeathPotionTarget": {
-      "Target": "Character"
-    },
     "EnchantedByFlutist": {
       "Target": "Character"
     },
@@ -59,6 +56,9 @@
     },
     "Major": {
       "Target": "Character"
+    },
+    "MajorLost": {
+      "Target": "Mode"
     },
     "OldManAdditionalLive": {
       "Target": "Character"
@@ -259,6 +259,9 @@
         },
         "Major": {
           "Target": "Character"
+        },
+        "MajorLost": {
+          "Target": "Mode"
         },
         "OldManAdditionalLive": {
           "Target": "Character"

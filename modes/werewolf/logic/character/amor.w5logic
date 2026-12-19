@@ -2,13 +2,8 @@ character Amor {
     func create {
         add($this, label AmorVoteRight);
     }
-    func view {
-        if $viewer == character Amor {
-            character Amor
-        } else {
-            character Unknown
-        }
-    }
+    // Nobody else sees the role, also not another Amor: several of them act independently.
+    func view { character Unknown }
 }
 label AmorVoteRight {
     target { character }

@@ -18,16 +18,37 @@ label Killed {
         if has($target, label ScapeGoatWasKilledByVillage) {
             spawn sequence ScapeGoatKill($target);
         }
+        // a dead healer can't renew the protection: it ends with the healer
+        if $target == character Healer {
+            for let $char = @all_character {
+                for let $lbl = labels($char) {
+                    if let $healer = get_with($lbl, label ProtectedByHealer, healer) {
+                        if $healer == $target {
+                            remove($char, $lbl)
+                        }
+                    }
+                }
+            }
+        }
         // let the lover also die
         for let $crush = labels($target) | filter($x, $x == label LovedCrush) {
             if let $partner = get_with($crush, LovedCrush, partner) {
-                // add kill label and potentially trigger a chain reaction
-                add($partner, label Killed);
-                notify character KilledByLove({$partner});
+                // a partner who is already dead (e.g. whose death killed this lover) doesn't die
+                // of grief, nor does a partner whom the werewolves or the witch kill in the same
+                // night: the night kills kill and report him
+                if has_not($partner, label Killed)
+                    && has_not($partner, label WerewolfSelectedTarget)
+                    && has_not($partner, label WitchSelectedTarget)
+                {
+                    // add kill label and potentially trigger a chain reaction
+                    add($partner, label Killed);
+                    notify character KilledByLove({$partner});
+                }
             }
         }
-        // let the idiot also die if the old man was killed
-        if $target == character OldMan {
+        // a village that kills the old man revises its decision to spare the revealed idiot: he
+        // dies with the old man
+        if $target == character OldMan && has($target, label OldManKilledByVillage) {
             let $idiots = @character
                 | has_character(character Idiot)
                 | has_not(label Killed)
@@ -35,7 +56,9 @@ label Killed {
             for let $idiot = $idiots {
                 add($idiot, label Killed);
             }
-            notify character OldManAndIdiotKilled($idiots);
+            if any($idiots) {
+                notify character OldManAndIdiotKilled($idiots);
+            }
         }
     }
 }

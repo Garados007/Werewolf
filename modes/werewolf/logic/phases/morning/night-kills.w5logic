@@ -6,18 +6,27 @@ scene NightKills {
     func start {
         // check if we have any victims of werewolves
         for let $victim = @character | has(label WerewolfSelectedTarget) {
-            // use the additional live of the old man
-            if has($victim, label OldManAdditionalLive) {
-                remove($victim, label OldManAdditionalLive);
-                remove($victim, label WerewolfSelectedTarget);
-            }
-            // healer has protected him
-            if has($victim, label ProtectedByHealer) {
+            // healer has protected him: the protection counts only while the villagers have their
+            // powers and its healer is still enabled (a healer who dies this night still
+            // protects, because the dead are disabled after the night kills)
+            let $protected = #villager_powers_active() && any(labels($victim) | filter($lbl,
+                if let $healer = get_with($lbl, label ProtectedByHealer, healer) {
+                    enabled($healer)
+                } else {
+                    false
+                }
+            ));
+            if $protected {
                 remove($victim, label WerewolfSelectedTarget);
             }
             // safe him using a witch potion
             if has($victim, label HealPotionTarget) {
                 remove($victim, label HealPotionTarget);
+                remove($victim, label WerewolfSelectedTarget);
+            }
+            // use the additional live of the old man, only if nothing else saved him
+            if has($victim, label WerewolfSelectedTarget) && has($victim, label OldManAdditionalLive) {
+                remove($victim, label OldManAdditionalLive);
                 remove($victim, label WerewolfSelectedTarget);
             }
         }

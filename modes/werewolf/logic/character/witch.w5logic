@@ -3,15 +3,23 @@ character Witch {
         add($this, label HasHealPotion);
         add($this, label HasDeathPotion);
     }
+    // Nobody else sees the role, also not another witch: several witches act independently.
+    func view { character Unknown }
+}
+// The potions of a witch: only the witch herself sees them.
+abstract label WitchPotion {
     func view {
-        if $viewer == character Witch {
-            character Witch
+        if let $target = $viewer {
+            $target == $current
         } else {
-            character Unknown
+            true
         }
     }
 }
-abstract label WitchLabel {
+label HasHealPotion : WitchPotion {target { character }}
+label HasDeathPotion : WitchPotion {target { character }}
+label HealPotionTarget {
+    target { character }
     func view {
         if let $target = $viewer {
             $target == character Witch
@@ -20,7 +28,3 @@ abstract label WitchLabel {
         }
     }
 }
-label HasHealPotion : WitchLabel {target { character }}
-label HasDeathPotion : WitchLabel {target { character }}
-label HealPotionTarget : WitchLabel {target { character }}
-label DeathPotionTarget : WitchLabel {target { character }}

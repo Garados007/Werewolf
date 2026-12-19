@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A revealed idiot who is the mayor loses the title for good
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: ida, role: Idiot }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: { vote: MajorSelection, by: [anna, ben, carl, ida, wolf], target: ida }
+    expect:
+      scene: DailyVote
+      labels: { ida: [Major] }
+      notifications: { NewMajorVoted: [ida] }
+      votings: { MajorSelection: closed, DailyVoting: open }
+  # the village votes out the idiot: he is revealed, survives and loses the title
+  - do: { vote: DailyVoting, by: [anna, ben, carl, ida, wolf], target: ida }
+    expect:
+      scene: Werewolf
+      labels: { ida: [IdiotShowToVillage] }
+      seen: { anna: { ida: Idiot }, ben: { ida: Idiot }, carl: { ida: Idiot }, wolf: { ida: Idiot } }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  # the next day has no mayor election
+  - do: skip
+    expect:
+      scene: DailyVote
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, DailyVoting: { voters: [anna, ben, carl, wolf] } }
+  # a tie: without a mayor the vote is repeated
+  - do: { vote: DailyVoting, by: anna, target: ben }
+  - do: { vote: DailyVoting, by: ben, target: anna }
+  - do: continue
+    expect:
+      votings: { DailyVoting: { voters: [anna, ben, carl, wolf], options: [anna, ben] } }
+  - do: { vote: DailyVoting, by: [anna, ben, carl, wolf], target: ben }
+    expect:
+      scene: Werewolf
+      alive: { ben: false }
+      labels: { ben: [Killed] }
+      notifications: { KilledByVillage: [ben] }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  # the werewolves kill the idiot: there is still no mayor election
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: ida }
+    expect:
+      scene: DailyVote
+      alive: { ida: false }
+      labels: { ida: [IdiotShowToVillage, Killed] }
+      notifications: { KilledAtNight: [ida] }
+      votings: { Werewolf_SelectTarget: closed, DailyVoting: { voters: [anna, carl, wolf] } }

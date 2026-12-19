@@ -1,11 +1,6 @@
 character Healer {
-    func view {
-        if $viewer == character Healer {
-            character Healer
-        } else {
-            character Unknown
-        }
-    }
+    // Nobody else sees the role, also not another healer: several of them act independently.
+    func view { character Unknown }
 }
 label ProtectedByHealer {
     target { character }

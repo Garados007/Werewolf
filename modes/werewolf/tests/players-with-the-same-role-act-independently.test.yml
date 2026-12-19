@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Healers, witches and Amors don't see each other, werewolves do
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: amor, role: Amor }
+    - { name: amy, role: Amor }
+    - { name: hans, role: Healer }
+    - { name: hugo, role: Healer }
+    - { name: wanda, role: Witch }
+    - { name: wilma, role: Witch }
+    - { name: wolf, role: Werewolf }
+    - { name: wulf, role: Werewolf }
+steps:
+  # several players with the same role act independently: each sees the other as Unknown
+  - do: start
+    expect:
+      scene: Amor
+      labels:
+        amor: [AmorVoteRight]
+        amy: [AmorVoteRight]
+        wanda: [HasDeathPotion, HasHealPotion]
+        wilma: [HasDeathPotion, HasHealPotion]
+      seen:
+        amor: { amy: Unknown }
+        amy: { amor: Unknown }
+        hans: { hugo: Unknown }
+        hugo: { hans: Unknown }
+        wanda: { wilma: Unknown }
+        wilma: { wanda: Unknown }
+        wolf: { wulf: Werewolf }
+        wulf: { wolf: Werewolf }
+      votings: { AmorSelection: open }

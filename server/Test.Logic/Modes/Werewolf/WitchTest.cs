@@ -367,4 +367,28 @@ public class WitchTest
         AreSame(typeof(Character_Unknown), wolf.GetSeenRole(room, witch));
         AreSame(typeof(Character_Unknown), vill.GetSeenRole(room, witch));
     }
+
+    [TestMethod]
+    public async Task WitchesDontSeeThePotionsOfEachOther()
+    {
+        // create runner and fill with data
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .InitChars<Character_Villager>(1)
+            .InitChars<Character_Witch>(2)
+            .InitChars<Character_Werewolf>(1);
+        var room = runner.GameRoom;
+        var witch1 = room.GetCharacter<Character_Witch>(0);
+        var witch2 = room.GetCharacter<Character_Witch>(1);
+
+        // the potions would show the other witch's role
+        await room.StartGameAsync();
+        CollectionAssert.AreEquivalent(
+            new[] { "HasDeathPotion", "HasHealPotion" },
+            witch1.GetTags(room, witch1).ToList());
+        CollectionAssert.AreEquivalent(
+            new[] { "HasDeathPotion", "HasHealPotion" },
+            witch1.GetTags(room, null).ToList());
+        IsFalse(witch1.GetTags(room, witch2).Any());
+        AreSame(typeof(Character_Unknown), witch1.GetSeenRole(room, witch2));
+    }
 }

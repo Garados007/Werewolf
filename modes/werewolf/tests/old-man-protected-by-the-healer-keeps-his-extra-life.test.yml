@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: An old man protected by the healer keeps his extra life
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: hans, role: Healer }
+    - { name: otto, role: OldMan }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Healer
+      labels: { otto: [OldManAdditionalLive] }
+      votings: { HealerProtection: open }
+  - do: { vote: HealerProtection, by: hans, target: otto }
+    expect:
+      scene: Werewolf
+      labels: { otto: [OldManAdditionalLive, ProtectedByHealer] }
+      votings: { HealerProtection: closed, Werewolf_SelectTarget: open }
+  # the protection saves the old man, so he keeps his extra life
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: otto }
+    expect:
+      scene: Major
+      labels: { otto: [OldManAdditionalLive, ProtectedByHealer] }
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
