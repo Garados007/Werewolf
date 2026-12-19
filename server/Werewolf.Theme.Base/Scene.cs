@@ -19,7 +19,25 @@ public abstract class Scene : ILabelHost<ISceneLabel>
 
     public abstract bool CanExecute(GameRoom game);
 
+    /// <summary>
+    /// The chat rule of the mode: whether this character takes part in the chat of this scene. Use
+    /// <see cref="CanWrite"/> and <see cref="CanRead"/>, which add the rules for dead characters.
+    /// </summary>
     public abstract bool CanMessage(GameRoom game, Character role);
+
+    /// <summary>
+    /// Whether the character can write into the chat of this scene. Dead characters can't.
+    /// </summary>
+    public bool CanWrite(GameRoom game, Character role)
+        => role.Enabled && CanMessage(game, role);
+
+    /// <summary>
+    /// Whether the character can read the chat of this scene. Dead characters only read a chat that
+    /// every living character can read (the day chat), not the chat of a group like the werewolves.
+    /// </summary>
+    public bool CanRead(GameRoom game, Character role)
+        => CanMessage(game, role)
+        && (role.Enabled || game.EnabledCharacters.All(x => CanMessage(game, x)));
 
     public virtual void Init(GameRoom game)
     {
