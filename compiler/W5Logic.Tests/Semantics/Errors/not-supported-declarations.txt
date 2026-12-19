@@ -1,3 +1,2 @@
-not-supported-declarations.w5logic(2,1): error W5L1001: An invariant is not supported yet.
-not-supported-declarations.w5logic(3,1): error W5L1001: `#if` around declarations is not supported yet.
-not-supported-declarations.w5logic(7,5): error W5L1001: An empty label target is not supported yet.
+not-supported-declarations.w5logic(2,1): error W5L1001: `#if` around declarations is not supported yet.
+not-supported-declarations.w5logic(6,5): error W5L1001: An empty label target is not supported yet.

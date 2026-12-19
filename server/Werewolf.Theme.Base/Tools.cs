@@ -96,6 +96,12 @@ public static class Tools
         return new None();
     }
 
+    /// <summary>
+    /// <c>option == character</c> in the logic: the option is the one of the character.
+    /// </summary>
+    public static bool IsOptionOf(VoteOption option, Character character)
+        => option is CharacterOption x && x.Character == character;
+
     public static List<T> Rewrap<T>(T item)
     {
         return [item];

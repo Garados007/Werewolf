@@ -6,3 +6,5 @@ invalid-form.w5logic(14,26): error W5L1002: The name of an argument must be a pl
 invalid-form.w5logic(15,90): error W5L1002: The with clause `eligable` is given twice.
 invalid-form.w5logic(16,46): error W5L1002: The integer 9223372036854775808 is out of range: an integer is from -9223372036854775808 to 9223372036854775807.
 invalid-form.w5logic(16,91): error W5L1002: The integer -9223372036854775809 is out of range: an integer is from -9223372036854775808 to 9223372036854775807.
+invalid-form.w5logic(18,31): error W5L1002: `label` needs the name of the label: `label Name`.
+invalid-form.w5logic(18,40): error W5L1002: `character` needs the name of the character: `character Name`.

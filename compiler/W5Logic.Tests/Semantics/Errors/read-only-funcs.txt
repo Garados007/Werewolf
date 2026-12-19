@@ -1,0 +1,9 @@
+read-only-funcs.w5logic(5,39): error W5L1301: A `view` func can't change the game: `add` is not allowed in `func view` of label `L`.
+read-only-funcs.w5logic(12,9): error W5L1301: A `view` func can't change the game: `add` is not allowed in `func view` of character `C`.
+read-only-funcs.w5logic(13,9): error W5L1301: A `view` func can't change the game: `enabled` with a new state is not allowed in `func view` of character `C`.
+read-only-funcs.w5logic(14,9): error W5L1301: A `view` func can't change the game: `spawn` is not allowed in `func view` of character `C`.
+read-only-funcs.w5logic(15,9): error W5L1301: A `view` func can't change the game: `notify` is not allowed in `func view` of character `C`.
+read-only-funcs.w5logic(16,18): error W5L1301: A `view` func can't use random numbers: `rand` is not allowed in `func view` of character `C`.
+read-only-funcs.w5logic(20,40): warning W5L1901: Variable $r is never used and this statement can be removed.
+read-only-funcs.w5logic(24,21): error W5L1301: A `can_vote` func can't change the game: `remove` is not allowed in `func can_vote` of voting `V`.
+read-only-funcs.w5logic(25,21): error W5L1301: A `can_view` func can't use random numbers: `rand` is not allowed in `func can_view` of voting `V`.

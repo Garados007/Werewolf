@@ -20,16 +20,31 @@ internal sealed class BoundProgram
     /// <summary>The template functions at the root, by name.</summary>
     public Dictionary<string, BoundTemplate> Templates { get; } = [];
 
+    /// <summary>The invariants, by name.</summary>
+    public Dictionary<string, BoundInvariant> Invariants { get; } = [];
+
+    /// <summary>
+    /// The folder of the sources (with <c>/</c> and a final <c>/</c>; empty if they have none in
+    /// common): the paths of the asserts in the generated code are relative to it, so they don't
+    /// depend on the place of the checkout.
+    /// </summary>
+    public string SourceRoot { get; init; } = "";
+
     /// <summary>The scene order; set by the <see cref="Validator"/>.</summary>
     public Flow? Flow { get; set; }
 
     public DiagnosticBag Diagnostics { get; }
 
     /// <summary>
-    /// Declares the elements and the template functions at the root; a second element of the
-    /// same kind and name or a second template of the same name is an error.
+    /// Declares the elements, the template functions at the root and the invariants; a second
+    /// element of the same kind and name, a second template or invariant of the same name is an
+    /// error.
     /// </summary>
-    public BoundProgram(IEnumerable<Symbol> symbols, DiagnosticBag diagnostics, IEnumerable<BoundTemplate>? templates = null)
+    public BoundProgram(
+        IEnumerable<Symbol> symbols,
+        DiagnosticBag diagnostics,
+        IEnumerable<BoundTemplate>? templates = null,
+        IEnumerable<BoundInvariant>? invariants = null)
     {
         Diagnostics = diagnostics;
         foreach (var symbol in symbols)
@@ -54,6 +69,9 @@ internal sealed class BoundProgram
         foreach (var template in templates ?? [])
             if (!Templates.TryAdd(template.Name.Text, template))
                 Diagnostics.Error(DiagnosticCodes.Redefinition, template.Name, $"Redefinition of template `{template.Display}`.");
+        foreach (var invariant in invariants ?? [])
+            if (!Invariants.TryAdd(invariant.Name.Text, invariant))
+                Diagnostics.Error(DiagnosticCodes.Redefinition, invariant.Name, $"Redefinition of invariant `{invariant.Name.Text}`.");
     }
 
     /// <summary>The elements of one kind by name.</summary>

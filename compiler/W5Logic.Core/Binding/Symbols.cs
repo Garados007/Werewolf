@@ -415,6 +415,24 @@ internal sealed class BoundTemplate(Identifier name, IReadOnlyList<Identifier> p
     public string Display => "#" + Name.Text;
 }
 
+/// <summary>
+/// <c>invariant name { ... }</c> at the root: a rule that holds at every stable point of a game.
+/// Its body only reads the game (<see cref="Validator"/>) and reports with <c>assert</c>; the
+/// tests run it, the server never does.
+/// </summary>
+internal sealed class BoundInvariant(Identifier name, BoundBlock body, Location location, InvariantSyntax syntax) : ISourceNode
+{
+    public Identifier Name { get; } = name;
+
+    public BoundBlock Body { get; } = body;
+
+    public Location? Location { get; } = location;
+
+    public InvariantSyntax Syntax { get; } = syntax;
+
+    public DocComment? Doc { get; init; }
+}
+
 /// <summary><c>func name { ... }</c></summary>
 internal sealed class BoundFunc(Identifier name, BoundBlock body, Location? location, FuncSyntax? syntax) : ISourceNode
 {

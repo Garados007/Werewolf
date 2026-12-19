@@ -11,15 +11,35 @@ internal sealed class Context
 
     public Dictionary<string, VariableInfo> Variables { get; } = [];
 
-    public Context(BoundProgram program)
+    /// <summary>
+    /// The code of an invariant: only here are <c>assert</c> and the other built-ins of the
+    /// invariants allowed (see <see cref="Validator.InvariantVariables"/>).
+    /// </summary>
+    public bool IsInvariant { get; }
+
+    public Context(BoundProgram program, bool isInvariant = false)
     {
         Program = program;
+        IsInvariant = isInvariant;
     }
 
     public Context(Context parent)
     {
         Parent = parent;
         Program = parent.Program;
+        IsInvariant = parent.IsInvariant;
+    }
+
+    /// <summary>
+    /// Reports a built-in of the invariants that is used outside of one; true if it is allowed
+    /// here.
+    /// </summary>
+    public bool RequireInvariant(ISourceNode source, string what)
+    {
+        if (IsInvariant)
+            return true;
+        Diagnostics.Error(DiagnosticCodes.Call, source, $"{what} is only allowed inside an invariant.");
+        return false;
     }
 
     public VariableInfo? Get(string name)

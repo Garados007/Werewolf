@@ -139,13 +139,27 @@ public class DocCommentTest
     public void ADocCommentInAConstructThatIsNotSupportedIsNotReported()
     {
         var result = Compile("""
-            /// an invariant
+            /// declarations in an #if
+            #if (true)
+            /// inside
+            option O;
+            #end
+            """);
+        AreEqual("a.w5logic(8,1): error W5L1001: `#if` around declarations is not supported yet.", Format(result));
+    }
+
+    [TestMethod]
+    public void AnInvariantHasADocComment()
+    {
+        var result = Compile("""
+            /// At most one player has the label.
             invariant i {
-                /// inside
-                true
+                /// not here
+                assert(true, "always");
             }
             """);
-        AreEqual("a.w5logic(8,1): error W5L1001: An invariant is not supported yet.", Format(result));
+        AreEqual("a.w5logic(9,5): warning W5L1902: A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it.",
+            Format(result));
     }
 
     [TestMethod]

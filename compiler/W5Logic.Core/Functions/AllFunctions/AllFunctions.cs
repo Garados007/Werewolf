@@ -1529,6 +1529,7 @@ internal sealed class Flatten : ICallFunction, IPipedFunction
         foreach (var arg in Args)
             if (arg.Name is not null)
                 context.Diagnostics.Error(DiagnosticCodes.Call, arg.Name, $"Argument is not allowed to have a name");
+        CheckNested(name, context, Args[0].PreType);
         return Args[0].PreType.RemoveCollection().EnforceCollection();
     }
 
@@ -1539,7 +1540,16 @@ internal sealed class Flatten : ICallFunction, IPipedFunction
             context.Diagnostics.Error(DiagnosticCodes.Call, name, "No arguments expected");
             return Binding.ValueType.Void;
         }
+        CheckNested(name, context, consumedType);
         return consumedType.RemoveCollection().EnforceCollection();
+    }
+
+    /// <summary>Only a collection of collections can be flattened.</summary>
+    private static void CheckNested(Identifier name, Context context, Binding.Type type)
+    {
+        if (type.CollectionDepth < 2 && !type.HasFlag(Binding.ValueType.Void))
+            context.Diagnostics.Error(DiagnosticCodes.Type, name,
+                $"`flatten` needs a collection of collections, e.g. `flatten({{ {{1}}, {{2}} }})`. (returned: {type})");
     }
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)

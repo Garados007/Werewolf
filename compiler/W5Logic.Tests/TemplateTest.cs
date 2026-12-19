@@ -153,7 +153,7 @@ public class TemplateTest
                     add($this, label L, n = length(@character | #marked() | filter($b, $b)));
                     add($this, label L, n = length({ 1, 2 } | #plus(length(@character)) | #plus(1)));
                     // built-in pipes before and after
-                    add($this, label L, n = length(@character | has(label M) | #marked() | flatten()));
+                    add($this, label L, n = length(@character | has(label M) | #marked() | filter($b, !$b)));
                     // a single value is a call
                     add($this, label L, n = if #marked($this) { 1 } else { 0 });
                     // a statement: the loop of the statements
@@ -296,6 +296,8 @@ public class TemplateTest
         var names = methods.Split('\n')
             .Where(x => x.StartsWith("- `$", StringComparison.Ordinal))
             .Select(x => x[3..x.IndexOf('`', 3)])
+            // only an invariant has its variables, and only there they are reserved
+            .Where(x => !Validator.InvariantVariables.Any(v => v.Name == x))
             .Distinct()
             .Order(StringComparer.Ordinal);
         AreEqual(string.Join(" ", names), string.Join(" ", names.Where(Validator.ImplicitVariables.Contains)));

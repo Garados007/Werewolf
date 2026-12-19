@@ -49,7 +49,6 @@ public partial class CompilationTest
     }
 
     [TestMethod]
-    [DataRow("invariant i { true }", 1, "An invariant")]
     [DataRow("#if (true) option O; #end", 1, "`#if` around declarations")]
     [DataRow("label L { target { } }", 11, "An empty label target")]
     public void ReportsUnsupportedDeclarations(string declaration, int column, string what)
@@ -272,6 +271,67 @@ public partial class CompilationTest
         AreEqual("", Format(result));
         CSharpCheck.Compiles(result.Code[0].Text);
         StringAssert.Contains(result.Code[0].Text, "System.Linq.Enumerable.Contains(game.EnabledCharacters");
+    }
+
+    [TestMethod]
+    public void AnUnequalComparisonWithATypeIsNegated()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            option O;
+            character C { func view { if $viewer != character C && $this == character C { character C } else { character C } } }
+            voting V {
+                func voting_option { @character }
+                func choice {
+                    if $choice != option O { notify NotO; }
+                    if option O == $choice { notify O; }
+                }
+                func empty { }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code[0].Text;
+        CSharpCheck.Compiles(code);
+        StringAssert.Contains(code, "@viewer is not Character_C");
+        StringAssert.Contains(code, "@choice is not Option_O");
+        StringAssert.Contains(code, "@choice is Option_O");
+    }
+
+    [TestMethod]
+    public void AnOptionComparesWithACharacter()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            option O;
+            character C { }
+            voting V {
+                func voting_option { @character }
+                func choice {
+                    if let $c = $character {
+                        if $choice == $c { notify Same; }
+                        if $c != $choice { notify Other; }
+                    }
+                    if $choice == option O { notify O; }
+                    if $choice != option O { notify NotO; }
+                }
+                func empty { }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(code, "Werewolf.Theme.Tools.IsOptionOf(@choice, @c)");
+        StringAssert.Contains(code, "!Werewolf.Theme.Tools.IsOptionOf(@choice, @c)");
+        StringAssert.Contains(code, "@choice is Option_O)");
+        StringAssert.Contains(code, "@choice is not Option_O)");
+        CSharpCheck.Compiles(code);
+    }
+
+    [TestMethod]
+    public void FlattenNeedsACollectionOfCollections()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            label L { target { character } }
+            character C { func create { flatten(1); add($this, label L); } }
+            """));
+        StringAssert.Contains(Format(result), "a.w5logic(8,29): error W5L1201: `flatten` needs a collection of collections");
     }
 
     [TestMethod]
