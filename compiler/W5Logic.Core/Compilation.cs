@@ -229,14 +229,16 @@ public static class Compilation
         if (diagnostics.HasErrors)
             return null;
 
-        var text = WriteModes(options, runs.Select(x => (x.Mode, x.Program)).ToList(), diagnostics);
+        // the code and the info of a mode have the same elements
+        var usages = runs.Select(x => ModeUsage.Of(x.Program, x.Mode)).ToList();
+        var text = WriteModes(options, [.. runs.Select((x, i) => (x.Mode, x.Program, usages[i]))], diagnostics);
         if (diagnostics.HasErrors)
             return null;
         if (options.EmitCode)
             code.Add(new GeneratedFile(CodeFileName, text));
         var info = InfoBuilder.Union([.. runs.Select(x => x.Info)]);
-        foreach (var (mode, program, modeInfo) in runs)
-            info.RealModes.Add(mode.Name.Text, InfoBuilder.Usage(program, mode, modeInfo));
+        for (var i = 0; i < runs.Count; i++)
+            info.RealModes.Add(runs[i].Mode.Name.Text, InfoBuilder.Usage(usages[i], runs[i].Info));
         return info;
     }
 
@@ -321,30 +323,31 @@ public static class Compilation
 
     /// <summary>
     /// The code of the real modes: the mode classes in the namespace of the group, the classes of
-    /// the other elements of each mode in the namespace <c>&lt;group namespace&gt;.&lt;Mode&gt;</c>.
-    /// A mode whose name can't be such a namespace is reported (<see cref="DiagnosticCodes.ModeName"/>).
+    /// the elements each mode uses (<see cref="ModeUsage"/>) in the namespace
+    /// <c>&lt;group namespace&gt;.&lt;Mode&gt;</c>. A mode whose name can't be such a namespace is
+    /// reported (<see cref="DiagnosticCodes.ModeName"/>).
     /// </summary>
     private static string WriteModes(
         CompileOptions options,
-        List<(Binding.ModeSymbol Mode, Binding.BoundProgram Program)> runs,
+        List<(Binding.ModeSymbol Mode, Binding.BoundProgram Program, ModeUsage Usage)> runs,
         DiagnosticBag diagnostics)
     {
         var modeClasses = new Output(options.LineDirectives);
         var unqualified = new Output();
-        foreach (var (mode, program) in runs)
+        foreach (var (mode, program, usage) in runs)
         {
             // fully qualified: a member, parameter or local of the mode class can have the name
             // of a mode
             var qualifier = options.Namespace is null
                 ? $"global::{mode.Name.Text}."
                 : $"global::{options.Namespace}.{mode.Name.Text}.";
-            new Emitter(program).WriteMode(modeClasses, mode, qualifier);
-            new Emitter(program).WriteMode(unqualified, mode, "");
+            new Emitter(program, usage).WriteMode(modeClasses, mode, qualifier);
+            new Emitter(program, usage).WriteMode(unqualified, mode, "");
         }
         var elements = runs.Select(x =>
         {
             var output = new Output(options.LineDirectives);
-            new Emitter(x.Program).WriteElements(output);
+            new Emitter(x.Program, x.Usage).WriteElements(output);
             return output.ToString();
         }).ToList();
 
@@ -354,7 +357,7 @@ public static class Compilation
         foreach (var text in elements)
             names.UnionWith(CSharpNames.Identifiers(text));
         names.UnionWith(runs.Select(x => $"Mode_{x.Mode.Name.Text}"));
-        foreach (var (mode, _) in runs)
+        foreach (var (mode, _, _) in runs)
         {
             var name = mode.Name;
             if (CSharpNames.IsKeyword(name.Text))

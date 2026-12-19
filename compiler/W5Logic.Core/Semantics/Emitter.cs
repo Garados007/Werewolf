@@ -6,12 +6,15 @@ namespace W5Logic;
 /// <summary>
 /// Writes the C# code of the elements. Reads the bound tree with its types (after the
 /// <see cref="Validator"/>) and the resolved inheritance (<see cref="Binder.ResolveInheritance"/>).
+/// With a <see cref="ModeUsage"/> (the program of a real mode) only the elements the mode uses get
+/// a class, otherwise every concrete element.
 /// </summary>
-internal sealed class Emitter(BoundProgram program)
+internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
 {
-    private Dictionary<string, PhaseSymbol> Phases => program.Phases;
-
-    private Dictionary<string, EventSymbol> Events => program.Events;
+    /// <summary>The elements that get a class.</summary>
+    private IEnumerable<KeyValuePair<string, T>> Written<T>(Dictionary<string, T> table)
+        where T : Symbol
+        => table.Where(x => !x.Value.IsAbstract && (usage is null || usage.Uses(x.Value)));
 
     /// <summary>
     /// The code of a group without real modes: all elements in <paramref name="namespace"/>.
@@ -27,36 +30,27 @@ internal sealed class Emitter(BoundProgram program)
         WriteElements(output);
     }
 
-    /// <summary>The classes of all elements except the modes.</summary>
+    /// <summary>The classes of the elements except the modes.</summary>
     public void WriteElements(Output output)
     {
-        foreach (var (_, phase) in program.Phases)
-            if (!phase.IsAbstract)
-                Write(output, phase);
-        foreach (var (_, scene) in program.Scenes)
-            if (!scene.IsAbstract)
-                Write(output, scene);
-        foreach (var (_, label) in program.Labels)
-            if (!label.IsAbstract)
-                Write(output, label);
-        foreach (var (_, character) in program.Characters)
-            if (!character.IsAbstract)
-                Write(output, character);
-        foreach (var (_, voting) in program.Votings)
-            if (!voting.IsAbstract)
-                Write(output, voting);
-        foreach (var (_, option) in program.Options)
-            if (!option.IsAbstract)
-                Write(output, option);
-        foreach (var (_, win) in program.Wins)
-            if (!win.IsAbstract)
-                Write(output, win);
-        foreach (var (_, sequence) in program.Sequences)
-            if (!sequence.IsAbstract)
-                Write(output, sequence);
-        foreach (var (_, @event) in program.Events)
-            if (!@event.IsAbstract)
-                Write(output, @event);
+        foreach (var (_, phase) in Written(program.Phases))
+            Write(output, phase);
+        foreach (var (_, scene) in Written(program.Scenes))
+            Write(output, scene);
+        foreach (var (_, label) in Written(program.Labels))
+            Write(output, label);
+        foreach (var (_, character) in Written(program.Characters))
+            Write(output, character);
+        foreach (var (_, voting) in Written(program.Votings))
+            Write(output, voting);
+        foreach (var (_, option) in Written(program.Options))
+            Write(output, option);
+        foreach (var (_, win) in Written(program.Wins))
+            Write(output, win);
+        foreach (var (_, sequence) in Written(program.Sequences))
+            Write(output, sequence);
+        foreach (var (_, @event) in Written(program.Events))
+            Write(output, @event);
         if (program.Invariants.Count > 0)
             WriteInvariants(output);
     }
@@ -140,7 +134,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine("public override Phase? GetStartPhase(GameRoom game)");
         output.WriteBlockBegin();
         output.WriteLine("var phases = new List<Phase>();");
-        foreach (var (phase, _) in Phases.Where(x => !x.Value.IsAbstract))
+        foreach (var (phase, _) in Written(program.Phases))
         {
             output.WriteLine($"if ({qualifier}Phase_{phase}.IsStartPhase(game))");
             output.Push();
@@ -166,7 +160,7 @@ internal sealed class Emitter(BoundProgram program)
         output.WriteLine();
 
         output.Write("private static readonly Type[] events = ");
-        output.WriteCommaSeparatedList("{", Events.Where(x => !x.Value.IsAbstract).Select(x => $"typeof({qualifier}Event_{x.Key})"), "}");
+        output.WriteCommaSeparatedList("{", Written(program.Events).Select(x => $"typeof({qualifier}Event_{x.Key})"), "}");
         output.WriteLine(";");
         output.WriteLine();
         output.WriteLine("public override ReadOnlySpan<Type> GetEvents()");

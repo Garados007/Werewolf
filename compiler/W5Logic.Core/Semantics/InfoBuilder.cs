@@ -131,92 +131,23 @@ internal static class InfoBuilder
     }
 
     /// <summary>
-    /// The elements the real mode <paramref name="mode"/> uses, from its program
-    /// (<paramref name="info"/> is <see cref="Build"/> of it): its characters and wins, every
-    /// phase with its scenes and every event (the engine picks them), and what the code of the
-    /// used elements names (typed names, <c>spawn</c>, <c>notify</c>), until nothing new is found.
+    /// The elements of <paramref name="info"/> (<see cref="Build"/> of the program of a real
+    /// mode) that the mode uses (<paramref name="usage"/>).
     /// </summary>
-    public static ModeInfo Usage(BoundProgram program, ModeSymbol mode, Info info)
-    {
-        var used = new HashSet<(SymbolKind Kind, string Name)>();
-        var notifications = new HashSet<string>(StringComparer.Ordinal);
-        var pending = new Queue<Symbol>();
-        void Use(SymbolKind kind, string name)
+    public static ModeInfo Usage(ModeUsage usage, Info info)
+        => new()
         {
-            if (program.Table(kind).TryGetValue(name, out var symbol) && !symbol.IsAbstract && used.Add((kind, name)))
-                pending.Enqueue(symbol.Merged());
-        }
-        var resolved = mode.Merged();
-        foreach (var character in resolved.Characters)
-            Use(SymbolKind.Character, character.Text);
-        foreach (var win in resolved.Wins)
-            Use(SymbolKind.Win, win.Text);
-        foreach (var kind in new[] { SymbolKind.Phase, SymbolKind.Scene, SymbolKind.Event })
-            foreach (var name in program.Table(kind).Keys)
-                Use(kind, name);
-        while (pending.Count > 0)
-        {
-            var symbol = pending.Dequeue();
-            foreach (var node in Blocks(symbol).SelectMany(x => x.GetAll(_ => true)))
-            {
-                switch (node)
-                {
-                    case BoundTypedName x when x.Type != NameType.Mode:
-                        Use(Kind(x.Type), x.Name.Text);
-                        break;
-                    case BoundSpawnVoting x:
-                        Use(SymbolKind.Voting, x.Name.Text);
-                        break;
-                    case BoundSpawnSequence x:
-                        Use(SymbolKind.Sequence, x.Name.Text);
-                        break;
-                    case BoundNotify { Sequence: { } sequence }:
-                        Use(SymbolKind.Sequence, sequence.Text);
-                        break;
-                    case BoundNotifyCharacters x:
-                        _ = notifications.Add(x.Name.Text);
-                        break;
-                }
-            }
-        }
-        bool Uses(SymbolKind kind, string name) => used.Contains((kind, name));
-        return new ModeInfo
-        {
-            Phases = [.. info.Phases.Where(x => Uses(SymbolKind.Phase, x))],
-            Scenes = [.. info.Scenes.Where(x => Uses(SymbolKind.Scene, x))],
-            Labels = Filter(info.Labels, x => Uses(SymbolKind.Label, x)),
-            Characters = [.. info.Characters.Where(x => Uses(SymbolKind.Character, x))],
-            Votings = Filter(info.Votings, x => Uses(SymbolKind.Voting, x)),
-            Options = [.. info.Options.Where(x => Uses(SymbolKind.Option, x))],
-            Sequences = Filter(info.Sequences, x => Uses(SymbolKind.Sequence, x)),
-            Events = [.. info.Events.Where(x => Uses(SymbolKind.Event, x))],
-            PlayerNotification = [.. info.PlayerNotification.Where(notifications.Contains)],
+            Phases = [.. info.Phases.Where(x => usage.Uses(SymbolKind.Phase, x))],
+            Scenes = [.. info.Scenes.Where(x => usage.Uses(SymbolKind.Scene, x))],
+            Labels = Filter(info.Labels, x => usage.Uses(SymbolKind.Label, x)),
+            Characters = [.. info.Characters.Where(x => usage.Uses(SymbolKind.Character, x))],
+            Votings = Filter(info.Votings, x => usage.Uses(SymbolKind.Voting, x)),
+            Options = [.. info.Options.Where(x => usage.Uses(SymbolKind.Option, x))],
+            Sequences = Filter(info.Sequences, x => usage.Uses(SymbolKind.Sequence, x)),
+            Events = [.. info.Events.Where(x => usage.Uses(SymbolKind.Event, x))],
+            PlayerNotification = [.. info.PlayerNotification.Where(usage.Notifications.Contains)],
         };
-    }
 
     private static Dictionary<string, T> Filter<T>(Dictionary<string, T> dict, Func<string, bool> keep)
         => dict.Where(x => keep(x.Key)).ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
-
-    private static IEnumerable<BoundBlock> Blocks(Symbol symbol) => symbol switch
-    {
-        EventSymbol x => x.Funcs.Select(y => y.Body).Concat(x.Targets.SelectMany(y => y.Steps.Select(z => z.Body))),
-        CodeSymbol x => x.Funcs.Select(y => y.Body),
-        SequenceSymbol x => x.Steps.Select(y => y.Body),
-        _ => [],
-    };
-
-    private static SymbolKind Kind(NameType type) => type switch
-    {
-        NameType.Mode => SymbolKind.Mode,
-        NameType.Character => SymbolKind.Character,
-        NameType.Win => SymbolKind.Win,
-        NameType.Phase => SymbolKind.Phase,
-        NameType.Scene => SymbolKind.Scene,
-        NameType.Voting => SymbolKind.Voting,
-        NameType.Sequence => SymbolKind.Sequence,
-        NameType.Event => SymbolKind.Event,
-        NameType.Option => SymbolKind.Option,
-        NameType.Label => SymbolKind.Label,
-        _ => throw new InvalidOperationException($"Unexpected type {type}"),
-    };
 }

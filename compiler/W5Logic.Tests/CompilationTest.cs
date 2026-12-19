@@ -540,6 +540,8 @@ public partial class CompilationTest
             win W : W0 { }
             abstract sequence S0 { step a { notify x; } auto step b { } }
             sequence S : S0 { step b { notify y; } step c { } }
+            // the mode uses the sequence
+            scene R { phase P; func start { for let $c = @character { spawn sequence S($c); } } }
             abstract event E0 {
                 func enable { true }
                 func finished { true }

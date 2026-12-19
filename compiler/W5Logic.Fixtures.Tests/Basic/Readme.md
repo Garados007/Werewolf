@@ -16,8 +16,9 @@ Each group tests a specific part of the `w5logic` language and the core systems.
   its arguments, and `#if` in an invariant.
 - `LabelVisibility`: Checks if the visibility settings of label works.
 - `RandomStuff`: Checks any rng related functions
-- `RealModes`: Two real modes in one group: a class set per mode and `#if` on the
-  facts of a mode (its base, characters and flags), resolved at compile time.
+- `RealModes`: Two real modes in one group: a class set per mode with only the
+  classes the mode uses, and `#if` on the facts of a mode (its base, characters
+  and flags), resolved at compile time.
 - `SimpleGeneration`: Check if code generation works at all and we get usuable
   output.
 - `Templates`: Checks template functions: inlined calls in expressions, pipes

@@ -299,6 +299,67 @@ public class ModeConditionTest
         AreEqual("S", string.Join(" ", b.Scenes));
     }
 
+    [TestMethod]
+    public void EachModeHasOnlyTheClassesItUses()
+    {
+        var result = Compile(Scene("""
+            #if (character C)
+                spawn voting V;
+            #end
+            """) + """
+            character C { }
+            character D { }
+            option O;
+            option Unused;
+            label L { target { character } }
+            voting V {
+                target all;
+                func voting_option { { option O } }
+                func choice { for let $c = @character { add($c, label L); } }
+                func empty { }
+            }
+            win W { func check { false } }
+            win NoMode { func check { false } }
+            mode A { character { C } win { W } }
+            mode B { character { D } }
+            """);
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        CSharpCheck.Compiles(code);
+        static List<string> Classes(string code)
+            => [.. code.Split('\n')
+                .Where(x => x.StartsWith("public ", StringComparison.Ordinal) && x.Contains(" class ", StringComparison.Ordinal))
+                .Select(x => x.Split(' ').SkipWhile(y => y != "class").ElementAt(1))
+                .Order(StringComparer.Ordinal)];
+        // the phases and scenes of the group, the characters and wins of the mode, and what
+        // their code names: A spawns the voting, which names the option and the label
+        AreEqual("Character_C Label_L Option_O Phase_P Scene_S Voting_V Win_W", string.Join(" ", Classes(ModeCode(code, "A"))));
+        AreEqual("Character_D Phase_P Scene_S", string.Join(" ", Classes(ModeCode(code, "B"))));
+        // the info lists the same elements
+        var a = result.Info!.RealModes["A"];
+        AreEqual("C L O V", string.Join(" ", a.Characters.Concat(a.Labels.Keys).Concat(a.Options).Concat(a.Votings.Keys)));
+        var b = result.Info.RealModes["B"];
+        AreEqual("D", string.Join(" ", b.Characters.Concat(b.Labels.Keys).Concat(b.Options).Concat(b.Votings.Keys)));
+    }
+
+    [TestMethod]
+    public void AModeUsesWhatItsInvariantsName()
+    {
+        var result = Compile(Phase + """
+            label L { target { character } }
+            label Unused { target { character } }
+            invariant I {
+                for let $c = @all_character | has(label L) {
+                    assert(false, "has L", character = $c);
+                }
+            }
+            mode A { }
+            """);
+        AreEqual("", Format(result));
+        AreEqual("L Unused", string.Join(" ", result.Info!.Labels.Keys));
+        AreEqual("L", string.Join(" ", result.Info.RealModes["A"].Labels.Keys));
+    }
+
     /// <summary>The error and its place: the text <paramref name="at"/> in the source.</summary>
     [TestMethod]
     [DataRow("character X", "X", "W5L1105", "`#if` tests the character `X`, but there is no character `X`.")]

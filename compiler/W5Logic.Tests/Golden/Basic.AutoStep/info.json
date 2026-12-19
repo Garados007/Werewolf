@@ -18,6 +18,7 @@
     }
   },
   "Scenes": [
+    "Disabled",
     "Scene"
   ],
   "Phases": [
@@ -40,8 +41,22 @@
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
-      "Labels": {},
+      "Labels": {
+        "First": {
+          "Target": "Character"
+        },
+        "Fourth": {
+          "Target": "Character"
+        },
+        "Second": {
+          "Target": "Character"
+        },
+        "Third": {
+          "Target": "Character"
+        }
+      },
       "Scenes": [
+        "Disabled",
         "Scene"
       ],
       "Phases": [
@@ -50,7 +65,14 @@
       "Characters": [
         "User"
       ],
-      "Sequences": {},
+      "Sequences": {
+        "Mixed": {
+          "Steps": [
+            "first",
+            "third"
+          ]
+        }
+      },
       "Votings": {},
       "Options": [],
       "Events": []
