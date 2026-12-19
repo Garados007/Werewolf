@@ -28,9 +28,9 @@ public sealed class Info
 
     /// <summary>
     /// The elements each real mode uses, by the name of the mode: what its game can reach from
-    /// the mode (its characters and wins, the phases with their scenes, the events) and what the
-    /// code of these elements names, with the <c>#if</c> resolved for the mode. Empty for a group
-    /// without real modes.
+    /// the mode (its characters and wins, the phases with their scenes, the events, the
+    /// invariants) and what the code of these elements names, with the <c>#if</c> resolved for the
+    /// mode. Empty for a group without real modes.
     /// </summary>
     public Dictionary<string, ModeInfo> RealModes { get; set; } = [];
 

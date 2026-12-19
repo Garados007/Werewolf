@@ -299,6 +299,24 @@ public class ModeConditionTest
         AreEqual("S", string.Join(" ", b.Scenes));
     }
 
+    [TestMethod]
+    public void AModeUsesWhatItsInvariantsName()
+    {
+        var result = Compile(Phase + """
+            label L { target { character } }
+            label Unused { target { character } }
+            invariant I {
+                for let $c = @all_character | has(label L) {
+                    assert(false, "has L", character = $c);
+                }
+            }
+            mode A { }
+            """);
+        AreEqual("", Format(result));
+        AreEqual("L Unused", string.Join(" ", result.Info!.Labels.Keys));
+        AreEqual("L", string.Join(" ", result.Info.RealModes["A"].Labels.Keys));
+    }
+
     /// <summary>The error and its place: the text <paramref name="at"/> in the source.</summary>
     [TestMethod]
     [DataRow("character X", "X", "W5L1105", "`#if` tests the character `X`, but there is no character `X`.")]

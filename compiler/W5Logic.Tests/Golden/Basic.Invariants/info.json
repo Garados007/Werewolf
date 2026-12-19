@@ -49,6 +49,12 @@
     "Main": {
       "PlayerNotification": [],
       "Labels": {
+        "Crash": {
+          "Target": "Character"
+        },
+        "Debug": {
+          "Target": "Character"
+        },
         "Leader": {
           "Target": "Character"
         },
@@ -87,6 +93,12 @@
     "Lite": {
       "PlayerNotification": [],
       "Labels": {
+        "Crash": {
+          "Target": "Character"
+        },
+        "Debug": {
+          "Target": "Character"
+        },
         "Leader": {
           "Target": "Character"
         },

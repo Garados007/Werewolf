@@ -236,7 +236,7 @@ public static class Compilation
             code.Add(new GeneratedFile(CodeFileName, text));
         var info = InfoBuilder.Union([.. runs.Select(x => x.Info)]);
         foreach (var (mode, program, modeInfo) in runs)
-            info.RealModes.Add(mode.Name.Text, InfoBuilder.Usage(program, mode, modeInfo));
+            info.RealModes.Add(mode.Name.Text, InfoBuilder.Usage(ModeUsage.Of(program, mode), modeInfo));
         return info;
     }
 
