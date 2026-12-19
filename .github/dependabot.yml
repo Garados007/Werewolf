@@ -35,6 +35,11 @@ updates:
     schedule:
       interval: "weekly"
     groups:
+      # The compiler projects reference each other and must use the same Roslyn version, so all its
+      # updates (also major ones) come as one PR. The source generator only loads in a compiler that is
+      # at least this version: don't go above the Roslyn version of the SDK in global.json.
+      roslyn:
+        patterns: ["Microsoft.CodeAnalysis*"]
       nuget:
         update-types: ["minor", "patch"]
 
