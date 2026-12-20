@@ -21,6 +21,10 @@ label ProtectedByHealer {
         }
     }
 }
+/// Each night before the werewolves: every living [character Healer] protects one player
+/// ([voting HealerProtection]).
+///
+/// The scene is skipped when the villagers have lost their powers. Only healers write in its chat.
 scene Healer {
     phase Night;
     before { OracleView, Werewolf }

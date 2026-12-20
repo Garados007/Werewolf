@@ -17,6 +17,9 @@ template func reveal_idiot($idiot) {
     }
 }
 
+/// Each day after the major election: the village votes which player dies ([voting DailyVoting]).
+///
+/// If the [character ScapeGoat] allowed nobody to vote, this day has no vote.
 scene DailyVote {
     phase Day;
     after { Major }

@@ -7,6 +7,10 @@ character Oracle {
     // to dead players as the room options allow.
     func view { character Unknown }
 }
+/// Each night before the werewolves: every living [character Oracle] looks at one player's role
+/// ([voting OracleView]).
+///
+/// The scene is skipped when the villagers have lost their powers. Only oracles write in its chat.
 scene OracleView {
     phase Night;
     after { Healer }

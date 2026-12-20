@@ -12,6 +12,10 @@ character TwoSisters {
         }
     }
 }
+/// Each night after the [scene Flutist]: the [character TwoSisters] wake up and talk in their chat
+/// ([voting TwoSisters]).
+///
+/// The scene is skipped when the villagers have lost their powers.
 scene TwoSisters {
     phase Night;
     after { Werewolf, Flutist }

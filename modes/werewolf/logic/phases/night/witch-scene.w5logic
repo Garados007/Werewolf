@@ -1,3 +1,8 @@
+/// Each night after the werewolves: every living [character Witch] may use her potions.
+///
+/// A witch with the heal potion may save the werewolves' victim ([voting Witch_HealPotion]); a witch
+/// with the death potion may kill a player ([voting Witch_DeathPotion]). The scene is skipped
+/// when the villagers have lost their powers. Only witches write in its chat.
 scene Witch {
     phase Night;
     after { Werewolf }

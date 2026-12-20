@@ -1,3 +1,10 @@
+/// Each morning: the victims of the werewolves and of the witches die, unless something saved them.
+///
+/// A victim of the werewolves ([label WerewolfSelectedTarget]) is saved by the protection of a living
+/// [character Healer] while the villagers have their powers, by a heal potion
+/// ([label HealPotionTarget]), or else by the extra life of the [character OldMan]. All players who
+/// die tonight are announced together; then the werewolves' victims and the witches' victims
+/// ([label WitchSelectedTarget]) get the [label Killed] label.
 scene NightKills {
     phase Morning;
     func enable { true }

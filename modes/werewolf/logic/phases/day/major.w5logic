@@ -1,3 +1,7 @@
+/// Each day without a major: the village elects one ([voting MajorSelection]).
+///
+/// The scene is skipped while a living player is the [label Major] and after the title was lost for
+/// good ([label MajorLost]).
 scene Major {
     phase Day;
     func enable { true }

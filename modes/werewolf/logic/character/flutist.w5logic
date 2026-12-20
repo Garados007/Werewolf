@@ -28,6 +28,10 @@ label EnchantedByFlutist {
         }
     }
 }
+/// Each night after the [scene Witch]: every living [character Flutist] enchants one player
+/// ([voting FlutistSelection]).
+///
+/// Only flutists write in the chat of this scene.
 scene Flutist {
     phase Night;
     after { Witch }

@@ -12,6 +12,9 @@ character Angel {
 label AngelRight {
     target { character }
 }
+/// Each morning after the night kills: the living angels lose their [label AngelRight].
+///
+/// So from the first morning on, an [character Angel] can no longer win by dying.
 scene AngelReset {
     phase Morning;
     after { NightKills }

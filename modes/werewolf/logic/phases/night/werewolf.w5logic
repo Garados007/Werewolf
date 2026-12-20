@@ -1,3 +1,7 @@
+/// Each night: the werewolves choose their victim ([voting Werewolf_SelectTarget]).
+///
+/// At the same time every [character Girl] may spy on them ([voting GirlSpy]). Only werewolves write
+/// in the chat of this scene.
 scene Werewolf {
     phase Night;
     after { OracleView }

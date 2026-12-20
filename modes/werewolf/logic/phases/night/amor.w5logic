@@ -1,3 +1,7 @@
+/// The first night of the game: every [character Amor] chooses two lovers ([voting AmorSelection]).
+///
+/// The scene runs while a living Amor still has the [label AmorVoteRight] and the villagers have their
+/// powers. Only Amors write in its chat.
 scene Amor {
     phase Night;
     before { Werewolf, Healer }

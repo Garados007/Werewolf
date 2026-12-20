@@ -12,6 +12,10 @@ character ThreeBrothers {
         }
     }
 }
+/// Each night after the [scene TwoSisters]: the [character ThreeBrothers] wake up and talk in their
+/// chat ([voting ThreeBrothers]).
+///
+/// The scene is skipped when the villagers have lost their powers.
 scene ThreeBrothers {
     phase Night;
     after { Werewolf }
