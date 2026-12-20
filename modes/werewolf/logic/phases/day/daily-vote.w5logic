@@ -40,10 +40,21 @@ scene DailyVote {
         }
     }
 }
+/// Marks the player the village voted out today; they die in the afternoon ([scene DayKills]).
 label DailyVictim {
     target { character }
     func view { false }
 }
+/// The village votes which player dies today ([label DailyVictim]).
+///
+/// A revealed [character Idiot] can't vote, and with [label HasRestrictedVoteRights] only the players
+/// the [character ScapeGoat] chose vote. As long as no [character OldMan] was killed, an Idiot who
+/// is voted out is revealed instead ([label IdiotShowToVillage]) and a revealed Idiot can't be voted
+/// out; after that an Idiot dies like everybody else.
+///
+/// A tie kills a living [character ScapeGoat]; without one the [label Major] decides
+/// ([voting DailyVotingByMajor]) if they may vote today, else the vote is repeated with the tied
+/// players.
 voting DailyVoting {
     func voting_option {
         if empty(@all_character | has_character(character OldMan) | has(label Killed)) {
@@ -104,6 +115,10 @@ voting DailyVoting {
         #end_vote_restriction();
     }
 }
+/// The [label Major] decides a tied daily vote between the tied players.
+///
+/// Everybody sees the voting. The chosen player dies in the afternoon, or is revealed if they are an
+/// unrevealed [character Idiot] (see [voting DailyVoting]); without a choice nobody dies today.
 voting DailyVotingByMajor {
     func can_vote {
         has($voter, label Major)

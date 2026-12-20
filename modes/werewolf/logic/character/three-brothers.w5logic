@@ -33,7 +33,11 @@ scene ThreeBrothers {
         spawn voting ThreeBrothers;
     }
 }
+/// The only option of a voting that just keeps a secret chat open ([voting TwoSisters],
+/// [voting ThreeBrothers]).
 option Continue;
+/// Keeps the [scene ThreeBrothers] open so the [character ThreeBrothers] can talk: its only option
+/// [option Continue] has no effect. Only the brothers see the voting.
 voting ThreeBrothers {
     func voting_option {
         { option Continue }

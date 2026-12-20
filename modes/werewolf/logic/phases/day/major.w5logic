@@ -13,14 +13,23 @@ scene Major {
         spawn voting MajorSelection;
     }
 }
+/// The major of the village: they break a tie in the daily vote ([voting DailyVotingByMajor]).
+///
+/// When the major dies, they pass the title on ([sequence MajorInheritance]).
 label Major {
     target { character }
     func view { true }
 }
-// The major was a revealed idiot: the title is lost for good.
+/// The title of the major is lost for good: no major is elected any more ([scene Major]).
+///
+/// The game gets it when the village reveals an [character Idiot] who was the major.
 label MajorLost {
     target { mode }
 }
+/// The village elects the [label Major]; a tie repeats the vote with the tied players.
+///
+/// A revealed [character Idiot] can neither vote nor be elected. Without a result the day has no
+/// major and the next day elects again.
 voting MajorSelection {
     func voting_option {
         @character
@@ -43,6 +52,10 @@ voting MajorSelection {
     func empty { }
 }
 
+/// A dying major passes the title on ([voting InheritMajor]); then they lose it.
+///
+/// If no other living player who isn't dying and isn't a revealed [character Idiot] is left, the
+/// title just ends and the next day elects a new major.
 sequence MajorInheritance {
     step vote {
         // Nobody can inherit it if everyone else dies right now as well or is a revealed idiot. Then the
@@ -57,6 +70,10 @@ sequence MajorInheritance {
         remove($target, label Major);
     }
 }
+/// The dying major chooses who inherits the [label Major] title.
+///
+/// The options are the living players who aren't dying and aren't a revealed [character Idiot].
+/// Everybody sees the voting. Without a result, the next day elects a new major.
 voting InheritMajor {
     func voting_option {
         // characters that die right now and a revealed idiot can't inherit

@@ -5,10 +5,12 @@
 character Flutist {
     func view { character Unknown }
 }
+/// Marks a player enchanted by a [character Flutist].
 label EnchantedByFlutist {
     target { character }
+    /// The Flutist who enchanted the player.
     with character flutist;
-    // the flutist and the players enchanted by the same flutist know
+    /// Only the Flutist and the players enchanted by the same Flutist see the label.
     func view {
         if let $view = $viewer {
             if let $flutist = get_with($this, label EnchantedByFlutist, flutist) {
@@ -49,6 +51,11 @@ scene Flutist {
         spawn voting FlutistSelection;
     }
 }
+/// One voting per living [character Flutist]: they choose a player to enchant
+/// ([label EnchantedByFlutist]).
+///
+/// The options are the living players other than the Flutist who aren't enchanted by them yet. Only
+/// the Flutist sees the voting.
 voting FlutistSelection {
     target each;
     func targets {
@@ -84,6 +91,7 @@ voting FlutistSelection {
     // nobody gets enchanted this night
     func empty { }
 }
+/// A [character Flutist] wins alone when every other living player is enchanted by them.
 win FlutistWin {
     func has_one {
         // a flutist wins if all remaining player have the respective EnchantedByFlutist label or is

@@ -12,7 +12,7 @@ character Witch {
     // Nobody else sees the role, also not another witch: several witches act independently.
     func view { character Unknown }
 }
-// The potions of a witch: only the witch herself sees them.
+/// A potion that a [character Witch] still has; only the Witch who has it sees it.
 abstract label WitchPotion {
     func view {
         if let $target = $viewer {
@@ -22,12 +22,16 @@ abstract label WitchPotion {
         }
     }
 }
+/// The [character Witch] still has the heal potion ([voting Witch_HealPotion]).
 label HasHealPotion : WitchPotion {target { character }}
+/// The [character Witch] still has the death potion ([voting Witch_DeathPotion]).
 label HasDeathPotion : WitchPotion {target { character }}
+/// Marks the werewolves' victim whom a [character Witch] saves tonight ([scene NightKills]).
 label HealPotionTarget {
     target { character }
+    /// The Witch who used the heal potion.
     with character witch;
-    // only the witch who used the potion knows
+    /// Only the Witch who used the potion sees the label.
     func view {
         if let $view = $viewer {
             if let $witch = get_with($this, label HealPotionTarget, witch) {

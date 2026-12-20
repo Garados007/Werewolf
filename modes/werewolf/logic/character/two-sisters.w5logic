@@ -34,6 +34,8 @@ scene TwoSisters {
         spawn voting TwoSisters;
     }
 }
+/// Keeps the [scene TwoSisters] open so the [character TwoSisters] can talk: its only option
+/// [option Continue] has no effect. Only the sisters see the voting.
 voting TwoSisters {
     func voting_option {
         { option Continue }

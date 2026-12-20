@@ -9,6 +9,7 @@ character Angel {
     }
     func view { character Unknown }
 }
+/// The right of an [character Angel] to win by dying; [scene AngelReset] takes it on the first morning.
 label AngelRight {
     target { character }
 }
@@ -30,6 +31,7 @@ scene AngelReset {
         }
     }
 }
+/// An [character Angel] who died while they still had the [label AngelRight] wins alone.
 win AngelWon {
     func has_one {
         @all_character

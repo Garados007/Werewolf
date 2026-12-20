@@ -12,6 +12,10 @@ character Idiot {
         }
     }
 }
+/// Marks an [character Idiot] whom the village voted out and spared: everybody sees their role.
+///
+/// The revealed Idiot can't vote in the [voting DailyVoting] or for the major, and can't become or
+/// inherit the [label Major].
 label IdiotShowToVillage {
     target { character }
 }

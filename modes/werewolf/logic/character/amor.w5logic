@@ -10,13 +10,16 @@ character Amor {
     // Nobody else sees the role, also not another Amor: several of them act independently.
     func view { character Unknown }
 }
+/// An [character Amor] who still has to choose the lovers; the [scene Amor] runs while one has it.
 label AmorVoteRight {
     target { character }
 }
-// The label that is attached to each lover
+/// Marks a lover chosen by an [character Amor].
 label LovedOne {
     target { character }
+    /// The Amor who chose this lover.
     with character amor;
+    /// Only the lover and their Amor see the label.
     func view {
         if let $target = $viewer {
             if let $amor = get_with($this, label LovedOne, amor) {
@@ -29,11 +32,18 @@ label LovedOne {
         }
     }
 }
-// The label that is attached to the crush of the lover
+/// Links a lover to their partner: if this lover dies, the `partner` dies of grief.
+///
+/// Each lover carries this label once, naming the other lover. See [label Killed] for the rules of
+/// dying of grief.
 label LovedCrush {
     target { character }
+    /// The Amor who chose the lovers.
     with character amor;
+    /// The other lover.
     with character partner; // the partner that has the LovedOne label
+    /// Only the partner and the Amor see the label, not the lover who carries it: so each lover sees
+    /// who their partner is.
     func view {
         if let $target = $viewer {
             if let $amor = get_with($this, label LovedCrush, amor) {
@@ -51,6 +61,9 @@ label LovedCrush {
         }
     }
 }
+/// The lovers win when every living player is a lover whose partner is still alive.
+///
+/// All living players win then, also an [character Amor] who is one of the lovers.
 win LoveWins {
     func check {
         empty(@character | filter($x,

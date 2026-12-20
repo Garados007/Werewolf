@@ -29,6 +29,10 @@ scene OracleView {
         spawn voting OracleView;
     }
 }
+/// One voting per living [character Oracle]: they choose a player whose true role they see from now
+/// on.
+///
+/// The options are all living players. Only the Oracle sees the voting.
 voting OracleView {
     target each;
     func targets {
