@@ -379,6 +379,62 @@ public class IdiotTest
     }
 
     [TestMethod]
+    public async Task RevealedIdiotCannotInheritTheMajor()
+    {
+        // create runner and fill with data
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .DefaultConfig()
+            .InitChars<Character_Villager>(3)
+            .InitChars<Character_Idiot>(1)
+            .InitChars<Character_Werewolf>(1);
+        var room = runner.GameRoom;
+        var vill1 = room.GetCharacter<Character_Villager>(0);
+        var vill2 = room.GetCharacter<Character_Villager>(1);
+        var vill3 = room.GetCharacter<Character_Villager>(2);
+        var idiot = room.GetCharacter<Character_Idiot>(0);
+        var wolf = room.GetCharacter<Character_Werewolf>(0);
+
+        await room.StartGameAsync();
+        IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
+        room.Continue(true);
+        IsInstanceOfType<Scene_Major>(room.Phase?.CurrentScene);
+
+        // a villager becomes the major
+        {
+            var voting = room.ExpectVoting<Voting_MajorSelection>();
+            IsNull(voting.Vote(room, vill2, vill1));
+            voting.FinishVoting(room);
+            room.Continue();
+            IsInstanceOfType<Scene_DailyVote>(room.Phase?.CurrentScene);
+        }
+
+        // the village tries to kill the idiot: he is revealed
+        {
+            var voting = room.ExpectVoting<Voting_DailyVoting>();
+            IsNull(voting.Vote(room, vill2, idiot));
+            voting.FinishVoting(room);
+            room.Continue();
+            IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
+            IsTrue(idiot.Labels.Contains<Label_IdiotShowToVillage>());
+        }
+
+        // the werewolf kills the major: the revealed idiot is no option to inherit the title
+        {
+            var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
+            IsNull(voting.Vote(room, wolf, vill1));
+            voting.FinishVoting(room);
+            room.Continue();
+            var inherit = room.ExpectVoting<Voting_InheritMajor>();
+            var options = inherit.Options
+                .Select(x => x.option)
+                .OfType<global::Werewolf.Theme.CharacterOption>()
+                .Select(x => x.Character)
+                .ToHashSet();
+            IsTrue(options.SetEquals([vill2, vill3, wolf]));
+        }
+    }
+
+    [TestMethod]
     public async Task CheckVisibility()
     {
         // create runner and fill with data

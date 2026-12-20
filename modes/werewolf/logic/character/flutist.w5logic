@@ -4,14 +4,21 @@ character Flutist {
 label EnchantedByFlutist {
     target { character }
     with character flutist;
+    // the flutist and the players enchanted by the same flutist know
     func view {
-        if let $target = $viewer {
-            has($target, EnchantedByFlutist) ||
-                if let $flutist = get_with($this, label EnchantedByFlutist, flutist) {
-                    $flutist == $target
-                } else {
-                    false
-                }
+        if let $view = $viewer {
+            if let $flutist = get_with($this, label EnchantedByFlutist, flutist) {
+                let $same_flutist = any(labels($view) | filter($y,
+                    if let $other = get_with($y, label EnchantedByFlutist, flutist) {
+                        $other == $flutist
+                    } else {
+                        false
+                    }
+                ));
+                $flutist == $view || $same_flutist
+            } else {
+                false
+            }
         } else {
             true
         }

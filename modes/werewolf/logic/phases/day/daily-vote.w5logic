@@ -89,7 +89,9 @@ voting DailyVoting {
                 spawn voting DailyVotingByMajor with choices($choices);
             } else {
                 // no major who may vote: the vote is repeated on the same day, the voters chosen
-                // by the scapegoat stay the only voters
+                // by the scapegoat stay the only voters.
+                // Known rule gap: if these voters stay tied, the vote repeats as long as they do.
+                // The rules don't cover this case; the game leader has to resolve it.
                 spawn voting DailyVoting with choices($choices);
             }
         }

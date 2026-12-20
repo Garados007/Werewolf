@@ -20,9 +20,15 @@ label HasHealPotion : WitchPotion {target { character }}
 label HasDeathPotion : WitchPotion {target { character }}
 label HealPotionTarget {
     target { character }
+    with character witch;
+    // only the witch who used the potion knows
     func view {
-        if let $target = $viewer {
-            $target == character Witch
+        if let $view = $viewer {
+            if let $witch = get_with($this, label HealPotionTarget, witch) {
+                $witch == $view
+            } else {
+                false
+            }
         } else {
             true
         }

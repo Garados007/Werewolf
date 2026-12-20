@@ -41,7 +41,7 @@ voting Witch_HealPotion {
     func choice {
         if let $char = $character {
             remove($target, label HasHealPotion);
-            add($char, label HealPotionTarget);
+            add($char, label HealPotionTarget, witch=$target);
         }
     }
     // the potion is not used
@@ -67,7 +67,7 @@ voting Witch_DeathPotion {
     func choice {
         if let $char = $character {
             remove($target, label HasDeathPotion);
-            add($char, label WitchSelectedTarget);
+            add($char, label WitchSelectedTarget, witch=$target);
         }
     }
     // the potion is not used
@@ -75,9 +75,15 @@ voting Witch_DeathPotion {
 }
 label WitchSelectedTarget {
     target { character }
+    with character witch;
+    // only the witch who used the potion knows
     func view {
         if let $view = $viewer {
-            $view == character Witch
+            if let $witch = get_with($this, label WitchSelectedTarget, witch) {
+                $witch == $view
+            } else {
+                false
+            }
         } else {
             true
         }
