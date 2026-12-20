@@ -46,9 +46,10 @@ internal static class CompilerNames
 /// or hide a variable of the caller; the other variables of the body are the ones of the place
 /// of the call (<c>$this</c>, <c>$target</c>, ...).</item>
 /// <item>A body of one expression without temporary variables replaces the call; otherwise the
-/// call becomes a <see cref="BoundBlockExpression"/>. A body with a <c>spawn</c> or
-/// <c>notify</c> statement can only be called as a statement (an <c>#if</c> is resolved for the
-/// real mode before, see <see cref="ModeFacts"/>).</item>
+/// call becomes a <see cref="BoundBlockExpression"/>. A call can be an expression whenever the
+/// last statement of the body has a value, also if the body has a <c>spawn</c> or <c>notify</c>
+/// statement. Code that only reads the game (an invariant, a <c>view</c> func) reports the
+/// changes of an inlined body like its own ones.</item>
 /// <item>A pipe call <c>collection | #name(b)</c> is a loop that calls <c>#name(x, b)</c> for each
 /// element <c>x</c> (see <see cref="Map"/>).</item>
 /// <item>The inlined nodes keep their place in the template, with the call trace
@@ -101,22 +102,14 @@ internal sealed class TemplateExpander
         /// <summary>The names of the declarations, in the order of the body.</summary>
         public List<Identifier> Declarations { get; } = [];
 
-        /// <summary>The calls in the body; <c>Statement</c>: the call is a statement of the body.</summary>
-        public List<(BoundTemplateCall Call, bool Statement)> Calls { get; } = [];
-
-        /// <summary>The first statement of the body that needs a statement position (<c>spawn</c>, ...).</summary>
-        public string? OwnStatementOnly { get; set; }
+        /// <summary>The calls in the body.</summary>
+        public List<BoundTemplateCall> Calls { get; } = [];
 
         /// <summary>The template has errors: its calls are not inlined.</summary>
         public bool HasErrors { get; set; }
 
         /// <summary>The template calls itself (directly or through other templates).</summary>
         public bool InCycle { get; set; }
-
-        /// <summary><see cref="StatementOnly"/> is computed.</summary>
-        public bool StatementOnlyDone { get; set; }
-
-        public string? StatementOnly { get; set; }
 
         /// <summary>The templates of the calls in the body (in the order of the calls; <c>null</c> if not found).</summary>
         public List<BoundTemplate?> Targets { get; } = [];
@@ -155,8 +148,6 @@ internal sealed class TemplateExpander
         foreach (var template in all)
             ResolveCalls(template);
         FindCycles(all);
-        foreach (var template in all)
-            CheckStatementCalls(template);
         CheckHiddenTemplates();
 
         foreach (var symbol in program.All)
@@ -225,10 +216,7 @@ internal sealed class TemplateExpander
             info.Uses[parameter.Text] = 0;
         }
         foreach (var statement in template.Body.Statements)
-        {
-            info.OwnStatementOnly ??= StatementKind(statement);
-            Walk(statement, true, info);
-        }
+            Walk(statement, info);
         // the variables of the func or step can't be declared again, as in a func
         foreach (var name in info.Declarations.Where(x => Validator.ImplicitVariables.Contains(x.Text)))
         {
@@ -255,15 +243,7 @@ internal sealed class TemplateExpander
         return info;
     }
 
-    /// <summary>The statements that need a statement position (they are no expressions).</summary>
-    private static string? StatementKind(IBoundStatement statement) => statement switch
-    {
-        BoundSpawnVoting or BoundSpawnSequence or BoundSpawnEvent => "spawn",
-        BoundNotify or BoundNotifyCharacters => "notify",
-        _ => null,
-    };
-
-    private static void Walk(IBoundStatement node, bool statement, Info info)
+    private static void Walk(IBoundStatement node, Info info)
     {
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         switch (node)
@@ -294,11 +274,11 @@ internal sealed class TemplateExpander
                         Declare(variable.Name, info);
                 break;
             case BoundTemplateCall call:
-                info.Calls.Add((call, statement));
+                info.Calls.Add(call);
                 break;
         }
-        foreach (var (child, isStatement) in Children(node))
-            Walk(child, isStatement, info);
+        foreach (var child in Children(node))
+            Walk(child, info);
     }
 
     private static void Declare(Identifier name, Info info)
@@ -310,14 +290,14 @@ internal sealed class TemplateExpander
         info.Declarations.Add(name);
     }
 
-    /// <summary>The children of a node; <c>true</c> for the statements of a block.</summary>
-    private static IEnumerable<(IBoundStatement Node, bool Statement)> Children(IBoundStatement node)
+    /// <summary>The children of a node.</summary>
+    private static IEnumerable<IBoundStatement> Children(IBoundStatement node)
     {
-        IEnumerable<(IBoundStatement, bool)> Expressions(params IBoundStatement?[] nodes)
-            => nodes.Where(x => x is not null).Select(x => (x!, false));
+        IEnumerable<IBoundStatement> Expressions(params IBoundStatement?[] nodes)
+            => nodes.Where(x => x is not null).Select(x => x!);
         return node switch
         {
-            BoundBlock x => x.Statements.Select(y => (y, true)),
+            BoundBlock x => x.Statements,
             BoundSpawnVoting x => Expressions([.. x.With.Values]),
             BoundSpawnSequence x => Expressions(x.Value),
             BoundNotifyCharacters x => Expressions(x.Value),
@@ -343,14 +323,14 @@ internal sealed class TemplateExpander
     private static bool HasCall(IBoundStatement node)
     {
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
-        return node is BoundTemplateCall || Children(node).Any(x => HasCall(x.Node));
+        return node is BoundTemplateCall || Children(node).Any(x => HasCall(x));
     }
 
     /// <summary>Reports the calls in the body of a template that are not found or have wrong arguments.</summary>
     private void ResolveCalls(BoundTemplate template)
     {
         var info = infos[template];
-        foreach (var (call, _) in info.Calls)
+        foreach (var call in info.Calls)
         {
             var target = Resolve(call.Name.Text, template.Owner);
             info.Targets.Add(target);
@@ -413,7 +393,7 @@ internal sealed class TemplateExpander
             var info = infos[template];
             for (var i = info.Calls.Count - 1; i >= 0; i--)
                 if (info.Targets[i] is { } target)
-                    steps.Push(new CycleStep(target, Finish: false, info.Calls[i].Call));
+                    steps.Push(new CycleStep(target, Finish: false, info.Calls[i]));
         }
     }
 
@@ -437,7 +417,7 @@ internal sealed class TemplateExpander
             foreach (var body in bodies)
                 CalledNames(body, names);
             foreach (var template in symbol.Templates)
-                names.UnionWith(infos[template].Calls.Select(x => x.Call.Name.Text));
+                names.UnionWith(infos[template].Calls.Select(x => x.Name.Text));
             calls[symbol] = names;
         }
         foreach (var symbol in program.All)
@@ -472,48 +452,9 @@ internal sealed class TemplateExpander
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         if (node is BoundTemplateCall call)
             _ = names.Add(call.Name.Text);
-        foreach (var (child, _) in Children(node))
+        foreach (var child in Children(node))
             CalledNames(child, names);
     }
-
-    /// <summary>
-    /// The first statement that needs a statement position in the body of a template or in the
-    /// templates that it calls as a statement; <c>null</c> if it can be called in an expression.
-    /// </summary>
-    private string? StatementOnly(BoundTemplate template)
-    {
-        System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
-        var info = infos[template];
-        if (info.StatementOnlyDone)
-            return info.StatementOnly;
-        info.StatementOnlyDone = true;
-        info.StatementOnly = info.OwnStatementOnly;
-        for (var i = 0; i < info.Calls.Count && info.StatementOnly is null; i++)
-        {
-            // a call that is a statement of the body: its statements are statements of the body
-            // (a pipe call is a loop: its body is a statement of the loop)
-            if (info.Calls[i].Statement && !info.Calls[i].Call.Piped && template.Body.Statements.Contains(info.Calls[i].Call)
-                && info.Targets[i] is { } target && !infos[target].InCycle)
-                info.StatementOnly = StatementOnly(target);
-        }
-        return info.StatementOnly;
-    }
-
-    private void CheckStatementCalls(BoundTemplate template)
-    {
-        var info = infos[template];
-        for (var i = 0; i < info.Calls.Count; i++)
-            if (!info.Calls[i].Statement && !info.Calls[i].Call.Piped && info.Targets[i] is { } target && !infos[target].InCycle
-                && StatementOnly(target) is { } kind)
-            {
-                ReportStatementOnly(info.Calls[i].Call.Location, target, kind);
-                info.HasErrors = true;
-            }
-    }
-
-    private void ReportStatementOnly(Location? location, BoundTemplate target, string kind)
-        => Diagnostics.Error(DiagnosticCodes.Call, location,
-            $"The template `{target.Display}` can only be called as a statement: its body has a `{kind}` statement.");
 
     /// <summary>
     /// The template of a name: in the element, then in its bases (the closest one first, on the
@@ -606,7 +547,7 @@ internal sealed class TemplateExpander
         var env = new Env(scope, null, null, null, report: true);
         for (var i = 0; i < body.Statements.Count; i++)
             if (HasCall(body.Statements[i]))
-                body.Statements[i] = Rewrite(body.Statements[i], env, statement: true);
+                body.Statements[i] = Rewrite(body.Statements[i], env);
     }
 
     private static Location? Loc(Location? location, Env env)
@@ -622,14 +563,14 @@ internal sealed class TemplateExpander
             : Id(id, env);
 
     private IBoundExpression? Expr(IBoundExpression? node, Env env)
-        => node is null ? null : (IBoundExpression)Rewrite(node, env, statement: false);
+        => node is null ? null : (IBoundExpression)Rewrite(node, env);
 
     private BoundBlock? Block(BoundBlock? block, Env env)
     {
         if (block is null)
             return null;
         var result = new BoundBlock { Syntax = block.Syntax, Location = Loc(block.Location, env) };
-        result.Statements.AddRange(block.Statements.Select(x => Rewrite(x, env, statement: true)));
+        result.Statements.AddRange(block.Statements.Select(x => Rewrite(x, env)));
         return result;
     }
 
@@ -645,7 +586,7 @@ internal sealed class TemplateExpander
     /// A copy of a node with the calls inlined, the parameters replaced, the declared variables
     /// renamed and the places with the call trace (see <see cref="Env"/>).
     /// </summary>
-    private IBoundStatement Rewrite(IBoundStatement node, Env env, bool statement)
+    private IBoundStatement Rewrite(IBoundStatement node, Env env)
     {
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         var location = Loc(node.Location, env);
@@ -653,7 +594,7 @@ internal sealed class TemplateExpander
         switch (node)
         {
             case BoundTemplateCall x:
-                return Expand(x, env, statement);
+                return Expand(x, env);
             case BoundVariable x:
                 if (env.Parameters is not null && env.Parameters.TryGetValue(x.Name.Text, out var parameter))
                     return parameter(location);
@@ -677,7 +618,7 @@ internal sealed class TemplateExpander
                 return new BoundNotifyCharacters { Syntax = syntax, Location = location, Name = Id(x.Name, env), Value = Expr(x.Value, env) };
             case BoundNotify x:
             {
-                var variable = x.Variable is null ? null : (BoundVariable)Rewrite(x.Variable, env, statement: false);
+                var variable = x.Variable is null ? null : (BoundVariable)Rewrite(x.Variable, env);
                 return new BoundNotify
                 {
                     Syntax = syntax,
@@ -785,7 +726,7 @@ internal sealed class TemplateExpander
                 or BoundNotify or BoundNotifyCharacters or BoundTemplateCall => true,
             _ => false,
         };
-        return own || Children(node).Any(x => HasEffect(x.Node));
+        return own || Children(node).Any(x => HasEffect(x));
     }
 
     /// <summary>The variables that a <c>let</c> in the expression assigns.</summary>
@@ -794,7 +735,7 @@ internal sealed class TemplateExpander
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         if (node is BoundLet let)
             _ = names.Add(let.Name.Text);
-        foreach (var (child, _) in Children(node))
+        foreach (var child in Children(node))
             Assigned(child, names);
     }
 
@@ -804,7 +745,7 @@ internal sealed class TemplateExpander
         System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
         return (node is BoundVariable variable && names.Contains(variable.Name.Text))
             || (node is BoundNotify { Variable: { } id } && names.Contains(id.Name.Text))
-            || Children(node).Any(x => Reads(x.Node, names));
+            || Children(node).Any(x => Reads(x, names));
     }
 
     /// <summary>A value that can be copied to each use: computing it has no effect.</summary>
@@ -825,12 +766,12 @@ internal sealed class TemplateExpander
     /// The body of the template of a call with its arguments (see <see cref="TemplateExpander"/>);
     /// a pipe call is a loop over the value before the <c>|</c> (see <see cref="Map"/>).
     /// </summary>
-    private IBoundExpression Expand(BoundTemplateCall call, Env env, bool statement)
+    private IBoundExpression Expand(BoundTemplateCall call, Env env)
     {
         var location = Loc(call.Location, env);
         // the arguments belong to the place of the call: inlined there
         var args = call.Args.Select(x => Argument(x, env)).ToList();
-        return call.Piped ? Map(call, location, args, env) : Inline(call, location, args, env, statement);
+        return call.Piped ? Map(call, location, args, env) : Inline(call, location, args, env);
     }
 
     /// <summary>
@@ -851,7 +792,7 @@ internal sealed class TemplateExpander
             Value = new BoundVariable { Location = collection.Location, Name = new Identifier(item, collection.Location) },
         };
         var loop = new BoundBlock { Syntax = call.Syntax, Location = location };
-        loop.Statements.Add(Inline(call, location, [element, .. args.Skip(1)], env, statement: true));
+        loop.Statements.Add(Inline(call, location, [element, .. args.Skip(1)], env));
         return new BoundFor
         {
             Syntax = call.Syntax,
@@ -864,7 +805,7 @@ internal sealed class TemplateExpander
     }
 
     /// <summary>The body of the template of a call with its arguments.</summary>
-    private IBoundExpression Inline(BoundTemplateCall call, Location? location, List<BoundArgument> args, Env env, bool statement)
+    private IBoundExpression Inline(BoundTemplateCall call, Location? location, List<BoundArgument> args, Env env)
     {
         var template = Resolve(call.Name.Text, env.Scope);
         if (template is null)
@@ -876,12 +817,6 @@ internal sealed class TemplateExpander
         var info = infos[template];
         if (info.HasErrors || info.InCycle)
             return Failed(call, location, args, env);
-        if (!statement && StatementOnly(template) is { } kind)
-        {
-            if (env.Report)
-                ReportStatementOnly(location, template, kind);
-            return Failed(call, location, args, env);
-        }
         if (Match(template, args, call.Piped, location, env.Report) is not { } values)
             return Failed(call, location, args, env);
         if (++expansions > MaxExpansions)
@@ -920,7 +855,7 @@ internal sealed class TemplateExpander
             var value = values[i];
             if (!temporary[i])
             {
-                parameters[name] = _ => (IBoundExpression)Rewrite(value, new Env(env.Scope, null, null, null, report: false), statement: false);
+                parameters[name] = _ => (IBoundExpression)Rewrite(value, new Env(env.Scope, null, null, null, report: false));
                 continue;
             }
             // computed once: `let $name'n = value;` at the start of the block
@@ -937,7 +872,7 @@ internal sealed class TemplateExpander
         }
         var renames = info.Declared.OrderBy(x => x, StringComparer.Ordinal).ToDictionary(x => x, x => CompilerNames.Create(x, ++counter));
         var inner = new Env(template.Owner, new TemplateTrace(template.Name.Text, location!), parameters, renames, report: false);
-        var body = template.Body.Statements.Select(x => Rewrite(x, inner, statement: true)).ToList();
+        var body = template.Body.Statements.Select(x => Rewrite(x, inner)).ToList();
         if (temporaries.Count == 0 && body.Count == 1 && body[0] is IBoundExpression expression)
             return expression;
         var block = new BoundBlock { Syntax = template.Body.Syntax, Location = Loc(template.Body.Location, inner) };

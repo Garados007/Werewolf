@@ -64,6 +64,17 @@ template func ord($a, $b) { ($b * 10) + $a }
 template func choose($c, $x) { if $c { 0 } else { $x } }
 /// A statement.
 template func add_int($name, $value) { add($game, label Int, name = $name, value = $value); }
+/// A body with `notify` that has a value: it can be called in an expression.
+template func notify_inc($x) {
+    notify TemplateNotified;
+    $x + 1
+}
+/// A body with `spawn` that has a value.
+template func spawn_for($c) {
+    spawn sequence Spawned($c);
+    1
+}
+sequence Spawned { step wait { } }
 
 abstract scene Base {
     template func which() { 2 }
@@ -120,5 +131,10 @@ scene Check : Base {
         // a statement: a loop
         @character | #mark(label Mapped);
         #add_int("label twice", #count_twice(label Marked));
+        // the bodies with `notify` and `spawn` in an expression
+        #add_int("notify", #notify_inc($a) * 2);
+        if let $u = get(0, @character) {
+            #add_int("spawn", #spawn_for($u) + 1);
+        }
     }
 }

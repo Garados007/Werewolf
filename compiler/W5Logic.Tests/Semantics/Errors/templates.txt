@@ -14,8 +14,6 @@ templates.w5logic(14,50): error W5L1301: `#inc` has no argument `y`. Arguments: 
 templates.w5logic(14,60): error W5L1301: The argument `x` of `#inc` is missing.
 templates.w5logic(14,82): error W5L1301: The argument `x` is given twice.
 templates.w5logic(14,104): error W5L1301: A positional argument can't follow a named argument.
-templates.w5logic(16,27): error W5L1301: The template `#notifies` can only be called as a statement: its body has a `notify` statement.
-templates.w5logic(18,28): error W5L1301: The template `#statement` can only be called as a statement: its body has a `notify` statement.
-templates.w5logic(19,32): error W5L1202: Cannot redefine variable $this
-templates.w5logic(19,51): error W5L1202: Cannot redefine variable $target
-templates.w5logic(22,19): error W5L1101: Redefinition of template `#c` in character C.
+templates.w5logic(15,32): error W5L1202: Cannot redefine variable $this
+templates.w5logic(15,51): error W5L1202: Cannot redefine variable $target
+templates.w5logic(18,19): error W5L1101: Redefinition of template `#c` in character C.
