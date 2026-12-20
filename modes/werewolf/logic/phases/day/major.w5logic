@@ -41,9 +41,10 @@ voting MajorSelection {
 
 sequence MajorInheritance {
     step vote {
-        // Nobody can inherit it if everyone else dies right now as well. Then the next day has a
-        // new voting for a new major.
-        let $candidates = @character | has_not(label Major) | has_not(label Killed);
+        // Nobody can inherit it if everyone else dies right now as well or is a revealed idiot. Then the
+        // next day has a new voting for a new major.
+        let $candidates = @character | has_not(label Major) | has_not(label Killed)
+            | has_not(label IdiotShowToVillage);
         if any($candidates) {
             spawn voting InheritMajor;
         }
@@ -54,8 +55,8 @@ sequence MajorInheritance {
 }
 voting InheritMajor {
     func voting_option {
-        // characters that die right now can't inherit
-        @character | has_not(label Major) | has_not(label Killed)
+        // characters that die right now and a revealed idiot can't inherit
+        @character | has_not(label Major) | has_not(label Killed) | has_not(label IdiotShowToVillage)
     }
     func can_vote {
         has($voter, label Major)

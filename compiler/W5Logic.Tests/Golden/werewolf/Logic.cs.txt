@@ -5254,6 +5254,7 @@ public sealed class Voting_InheritMajor : Voting
         return game.EnabledCharacters
             .Where(_x => !_x.Labels.Contains<Label_Major>())
             .Where(_x => !_x.Labels.Contains<Label_Killed>())
+            .Where(_x => !_x.Labels.Contains<Label_IdiotShowToVillage>())
             .Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x));
     }
 
@@ -6616,6 +6617,7 @@ public sealed class Sequence_MajorInheritance : Sequence
         var @candidates = (game.EnabledCharacters
             .Where(_x => !_x.Labels.Contains<Label_Major>())
             .Where(_x => !_x.Labels.Contains<Label_Killed>())
+            .Where(_x => !_x.Labels.Contains<Label_IdiotShowToVillage>())
         ).AsList();
         if (@candidates.Any()
         )
