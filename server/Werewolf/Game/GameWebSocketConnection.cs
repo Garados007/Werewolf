@@ -628,7 +628,7 @@ public class GameWebSocketConnection : EventConnection
         var character = Game.TryGetRole(UserEntry.User.Id);
         var allowed = (UserEntry.User.Id == Game.Leader && !Game.LeaderIsPlayer) ||
             currentPhase == null ||
-            (current == message.Phase && character != null && currentPhase.CanMessage(Game, character));
+            (current == message.Phase && character != null && currentPhase.CanWrite(Game, character));
         Game.SendEvent(new Theme.Events.ChatEvent(
             UserEntry.User.Id,
             message.Phase,

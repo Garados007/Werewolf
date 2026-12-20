@@ -25,7 +25,7 @@ public class ChatEvent : GameEvent
         if (game.Phase?.CurrentScene == null)
             return true;
         var role = game.TryGetRole(user.Id);
-        return role != null && game.Phase.CurrentScene.CanMessage(game, role);
+        return role != null && game.Phase.CurrentScene.CanRead(game, role);
     }
 
     public override void WriteContent(Utf8JsonWriter writer, GameRoom game, UserInfo user)
