@@ -34,12 +34,12 @@ updates:
       - "/compiler/W5Logic.Tests"
     schedule:
       interval: "weekly"
+    # Roslyn is updated by hand together with the SDK in global.json: the source generators only load
+    # in a compiler at least as new as the Roslyn package they reference (else error CS9057), so the
+    # package must match the Roslyn version of the pinned SDK, in all compiler projects at once.
+    ignore:
+      - dependency-name: "Microsoft.CodeAnalysis*"
     groups:
-      # The compiler projects reference each other and must use the same Roslyn version, so all its
-      # updates (also major ones) come as one PR. The source generator only loads in a compiler that is
-      # at least this version: don't go above the Roslyn version of the SDK in global.json.
-      roslyn:
-        patterns: ["Microsoft.CodeAnalysis*"]
       nuget:
         update-types: ["minor", "patch"]
 
