@@ -8,13 +8,16 @@ namespace Test.Logic.Modes.Werewolf;
 public class ChatTest
 {
     [TestMethod]
-    public async Task DeadPlayersOnlyReadTheDayChat()
+    [DataRow(false, DisplayName = "dead players can't see all roles")]
+    [DataRow(true, DisplayName = "dead players can see all roles")]
+    public async Task DeadPlayersReadAndWrite(bool deadCanSeeAllRoles)
     {
         var runner = new Runner<Mode_BasicWerewolf>()
             .DefaultConfig()
             .InitChars<Character_Villager>(4)
             .InitChars<Character_Werewolf>(2);
         var room = runner.GameRoom;
+        room.DeadCanSeeAllRoles = deadCanSeeAllRoles;
         var vill1 = room.GetCharacter<Character_Villager>(0);
         var vill2 = room.GetCharacter<Character_Villager>(1);
         var vill3 = room.GetCharacter<Character_Villager>(2);
@@ -54,10 +57,14 @@ public class ChatTest
         room.Continue();
         IsFalse(wolf1.Enabled);
 
-        // second night: the dead werewolf neither reads nor writes the werewolf chat
+        // second night: dead players don't write; they only read the werewolf chat when they can
+        // see all roles
         scene = room.Phase?.CurrentScene;
         IsInstanceOfType<Scene_Werewolf>(scene);
-        IsFalse(scene.CanRead(room, wolf1));
+        AreEqual(deadCanSeeAllRoles, scene.CanRead(room, wolf1));
+        AreEqual(deadCanSeeAllRoles, scene.CanRead(room, vill1));
+        IsFalse(scene.CanWrite(room, vill1));
+        IsFalse(scene.CanRead(room, vill2));
         IsFalse(scene.CanWrite(room, wolf1));
         IsTrue(scene.CanRead(room, wolf2));
         IsTrue(scene.CanWrite(room, wolf2));
