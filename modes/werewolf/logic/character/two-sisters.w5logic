@@ -1,4 +1,8 @@
+/// Two villagers who know each other and talk in secret each night ([scene TwoSisters]).
+///
+/// The role is played by exactly two players or none. The sisters see each other's role.
 character TwoSisters {
+    /// The lobby only allows 0 or 2 sisters.
     func valid_usage { #group_valid_usage($count, $old, 2) }
     func view {
         if $viewer == character TwoSisters {

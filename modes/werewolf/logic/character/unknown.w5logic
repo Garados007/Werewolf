@@ -1,1 +1,2 @@
+/// The hidden role: what a player sees instead of a role they don't know. It is never dealt.
 character Unknown {}

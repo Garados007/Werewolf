@@ -1,5 +1,10 @@
+/// A villager who survives the first attack of the werewolves ([label OldManAdditionalLive]).
+///
+/// If the village kills the old man, all villagers lose their special powers for the rest of the
+/// game ([label OldManKilledByVillage]). Nobody else sees the role.
 character OldMan {
     func view { character Unknown }
+    /// Gives the old man the extra life against the werewolves.
     func create {
         add($this, label OldManAdditionalLive);
     }

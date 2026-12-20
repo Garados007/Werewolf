@@ -1,4 +1,9 @@
+/// A villager who makes two players fall in love in the first night ([scene Amor]).
+///
+/// If one lover dies, the other one dies of grief. The lovers win together with [win LoveWins].
+/// Nobody else sees the role, also not another Amor: several of them act independently.
 character Amor {
+    /// Gives the Amor the right to choose the lovers once ([label AmorVoteRight]).
     func create {
         add($this, label AmorVoteRight);
     }

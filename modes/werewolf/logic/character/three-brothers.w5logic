@@ -1,4 +1,8 @@
+/// Three villagers who know each other and talk in secret each night ([scene ThreeBrothers]).
+///
+/// The role is played by exactly three players or none. The brothers see each other's role.
 character ThreeBrothers {
+    /// The lobby only allows 0 or 3 brothers.
     func valid_usage { #group_valid_usage($count, $old, 3) }
     func view {
         if $viewer == character ThreeBrothers {

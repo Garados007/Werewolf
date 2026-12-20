@@ -1,3 +1,4 @@
+/// A plain villager without a special power. Nobody else sees the role.
 character Villager {
     func view {
         character Unknown

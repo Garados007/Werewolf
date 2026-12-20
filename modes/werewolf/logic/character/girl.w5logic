@@ -1,3 +1,7 @@
+/// A villager who may spy on the werewolves while they choose their victim ([voting GirlSpy]).
+///
+/// Spying reveals werewolves to the Girl by chance, but a werewolf may also see the Girl. Nobody else
+/// sees the role.
 character Girl {
     func view { character Unknown }
 }

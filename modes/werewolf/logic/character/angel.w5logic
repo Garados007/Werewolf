@@ -1,4 +1,9 @@
+/// A villager who wins alone ([win AngelWon]) if they die before the first morning.
+///
+/// With an Angel in the game, the game starts with the [phase Day], so the Angel can die on the first
+/// day or in the first night. Nobody else sees the role.
 character Angel {
+    /// Gives the Angel the [label AngelRight] to win by an early death.
     func create {
         add($this, label AngelRight);
     }

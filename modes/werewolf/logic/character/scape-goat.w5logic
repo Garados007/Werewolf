@@ -1,3 +1,7 @@
+/// A villager who dies instead of anyone else when the daily vote ends in a tie.
+///
+/// While the villagers have their powers, the dying scapegoat then chooses who may vote on the next
+/// day ([voting ScapeGoat]). Nobody else sees the role.
 character ScapeGoat {
     func view { character Unknown }
 }

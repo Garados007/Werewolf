@@ -1,4 +1,10 @@
+/// A villager with one heal potion and one death potion, each usable once ([scene Witch]).
+///
+/// The heal potion saves a victim of the werewolves, the death potion kills a player who isn't
+/// their victim, also the Witch herself. Nobody else sees the role, also not another Witch: several
+/// of them act independently.
 character Witch {
+    /// Gives the Witch both potions ([label HasHealPotion], [label HasDeathPotion]).
     func create {
         add($this, label HasHealPotion);
         add($this, label HasDeathPotion);

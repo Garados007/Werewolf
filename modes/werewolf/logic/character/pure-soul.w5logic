@@ -1,3 +1,4 @@
+/// A villager without a special power whose role everybody sees.
 character PureSoul {
     func view { character PureSoul }
 }

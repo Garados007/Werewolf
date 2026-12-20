@@ -1,3 +1,7 @@
+/// A role of its own side that enchants one player each night ([scene Flutist]).
+///
+/// The Flutist wins alone ([win FlutistWin]) when every other living player is enchanted by them.
+/// Nobody else sees the role.
 character Flutist {
     func view { character Unknown }
 }

@@ -1,3 +1,7 @@
+/// A villager who protects one player from the werewolves each night ([scene Healer]).
+///
+/// The same player can't be protected two nights in a row. Nobody else sees the role, also not
+/// another Healer: several of them act independently.
 character Healer {
     // Nobody else sees the role, also not another healer: several of them act independently.
     func view { character Unknown }

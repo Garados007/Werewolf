@@ -1,3 +1,7 @@
+/// A werewolf: together with the other werewolves they choose a victim each night ([scene Werewolf]).
+///
+/// The werewolves see each other's role and win when only werewolves are left alive
+/// ([win OnlyWolves]).
 character Werewolf {
     func view {
         if $viewer == character Werewolf {
