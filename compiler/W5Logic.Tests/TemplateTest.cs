@@ -123,6 +123,23 @@ public class TemplateTest
     }
 
     [TestMethod]
+    public void TheOtherSideOfAComparisonWithATemplateThatChangesTheGameHasNoEffect()
+    {
+        var result = Compile(("a.w5logic", Phase + """
+            label L { target { character } with int n; }
+            template func marked($c) { add($c, label L, n = 1); length({ $c }) }
+            character C {
+                func create {
+                    if #marked($this) == 1 { add($this, label L, n = 2); }
+                }
+            }
+            """));
+        // no warning that the `1` could be removed
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
+    [TestMethod]
     public void ACallWithAnErrorInsideTheTemplateNamesTheCall()
     {
         var result = Compile(("a.w5logic", Phase + """
