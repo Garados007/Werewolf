@@ -1,6 +1,7 @@
 using Test.Tools;
 using Theme.werewolf;
 using Theme.werewolf.BasicWerewolf;
+using Werewolf.Theme.Events;
 
 namespace Test.Logic.Modes.Werewolf;
 
@@ -68,5 +69,32 @@ public class ChatTest
         IsFalse(scene.CanWrite(room, wolf1));
         IsTrue(scene.CanRead(room, wolf2));
         IsTrue(scene.CanWrite(room, wolf2));
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "game master doesn't play")]
+    [DataRow(true, DisplayName = "game master plays")]
+    public async Task AGameMasterWhoDoesNotPlayReadsEveryChat(bool leaderPlays)
+    {
+        var runner = new Runner<Mode_BasicWerewolf>().DefaultConfig();
+        var room = runner.GameRoom;
+        room.LeaderIsPlayer = leaderPlays;
+        _ = runner
+            .InitChars<Character_Villager>(4)
+            .InitChars<Character_Werewolf>(2);
+        var leader = room.Users[room.Leader].User;
+        var wolf = room.GetCharacter<Character_Werewolf>(0);
+        var wolfUser = room.Users[room.TryGetId(wolf)!.Value].User;
+        var villagerUser = room.Users[room.TryGetId(room.GetCharacter<Character_Villager>(0))!.Value].User;
+
+        // first night: only the werewolves (and a game master who doesn't play) read the werewolf chat
+        await room.StartGameAsync();
+        var scene = room.Phase?.CurrentScene;
+        IsInstanceOfType<Scene_Werewolf>(scene);
+        var message = new ChatEvent(wolfUser.Id, scene.LanguageId, "hello", canSend: true);
+        IsFalse(message.CanSendTo(room, villagerUser));
+        AreEqual(!leaderPlays || room.TryGetRole(leader.Id) is Character_Werewolf, message.CanSendTo(room, leader));
+        // a refused message reaches nobody but its sender
+        IsFalse(new ChatEvent(wolfUser.Id, scene.LanguageId, "hello", canSend: false).CanSendTo(room, leader));
     }
 }
