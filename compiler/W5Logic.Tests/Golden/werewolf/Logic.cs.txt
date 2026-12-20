@@ -1484,21 +1484,43 @@ public sealed class Label_EnchantedByFlutist : Werewolf.Theme.Labels.ILabel, Wer
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
-            if ((@viewer).TryPickT0(out var @target, out _))
+            if ((@viewer).TryPickT0(out var @view, out _))
             {
-                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return ((@target).Labels.Contains<Label_EnchantedByFlutist>() || (new Func<bool>(() =>
+                return (new Func<bool>(() =>
                 {
                     if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Character>(this, _x => _x.Member_flutist)).TryPickT0(out var @flutist, out _))
                     {
-                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }
                         // post: Type { Flag = Bool, CollectionDepth = 0 }
-                        return (@flutist == @target);
+                        var @same_flutist = ((@view).Labels
+                            .Where(@y =>
+                            {
+                                return (new Func<bool>(() =>
+                                {
+                                    if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Character>(@y, _x => _x.Member_flutist)).TryPickT0(out var @other, out _))
+                                    {
+                                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                                        return (@other == @flutist);
+                                    }
+                                    else
+                                    {
+                                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                                        return false;
+                                    }
+                                }
+                                ))();
+                            })
+                            .Any()
+                        );
+                        return ((@flutist == @view) || @same_flutist);
                     }
                     else
                     {
@@ -1507,7 +1529,7 @@ public sealed class Label_EnchantedByFlutist : Werewolf.Theme.Labels.ILabel, Wer
                         return false;
                     }
                 }
-                ))());
+                ))();
             }
             else
             {
@@ -1973,15 +1995,24 @@ public sealed class Label_HasDeathPotion : Werewolf.Theme.Labels.ILabel, Werewol
 
 public sealed class Label_HealPotionTarget : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
 {
+    public Werewolf.Theme.Character Member_witch { get; }
+
+    public Label_HealPotionTarget(Werewolf.Theme.Character witch)
+    {
+        Member_witch = witch;
+    }
+
     public override bool Equals(object? obj)
     {
-        return obj is Label_HealPotionTarget other;
+        return obj is Label_HealPotionTarget other
+            && Member_witch.Equals(other.Member_witch);
     }
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
         hash.Add(nameof(Label_HealPotionTarget));
+        hash.Add(Member_witch);
         return hash.ToHashCode();
     }
 
@@ -2002,11 +2033,26 @@ public sealed class Label_HealPotionTarget : Werewolf.Theme.Labels.ILabel, Werew
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
-            if ((@viewer).TryPickT0(out var @target, out _))
+            if ((@viewer).TryPickT0(out var @view, out _))
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return @target is Character_Witch;
+                return (new Func<bool>(() =>
+                {
+                    if ((Werewolf.Theme.Tools.GetField<Label_HealPotionTarget, Werewolf.Theme.Character>(this, _x => _x.Member_witch)).TryPickT0(out var @witch, out _))
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return (@witch == @view);
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return false;
+                    }
+                }
+                ))();
             }
             else
             {
@@ -2361,15 +2407,24 @@ public sealed class Label_WerewolfSelectedTarget : Werewolf.Theme.Labels.ILabel,
 
 public sealed class Label_WitchSelectedTarget : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
 {
+    public Werewolf.Theme.Character Member_witch { get; }
+
+    public Label_WitchSelectedTarget(Werewolf.Theme.Character witch)
+    {
+        Member_witch = witch;
+    }
+
     public override bool Equals(object? obj)
     {
-        return obj is Label_WitchSelectedTarget other;
+        return obj is Label_WitchSelectedTarget other
+            && Member_witch.Equals(other.Member_witch);
     }
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
         hash.Add(nameof(Label_WitchSelectedTarget));
+        hash.Add(Member_witch);
         return hash.ToHashCode();
     }
 
@@ -2394,7 +2449,22 @@ public sealed class Label_WitchSelectedTarget : Werewolf.Theme.Labels.ILabel, We
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return @view is Character_Witch;
+                return (new Func<bool>(() =>
+                {
+                    if ((Werewolf.Theme.Tools.GetField<Label_WitchSelectedTarget, Werewolf.Theme.Character>(this, _x => _x.Member_witch)).TryPickT0(out var @witch, out _))
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return (@witch == @view);
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return false;
+                    }
+                }
+                ))();
             }
             else
             {
@@ -5910,7 +5980,9 @@ public sealed class Voting_Witch_HealPotion : Voting
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Remove<Label_HasHealPotion>(game, @target);
-            Werewolf.Theme.Tools.Add(game, @char, new Label_HealPotionTarget());
+            Werewolf.Theme.Tools.Add(game, @char, new Label_HealPotionTarget(
+                witch: @target
+            ));
         }
         ;
     }
@@ -6079,7 +6151,9 @@ public sealed class Voting_Witch_DeathPotion : Voting
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Remove<Label_HasDeathPotion>(game, @target);
-            Werewolf.Theme.Tools.Add(game, @char, new Label_WitchSelectedTarget());
+            Werewolf.Theme.Tools.Add(game, @char, new Label_WitchSelectedTarget(
+                witch: @target
+            ));
         }
         ;
     }
