@@ -1,6 +1,7 @@
 using Test.Tools;
 using Theme.werewolf;
 using Theme.werewolf.BasicWerewolf;
+using Werewolf.Theme;
 using Werewolf.Theme.Labels;
 
 namespace Test.Logic.Modes.Werewolf;
@@ -119,5 +120,50 @@ public class AmorTest
         AreSame(typeof(Character_Unknown), amor.GetSeenRole(room, vill));
         AreSame(typeof(Character_Unknown), wolf.GetSeenRole(room, amor));
         AreSame(typeof(Character_Unknown), vill.GetSeenRole(room, amor));
+    }
+
+    [TestMethod]
+    [DataRow(false, DisplayName = "the village kills a villager")]
+    [DataRow(true, DisplayName = "the village kills the old man")]
+    public async Task AmorDoesNotActWithoutTheVillagerPowers(bool killOldMan)
+    {
+        // with an angel the game starts by day: the village can kill the old man before the
+        // first night
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .DefaultConfig()
+            .InitChars<Character_Villager>(3)
+            .InitChars<Character_Angel>(1)
+            .InitChars<Character_Amor>(1)
+            .InitChars<Character_OldMan>(1)
+            .InitChars<Character_Werewolf>(1);
+        var room = runner.GameRoom;
+        var vill1 = room.GetCharacter<Character_Villager>(0);
+        var vill2 = room.GetCharacter<Character_Villager>(1);
+        var vill3 = room.GetCharacter<Character_Villager>(2);
+        var oldMan = room.GetCharacter<Character_OldMan>(0);
+
+        await room.StartGameAsync();
+        IsInstanceOfType<Scene_Major>(room.Phase?.CurrentScene);
+        room.Continue(true);
+        IsInstanceOfType<Scene_DailyVote>(room.Phase?.CurrentScene);
+        var voting = room.ExpectVoting<Voting_DailyVoting>();
+        Character victim = killOldMan ? oldMan : vill3;
+        IsNull(voting.Vote(room, vill1, victim));
+        IsNull(voting.Vote(room, vill2, victim));
+        voting.FinishVoting(room);
+        room.Continue();
+        IsFalse(victim.Enabled);
+
+        // the first night: Amor only chooses the lovers while the villagers have their powers
+        if (killOldMan)
+        {
+            IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
+            room.ExpectNoVoting<Voting_AmorSelection>();
+        }
+        else
+        {
+            IsInstanceOfType<Scene_Amor>(room.Phase?.CurrentScene);
+            _ = room.ExpectVoting<Voting_AmorSelection>();
+        }
     }
 }

@@ -1050,11 +1050,14 @@ public sealed class Scene_Amor : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return game.EnabledCharacters
+        return (game.EnabledCharacters
             .Where(_x => _x is Character_Amor)
             .Where(_x => _x.Labels.Contains<Label_AmorVoteRight>())
             .Any()
-        ;
+         && !(game.AllCharacters
+            .Where(_x => _x is Character_OldMan)
+            .Where(_x => _x.Labels.Contains<Label_OldManKilledByVillage>())
+        ).Any());
     }
 
     public override bool CanMessage(GameRoom game, Character character)
