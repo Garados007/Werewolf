@@ -135,12 +135,14 @@ public abstract class Character : ILabelHost<ICharacterLabel>
 
     public static IEnumerable<string> GetSeenTags(GameRoom game, UserInfo user, Character? viewer, Character target)
     {
-        // check if viewer is just a guest
-        if (viewer == null && game.Leader != user.Id)
+        // the game master who doesn't play sees every label, and so does a dead player who may
+        // see all roles; the game logic isn't asked for them
+        if ((game.Leader == user.Id && !game.LeaderIsPlayer) ||
+            (viewer != null && game.DeadCanSeeAllRoles && !viewer.Enabled))
+            return target.Labels.GetEffects().Select(x => x.Name);
+        // a guest (no character) sees no label
+        if (viewer == null)
             return [];
-        // let disabled player see the same as the gm
-        if (viewer != null && game.DeadCanSeeAllRoles && !viewer.Enabled)
-            viewer = null;
         return target.GetTags(game, viewer);
     }
 
