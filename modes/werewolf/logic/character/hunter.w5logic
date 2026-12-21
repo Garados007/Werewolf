@@ -5,9 +5,6 @@ sequence HunterKill {
     step vote {
         spawn voting HunterKill with targets({$target});
     }
-    auto step die {
-        notify character HunterKill({$target});
-    }
 }
 voting HunterKill {
     target each;
@@ -23,6 +20,7 @@ voting HunterKill {
     func choice {
         if let $char = $character {
             add($char, label Killed);
+            notify character HunterKill({$target});
         }
     }
     // the hunter doesn't shoot

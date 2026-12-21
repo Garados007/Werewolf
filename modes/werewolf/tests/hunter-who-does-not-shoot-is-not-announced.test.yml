@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A hunter who doesn't shoot is not announced as shooting
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: hank, role: Hunter }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: hank }
+    expect:
+      scene: NightKills
+      labels: { hank: [Killed] }
+      notifications: { KilledAtNight: [hank] }
+      votings: { Werewolf_SelectTarget: closed }
+  - do: continue
+    expect:
+      votings: { HunterKill: { voters: [hank], options: [anna, ben, wolf] } }
+  # the hunter lets the voting run out without a vote
+  - do: continue
+    expect:
+      scene: Major
+      alive: { anna: true, ben: true, hank: false }
+      notifications: { HunterKill: none }
+      votings: { HunterKill: closed, MajorSelection: { voters: [anna, ben, wolf], options: [anna, ben, wolf] } }

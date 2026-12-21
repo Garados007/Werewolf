@@ -3918,13 +3918,23 @@ public sealed class Voting_HunterKill : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
-            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Add(game, @char, new Label_Killed());
+            game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("HunterKill",
+                new List<Werewolf.Theme.Character>()
+                {
+                    @target,
+                }
+                .Select(x => game.TryGetId(x))
+                .Where(x => x.HasValue)
+                .Select(x => x!.Value)
+                .ToArray()
+            ));
         }
         ;
     }
@@ -6476,29 +6486,20 @@ public sealed class Sequence_HunterKill : Sequence
             writer.WriteString("target", profile.User.Config.Username);
     }
 
-    public override int MaxStep => 2;
+    public override int MaxStep => 1;
 
     protected override void ExecuteStep(GameRoom game, int step)
     {
         switch (step)
         {
             case 0: Dovote(game); break;
-            case 1: Dodie(game); break;
         }
     }
-
-    public override bool IsAutoStep(int step)
-        => step switch
-        {
-            1 => true,
-            _ => false,
-        };
 
     protected override string? GetName(int step)
         => step switch
         {
             0 => "vote",
-            1 => "die",
             _ => null,
         };
 
@@ -6513,22 +6514,6 @@ public sealed class Sequence_HunterKill : Sequence
         {
             game.AddVoting(new Voting_HunterKill(game, _target));
         }
-    }
-
-    private void Dodie(GameRoom game)
-    {
-        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        // post: Type { Flag = Void, CollectionDepth = 0 }
-        game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("HunterKill",
-            new List<Werewolf.Theme.Character>()
-            {
-                @target,
-            }
-            .Select(x => game.TryGetId(x))
-            .Where(x => x.HasValue)
-            .Select(x => x!.Value)
-            .ToArray()
-        ));
     }
 }
 
