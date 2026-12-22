@@ -99,6 +99,58 @@ public class ChatRoomTest
     }
 
     [TestMethod]
+    public async Task AMessageInARoomReachesItsReaders()
+    {
+        var game = await StartAsync();
+        var room = game.Room;
+        var id = room.ChatRooms.Spawn("secret", [game.Member]);
+        // the room doesn't depend on the scene the sender saw
+        var message = new ChatEvent(game.Master.Id, "SomeOtherScene", "hello", canSend: true, room: id);
+        IsTrue(message.CanSendTo(room, game.Master));
+        IsTrue(message.CanSendTo(room, game.MemberUser));
+        IsFalse(message.CanSendTo(room, game.OtherUser));
+        IsFalse(message.CanSendTo(room, game.Guest));
+        AreEqual(id.Value, Write(message, room, game.MemberUser).GetProperty("room").GetInt64());
+
+        // a refused message, or a message to a removed room, only goes back to its sender
+        var refused = new ChatEvent(game.MemberUser.Id, null, "hello", canSend: false, room: id);
+        IsTrue(refused.CanSendTo(room, game.MemberUser));
+        IsFalse(refused.CanSendTo(room, game.Master));
+        room.ChatRooms.Remove([id]);
+        IsTrue(message.CanSendTo(room, game.Master));
+        IsFalse(message.CanSendTo(room, game.MemberUser));
+
+        // a message to the scene chat has no room
+        var scene = new ChatEvent(game.Master.Id, room.Phase!.CurrentScene!.LanguageId, "hi", canSend: true);
+        AreEqual(JsonValueKind.Null, Write(scene, room, game.Master).GetProperty("room").ValueKind);
+    }
+
+    [TestMethod]
+    public async Task TheServerAcceptsMessagesOfWriters()
+    {
+        var game = await StartAsync();
+        var room = game.Room;
+        var id = room.ChatRooms.Spawn("secret", [game.Member]);
+        var scene = room.Phase!.CurrentScene!.LanguageId;
+
+        // a room message doesn't depend on the scene
+        IsTrue(room.AcceptsChatMessage(game.MemberUser.Id, "SomeOtherScene", id));
+        IsTrue(room.AcceptsChatMessage(game.Master.Id, null, id));
+        IsFalse(room.AcceptsChatMessage(game.OtherUser.Id, scene, id));
+        IsFalse(room.AcceptsChatMessage(game.Guest.Id, scene, id));
+        IsFalse(room.AcceptsChatMessage(game.MemberUser.Id, scene, new ChatId(999)));
+
+        // the scene chat: the werewolves of the first night write in their scene only; the game
+        // master who doesn't play writes anyway
+        var wolf = UserOf(room, room.GetCharacter<Character_Werewolf>(0));
+        IsTrue(room.AcceptsChatMessage(wolf.Id, scene, null));
+        IsFalse(room.AcceptsChatMessage(wolf.Id, "SomeOtherScene", null));
+        IsFalse(room.AcceptsChatMessage(game.MemberUser.Id, scene, null));
+        IsTrue(room.AcceptsChatMessage(game.Master.Id, "SomeOtherScene", null));
+        IsFalse(room.AcceptsChatMessage(game.Guest.Id, scene, null));
+    }
+
+    [TestMethod]
     public async Task MembersChangeAndNamesFindRooms()
     {
         var game = await StartAsync();

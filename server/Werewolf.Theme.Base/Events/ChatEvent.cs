@@ -1,32 +1,40 @@
 ﻿using Werewolf.User;
 using System.Text.Json;
+using Werewolf.Theme.Chats;
 
 namespace Werewolf.Theme.Events;
 
-public class ChatEvent : GameEvent
+/// <summary>
+/// A chat message of a user, either in the chat of the current scene or in a chat room.
+/// </summary>
+/// <param name="sender">The user who wrote the message.</param>
+/// <param name="phase">The scene the sender was in. A message to the chat of the scene only
+/// reaches the others while this scene runs; for a room it is only shown.</param>
+/// <param name="message">The text.</param>
+/// <param name="canSend">Whether the sender was allowed to write it. A refused message only goes
+/// back to the sender.</param>
+/// <param name="room">The chat room, or <c>null</c> for the chat of the scene.</param>
+public class ChatEvent(UserId sender, string? phase, string message, bool canSend, ChatId? room = null) : GameEvent
 {
-    public UserId Sender { get; }
+    public UserId Sender { get; } = sender;
 
-    public string? Phase { get; }
+    public string? Phase { get; } = phase;
 
-    public string Message { get; }
+    public string Message { get; } = message;
 
-    public bool CanSend { get; }
+    public bool CanSend { get; } = canSend;
 
-    public ChatEvent(UserId sender, string? phase, string message, bool canSend)
-        => (Sender, Phase, Message, CanSend) = (sender, phase, message, canSend);
+    public ChatId? Room { get; } = room;
 
     public override bool CanSendTo(GameRoom game, UserInfo user)
     {
         if (user.Id == Sender)
             return true;
-        if (!CanSend || game.Phase?.CurrentScene?.LanguageId != Phase)
+        if (!CanSend)
             return false;
-        // a game master who doesn't play takes part in every chat
-        if (game.Phase?.CurrentScene == null || (user.Id == game.Leader && !game.LeaderIsPlayer))
-            return true;
-        var role = game.TryGetRole(user.Id);
-        return role != null && game.Phase.CurrentScene.CanRead(game, role);
+        if (Room is null && game.Phase?.CurrentScene?.LanguageId != Phase)
+            return false;
+        return game.CanReadChat(user.Id, Room);
     }
 
     public override void WriteContent(Utf8JsonWriter writer, GameRoom game, UserInfo user)
@@ -35,5 +43,9 @@ public class ChatEvent : GameEvent
         writer.WriteString("phase", Phase);
         writer.WriteString("message", Message);
         writer.WriteBoolean("can-send", CanSend);
+        if (Room is ChatId room)
+            writer.WriteNumber("room", room.Value);
+        else
+            writer.WriteNull("room");
     }
 }

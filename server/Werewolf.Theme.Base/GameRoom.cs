@@ -206,6 +206,20 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         return TryGetRole(user) is Character character && chat.Members.Contains(character);
     }
 
+    /// <summary>
+    /// Whether a chat message of the user is accepted. The user must be able to write into the
+    /// chat (<see cref="CanWriteChat"/>). A message to the chat of the scene must also be written
+    /// in the current scene (<paramref name="phase"/>), unless it comes from the game master who
+    /// doesn't play.
+    /// </summary>
+    public bool AcceptsChatMessage(UserId user, string? phase, Chats.ChatId? room)
+        => CanWriteChat(user, room) && (
+            room is not null
+            || Phase?.CurrentScene is not Scene scene
+            || scene.LanguageId == phase
+            || IsGameMasterWithoutCharacter(user)
+        );
+
     public bool FullConfiguration => RoleConfiguration.Values.Sum() ==
         Users.Count + (LeaderIsPlayer ? 0 : -1);
 

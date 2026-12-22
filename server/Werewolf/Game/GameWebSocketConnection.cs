@@ -623,17 +623,13 @@ public class GameWebSocketConnection : EventConnection
         if (!chatRate.TryTake())
             return "you are sending chat messages too fast";
 
-        var currentPhase = Game.Phase?.CurrentScene;
-        var current = currentPhase?.LanguageId;
-        var character = Game.TryGetRole(UserEntry.User.Id);
-        var allowed = (UserEntry.User.Id == Game.Leader && !Game.LeaderIsPlayer) ||
-            currentPhase == null ||
-            (current == message.Phase && character != null && currentPhase.CanWrite(Game, character));
+        Theme.Chats.ChatId? room = message.Room is long id ? new Theme.Chats.ChatId(id) : null;
         Game.SendEvent(new Theme.Events.ChatEvent(
             UserEntry.User.Id,
             message.Phase,
             message.Content,
-            allowed
+            Game.AcceptsChatMessage(UserEntry.User.Id, message.Phase, room),
+            room
         ));
 
         return null;
