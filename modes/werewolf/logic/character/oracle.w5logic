@@ -1,9 +1,16 @@
+/// A villager who sees the true role of one player each night ([scene OracleView]).
+///
+/// Nobody else sees the role, also not another Oracle: several of them act independently.
 character Oracle {
     // Nobody else sees the role of an oracle, also not another oracle: several oracles act
     // independently. The engine shows the true role to the oracle herself, at the game end and
     // to dead players as the room options allow.
     func view { character Unknown }
 }
+/// Each night before the werewolves: every living [character Oracle] looks at one player's role
+/// ([voting OracleView]).
+///
+/// The scene is skipped when the villagers have lost their powers. Only oracles write in its chat.
 scene OracleView {
     phase Night;
     after { Healer }
@@ -22,6 +29,10 @@ scene OracleView {
         spawn voting OracleView;
     }
 }
+/// One voting per living [character Oracle]: they choose a player whose true role they see from now
+/// on.
+///
+/// The options are all living players. Only the Oracle sees the voting.
 voting OracleView {
     target each;
     func targets {

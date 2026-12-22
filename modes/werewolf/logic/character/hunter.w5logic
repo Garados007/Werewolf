@@ -1,11 +1,21 @@
+/// A villager who shoots another player when they die themselves ([sequence HunterKill]).
+///
+/// When the villagers have lost their powers (the village killed the [character OldMan]), the Hunter
+/// dies without a shot. Nobody else sees the role.
 character Hunter {
     func view { character Unknown }
 }
+/// The last shot of a dying [character Hunter] ([voting HunterKill]); [label Killed] starts it while
+/// the villagers have their powers.
 sequence HunterKill {
     step vote {
         spawn voting HunterKill with targets({$target});
     }
 }
+/// The dying [character Hunter] chooses a player who dies with them ([label Killed]).
+///
+/// The options are the other living players who aren't dying already. Everybody sees the voting.
+/// Only a choice announces the shot: a Hunter who doesn't choose dies quietly.
 voting HunterKill {
     target each;
     func voting_option {

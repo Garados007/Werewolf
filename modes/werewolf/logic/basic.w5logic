@@ -1,3 +1,5 @@
+/// The classic game: the village against the werewolves, with special villager roles and the
+/// [character Flutist] as a side of its own.
 mode BasicWerewolf {
     character {
         // core characters
@@ -21,8 +23,13 @@ mode BasicWerewolf {
         LoveWins, AngelWon
     }
 }
+/// Choose nobody: the player doesn't use their power this time ([voting GirlSpy],
+/// [voting Witch_HealPotion], [voting Witch_DeathPotion]).
 option None;
-// checks if only villager are left in this game
+/// The village wins when only villagers are left alive.
+///
+/// All villagers win, also the dead ones. A living [character Werewolf] or [character Flutist] blocks
+/// it.
 win OnlyVillager {
     func check {
         empty(
@@ -54,7 +61,7 @@ win OnlyVillager {
     }
 }
 
-// checks if only werewolfes are left in this game
+/// The werewolves win when only werewolves are left alive; the dead werewolves win as well.
 win OnlyWolves {
     func check {
         empty(
@@ -66,7 +73,7 @@ win OnlyWolves {
         @all_character | has_character(character Werewolf)
     }
 }
-// no one win this game
+/// Nobody is left alive: the game ends without a winner.
 win Empty {
     func check { empty(@character) }
 }

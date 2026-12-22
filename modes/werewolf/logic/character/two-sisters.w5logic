@@ -1,4 +1,8 @@
+/// Two villagers who know each other and talk in secret each night ([scene TwoSisters]).
+///
+/// The role is played by exactly two players or none. The sisters see each other's role.
 character TwoSisters {
+    /// The lobby only allows 0 or 2 sisters.
     func valid_usage { #group_valid_usage($count, $old, 2) }
     func view {
         if $viewer == character TwoSisters {
@@ -8,6 +12,10 @@ character TwoSisters {
         }
     }
 }
+/// Each night after the [scene Flutist]: the [character TwoSisters] wake up and talk in their chat
+/// ([voting TwoSisters]).
+///
+/// The scene is skipped when the villagers have lost their powers.
 scene TwoSisters {
     phase Night;
     after { Werewolf, Flutist }
@@ -26,6 +34,8 @@ scene TwoSisters {
         spawn voting TwoSisters;
     }
 }
+/// Keeps the [scene TwoSisters] open so the [character TwoSisters] can talk: its only option
+/// [option Continue] has no effect. Only the sisters see the voting.
 voting TwoSisters {
     func voting_option {
         { option Continue }

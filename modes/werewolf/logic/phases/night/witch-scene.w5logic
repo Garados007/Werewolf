@@ -1,3 +1,8 @@
+/// Each night after the werewolves: every living [character Witch] may use her potions.
+///
+/// A witch with the heal potion may save the werewolves' victim ([voting Witch_HealPotion]); a witch
+/// with the death potion may kill a player ([voting Witch_DeathPotion]). The scene is skipped
+/// when the villagers have lost their powers. Only witches write in its chat.
 scene Witch {
     phase Night;
     after { Werewolf }
@@ -17,6 +22,10 @@ scene Witch {
         spawn voting Witch_DeathPotion;
     }
 }
+/// One voting per living [character Witch] with the heal potion: save the werewolves' victim or not.
+///
+/// The voting only exists if the werewolves chose a victim. Saving the victim uses the potion
+/// ([label HealPotionTarget]). Only the Witch sees the voting.
 voting Witch_HealPotion {
     target each;
     func targets {
@@ -47,6 +56,10 @@ voting Witch_HealPotion {
     // the potion is not used
     func empty { }
 }
+/// One voting per living [character Witch] with the death potion: kill a player or not.
+///
+/// The options are the living players who aren't the werewolves' victim, also the Witch herself.
+/// Choosing a player uses the potion ([label WitchSelectedTarget]). Only the Witch sees the voting.
 voting Witch_DeathPotion {
     target each;
     func targets {
@@ -73,10 +86,12 @@ voting Witch_DeathPotion {
     // the potion is not used
     func empty { }
 }
+/// Marks the player a [character Witch] poisons tonight; they die in the morning ([scene NightKills]).
 label WitchSelectedTarget {
     target { character }
+    /// The Witch who used the death potion.
     with character witch;
-    // only the witch who used the potion knows
+    /// Only the Witch who used the potion sees the label.
     func view {
         if let $view = $viewer {
             if let $witch = get_with($this, label WitchSelectedTarget, witch) {

@@ -1,4 +1,7 @@
+/// The night: the roles with a night power wake up one after another and the werewolves choose a
+/// victim.
 phase Night {
+    /// The game starts with this phase if no player is an [character Angel].
     func start {
         empty(@character | has_character(character Angel))
     }
@@ -6,12 +9,15 @@ phase Night {
     func background { "/content/img/stage/Werewolf.Theme.Default.Stages.NightStage/background-night.png" }
     func theme { "#000911" }
 }
+/// The morning: the victims of the night die ([scene NightKills]).
 phase Morning {
     func next { phase Day }
     func background { "/content/img/stage/Werewolf.Theme.Default.Stages.MorningStage/background-sunrising.png" }
     func theme { "#34a3fe" }
 }
+/// The day: the village elects a major and votes a player out ([scene DailyVote]).
 phase Day {
+    /// The game starts with this phase if a player is an [character Angel].
     func start {
         any(@character | has_character(character Angel))
     }
@@ -19,6 +25,7 @@ phase Day {
     func background { "/content/img/stage/Werewolf.Theme.Default.Stages.DayStage/background-day.png" }
     func theme { "#34a3fe" }
 }
+/// The afternoon: the player the village voted out dies ([scene DayKills]).
 phase Afternoon {
     func next { phase Night }
     func background { "/content/img/stage/Werewolf.Theme.Default.Stages.AfternoonStage/background-nightfall.png" }

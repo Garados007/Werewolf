@@ -1,6 +1,16 @@
+/// A villager who may spy on the werewolves while they choose their victim ([voting GirlSpy]).
+///
+/// Spying reveals werewolves to the Girl by chance, but a werewolf may also see the Girl. Nobody else
+/// sees the role.
 character Girl {
     func view { character Unknown }
 }
+/// One voting per living [character Girl] during the werewolves' vote: spy ([option Spy]) or not.
+///
+/// A spying Girl learns the role of each werewolf with the chance `werewolves / living players`;
+/// each werewolf learns her role with the chance `1 / living players`. If the werewolves finish
+/// their vote first, the voting is cancelled and the Girl doesn't spy. While the villagers have
+/// lost their powers, nobody gets this voting.
 voting GirlSpy {
     target each;
     func targets {
@@ -53,4 +63,5 @@ voting GirlSpy {
     // the girl doesn't spy
     func empty { }
 }
+/// The [character Girl] spies on the werewolves ([voting GirlSpy]).
 option Spy;

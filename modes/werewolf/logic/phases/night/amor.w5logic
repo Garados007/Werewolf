@@ -1,3 +1,7 @@
+/// The first night of the game: every [character Amor] chooses two lovers ([voting AmorSelection]).
+///
+/// The scene runs while a living Amor still has the [label AmorVoteRight] and the villagers have their
+/// powers. Only Amors write in its chat.
 scene Amor {
     phase Night;
     before { Werewolf, Healer }
@@ -15,6 +19,11 @@ scene Amor {
         spawn voting AmorSelection;
     }
 }
+/// One voting per living [character Amor]: they choose exactly two players who fall in love.
+///
+/// The lovers get [label LovedOne] and [label LovedCrush]; the Amor may choose themselves. If the
+/// voting ends with fewer than two players, there are no lovers. Either way the Amor loses the
+/// [label AmorVoteRight]. Only the Amor sees the voting.
 voting AmorSelection {
     target multi_each;
     func targets {

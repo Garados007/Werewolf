@@ -1,4 +1,12 @@
-// this label is a helper to trigger kill scenarios like hunter at a single place
+/// Marks a dying player; adding it starts everything that happens at a death.
+///
+/// The player stays enabled until these sequences ran: [sequence MajorInheritance] for the
+/// [label Major], [sequence HunterKill] for a [character Hunter] while the villagers have their
+/// powers, and [sequence ScapeGoatKill] for a [character ScapeGoat] who died for a tie. Then
+/// [sequence KillCharacter] disables the player. A dying [character Healer] ends their protection, the
+/// partner of a lover dies of grief ([label LovedCrush]) unless they are already dying or are a
+/// victim of the werewolves or a witch tonight, and if the village killed the [character OldMan], a
+/// revealed [character Idiot] dies with him.
 label Killed {
     target { character }
     func view { true }
@@ -63,7 +71,7 @@ label Killed {
         }
     }
 }
-// disables a killed character after all sequences of its death are done
+/// Disables a killed player after all other sequences of their death are done.
 sequence KillCharacter {
     auto step kill {
         enabled($target, false);

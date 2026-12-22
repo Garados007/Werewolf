@@ -1,3 +1,7 @@
+/// In the afternoon the player the village voted out ([label DailyVictim]) dies ([label Killed]).
+///
+/// If that player is the [character OldMan], the villagers lose their powers
+/// ([label OldManKilledByVillage]) and every protection of a [character Healer] ends.
 scene DayKills {
     phase Afternoon;
     func enable { true }

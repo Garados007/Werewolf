@@ -1,12 +1,25 @@
+/// A villager who survives the first attack of the werewolves ([label OldManAdditionalLive]).
+///
+/// If the village kills the old man, all villagers lose their special powers for the rest of the
+/// game ([label OldManKilledByVillage]). Nobody else sees the role.
 character OldMan {
     func view { character Unknown }
+    /// Gives the old man the extra life against the werewolves.
     func create {
         add($this, label OldManAdditionalLive);
     }
 }
+/// The extra life of the [character OldMan]: he survives the first attack of the werewolves.
+///
+/// It is only used up if neither a [character Healer] nor a heal potion saved him ([scene NightKills]).
 label OldManAdditionalLive {
     target { character }
 }
+/// Marks an [character OldMan] whom the village killed: from then on the villagers have no powers.
+///
+/// Amor, Healer, Oracle, Witch, Girl, sisters and brothers no longer act, the [character Hunter] dies
+/// without a shot, the [character ScapeGoat] can't choose the voters, and a revealed
+/// [character Idiot] dies with him.
 label OldManKilledByVillage {
     target { character }
     func view { true }

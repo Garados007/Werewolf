@@ -1,10 +1,20 @@
+/// A villager who protects one player from the werewolves each night ([scene Healer]).
+///
+/// The same player can't be protected two nights in a row. Nobody else sees the role, also not
+/// another Healer: several of them act independently.
 character Healer {
     // Nobody else sees the role, also not another healer: several of them act independently.
     func view { character Unknown }
 }
+/// Marks the player a [character Healer] protects from the werewolves ([scene NightKills]).
+///
+/// The protection lasts until the Healer chooses again, dies, or the village kills the
+/// [character OldMan].
 label ProtectedByHealer {
     target { character }
+    /// The Healer who protects the player.
     with character healer;
+    /// Only the Healer sees the label.
     func view {
         if let $target = $viewer {
             if let $healer = get_with($this, label ProtectedByHealer, healer) {
@@ -17,6 +27,10 @@ label ProtectedByHealer {
         }
     }
 }
+/// Each night before the werewolves: every living [character Healer] protects one player
+/// ([voting HealerProtection]).
+///
+/// The scene is skipped when the villagers have lost their powers. Only healers write in its chat.
 scene Healer {
     phase Night;
     before { OracleView, Werewolf }
@@ -34,6 +48,10 @@ scene Healer {
         spawn voting HealerProtection;
     }
 }
+/// One voting per living [character Healer]: they choose the player to protect this night.
+///
+/// The options are all living players except the one this Healer protected the night before; the
+/// Healer may choose themselves. Only the Healer sees the voting.
 voting HealerProtection {
     target each;
     func targets {
@@ -56,6 +74,7 @@ voting HealerProtection {
     func can_view {
         $target == $viewer
     }
+    /// Ends the protection of the night before.
     func create {
         for let $char = @character {
             for let $label = labels($char) {

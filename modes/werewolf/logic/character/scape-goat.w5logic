@@ -1,17 +1,30 @@
+/// A villager who dies instead of anyone else when the daily vote ends in a tie.
+///
+/// While the villagers have their powers, the dying scapegoat then chooses who may vote on the next
+/// day ([voting ScapeGoat]). Nobody else sees the role.
 character ScapeGoat {
     func view { character Unknown }
 }
+/// Marks a [character ScapeGoat] who dies for a tied daily vote: their death starts
+/// [sequence ScapeGoatKill].
 label ScapeGoatWasKilledByVillage {
     target { character }
     func view { false }
 }
+/// The game has a restricted daily vote: only the players with [label IsAllowedToVote] may vote.
+///
+/// The [voting ScapeGoat] sets it; it ends when the next daily vote is decided.
 label HasRestrictedVoteRights {
     target { mode }
 }
+/// Marks a player whom the [character ScapeGoat] allowed to vote on the next day.
 label IsAllowedToVote {
     target { character }
     func view { true }
 }
+/// The last decision of a [character ScapeGoat] who died for a tied vote ([voting ScapeGoat]).
+///
+/// The scapegoat only decides while the villagers have their powers.
 sequence ScapeGoatKill {
     step vote {
         if #villager_powers_active() {
@@ -19,6 +32,11 @@ sequence ScapeGoatKill {
         }
     }
 }
+/// The dying [character ScapeGoat] chooses the players who may vote on the next day.
+///
+/// The options are the other living players who aren't dying already; the scapegoat may choose
+/// several or none. If they choose nobody, the next day has no daily vote. Everybody sees the
+/// voting.
 voting ScapeGoat {
     target multi_each;
     func voting_option {

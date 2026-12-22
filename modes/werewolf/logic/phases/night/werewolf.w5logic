@@ -1,3 +1,7 @@
+/// Each night: the werewolves choose their victim ([voting Werewolf_SelectTarget]).
+///
+/// At the same time every [character Girl] may spy on them ([voting GirlSpy]). Only werewolves write
+/// in the chat of this scene.
 scene Werewolf {
     phase Night;
     after { OracleView }
@@ -16,6 +20,10 @@ scene Werewolf {
         spawn voting GirlSpy;
     }
 }
+/// The werewolves choose their victim for this night ([label WerewolfSelectedTarget]).
+///
+/// The options are the living players who aren't werewolves; only werewolves vote and see the
+/// voting, and a tie repeats it. Any result, also none, cancels the open [voting GirlSpy] votings.
 voting Werewolf_SelectTarget {
     func voting_option {
         @character | has_not_character(character Werewolf)
@@ -42,8 +50,10 @@ voting Werewolf_SelectTarget {
         }
     }
 }
+/// Marks the victim of the werewolves for this night; it dies in the morning ([scene NightKills]).
 label WerewolfSelectedTarget {
     target { character }
+    /// Only werewolves and witches see the label.
     func view {
         if let $ch = $viewer {
             $ch == character Werewolf || $ch == character Witch

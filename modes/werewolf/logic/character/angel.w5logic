@@ -1,12 +1,21 @@
+/// A villager who wins alone ([win AngelWon]) if they die before the first morning.
+///
+/// With an Angel in the game, the game starts with the [phase Day], so the Angel can die on the first
+/// day or in the first night. Nobody else sees the role.
 character Angel {
+    /// Gives the Angel the [label AngelRight] to win by an early death.
     func create {
         add($this, label AngelRight);
     }
     func view { character Unknown }
 }
+/// The right of an [character Angel] to win by dying; [scene AngelReset] takes it on the first morning.
 label AngelRight {
     target { character }
 }
+/// Each morning after the night kills: the living angels lose their [label AngelRight].
+///
+/// So from the first morning on, an [character Angel] can no longer win by dying.
 scene AngelReset {
     phase Morning;
     after { NightKills }
@@ -22,6 +31,7 @@ scene AngelReset {
         }
     }
 }
+/// An [character Angel] who died while they still had the [label AngelRight] wins alone.
 win AngelWon {
     func has_one {
         @all_character
