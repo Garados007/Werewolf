@@ -40,6 +40,7 @@ public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFact
         writer.WriteEndArray(); // end of theme
 
         new Werewolf.Theme.Events.SendSequences().WriteContent(writer, GameRoom, User);
+        new Werewolf.Theme.Events.SendChatRooms().WriteContent(writer, GameRoom, User);
 
         writer.WriteEndObject(); // game
 

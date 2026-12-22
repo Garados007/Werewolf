@@ -27,6 +27,8 @@ public abstract class Character : ILabelHost<ICharacterLabel>
             viewBeforeChange = GetView();
             enabled = value;
             OnOwnStateChanged();
+            // a dead player writes into fewer chats
+            Mode.Game?.SendEvent(new Events.SendChatRooms());
         }
     }
 
