@@ -22,7 +22,8 @@ public class ChatEvent : GameEvent
             return true;
         if (!CanSend || game.Phase?.CurrentScene?.LanguageId != Phase)
             return false;
-        if (game.Phase?.CurrentScene == null)
+        // a game master who doesn't play takes part in every chat
+        if (game.Phase?.CurrentScene == null || (user.Id == game.Leader && !game.LeaderIsPlayer))
             return true;
         var role = game.TryGetRole(user.Id);
         return role != null && game.Phase.CurrentScene.CanRead(game, role);
