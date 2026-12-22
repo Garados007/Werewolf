@@ -4,6 +4,7 @@
     "Main"
   ],
   "PlayerNotification": [],
+  "Chats": [],
   "Labels": {
     "Crash": {
       "Target": "Character"
@@ -48,6 +49,7 @@
   "RealModes": {
     "Main": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {
         "Crash": {
           "Target": "Character"
@@ -92,6 +94,7 @@
     },
     "Lite": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {
         "Crash": {
           "Target": "Character"

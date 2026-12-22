@@ -3,6 +3,7 @@
     "Mode"
   ],
   "PlayerNotification": [],
+  "Chats": [],
   "Labels": {
     "A": {
       "Target": "Character"
@@ -99,6 +100,7 @@
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {
         "A": {
           "Target": "Character"

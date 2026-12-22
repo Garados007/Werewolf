@@ -3,6 +3,11 @@
     "Mode"
   ],
   "PlayerNotification": [],
+  "Chats": [
+    "dead",
+    "night",
+    "other"
+  ],
   "Labels": {
     "AddedByName": {
       "Target": "Character"
@@ -31,6 +36,11 @@
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
+      "Chats": [
+        "dead",
+        "night",
+        "other"
+      ],
       "Labels": {
         "AddedByName": {
           "Target": "Character"

@@ -3,6 +3,7 @@
     "Mode"
   ],
   "PlayerNotification": [],
+  "Chats": [],
   "Labels": {
     "AfterBase": {
       "Target": "Mode"
@@ -27,6 +28,7 @@
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {
         "AfterBase": {
           "Target": "Mode"

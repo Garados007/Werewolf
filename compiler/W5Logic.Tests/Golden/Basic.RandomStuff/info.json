@@ -3,6 +3,7 @@
     "Random"
   ],
   "PlayerNotification": [],
+  "Chats": [],
   "Labels": {
     "SelGroup": {
       "Target": "Character"
@@ -27,6 +28,7 @@
   "RealModes": {
     "Random": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {
         "SelGroup": {
           "Target": "Character"

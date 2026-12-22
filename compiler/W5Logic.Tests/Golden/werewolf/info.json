@@ -14,6 +14,7 @@
     "OldManAndIdiotKilled",
     "ScapegoatVoted"
   ],
+  "Chats": [],
   "Labels": {
     "AmorVoteRight": {
       "Target": "Character"
@@ -217,6 +218,7 @@
         "OldManAndIdiotKilled",
         "ScapegoatVoted"
       ],
+      "Chats": [],
       "Labels": {
         "AmorVoteRight": {
           "Target": "Character"

@@ -3,6 +3,7 @@
     "Simple"
   ],
   "PlayerNotification": [],
+  "Chats": [],
   "Labels": {},
   "Scenes": [],
   "Phases": [],
@@ -14,6 +15,7 @@
   "RealModes": {
     "Simple": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {},
       "Scenes": [],
       "Phases": [],
