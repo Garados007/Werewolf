@@ -34,7 +34,12 @@ theme:
     Werewolf: AIDS Ausbreitung
     Witch: Verteilung der Medikamente
   chat:
+    amor: Tinder
     dead: Tote
+    flutist: Domina
+    healer: Kondomverteiler
+    oracle: Stalker
+    witch: verrückter Apotheker
   character:
     Amor:
       info: >-

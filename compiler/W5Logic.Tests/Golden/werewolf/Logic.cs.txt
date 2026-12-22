@@ -520,7 +520,7 @@ public sealed class Scene_Flutist : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @character is Character_Flutist;
+        return false;
     }
 
     public override void Init(GameRoom game)
@@ -528,6 +528,15 @@ public sealed class Scene_Flutist : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @player in game.EnabledCharacters
+            .Where(_x => _x is Character_Flutist)
+        )
+        {
+            // pre:  Type { Flag = Mutable, Collection, ChatId, CollectionDepth = 1 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.PinChats(game, new Werewolf.Theme.Chats.ChatId[] { Werewolf.Theme.Tools.SpawnChat(game, "flutist", new Werewolf.Theme.Character[] { @player }) });
+        }
+        ;
         foreach (var _target in Voting_FlutistSelection.GetTargets(game))
         {
             game.AddVoting(new Voting_FlutistSelection(game, _target));
@@ -571,7 +580,7 @@ public sealed class Scene_Healer : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @character is Character_Healer;
+        return false;
     }
 
     public override void Init(GameRoom game)
@@ -579,6 +588,15 @@ public sealed class Scene_Healer : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @player in game.EnabledCharacters
+            .Where(_x => _x is Character_Healer)
+        )
+        {
+            // pre:  Type { Flag = Mutable, Collection, ChatId, CollectionDepth = 1 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.PinChats(game, new Werewolf.Theme.Chats.ChatId[] { Werewolf.Theme.Tools.SpawnChat(game, "healer", new Werewolf.Theme.Character[] { @player }) });
+        }
+        ;
         foreach (var _target in Voting_HealerProtection.GetTargets(game))
         {
             game.AddVoting(new Voting_HealerProtection(game, _target));
@@ -622,7 +640,7 @@ public sealed class Scene_OracleView : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @character is Character_Oracle;
+        return false;
     }
 
     public override void Init(GameRoom game)
@@ -630,6 +648,15 @@ public sealed class Scene_OracleView : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @player in game.EnabledCharacters
+            .Where(_x => _x is Character_Oracle)
+        )
+        {
+            // pre:  Type { Flag = Mutable, Collection, ChatId, CollectionDepth = 1 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.PinChats(game, new Werewolf.Theme.Chats.ChatId[] { Werewolf.Theme.Tools.SpawnChat(game, "oracle", new Werewolf.Theme.Character[] { @player }) });
+        }
+        ;
         foreach (var _target in Voting_OracleView.GetTargets(game))
         {
             game.AddVoting(new Voting_OracleView(game, _target));
@@ -1064,7 +1091,7 @@ public sealed class Scene_Amor : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @character is Character_Amor;
+        return false;
     }
 
     public override void Init(GameRoom game)
@@ -1072,6 +1099,16 @@ public sealed class Scene_Amor : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @player in game.EnabledCharacters
+            .Where(_x => _x is Character_Amor)
+            .Where(_x => _x.Labels.Contains<Label_AmorVoteRight>())
+        )
+        {
+            // pre:  Type { Flag = Mutable, Collection, ChatId, CollectionDepth = 1 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.PinChats(game, new Werewolf.Theme.Chats.ChatId[] { Werewolf.Theme.Tools.SpawnChat(game, "amor", new Werewolf.Theme.Character[] { @player }) });
+        }
+        ;
         foreach (var _target in Voting_AmorSelection.GetTargets(game))
         {
             game.AddVoting(new Voting_AmorSelection(game, _target));
@@ -1164,7 +1201,7 @@ public sealed class Scene_Witch : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @character is Character_Witch;
+        return false;
     }
 
     public override void Init(GameRoom game)
@@ -1172,6 +1209,15 @@ public sealed class Scene_Witch : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @player in game.EnabledCharacters
+            .Where(_x => _x is Character_Witch)
+        )
+        {
+            // pre:  Type { Flag = Mutable, Collection, ChatId, CollectionDepth = 1 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.PinChats(game, new Werewolf.Theme.Chats.ChatId[] { Werewolf.Theme.Tools.SpawnChat(game, "witch", new Werewolf.Theme.Character[] { @player }) });
+        }
+        ;
         foreach (var _target in Voting_Witch_HealPotion.GetTargets(game))
         {
             game.AddVoting(new Voting_Witch_HealPotion(game, _target));

@@ -15,7 +15,12 @@
     "ScapegoatVoted"
   ],
   "Chats": [
-    "dead"
+    "amor",
+    "dead",
+    "flutist",
+    "healer",
+    "oracle",
+    "witch"
   ],
   "Labels": {
     "AmorVoteRight": {
@@ -221,7 +226,12 @@
         "ScapegoatVoted"
       ],
       "Chats": [
-        "dead"
+        "amor",
+        "dead",
+        "flutist",
+        "healer",
+        "oracle",
+        "witch"
       ],
       "Labels": {
         "AmorVoteRight": {

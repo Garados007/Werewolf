@@ -39,7 +39,12 @@ theme:
     Werewolf: Meeting der Saboteure
     Witch: Harte Zeiten für den Oberfeldarzt
   chat:
+    amor: Essensausgabe
     dead: Gefallene
+    flutist: Spion
+    healer: Sanitäter
+    oracle: Aufklärer
+    witch: Oberfeldarzt
   character:
     Amor:
       info: >-
