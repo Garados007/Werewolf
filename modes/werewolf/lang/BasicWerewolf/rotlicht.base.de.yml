@@ -33,6 +33,8 @@ theme:
     OracleView: Stalker packt Fernglas aus
     Werewolf: AIDS Ausbreitung
     Witch: Verteilung der Medikamente
+  chat:
+    dead: Tote
   character:
     Amor:
       info: >-

@@ -6605,9 +6605,22 @@ public sealed class Sequence_KillCharacter : Sequence
 
     private void Dokill(GameRoom game)
     {
-        // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Collection, ChatId, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         (@target).Enabled = false;
+        if (!(Werewolf.Theme.Tools.FindChats(game, "dead")).Any())
+        {
+            // pre:  Type { Flag = Mutable, ChatId, CollectionDepth = 0 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.SpawnChat(game, "dead", new Werewolf.Theme.Character[] { @target });
+        }
+        else
+        {
+            // pre:  Type { Flag = Mutable, Collection, ChatId, CollectionDepth = 1 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.AddToChats(game, Werewolf.Theme.Tools.FindChats(game, "dead"), new Werewolf.Theme.Character[] { @target });
+        }
+        ;
     }
 }
 

@@ -32,6 +32,8 @@ theme:
     OracleView: Im Suff neue Freunde finden!
     Werewolf: panschen des Bieres
     Witch: Kleines Geschäft unter 'Freunden'
+  chat:
+    dead: Unter dem Tisch
   character:
     Amor:
       info: >-
