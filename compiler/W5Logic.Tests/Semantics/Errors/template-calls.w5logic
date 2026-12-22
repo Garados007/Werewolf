@@ -14,7 +14,9 @@ character C {
         let $e = #inc(x = 1, 2);
         let $f = #inc();
         let $g = #none(1);
+        // a body with `notify` and a value can be an expression
         let $h = #notifies("a") == 1;
+        if $h { notify Yes; }
         let $j = 1 | #none();
         #notifies("a");
         #Inc(1);

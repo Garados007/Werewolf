@@ -1,5 +1,6 @@
 using Test.Logic.Basic.Templates.Mode;
 using Test.Tools;
+using Werewolf.Theme.Events;
 using Werewolf.Theme.Labels;
 
 namespace Test.Logic.Basic.Templates;
@@ -94,6 +95,21 @@ public class TemplatesTest
         AreEqual(12L, ints["order named"]);
         // the argument is computed although the body doesn't use it here
         AreEqual(0L, ints["untaken"]);
+    }
+
+    [TestMethod]
+    public async Task ABodyWithNotifyOrSpawnCanBeAnExpression()
+    {
+        var runner = new Runner<Mode_Mode>().InitChars<Character_User>(3);
+        var game = runner.GameRoom;
+        await game.StartGameAsync();
+        var ints = game.Labels.GetEffects().OfType<Label_Int>().ToDictionary(x => x.Member_name, x => x.Member_value);
+        // (2 + 1) * 2 and 1 + 1: the values of the bodies
+        AreEqual(6L, ints["notify"]);
+        AreEqual(2L, ints["spawn"]);
+        // the statements before the value ran
+        IsTrue(runner.HasCapturedEvents<CoreNotification>(x => x.Message == "TemplateNotified"));
+        AreEqual(1, game.Sequences.Count(x => x is Sequence_Spawned));
     }
 
     [TestMethod]

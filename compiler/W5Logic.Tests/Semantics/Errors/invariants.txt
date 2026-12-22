@@ -54,3 +54,4 @@ invariants.w5logic(61,17): warning W5L1901: Variable $never is never used and th
 invariants.w5logic(61,30): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
 invariants.w5logic(62,17): warning W5L1901: Variable $role is never used and this statement can be removed.
 invariants.w5logic(62,29): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
+invariants.w5logic(69,26): error W5L1301: An invariant can't change the game: `notify` is not allowed in invariant `TemplateValue`. (in template `#told` called at invariants.w5logic(72,16))

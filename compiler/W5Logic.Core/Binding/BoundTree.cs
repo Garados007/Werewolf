@@ -752,8 +752,11 @@ internal sealed class BoundComparison : BoundExpression
             return;
         }
         TypeValueComparison = false;
-        // C# can't compare an optional (OneOf) with a value: it must be taken with `if let`
+        // C# can't compare an optional (OneOf) with a value: it must be taken with `if let`.
+        // Mutable belongs to one side (an inlined template that changes the game), not to the
+        // value that both sides share.
         var common = (left | right).RemoveOptional();
+        common = new Type(common.Flag & ~ValueType.Mutable, common.CollectionDepth);
         Left?.SetPostType(context, common);
         Right?.SetPostType(context, common);
     }

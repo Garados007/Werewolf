@@ -38,7 +38,13 @@
   "Characters": [
     "User"
   ],
-  "Sequences": {},
+  "Sequences": {
+    "Spawned": {
+      "Steps": [
+        "wait"
+      ]
+    }
+  },
   "Votings": {},
   "Options": [],
   "Events": [],
@@ -80,7 +86,13 @@
       "Characters": [
         "User"
       ],
-      "Sequences": {},
+      "Sequences": {
+        "Spawned": {
+          "Steps": [
+            "wait"
+          ]
+        }
+      },
       "Votings": {},
       "Options": [],
       "Events": []

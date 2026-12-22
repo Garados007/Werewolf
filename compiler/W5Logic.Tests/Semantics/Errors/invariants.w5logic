@@ -65,3 +65,10 @@ invariant Choices {
     }
 }
 option Skip;
+// a body with `notify` and a value: an invariant can't call it in an expression either
+template func told($c) { notify Hello; length({ $c }) }
+invariant TemplateValue {
+    for let $c = @character {
+        assert(#told($c) == 1, "a template that notifies");
+    }
+}

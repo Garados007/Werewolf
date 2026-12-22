@@ -164,7 +164,7 @@ public sealed class Scene_Check : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         var @a = (2L);
         var @s = (5L);
@@ -755,6 +755,46 @@ public sealed class Scene_Check : Scene
             ));
         }
         ;
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            var @_t_value = (((new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                game.SendEvent(new Werewolf.Theme.Events.CoreNotification(null, "TemplateNotified"));
+                return (@a + 1L);
+            }
+            ))() * 2L));
+            Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                name: "notify",
+                value: @_t_value
+            ));
+        }
+        ;
+        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @u, out _))
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            {
+                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                var @_t_value = (((new Func<long>(() =>
+                {
+                    // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, CollectionDepth = 0 }
+                    game.AddSequence(new Sequence_Spawned(game, @u));
+                    return 1L;
+                }
+                ))() + 1L));
+                Werewolf.Theme.Tools.Add(@game, new Label_Int(
+                    name: "spawn",
+                    value: @_t_value
+                ));
+            }
+            ;
+        }
+        ;
     }
 
     public override void Exit(GameRoom game)
@@ -1111,6 +1151,48 @@ public sealed class Character_User : Character
         base.Init(game);
     }
 
+}
+
+public sealed class Sequence_Spawned : Sequence
+{
+    private readonly Character target;
+
+    public Sequence_Spawned(GameRoom game, Character target)
+    {
+        this.target = target;
+    }
+
+    public override string Name => "Spawned";
+
+    public override void WriteMeta(System.Text.Json.Utf8JsonWriter writer, GameRoom game, Werewolf.User.UserInfo target)
+    {
+        var id = game.TryGetId(this.target);
+        if (id is not null && game.Users.TryGetValue(id.Value, out var profile))
+            writer.WriteString("target", profile.User.Config.Username);
+    }
+
+    public override int MaxStep => 1;
+
+    protected override void ExecuteStep(GameRoom game, int step)
+    {
+        switch (step)
+        {
+            case 0: Dowait(game); break;
+        }
+    }
+
+    protected override string? GetName(int step)
+        => step switch
+        {
+            0 => "wait",
+            _ => null,
+        };
+
+    private void Dowait(GameRoom game)
+    {
+        // pre:  Type { Flag = Void, CollectionDepth = 0 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+    }
 }
 
 }
