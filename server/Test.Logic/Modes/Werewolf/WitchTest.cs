@@ -385,9 +385,8 @@ public class WitchTest
         CollectionAssert.AreEquivalent(
             new[] { "HasDeathPotion", "HasHealPotion" },
             witch1.GetTags(room, witch1).ToList());
-        CollectionAssert.AreEquivalent(
-            new[] { "HasDeathPotion", "HasHealPotion" },
-            witch1.GetTags(room, null).ToList());
+        // a guest doesn't see them either
+        IsFalse(witch1.GetTags(room, null).Any());
         IsFalse(witch1.GetTags(room, witch2).Any());
         AreSame(typeof(Character_Unknown), witch1.GetSeenRole(room, witch2));
     }

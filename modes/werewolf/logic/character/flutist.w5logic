@@ -20,7 +20,7 @@ label EnchantedByFlutist {
                 false
             }
         } else {
-            true
+            false
         }
     }
 }

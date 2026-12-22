@@ -34,7 +34,7 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     /// Get a list of special tags that are defined for this role.
     /// </summary>
     /// <param name="game">The current game</param>
-    /// <param name="viewer">The viewer of this role. null for the leader</param>
+    /// <param name="viewer">The viewer of this role. null for a guest without a character</param>
     /// <returns>a list of defined tags</returns>
     public virtual IEnumerable<string> GetTags(GameRoom game, Character? viewer)
     {
@@ -140,9 +140,8 @@ public abstract class Character : ILabelHost<ICharacterLabel>
         if ((game.Leader == user.Id && !game.LeaderIsPlayer) ||
             (viewer != null && game.DeadCanSeeAllRoles && !viewer.Enabled))
             return target.Labels.GetEffects().Select(x => x.Name);
-        // a guest (no character) sees no label
-        if (viewer == null)
-            return [];
+        // the game logic decides for a player and for a guest (no character): a guest sees only
+        // public labels
         return target.GetTags(game, viewer);
     }
 

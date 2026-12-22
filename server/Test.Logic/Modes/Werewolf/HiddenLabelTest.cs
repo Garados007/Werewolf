@@ -9,7 +9,7 @@ namespace Test.Logic.Modes.Werewolf;
 /// <summary>
 /// Which labels the server shows: the game master who doesn't play sees every label, also the
 /// ones that no player sees. A dead player sees the same when the lobby lets dead players see all
-/// roles.
+/// roles. A guest (a user without a character) sees only the public labels.
 /// </summary>
 [TestClass]
 public class HiddenLabelTest
@@ -85,5 +85,47 @@ public class HiddenLabelTest
         var tags = Tags(room, UserOf(room, dead), witch);
         AreEqual(deadCanSeeAllRoles, tags.Contains("HasHealPotion"));
         AreEqual(deadCanSeeAllRoles, tags.Contains("HasDeathPotion"));
+    }
+
+    [TestMethod]
+    public void AGuestSeesOnlyThePublicLabels()
+    {
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .DefaultConfig()
+            .InitChars<Character_Villager>(1)
+            .InitChars<Character_OldMan>(1)
+            .InitChars<Character_Witch>(1)
+            .InitChars<Character_Flutist>(1)
+            .InitChars<Character_Werewolf>(1);
+        // e.g. joined during the game, or a player who opened the game a second time as a guest
+        var guest = runner.AddUser();
+        var room = runner.GameRoom;
+        IsNull(room.TryGetRole(guest.Id));
+        var vill = room.GetCharacter<Character_Villager>(0);
+        var oldMan = room.GetCharacter<Character_OldMan>(0);
+        var witch = room.GetCharacter<Character_Witch>(0);
+        var flutist = room.GetCharacter<Character_Flutist>(0);
+
+        // public: everyone knows that the village killed the old man
+        _ = oldMan.Labels.Add(new Label_OldManKilledByVillage());
+        Contains("OldManKilledByVillage", Tags(room, guest, oldMan));
+
+        // secret: the guest sees none of them
+        _ = oldMan.Labels.Add(new Label_OldManAdditionalLive());
+        _ = witch.Labels.Add(new Label_HasHealPotion());
+        _ = vill.Labels.Add(new Label_WerewolfSelectedTarget());
+        _ = vill.Labels.Add(new Label_HealPotionTarget(witch));
+        _ = vill.Labels.Add(new Label_EnchantedByFlutist(flutist));
+        _ = vill.Labels.Add(new Label_DailyVictim());
+        foreach (var (host, name) in new (Character, string)[]
+            {
+                (oldMan, "OldManAdditionalLive"),
+                (witch, "HasHealPotion"),
+                (vill, "WerewolfSelectedTarget"),
+                (vill, "HealPotionTarget"),
+                (vill, "EnchantedByFlutist"),
+                (vill, "DailyVictim"),
+            })
+            DoesNotContain(name, Tags(room, guest, host), name);
     }
 }

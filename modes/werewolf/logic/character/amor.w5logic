@@ -20,7 +20,7 @@ label LovedOne {
                 false // error
             }
         } else {
-            true
+            false
         }
     }
 }
@@ -42,7 +42,7 @@ label LovedCrush {
                 false // error
             }
         } else {
-            true
+            false
         }
     }
 }

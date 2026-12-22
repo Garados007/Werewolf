@@ -13,7 +13,7 @@ label ProtectedByHealer {
                 false
             }
         } else {
-            true
+            false
         }
     }
 }

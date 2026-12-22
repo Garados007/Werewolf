@@ -12,7 +12,7 @@ abstract label WitchPotion {
         if let $target = $viewer {
             $target == $current
         } else {
-            true
+            false
         }
     }
 }
@@ -30,7 +30,7 @@ label HealPotionTarget {
                 false
             }
         } else {
-            true
+            false
         }
     }
 }
