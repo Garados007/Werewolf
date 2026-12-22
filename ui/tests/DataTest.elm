@@ -106,6 +106,47 @@ suite =
                         |> Expect.equal
                             (Ok { sender = "1", phase = Just "Werewolf", room = Just 7, message = "hi", canSend = True })
             ]
+        , describe "selectChatTarget" <|
+            let
+                scene : Bool -> Data.ChatRooms
+                scene canWrite =
+                    { scene = { canRead = True, canWrite = canWrite }
+                    , rooms =
+                        [ { id = 1, name = "dead", canWrite = False }
+                        , { id = 2, name = "night", canWrite = True }
+                        , { id = 3, name = "lovers", canWrite = True }
+                        ]
+                    }
+
+                night : Data.ChatTarget
+                night =
+                    Data.ChatRoomTarget { id = 2, name = "night", canWrite = True }
+            in
+            [ test "the scene chat is the default" <|
+                \() -> Data.selectChatTarget (scene True) Nothing |> Expect.equal (Just Data.ChatScene)
+            , test "without the scene chat the first room the user can write in" <|
+                \() -> Data.selectChatTarget (scene False) Nothing |> Expect.equal (Just night)
+            , test "the chosen room" <|
+                \() -> Data.selectChatTarget (scene True) (Just (Just 2)) |> Expect.equal (Just night)
+            , test "the chosen scene chat" <|
+                \() -> Data.selectChatTarget (scene True) (Just Nothing) |> Expect.equal (Just Data.ChatScene)
+            , test "a chosen room the user can't write in falls back to the default" <|
+                \() -> Data.selectChatTarget (scene True) (Just (Just 1)) |> Expect.equal (Just Data.ChatScene)
+            , test "a removed room falls back to the default" <|
+                \() -> Data.selectChatTarget (scene False) (Just (Just 9)) |> Expect.equal (Just night)
+            , test "nothing when the user can write nowhere" <|
+                \() ->
+                    Data.selectChatTarget
+                        { scene = { canRead = True, canWrite = False }
+                        , rooms = [ { id = 1, name = "dead", canWrite = False } ]
+                        }
+                        Nothing
+                        |> Expect.equal Nothing
+            , test "the chats the user reads and writes" <|
+                \() ->
+                    ( List.length (Data.readableChats (scene False)), List.length (Data.writableChats (scene False)) )
+                        |> Expect.equal ( 4, 2 )
+            ]
         , describe "decodeChatServiceMessage"
             [ test "fails on an unknown variable type" <|
                 \() ->

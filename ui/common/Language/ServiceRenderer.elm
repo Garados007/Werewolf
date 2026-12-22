@@ -183,6 +183,17 @@ renderTokenVariable language game removedUser messageArgs token =
                             Nothing ->
                                 renderDefaultVariable var
 
+        Just ((Data.TextVarChat name) as var) ->
+            span [ class "variable", class "chat-room", class "highlight" ] <|
+                List.singleton <|
+                    text <|
+                        case Language.getText language [ "theme", "chat", name ] of
+                            Just t ->
+                                "[" ++ t ++ "]"
+
+                            Nothing ->
+                                renderDefaultVariable var
+
         Just ((Data.TextVarVotingOption voting option args) as var) ->
             span
                 [ class "variable"
@@ -260,6 +271,9 @@ renderDefaultVariable var =
             "<" ++ x ++ ">"
 
         Data.TextVarPhase x ->
+            "<" ++ x ++ ">"
+
+        Data.TextVarChat x ->
             "<" ++ x ++ ">"
 
         Data.TextVarVotingOption x1 x2 d ->

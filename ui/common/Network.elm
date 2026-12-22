@@ -137,12 +137,15 @@ encodeSocketRequest request =
                 , ( "user", JE.string user )
                 ]
 
-            Message phase content ->
+            Message phase room content ->
                 List.filterMap identity
                     [ Just ( "$type", JE.string "Message" )
                     , Maybe.map
                         (\x -> ( "phase", JE.string x ))
                         phase
+                    , Maybe.map
+                        (\x -> ( "room", JE.int x ))
+                        room
                     , Just ( "message", JE.string content )
                     ]
 
@@ -184,7 +187,7 @@ type SocketRequest
     | VotingWait String
     | VotingFinish String
     | KickUser String
-    | Message (Maybe String) String
+    | Message (Maybe String) (Maybe Int) String -- phase, chat room, text
     | RefetchJoinToken
 
 

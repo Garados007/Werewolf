@@ -541,6 +541,12 @@ chatTests =
                     |> .chats
                     |> List.map .roomName
                     |> Expect.equal [ Nothing ]
+        , test "the chosen room is forgotten at the game end and start" <|
+            \() ->
+                ( { running | chatRoom = Just (Just 3) } |> apply (GameEnd Nothing) |> .chatRoom
+                , { running | chatRoom = Just (Just 3) } |> apply (event Fixtures.gameStart) |> .chatRoom
+                )
+                    |> Expect.equal ( Nothing, Nothing )
         , test "at most 31 messages are kept" <|
             \() ->
                 List.foldl (\_ m -> apply (event Fixtures.chatEvent) m) running (List.range 1 40)

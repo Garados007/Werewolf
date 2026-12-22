@@ -51,6 +51,10 @@ type alias Model =
     , styles : Styles
     , chats : List Data.ChatLog
     , chatView : Maybe String
+
+    -- the chat the user chose to write in: `Just Nothing` for the chat of the scene, `Just (Just id)`
+    -- for a chat room, `Nothing` for the default (see `Data.selectChatTarget`)
+    , chatRoom : Maybe (Maybe Int)
     , joinToken : Maybe Data.LobbyJoinToken
     , codeCopied : Maybe Posix
     , streamerMode : Bool
@@ -110,6 +114,7 @@ init network token lang joinToken storage =
     , styles = Styles.init
     , chats = []
     , chatView = Nothing
+    , chatRoom = Nothing
     , joinToken = joinToken
     , codeCopied = Nothing
     , streamerMode =
@@ -377,6 +382,9 @@ applyEventData event model =
                                 | winner = winner
                                 , phase = Nothing
                             }
+
+                -- the room ids start again in the next game
+                , chatRoom = Nothing
               }
                 |> (\newModel ->
                         case ( winner, model.state, model.modal ) of
@@ -429,6 +437,7 @@ applyEventData event model =
                                 , autoSkip = False
                             }
                 , pendingWinner = Nothing
+                , chatRoom = Nothing
               }
             , []
             )

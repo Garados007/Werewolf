@@ -68,11 +68,15 @@ encodeTests =
             \() -> encode (KickUser "u1") |> Expect.equal """{"$type":"KickUser","user":"u1"}"""
         , test "Message with and without phase" <|
             \() ->
-                ( encode (Message (Just "Werewolf") "hi"), encode (Message Nothing "hi") )
+                ( encode (Message (Just "Werewolf") Nothing "hi"), encode (Message Nothing Nothing "hi") )
                     |> Expect.equal
                         ( """{"$type":"Message","phase":"Werewolf","message":"hi"}"""
                         , """{"$type":"Message","message":"hi"}"""
                         )
+        , test "Message in a chat room" <|
+            \() ->
+                encode (Message (Just "Witch") (Just 2) "hi")
+                    |> Expect.equal """{"$type":"Message","phase":"Witch","room":2,"message":"hi"}"""
         , test "SetGameConfig sends only the changed fields" <|
             \() ->
                 encode (SetGameConfig { editGameConfig | newLeader = Just "u2" })

@@ -5,6 +5,7 @@ module Data exposing
     , ChatRoom
     , ChatRooms
     , ChatServiceMessage
+    , ChatTarget(..)
     , Game
     , GameGlobalState
     , GameParticipant
@@ -30,6 +31,9 @@ module Data exposing
     , decodeRoleTemplates
     , decodeSequenceInfo
     , decodeTextVariable
+    , readableChats
+    , selectChatTarget
+    , writableChats
     )
 
 import Dict exposing (Dict)
@@ -344,6 +348,77 @@ decodeChatRooms =
             )
 
 
+{-| Where a message goes: the chat of the scene or a chat room (with its id and name).
+-}
+type ChatTarget
+    = ChatScene
+    | ChatRoomTarget ChatRoom
+
+
+{-| The chats the user can read.
+-}
+readableChats : ChatRooms -> List ChatTarget
+readableChats chats =
+    (if chats.scene.canRead then
+        [ ChatScene ]
+
+     else
+        []
+    )
+        ++ List.map ChatRoomTarget chats.rooms
+
+
+{-| The chat a message goes to: the chosen room (`Nothing` for the chat of the scene) while the
+user can write there, otherwise the chat of the scene, otherwise the first room the user can
+write in. `Nothing` when the user can write nowhere.
+-}
+selectChatTarget : ChatRooms -> Maybe (Maybe Int) -> Maybe ChatTarget
+selectChatTarget chats chosen =
+    let
+        writable : List ChatTarget
+        writable =
+            writableChats chats
+
+        isChosen : ChatTarget -> Bool
+        isChosen target =
+            case ( target, chosen ) of
+                ( ChatScene, Just Nothing ) ->
+                    True
+
+                ( ChatRoomTarget room, Just (Just id) ) ->
+                    room.id == id
+
+                _ ->
+                    False
+    in
+    case List.filter isChosen writable of
+        target :: _ ->
+            Just target
+
+        [] ->
+            if chats.scene.canWrite then
+                Just ChatScene
+
+            else
+                List.head writable
+
+
+{-| The chats the user can write in.
+-}
+writableChats : ChatRooms -> List ChatTarget
+writableChats chats =
+    (if chats.scene.canWrite then
+        [ ChatScene ]
+
+     else
+        []
+    )
+        ++ (chats.rooms
+                |> List.filter .canWrite
+                |> List.map ChatRoomTarget
+           )
+
+
 type alias ChatServiceMessage =
     { key : String
     , epic : Bool
@@ -364,6 +439,7 @@ type TextVariable
     | TextVarUser String
     | TextVarVoting String
     | TextVarPhase String
+    | TextVarChat String
     | TextVarVotingOption String String (Dict String String)
 
 
