@@ -2,6 +2,8 @@ module Data exposing
     ( ChatEntry(..)
     , ChatLog
     , ChatMessage
+    , ChatRoom
+    , ChatRooms
     , ChatServiceMessage
     , Game
     , GameGlobalState
@@ -21,6 +23,7 @@ module Data exposing
     , UserConfig
     , UserInfo
     , decodeChatMessage
+    , decodeChatRooms
     , decodeChatServiceMessage
     , decodeError
     , decodeGameGlobalState
@@ -32,7 +35,7 @@ module Data exposing
 import Dict exposing (Dict)
 import Iso8601
 import Json.Decode as JD exposing (Decoder)
-import Json.Decode.Pipeline exposing (required)
+import Json.Decode.Pipeline exposing (optional, required)
 import Level exposing (LevelData)
 import Time exposing (Posix)
 
@@ -81,6 +84,7 @@ type alias Game =
     , theme : ( String, String )
     , sequences : List SequenceInfo
     , autoSkip : Bool
+    , chats : ChatRooms
     }
 
 
@@ -251,6 +255,7 @@ decodeGameGlobalState =
                     )
                 |> required "sequences" (JD.list decodeSequenceInfo)
                 |> required "auto-skip" JD.bool
+                |> required "chats" decodeChatRooms
             )
         |> required "user" JD.string
         |> required "user-config"
@@ -267,9 +272,13 @@ decodeError =
         |> JD.field "error"
 
 
+{-| An entry of the chat. `roomName` is the name of the chat room of a message, taken when the
+message arrived: the room may be gone later.
+-}
 type alias ChatLog =
     { time : Posix
     , shown : Bool
+    , roomName : Maybe String
     , entry : ChatEntry
     }
 
@@ -279,9 +288,12 @@ type ChatEntry
     | ChatEntryService ChatServiceMessage
 
 
+{-| A chat message. `room` is the id of its chat room, or `Nothing` for the chat of the scene.
+-}
 type alias ChatMessage =
     { sender : String
     , phase : Maybe String
+    , room : Maybe Int
     , message : String
     , canSend : Bool
     }
@@ -292,8 +304,44 @@ decodeChatMessage =
     JD.succeed ChatMessage
         |> required "sender" JD.string
         |> required "phase" (JD.nullable JD.string)
+        |> optional "room" (JD.nullable JD.int) Nothing
         |> required "message" JD.string
         |> required "can-send" JD.bool
+
+
+{-| The chats the user can read: the chat of the current scene and the chat rooms. The server
+sends only the rooms the user can read.
+-}
+type alias ChatRooms =
+    { scene : { canRead : Bool, canWrite : Bool }
+    , rooms : List ChatRoom
+    }
+
+
+{-| A chat room. Its `name` is the key of its text `theme.chat.<name>`.
+-}
+type alias ChatRoom =
+    { id : Int
+    , name : String
+    , canWrite : Bool
+    }
+
+
+decodeChatRooms : Decoder ChatRooms
+decodeChatRooms =
+    JD.succeed ChatRooms
+        |> required "scene"
+            (JD.succeed (\canRead canWrite -> { canRead = canRead, canWrite = canWrite })
+                |> required "can-read" JD.bool
+                |> required "can-write" JD.bool
+            )
+        |> required "rooms"
+            (JD.succeed ChatRoom
+                |> required "id" JD.int
+                |> required "name" JD.string
+                |> required "can-write" JD.bool
+                |> JD.list
+            )
 
 
 type alias ChatServiceMessage =

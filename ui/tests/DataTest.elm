@@ -98,7 +98,13 @@ suite =
                     JD.decodeString Data.decodeChatMessage
                         """{"sender":"1","phase":"Werewolf","message":"hi","can-send":false}"""
                         |> Expect.equal
-                            (Ok { sender = "1", phase = Just "Werewolf", message = "hi", canSend = False })
+                            (Ok { sender = "1", phase = Just "Werewolf", room = Nothing, message = "hi", canSend = False })
+            , test "message in a chat room" <|
+                \() ->
+                    JD.decodeString Data.decodeChatMessage
+                        """{"sender":"1","phase":"Werewolf","room":7,"message":"hi","can-send":true}"""
+                        |> Expect.equal
+                            (Ok { sender = "1", phase = Just "Werewolf", room = Just 7, message = "hi", canSend = True })
             ]
         , describe "decodeChatServiceMessage"
             [ test "fails on an unknown variable type" <|

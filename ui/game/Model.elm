@@ -351,6 +351,17 @@ applyEventData event model =
                         |> (::)
                             { time = model.now
                             , shown = model.chatView /= Nothing
+                            , roomName =
+                                chat.room
+                                    |> Maybe.andThen
+                                        (\id ->
+                                            model.state
+                                                |> Maybe.map (.game >> .chats >> .rooms)
+                                                |> Maybe.withDefault []
+                                                |> List.filter (\room -> room.id == id)
+                                                |> List.head
+                                        )
+                                    |> Maybe.map .name
                             , entry = Data.ChatEntryMessage chat
                             }
               }
@@ -903,9 +914,15 @@ applyEventData event model =
                         |> (::)
                             { time = model.now
                             , shown = model.chatView /= Nothing
+                            , roomName = Nothing
                             , entry = Data.ChatEntryService msg
                             }
               }
+            , []
+            )
+
+        EventData.SendChatRooms chats ->
+            ( { model | state = editGame model (\game -> { game | chats = chats }) }
             , []
             )
 

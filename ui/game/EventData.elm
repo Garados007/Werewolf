@@ -38,6 +38,7 @@ type EventData
     | SendStats (Dict String ( GameUserStats, LevelData ))
     | ChatServiceMessage Data.ChatServiceMessage
     | SendSequences (List Data.SequenceInfo) Bool
+    | SendChatRooms Data.ChatRooms
 
 
 type alias EventGameConfig =
@@ -268,6 +269,10 @@ decodeEventData =
                         JD.succeed SendSequences
                             |> required "sequences" (JD.list decodeSequenceInfo)
                             |> required "auto-skip" JD.bool
+
+                    "SendChatRooms" ->
+                        JD.field "chats" Data.decodeChatRooms
+                            |> JD.map SendChatRooms
 
                     _ ->
                         JD.fail <| "unknown event " ++ key
