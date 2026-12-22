@@ -6,13 +6,6 @@ character OldMan {
 }
 label OldManAdditionalLive {
     target { character }
-    func view {
-        if let $_ = $viewer {
-            false
-        } else {
-            true
-        }
-    }
 }
 label OldManKilledByVillage {
     target { character }

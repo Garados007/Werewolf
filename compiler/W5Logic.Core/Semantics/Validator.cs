@@ -132,10 +132,12 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 .Doc(
                     """
                     Returns true, if this label can be seen by `$viewer`. This label is attached to
-                    the character `$current`. If the viewer is the game master (without a character)
-                    or a player that is disabled and is allowed to see details, `$viewer` is empty.
-                    Guests that just joined the lobby cannot see any details and this method is
-                    never called for them.
+                    the character `$current`. `$viewer` is empty for a guest: a user without a
+                    character, e.g. someone who joined the lobby during a game or a player who opened
+                    the game a second time as a guest. A guest may only see public knowledge.
+
+                    The game master who doesn't play, and a dead player who is allowed to see all
+                    roles, see every label; this method is never called for them.
 
                     This method is only available if target is set to `character`.
                     """)

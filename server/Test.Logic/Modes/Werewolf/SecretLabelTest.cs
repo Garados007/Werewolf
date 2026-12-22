@@ -42,7 +42,7 @@ public class SecretLabelTest
             IsTrue(Sees(room, vill, label, witch1), label.GetType().Name);
             IsFalse(Sees(room, vill, label, witch2), label.GetType().Name);
             IsFalse(Sees(room, vill, label, vill), label.GetType().Name);
-            IsTrue(Sees(room, vill, label, null), label.GetType().Name);
+            IsFalse(Sees(room, vill, label, null), label.GetType().Name);
         }
     }
 
@@ -66,7 +66,7 @@ public class SecretLabelTest
         IsTrue(Sees(room, vill1, label1, vill2));
         IsFalse(Sees(room, vill1, label1, vill3));
         IsFalse(Sees(room, vill1, label1, flutist2));
-        IsTrue(Sees(room, vill1, label1, null));
+        IsFalse(Sees(room, vill1, label1, null));
 
         IsTrue(Sees(room, vill3, label3, flutist2));
         IsTrue(Sees(room, vill3, label3, vill3));

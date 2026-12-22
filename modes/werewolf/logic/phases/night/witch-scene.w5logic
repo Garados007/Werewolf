@@ -85,7 +85,7 @@ label WitchSelectedTarget {
                 false
             }
         } else {
-            true
+            false
         }
     }
 }

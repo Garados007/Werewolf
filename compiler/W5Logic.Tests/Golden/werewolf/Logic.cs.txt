@@ -1050,11 +1050,14 @@ public sealed class Scene_Amor : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return game.EnabledCharacters
+        return (game.EnabledCharacters
             .Where(_x => _x is Character_Amor)
             .Where(_x => _x.Labels.Contains<Label_AmorVoteRight>())
             .Any()
-        ;
+         && !(game.AllCharacters
+            .Where(_x => _x is Character_OldMan)
+            .Where(_x => _x.Labels.Contains<Label_OldManKilledByVillage>())
+        ).Any());
     }
 
     public override bool CanMessage(GameRoom game, Character character)
@@ -1292,7 +1295,7 @@ public sealed class Label_LovedOne : Werewolf.Theme.Labels.ILabel, Werewolf.Them
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -1392,7 +1395,7 @@ public sealed class Label_LovedCrush : Werewolf.Theme.Labels.ILabel, Werewolf.Th
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -1535,7 +1538,7 @@ public sealed class Label_EnchantedByFlutist : Werewolf.Theme.Labels.ILabel, Wer
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -1616,7 +1619,7 @@ public sealed class Label_ProtectedByHealer : Werewolf.Theme.Labels.ILabel, Were
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -1699,24 +1702,7 @@ public sealed class Label_OldManAdditionalLive : Werewolf.Theme.Labels.ILabel, W
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-        // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return (new Func<bool>(() =>
-        {
-            if ((@viewer).TryPickT0(out _, out _))
-            {
-                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-                // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return false;
-            }
-            else
-            {
-                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-                // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
-            }
-        }
-        ))();
+        return false;
     }
 
     public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
@@ -1920,7 +1906,7 @@ public sealed class Label_HasHealPotion : Werewolf.Theme.Labels.ILabel, Werewolf
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -1977,7 +1963,7 @@ public sealed class Label_HasDeathPotion : Werewolf.Theme.Labels.ILabel, Werewol
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -2058,7 +2044,7 @@ public sealed class Label_HealPotionTarget : Werewolf.Theme.Labels.ILabel, Werew
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -2470,7 +2456,7 @@ public sealed class Label_WitchSelectedTarget : Werewolf.Theme.Labels.ILabel, We
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return true;
+                return false;
             }
         }
         ))();
@@ -3918,13 +3904,23 @@ public sealed class Voting_HunterKill : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
-            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Add(game, @char, new Label_Killed());
+            game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("HunterKill",
+                new List<Werewolf.Theme.Character>()
+                {
+                    @target,
+                }
+                .Select(x => game.TryGetId(x))
+                .Where(x => x.HasValue)
+                .Select(x => x!.Value)
+                .ToArray()
+            ));
         }
         ;
     }
@@ -6476,29 +6472,20 @@ public sealed class Sequence_HunterKill : Sequence
             writer.WriteString("target", profile.User.Config.Username);
     }
 
-    public override int MaxStep => 2;
+    public override int MaxStep => 1;
 
     protected override void ExecuteStep(GameRoom game, int step)
     {
         switch (step)
         {
             case 0: Dovote(game); break;
-            case 1: Dodie(game); break;
         }
     }
-
-    public override bool IsAutoStep(int step)
-        => step switch
-        {
-            1 => true,
-            _ => false,
-        };
 
     protected override string? GetName(int step)
         => step switch
         {
             0 => "vote",
-            1 => "die",
             _ => null,
         };
 
@@ -6513,22 +6500,6 @@ public sealed class Sequence_HunterKill : Sequence
         {
             game.AddVoting(new Voting_HunterKill(game, _target));
         }
-    }
-
-    private void Dodie(GameRoom game)
-    {
-        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        // post: Type { Flag = Void, CollectionDepth = 0 }
-        game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("HunterKill",
-            new List<Werewolf.Theme.Character>()
-            {
-                @target,
-            }
-            .Select(x => game.TryGetId(x))
-            .Where(x => x.HasValue)
-            .Select(x => x!.Value)
-            .ToArray()
-        ));
     }
 }
 
