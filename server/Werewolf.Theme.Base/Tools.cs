@@ -293,4 +293,52 @@ public static class Tools
         voting.Abort();
         game.RemoveVoting(voting);
     }
+
+    /// <summary><c>spawn_chat("name", members)</c>: creates a chat room.</summary>
+    public static Chats.ChatId SpawnChat(GameRoom game, string name, IEnumerable<Character> members)
+        => game.ChatRooms.Spawn(name, members);
+
+    /// <summary><c>get_chats("name")</c>: the ids of the rooms with this name.</summary>
+    public static List<Chats.ChatId> FindChats(GameRoom game, string name)
+        => [.. game.ChatRooms.Find(name)];
+
+    /// <summary><c>get_chats()</c>: the ids of all rooms.</summary>
+    public static List<Chats.ChatId> GetChats(GameRoom game)
+        => [.. game.ChatRooms.All.Select(x => x.Id)];
+
+    /// <summary><c>remove_chat(rooms)</c></summary>
+    public static void RemoveChats(GameRoom game, IEnumerable<Chats.ChatId> rooms)
+        => game.ChatRooms.Remove(rooms);
+
+    /// <summary><c>add_to_chat(rooms, members)</c>: returns the rooms.</summary>
+    public static List<Chats.ChatId> AddToChats(GameRoom game, IEnumerable<Chats.ChatId> rooms, IEnumerable<Character> members)
+    {
+        List<Chats.ChatId> ids = [.. rooms];
+        game.ChatRooms.AddMembers(ids, members);
+        return ids;
+    }
+
+    /// <summary><c>remove_from_chat(rooms, members)</c>: returns the rooms.</summary>
+    public static List<Chats.ChatId> RemoveFromChats(GameRoom game, IEnumerable<Chats.ChatId> rooms, IEnumerable<Character> members)
+    {
+        List<Chats.ChatId> ids = [.. rooms];
+        game.ChatRooms.RemoveMembers(ids, members);
+        return ids;
+    }
+
+    /// <summary>
+    /// <c>pin_chat_to_current_scene(rooms)</c>: returns the rooms. Outside of a scene it does
+    /// nothing.
+    /// </summary>
+    public static List<Chats.ChatId> PinChats(GameRoom game, IEnumerable<Chats.ChatId> rooms)
+    {
+        List<Chats.ChatId> ids = [.. rooms];
+        if (game.Phase?.CurrentScene is Scene scene)
+            game.ChatRooms.Pin(ids, scene);
+        return ids;
+    }
+
+    /// <summary><c>get_chat_members(rooms)</c>: each character once.</summary>
+    public static List<Character> GetChatMembers(GameRoom game, IEnumerable<Chats.ChatId> rooms)
+        => [.. game.ChatRooms.Members(rooms)];
 }

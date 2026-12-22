@@ -721,16 +721,28 @@ internal sealed class BoundComparison : BoundExpression
         _ => "<",
     };
 
+    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.ChatId;
+
     /// <summary>
     /// Values compare with values and with types (<c>$c == character Wolf</c>), types with types.
     /// An optional value must be taken with <c>if let</c> first. Types only compare with
     /// <c>==</c> and <c>!=</c> (and <c>in</c>), and an option is never a character or another
-    /// element: it compares with an option type only.
+    /// element: it compares with an option type only. A chat id only compares with another chat
+    /// id, with <c>==</c> and <c>!=</c>.
     /// </summary>
     protected override void CalcPostType(Context context, Type type)
     {
         var left = Left?.PreType ?? ValueType.Void;
         var right = Right?.PreType ?? ValueType.Void;
+        if (((left.Flag | right.Flag) & ValueType.ChatId) != ValueType.None)
+        {
+            if (Op is not (CompOp.Equal or CompOp.Unequal))
+                context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                    $"Chat ids have no order: `{OpText}` doesn't work with a chat id. Compare them with `==` or `!=`.");
+            else if ((left.Flag & Kinds) != ValueType.ChatId || (right.Flag & Kinds) != ValueType.ChatId)
+                context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                    $"A chat id only compares with another chat id. (left: {left}, right: {right})");
+        }
         if (((left.Flag | right.Flag) & ValueType.GLOBAL_TYPE_INFO) != ValueType.None
             && Op is not (CompOp.Equal or CompOp.Unequal))
             context.Diagnostics.Error(DiagnosticCodes.Type, this,
@@ -787,7 +799,7 @@ internal sealed class BoundIn : BoundExpression
 
     public IBoundExpression? Right { get; init; }
 
-    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO;
+    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.ChatId;
 
     protected override void CalcPostType(Context context, Type type)
     {
@@ -937,7 +949,7 @@ internal sealed class BoundCollection : BoundExpression
     protected override void CalcPostType(Context context, Type type)
     {
         // C# needs the type of the items of `[]`
-        if (Values.Count == 0 && (type.Flag & (ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO)) == ValueType.None)
+        if (Values.Count == 0 && (type.Flag & (ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.ChatId)) == ValueType.None)
             context.Diagnostics.Error(DiagnosticCodes.Type, this, "The type of an empty collection can't be inferred here.");
         var subType = type.RemoveCollection();
         foreach (var expr in Values)

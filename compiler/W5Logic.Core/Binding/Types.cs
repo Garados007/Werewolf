@@ -114,6 +114,9 @@ internal enum ValueType : ulong
     Win = 0x8000,
     Sequence = 0x1_0000,
     Event = 0x2_0000,
+    // The id of a chat room. It is not in GLOBAL_TYPES: the functions that take any element
+    // (`has`, `get_with`, …) don't take it, and it only compares with another chat id.
+    ChatId = 0x4_0000,
 
     // Global type info
 
@@ -245,7 +248,7 @@ internal static class TypeHelper
             );
         }
         // type info collision
-        var mask = ValueType.GLOBAL_TYPE_INFO | ValueType.GLOBAL_TYPES;
+        var mask = ValueType.GLOBAL_TYPE_INFO | ValueType.GLOBAL_TYPES | ValueType.ChatId;
         if ((expected.Flag & mask) != ValueType.None &&
             (expected.Flag & preType.Flag & mask) == ValueType.None &&
             !(expected.Flag.HasFlag(ValueType.Option) && preType.Flag.HasFlag(ValueType.Character))

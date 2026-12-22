@@ -1,0 +1,20 @@
+chat-rooms.w5logic(6,47): error W5L1301: A `view` func can't change the game: `spawn_chat` is not allowed in `func view` of label `L`.
+chat-rooms.w5logic(14,29): error W5L1301: The name of a chat room must be a text in quotes: the compiler collects the names, and each needs a text in the language files.
+chat-rooms.w5logic(15,20): error W5L1301: The name of a chat room is the key of its text in the language files: it starts with a letter and has only letters, digits, `_` and `-`.
+chat-rooms.w5logic(16,20): error W5L1301: The name of a chat room is the key of its text in the language files: it starts with a letter and has only letters, digits, `_` and `-`.
+chat-rooms.w5logic(17,9): error W5L1301: Expected two arguments: the name and the members
+chat-rooms.w5logic(18,52): error W5L1301: The name of a chat room must be a text in quotes: the compiler collects the names, and each needs a text in the language files.
+chat-rooms.w5logic(19,12): error W5L1201: Chat ids have no order: `<` doesn't work with a chat id. Compare them with `==` or `!=`.
+chat-rooms.w5logic(20,12): error W5L1201: A chat id only compares with another chat id. (left: Type { Flag = Mutable, ChatId, CollectionDepth = 0 }, right: Type { Flag = Character, CollectionDepth = 0 })
+chat-rooms.w5logic(21,12): error W5L1201: A chat id only compares with another chat id. (left: Type { Flag = Mutable, ChatId, CollectionDepth = 0 }, right: Type { Flag = Int, CollectionDepth = 0 })
+chat-rooms.w5logic(21,12): error W5L1201: type Mutable, ChatId was returned but Int, ChatId was expected
+chat-rooms.w5logic(21,18): error W5L1201: The expected value type is not returned. Expected: ChatId. Returned: None
+chat-rooms.w5logic(22,12): error W5L1201: type Mutable, ChatId was returned but Int was expected
+chat-rooms.w5logic(23,12): error W5L1201: type Mutable, ChatId was returned but Bool was expected
+chat-rooms.w5logic(24,16): error W5L1201: The expected value type is not returned. Expected: GLOBAL_TYPES. Returned: ChatId
+chat-rooms.w5logic(25,21): error W5L1201: The expected value type is not returned. Expected: ChatId. Returned: Character
+chat-rooms.w5logic(28,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Collection, Character, CollectionDepth = 1 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })
+chat-rooms.w5logic(28,26): error W5L1201: The expected value type is not returned. Expected: ChatId. Returned: None
+chat-rooms.w5logic(28,26): error W5L1201: type Int was returned but ChatId was expected
+chat-rooms.w5logic(29,9): error W5L1301: Expected no argument or the name of the rooms
+chat-rooms.w5logic(29,9): warning W5L1901: This element doesn't modify any value or state and could be safely removed. (returned: Type { Flag = Collection, ChatId, CollectionDepth = 1 }, expected: Type { Flag = Mutable, Void, CollectionDepth = 0 })

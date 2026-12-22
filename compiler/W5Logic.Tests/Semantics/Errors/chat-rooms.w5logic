@@ -1,0 +1,31 @@
+// chat rooms: names are keys in quotes, a chat id only compares with a chat id (== and !=), and
+// the functions that change rooms don't work in read-only code
+mode M { character { C } win { W } }
+label L {
+    target { character }
+    func view { length(get_chats()) == length(spawn_chat("view", $current)) }
+}
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+win W { func check { false } }
+character C {
+    func create {
+        let $name = "dead";
+        let $a = spawn_chat("dead", $this);
+        let $b = spawn_chat($name, @character);
+        spawn_chat("1st", $this);
+        spawn_chat("with space", $this);
+        spawn_chat("only-name");
+        if $a == $b || $a != $b || $a in get_chats($name) { remove_chat($a); }
+        if $a < $b { remove_chat($a); }
+        if $a == $this { remove_chat($a); }
+        if $a == 1 { remove_chat($a); }
+        if $a + 1 == 2 { remove_chat($a); }
+        if $a { remove_chat($a); }
+        if has($a, label L) { remove_chat($a); }
+        add_to_chat($this, $this);
+        remove_from_chat({ $a, $b }, @character);
+        pin_chat_to_current_scene("dead");
+        get_chat_members(1);
+        get_chats("dead", "night");
+    }
+}
