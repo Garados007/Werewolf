@@ -14,7 +14,14 @@
     "OldManAndIdiotKilled",
     "ScapegoatVoted"
   ],
-  "Chats": [],
+  "Chats": [
+    "amor",
+    "dead",
+    "flutist",
+    "healer",
+    "oracle",
+    "witch"
+  ],
   "Labels": {
     "AmorVoteRight": {
       "Target": "Character"
@@ -218,7 +225,14 @@
         "OldManAndIdiotKilled",
         "ScapegoatVoted"
       ],
-      "Chats": [],
+      "Chats": [
+        "amor",
+        "dead",
+        "flutist",
+        "healer",
+        "oracle",
+        "witch"
+      ],
       "Labels": {
         "AmorVoteRight": {
           "Target": "Character"

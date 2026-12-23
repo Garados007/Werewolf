@@ -10,7 +10,9 @@ character Oracle {
 /// Each night before the werewolves: every living [character Oracle] looks at one player's role
 /// ([voting OracleView]).
 ///
-/// The scene is skipped when the villagers have lost their powers. Only oracles write in its chat.
+/// The scene is skipped when the villagers have lost their powers. Each Oracle talks with the game
+/// master in a chat room of their own `oracle`, which ends with the scene; nobody writes in the chat
+/// of the scene.
 scene OracleView {
     phase Night;
     after { Healer }
@@ -22,10 +24,11 @@ scene OracleView {
         any(@character | has_character(character Oracle)) &&
         #villager_powers_active()
     }
-    func can_message {
-        $character == character Oracle
-    }
+    func can_message { false }
     func start {
+        for let $player = @character | has_character(character Oracle) {
+            pin_chat_to_current_scene(spawn_chat("oracle", $player));
+        }
         spawn voting OracleView;
     }
 }

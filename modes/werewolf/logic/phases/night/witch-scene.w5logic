@@ -2,7 +2,8 @@
 ///
 /// A witch with the heal potion may save the werewolves' victim ([voting Witch_HealPotion]); a witch
 /// with the death potion may kill a player ([voting Witch_DeathPotion]). The scene is skipped
-/// when the villagers have lost their powers. Only witches write in its chat.
+/// when the villagers have lost their powers. Each Witch talks with the game master in a chat room of
+/// her own `witch`, which ends with the scene; nobody writes in the chat of the scene.
 scene Witch {
     phase Night;
     after { Werewolf }
@@ -14,10 +15,11 @@ scene Witch {
         any(@character | has_character(character Witch)) &&
         #villager_powers_active()
     }
-    func can_message {
-        $character == character Witch
-    }
+    func can_message { false }
     func start {
+        for let $player = @character | has_character(character Witch) {
+            pin_chat_to_current_scene(spawn_chat("witch", $player));
+        }
         spawn voting Witch_HealPotion;
         spawn voting Witch_DeathPotion;
     }

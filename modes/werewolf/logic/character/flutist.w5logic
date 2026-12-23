@@ -33,7 +33,8 @@ label EnchantedByFlutist {
 /// Each night after the [scene Witch]: every living [character Flutist] enchants one player
 /// ([voting FlutistSelection]).
 ///
-/// Only flutists write in the chat of this scene.
+/// Each Flutist talks with the game master in a chat room of their own `flutist`, which ends with the
+/// scene; nobody writes in the chat of the scene.
 scene Flutist {
     phase Night;
     after { Witch }
@@ -44,10 +45,11 @@ scene Flutist {
     func run_on {
         any(@character | has_character(character Flutist))
     }
-    func can_message {
-        $character == character Flutist
-    }
+    func can_message { false }
     func start {
+        for let $player = @character | has_character(character Flutist) {
+            pin_chat_to_current_scene(spawn_chat("flutist", $player));
+        }
         spawn voting FlutistSelection;
     }
 }

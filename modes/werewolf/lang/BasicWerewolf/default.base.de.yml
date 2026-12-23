@@ -60,6 +60,13 @@ theme:
     TwoSisters: Frauenabend
     Werewolf: "Nacht: Werwölfe"
     Witch: Braustunde der Hexe
+  chat:
+    amor: Amor
+    dead: Tote
+    flutist: Flötenspieler
+    healer: Heiler
+    oracle: Seherin
+    witch: Hexe
   character:
     Amor:
       info: >-

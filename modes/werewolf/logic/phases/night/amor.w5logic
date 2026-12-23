@@ -1,7 +1,8 @@
 /// The first night of the game: every [character Amor] chooses two lovers ([voting AmorSelection]).
 ///
 /// The scene runs while a living Amor still has the [label AmorVoteRight] and the villagers have their
-/// powers. Only Amors write in its chat.
+/// powers. Each of these Amors talks with the game master in a chat room of their own `amor`, which
+/// ends with the scene; nobody writes in the chat of the scene.
 scene Amor {
     phase Night;
     before { Werewolf, Healer }
@@ -12,10 +13,11 @@ scene Amor {
         any(@character | has_character(character Amor) | has(label AmorVoteRight)) &&
         #villager_powers_active()
     }
-    func can_message {
-        $character == character Amor
-    }
+    func can_message { false }
     func start {
+        for let $player = @character | has_character(character Amor) | has(label AmorVoteRight) {
+            pin_chat_to_current_scene(spawn_chat("amor", $player));
+        }
         spawn voting AmorSelection;
     }
 }

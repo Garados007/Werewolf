@@ -30,7 +30,9 @@ label ProtectedByHealer {
 /// Each night before the werewolves: every living [character Healer] protects one player
 /// ([voting HealerProtection]).
 ///
-/// The scene is skipped when the villagers have lost their powers. Only healers write in its chat.
+/// The scene is skipped when the villagers have lost their powers. Each Healer talks with the game
+/// master in a chat room of their own `healer`, which ends with the scene; nobody writes in the chat
+/// of the scene.
 scene Healer {
     phase Night;
     before { OracleView, Werewolf }
@@ -41,10 +43,11 @@ scene Healer {
         any(@character | has_character(character Healer)) &&
         #villager_powers_active()
     }
-    func can_message {
-        $character == character Healer
-    }
+    func can_message { false }
     func start {
+        for let $player = @character | has_character(character Healer) {
+            pin_chat_to_current_scene(spawn_chat("healer", $player));
+        }
         spawn voting HealerProtection;
     }
 }

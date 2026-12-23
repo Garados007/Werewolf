@@ -72,8 +72,15 @@ label Killed {
     }
 }
 /// Disables a killed player after all other sequences of their death are done.
+///
+/// The dead talk in their own chat room `dead`: the first death opens it, later deaths join it.
 sequence KillCharacter {
     auto step kill {
         enabled($target, false);
+        if empty(get_chats("dead")) {
+            spawn_chat("dead", $target);
+        } else {
+            add_to_chat("dead", $target);
+        }
     }
 }
