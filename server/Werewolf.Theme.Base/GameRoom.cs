@@ -35,11 +35,21 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     public LabelCollection<IGameRoomLabel> Labels { get; } = new();
 
+    /// <summary>
+    /// The chat rooms of the running game, besides the chat of the current scene.
+    /// </summary>
+    public Chats.ChatRooms ChatRooms { get; }
+
     private UserId leader;
     public UserId Leader
     {
         get => leader;
-        set => SendEvent(new Events.OnLeaderChanged(leader = value));
+        set
+        {
+            SendEvent(new Events.OnLeaderChanged(leader = value));
+            // the game master who doesn't play reads every chat: a new leader changes the chats
+            SendEvent(new Events.SendChatRooms());
+        }
     }
 
     public Phase? Phase { get; private set; }
@@ -98,6 +108,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             [leader.Id] = new GameUserEntry(leader),
         };
         RoleConfiguration = new ConcurrentDictionary<string, int>();
+        ChatRooms = new Chats.ChatRooms(this);
     }
 
     public bool AddParticipant(UserInfo user)
@@ -143,6 +154,72 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         return null;
     }
 
+    /// <summary>
+    /// Whether the user is the game master who doesn't play: they read and write every chat. A
+    /// player who becomes leader during the game (the old one left) keeps their character and
+    /// isn't this game master.
+    /// </summary>
+    public bool IsGameMasterWithoutCharacter(UserId user)
+        => user == Leader && !LeaderIsPlayer && TryGetRole(user) is null;
+
+    /// <summary>
+    /// Whether the user can read a chat: the chat of the current scene (<paramref name="room"/>
+    /// is <c>null</c>) or a chat room. The game master who doesn't play reads every chat, and
+    /// everybody reads the chat of the lobby. Members read their room, alive or dead; a dead
+    /// player who may see all roles reads every room. Guests read no chat during a game.
+    /// </summary>
+    public bool CanReadChat(UserId user, Chats.ChatId? room)
+    {
+        if (room is not Chats.ChatId id)
+        {
+            if (Phase?.CurrentScene is not Scene scene || IsGameMasterWithoutCharacter(user))
+                return true;
+            return TryGetRole(user) is Character role && scene.CanRead(this, role);
+        }
+        if (ChatRooms.Get(id) is not Chats.ChatRoom chat)
+            return false;
+        if (IsGameMasterWithoutCharacter(user))
+            return true;
+        if (TryGetRole(user) is not Character character)
+            return false;
+        return chat.Members.Contains(character) || (DeadCanSeeAllRoles && !character.Enabled);
+    }
+
+    /// <summary>
+    /// Whether the user can write into a chat: the chat of the current scene
+    /// (<paramref name="room"/> is <c>null</c>) or a chat room. The game master who doesn't play
+    /// writes into every chat, and everybody writes into the chat of the lobby. Members write
+    /// into their room, alive or dead. Guests write into no chat during a game.
+    /// </summary>
+    public bool CanWriteChat(UserId user, Chats.ChatId? room)
+    {
+        if (room is not Chats.ChatId id)
+        {
+            if (Phase?.CurrentScene is not Scene scene || IsGameMasterWithoutCharacter(user))
+                return true;
+            return TryGetRole(user) is Character role && scene.CanWrite(this, role);
+        }
+        if (ChatRooms.Get(id) is not Chats.ChatRoom chat)
+            return false;
+        if (IsGameMasterWithoutCharacter(user))
+            return true;
+        return TryGetRole(user) is Character character && chat.Members.Contains(character);
+    }
+
+    /// <summary>
+    /// Whether a chat message of the user is accepted. The user must be able to write into the
+    /// chat (<see cref="CanWriteChat"/>). A message to the chat of the scene must also be written
+    /// in the current scene (<paramref name="phase"/>), unless it comes from the game master who
+    /// doesn't play.
+    /// </summary>
+    public bool AcceptsChatMessage(UserId user, string? phase, Chats.ChatId? room)
+        => CanWriteChat(user, room) && (
+            room is not null
+            || Phase?.CurrentScene is not Scene scene
+            || scene.LanguageId == phase
+            || IsGameMasterWithoutCharacter(user)
+        );
+
     public bool FullConfiguration => RoleConfiguration.Values.Sum() ==
         Users.Count + (LeaderIsPlayer ? 0 : -1);
 
@@ -157,6 +234,9 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             while (Phase != null)
             {
             loadNextScene:
+                // the rooms of the scene that is left end with it, before the next scene starts
+                if (Phase.CurrentScene is Scene left)
+                    ChatRooms.RemovePinnedTo(left);
                 if (Phase.NextScene(this))
                 {
                     // The scene start may have killed someone: disable them now (auto steps),
@@ -170,6 +250,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
                     {
                         Serilog.Log.Verbose("Core: Enter next scene");
                         SendEvent(new Events.NextPhase(Phase.CurrentScene));
+                        // who reads and writes the chat of the scene may have changed
+                        SendEvent(new Events.SendChatRooms());
                         foreach (var @event in Events)
                         {
                             AddSequence(@event.TargetPhase(Phase));
@@ -207,6 +289,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         ExecutionRound++;
         lock (sequencesLock)
             sequences.Clear();
+        ChatRooms.Clear();
         SendEvent(new Events.GameStart());
         // initialize all Character
         foreach (var character in EnabledCharacters)
@@ -247,7 +330,9 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             Winner = (ExecutionRound, winIds.ToArray());
         }
         Phase = null;
+        ChatRooms.Clear();
         SendEvent(new Events.GameEnd());
+        SendEvent(new Events.SendChatRooms());
         if (winner != null)
             SendEvent(new Events.SendStats());
         foreach (var entry in AllCharacters)
