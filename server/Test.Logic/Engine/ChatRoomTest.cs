@@ -245,6 +245,11 @@ public class ChatRoomTest
         var entry = member.GetProperty("chats").GetProperty("rooms")[0];
         AreEqual("secret", entry.GetProperty("name").GetString());
         IsTrue(entry.GetProperty("can-write").GetBoolean());
+        // the users who write in the room: its member and the game master who doesn't play
+        CollectionAssert.AreEquivalent(
+            new[] { game.MemberUser.Id.ToString(), game.Master.Id.ToString() },
+            entry.GetProperty("members").EnumerateArray().Select(x => x.GetString()).ToArray()
+        );
         // a villager doesn't read the werewolf chat of the first night
         var scene = member.GetProperty("chats").GetProperty("scene");
         IsFalse(scene.GetProperty("can-read").GetBoolean());
