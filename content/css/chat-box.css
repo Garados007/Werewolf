@@ -17,6 +17,16 @@
     flex: 1 1;
     overflow-y: auto;
 }
+.chat-box .chat-members {
+    padding: 0.25em 0.4em;
+    font-size: 0.85em;
+    background-color: var(--color-dark-transparent);
+    border-top: 1px solid var(--color-medium);
+}
+.chat-box .chat-members-room {
+    color: var(--color-base);
+    margin-right: 0.25em;
+}
 .chat-box .chat-input-box {
     display: flex;
     flex-direction: row;

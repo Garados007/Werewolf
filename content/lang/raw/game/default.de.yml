@@ -2,6 +2,7 @@ banner:
   maintenance: Der aktuelle Server wird in {minute}:{sec-prefix}{sec} neugestartet.
 chat:
   cannot-write: Du kannst gerade in keinen Chat schreiben.
+  members: Wer in diesem Chat schreibt
   not-allowed: Die Nachricht durfte nicht gesendet werden.
   scene: Alle
   select: Chat auswählen

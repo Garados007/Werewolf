@@ -183,13 +183,13 @@ renderTokenVariable language game removedUser messageArgs token =
                             Nothing ->
                                 renderDefaultVariable var
 
-        Just ((Data.TextVarChat name) as var) ->
+        Just ((Data.TextVarChat name number) as var) ->
             span [ class "variable", class "chat-room", class "highlight" ] <|
                 List.singleton <|
                     text <|
                         case Language.getText language [ "theme", "chat", name ] of
                             Just t ->
-                                "[" ++ t ++ "]"
+                                "[" ++ t ++ chatNumber number ++ "]"
 
                             Nothing ->
                                 renderDefaultVariable var
@@ -258,6 +258,13 @@ renderDefault message =
         |> span [ class "default" ]
 
 
+{-| The number that tells chat rooms with the same name apart, see `Data.chatRoomNumber`.
+-}
+chatNumber : Maybe Int -> String
+chatNumber =
+    Maybe.map (\number -> " " ++ String.fromInt number) >> Maybe.withDefault ""
+
+
 renderDefaultVariable : Data.TextVariable -> String
 renderDefaultVariable var =
     case var of
@@ -273,8 +280,8 @@ renderDefaultVariable var =
         Data.TextVarPhase x ->
             "<" ++ x ++ ">"
 
-        Data.TextVarChat x ->
-            "<" ++ x ++ ">"
+        Data.TextVarChat x number ->
+            "<" ++ x ++ chatNumber number ++ ">"
 
         Data.TextVarVotingOption x1 x2 d ->
             "<"

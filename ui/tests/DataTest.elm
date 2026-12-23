@@ -112,15 +112,15 @@ suite =
                 scene canWrite =
                     { scene = { canRead = True, canWrite = canWrite }
                     , rooms =
-                        [ { id = 1, name = "dead", canWrite = False }
-                        , { id = 2, name = "night", canWrite = True }
-                        , { id = 3, name = "lovers", canWrite = True }
+                        [ { id = 1, name = "dead", canWrite = False, members = [] }
+                        , { id = 2, name = "night", canWrite = True, members = [] }
+                        , { id = 3, name = "lovers", canWrite = True, members = [] }
                         ]
                     }
 
                 night : Data.ChatTarget
                 night =
-                    Data.ChatRoomTarget { id = 2, name = "night", canWrite = True }
+                    Data.ChatRoomTarget { id = 2, name = "night", canWrite = True, members = [] }
             in
             [ test "the scene chat is the default" <|
                 \() -> Data.selectChatTarget (scene True) Nothing |> Expect.equal (Just Data.ChatScene)
@@ -138,7 +138,7 @@ suite =
                 \() ->
                     Data.selectChatTarget
                         { scene = { canRead = True, canWrite = False }
-                        , rooms = [ { id = 1, name = "dead", canWrite = False } ]
+                        , rooms = [ { id = 1, name = "dead", canWrite = False, members = [] } ]
                         }
                         Nothing
                         |> Expect.equal Nothing
@@ -146,6 +146,24 @@ suite =
                 \() ->
                     ( List.length (Data.readableChats (scene False)), List.length (Data.writableChats (scene False)) )
                         |> Expect.equal ( 4, 2 )
+            ]
+        , describe "chatRoomNumber" <|
+            let
+                room : Int -> String -> Data.ChatRoom
+                room id name =
+                    { id = id, name = name, canWrite = True, members = [] }
+
+                rooms : List Data.ChatRoom
+                rooms =
+                    [ room 4 "witch", room 1 "dead", room 2 "witch" ]
+            in
+            [ test "rooms with the same name are numbered by their id" <|
+                \() ->
+                    [ room 2 "witch", room 4 "witch" ]
+                        |> List.map (Data.chatRoomNumber rooms)
+                        |> Expect.equal [ Just 1, Just 2 ]
+            , test "a room with its own name has no number" <|
+                \() -> Data.chatRoomNumber rooms (room 1 "dead") |> Expect.equal Nothing
             ]
         , describe "decodeChatServiceMessage"
             [ test "fails on an unknown variable type" <|

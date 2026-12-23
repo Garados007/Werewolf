@@ -524,6 +524,13 @@ chatTests =
                     |> game
                     |> Maybe.map (.chats >> .rooms >> List.map .name)
                     |> Expect.equal (Just [ "dead", "night" ])
+        , test "SendChatRooms tells who writes in a room" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.sendChatRooms)
+                    |> game
+                    |> Maybe.map (.chats >> .rooms >> List.map .members)
+                    |> Expect.equal (Just [ [], [ "6b11f889db3fbf6d47961e8e" ] ])
         , test "a message keeps the name of its room" <|
             \() ->
                 running
