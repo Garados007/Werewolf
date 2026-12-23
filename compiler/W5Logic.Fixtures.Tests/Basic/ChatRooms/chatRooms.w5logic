@@ -1,0 +1,55 @@
+mode Mode {
+    character { User }
+}
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+scene Scene1 {
+    phase Phase;
+    func start {
+        if let $first = get(0, @character) {
+            if let $second = get(1, @character) {
+                let $dead = spawn_chat("dead", $first);
+                let $night = spawn_chat("night", { $first, $second });
+                // by name, by id and by a collection of ids
+                if length(add_to_chat("dead", $second)) == 1 {
+                    add($first, label AddedByName);
+                }
+                remove_from_chat($night, $second);
+                pin_chat_to_current_scene({ $night });
+                // ids only compare with ids
+                if ($dead != $night) && ($dead in get_chats("dead")) && ($night in get_chats()) {
+                    add($first, label IdsCompare);
+                }
+                if ($second in get_chat_members("dead")) && !($second in get_chat_members($night)) {
+                    add($first, label MembersChanged);
+                }
+            }
+        }
+    }
+}
+scene Scene2 {
+    phase Phase;
+    after { Scene1 }
+    func start {
+        // the night room ended with the first scene
+        if empty(get_chats("night")) && length(get_chats()) == 1 {
+            add_to_chat(get_chats(), @character);
+            spawn_chat("other", @character);
+            remove_chat("dead");
+        }
+    }
+}
+character User {}
+label AddedByName {
+    target { character }
+}
+label IdsCompare {
+    target { character }
+}
+label MembersChanged {
+    target { character }
+}

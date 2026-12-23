@@ -687,6 +687,7 @@ internal static class CodeEmitter
                 (ValueType.Win, ""),
                 (ValueType.Sequence, "Werewolf.Theme.Sequence"),
                 (ValueType.Event, "Werewolf.Theme.Event"),
+                (ValueType.ChatId, "Werewolf.Theme.Chats.ChatId"),
                 (ValueType.GLOBAL_TYPE_INFO, "System.Type"),
             }
                 .Where(x => (type.Flag & x.Item1) != ValueType.None)

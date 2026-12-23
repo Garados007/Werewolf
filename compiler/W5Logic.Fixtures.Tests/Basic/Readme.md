@@ -7,6 +7,8 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 
 - `BasicRoles`: Checks if we can transition between phases and have a basic
   voting system setup.
+- `ChatRooms`: Checks the chat room functions: rooms by name, id and ids,
+  members, pinned rooms that end with their scene, and `ChatId` comparisons.
 - `Expressions`: Checks the operators: precedence, grouping and their results
 - `Filter`: Checks filter operations
 - `Inheritance`: Checks that elements inherit the members of their bases
@@ -36,10 +38,13 @@ The following language functions are tested in ...
 | `... \| has_not` | `Filter` |
 | `... \| has_not_character` | `Filter` |
 | `add` | `BasicRoles`, `Filter`, `LabelVisibility`, `RandomStuff` |
+| `add_to_chat` | `ChatRooms` |
 | `assert` (invariant only) | `Invariants` |
 | `choice` (invariant only) | `Invariants` |
 | `empty` | `Filter` |
 | `get` | `LabelVisibility`, `RandomStuff` |
+| `get_chat_members` | `ChatRooms` |
+| `get_chats` | `ChatRooms` |
 | `get_with` | `LabelVisibility` |
 | `get2` | `RandomStuff` |
 | `has` | `Filter` |
@@ -49,12 +54,16 @@ The following language functions are tested in ...
 | `labels` | `LabelVisibility` |
 | `length` | `Filter`, `RandomStuff` |
 | `options` (invariant only) | `Invariants` |
+| `pin_chat_to_current_scene` | `ChatRooms` |
 | `rand` | `RandomStuff` |
+| `remove_chat` | `ChatRooms` |
+| `remove_from_chat` | `ChatRooms` |
 | `role` (invariant only) | `Invariants` |
 | `seen_role` (invariant only) | `Invariants` |
 | `set_invisible` | `LabelVisibility` |
 | `set_visible` | `LabelVisibility` |
 | `shuffle` | `RandomStuff` |
+| `spawn_chat` | `ChatRooms` |
 | `split` | `RandomStuff` |
 | `voters` (invariant only) | `Invariants` |
 

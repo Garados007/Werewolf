@@ -1,0 +1,71 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Chats": [
+    "dead",
+    "night",
+    "other"
+  ],
+  "Labels": {
+    "AddedByName": {
+      "Target": "Character"
+    },
+    "IdsCompare": {
+      "Target": "Character"
+    },
+    "MembersChanged": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Scene1",
+    "Scene2"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": [],
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Chats": [
+        "dead",
+        "night",
+        "other"
+      ],
+      "Labels": {
+        "AddedByName": {
+          "Target": "Character"
+        },
+        "IdsCompare": {
+          "Target": "Character"
+        },
+        "MembersChanged": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Scene1",
+        "Scene2"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "User"
+      ],
+      "Sequences": {},
+      "Votings": {},
+      "Options": [],
+      "Events": []
+    }
+  }
+}

@@ -84,6 +84,8 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         ["theme", "label"]
                     );
                     CheckNodes(node, modeInfo.Scenes, ["theme", "scene"]);
+                    if (modeInfo.Chats.Count > 0)
+                        CheckNodes(node, modeInfo.Chats, ["theme", "chat"]);
                     CheckNodes(node, modeInfo.Phases, ["theme", "phase"]);
                     CheckNodes(
                         node,

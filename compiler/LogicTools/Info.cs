@@ -10,6 +10,9 @@ public sealed class Info
 
     public List<string> PlayerNotification { get; set; } = [];
 
+    /// <summary>The names of the chat rooms that the code creates (<c>spawn_chat</c>).</summary>
+    public List<string> Chats { get; set; } = [];
+
     public Dictionary<string, LabelInfo> Labels { get; set; } = [];
 
     public List<string> Scenes { get; set; } = [];
@@ -44,6 +47,7 @@ public sealed class Info
         => new()
         {
             PlayerNotification = PlayerNotification,
+            Chats = Chats,
             Labels = Labels,
             Scenes = Scenes,
             Phases = Phases,
@@ -59,6 +63,9 @@ public sealed class Info
 public sealed class ModeInfo
 {
     public List<string> PlayerNotification { get; set; } = [];
+
+    /// <summary>The names of the chat rooms that the code creates (<c>spawn_chat</c>).</summary>
+    public List<string> Chats { get; set; } = [];
 
     public Dictionary<string, LabelInfo> Labels { get; set; } = [];
 

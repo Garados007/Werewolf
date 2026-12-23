@@ -72,26 +72,38 @@ internal static class InfoBuilder
             Events = { Names(program.Events) },
             PlayerNotification =
             {
-                new List<BoundBlock>
-                {
-                    program.Phases.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
-                    program.Scenes.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
-                    program.Labels.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
-                    program.Characters.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
-                    program.Votings.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
-                    program.Wins.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
-                    program.Sequences.SelectMany(x => x.Value.Steps.Select(y => y.Body)),
-                    program.Events.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
-                    program.Events.SelectMany(x => x.Value.Targets.SelectMany(y => y.Steps.Select(z => z.Body))),
-                }
+                AllBodies(program)
                 .SelectMany(x => x.GetAll(y => y is BoundNotifyCharacters))
                 .Cast<BoundNotifyCharacters>()
                 .Select(x => x.Name.Text)
                 .Distinct()
                 .Order(StringComparer.Ordinal)
-            }
+            },
+            Chats =
+            {
+                AllBodies(program)
+                .SelectMany(x => x.GetAll(y => Functions.AllFunctions.ChatArgs.SpawnedName(y) is not null))
+                .Select(x => Functions.AllFunctions.ChatArgs.SpawnedName(x)!)
+                .Distinct()
+                .Order(StringComparer.Ordinal)
+            },
         };
     }
+
+    /// <summary>The code of every element of the program.</summary>
+    private static List<BoundBlock> AllBodies(BoundProgram program)
+        => new List<BoundBlock>
+        {
+            program.Phases.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
+            program.Scenes.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
+            program.Labels.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
+            program.Characters.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
+            program.Votings.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
+            program.Wins.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
+            program.Sequences.SelectMany(x => x.Value.Steps.Select(y => y.Body)),
+            program.Events.SelectMany(x => x.Value.Funcs.Select(y => y.Body)),
+            program.Events.SelectMany(x => x.Value.Targets.SelectMany(y => y.Steps.Select(z => z.Body))),
+        };
 
     /// <summary>
     /// The info of all real modes together: the names of every list, the used options of a
@@ -127,6 +139,7 @@ internal static class InfoBuilder
             }),
             Events = Names(infos.SelectMany(x => x.Events)),
             PlayerNotification = Names(infos.SelectMany(x => x.PlayerNotification)),
+            Chats = Names(infos.SelectMany(x => x.Chats)),
         };
     }
 
@@ -146,6 +159,7 @@ internal static class InfoBuilder
             Sequences = Filter(info.Sequences, x => usage.Uses(SymbolKind.Sequence, x)),
             Events = [.. info.Events.Where(x => usage.Uses(SymbolKind.Event, x))],
             PlayerNotification = [.. info.PlayerNotification.Where(usage.Notifications.Contains)],
+            Chats = [.. info.Chats.Where(usage.Chats.Contains)],
         };
 
     private static Dictionary<string, T> Filter<T>(Dictionary<string, T> dict, Func<string, bool> keep)

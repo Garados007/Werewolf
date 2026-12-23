@@ -261,6 +261,7 @@ public static class Program
         (["theme", "sequence"], x => x.Sequences.Keys, x => x.Sequences.Keys),
         (["theme", "voting"], x => x.Votings.Keys, x => x.Votings.Keys),
         (["theme", "event", "player-notification"], x => x.PlayerNotification, x => x.PlayerNotification),
+        (["theme", "chat"], x => x.Chats, x => x.Chats),
     ];
 
     /// <summary>

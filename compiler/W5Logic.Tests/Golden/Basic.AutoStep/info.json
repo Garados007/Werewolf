@@ -3,6 +3,7 @@
     "Mode"
   ],
   "PlayerNotification": [],
+  "Chats": [],
   "Labels": {
     "First": {
       "Target": "Character"
@@ -41,6 +42,7 @@
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {
         "First": {
           "Target": "Character"

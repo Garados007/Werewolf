@@ -3,6 +3,7 @@
     "BasicRoles"
   ],
   "PlayerNotification": [],
+  "Chats": [],
   "Labels": {
     "TestLabel": {
       "Target": "Character"
@@ -29,6 +30,7 @@
   "RealModes": {
     "BasicRoles": {
       "PlayerNotification": [],
+      "Chats": [],
       "Labels": {
         "TestLabel": {
           "Target": "Character"

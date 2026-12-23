@@ -22,6 +22,9 @@ internal sealed class ModeUsage
     /// <summary>The names of the player notifications (<c>notify character X</c>) of the used code.</summary>
     public HashSet<string> Notifications { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The names of the chat rooms (<c>spawn_chat</c>) of the used code.</summary>
+    public HashSet<string> Chats { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Whether the mode uses the concrete element <paramref name="name"/> of the kind <paramref name="kind"/>.</summary>
     public bool Uses(SymbolKind kind, string name) => used.Contains((kind, name));
 
@@ -67,6 +70,9 @@ internal sealed class ModeUsage
                         break;
                     case BoundNotifyCharacters x:
                         _ = usage.Notifications.Add(x.Name.Text);
+                        break;
+                    case BoundCall x when Functions.AllFunctions.ChatArgs.SpawnedName(x) is string chat:
+                        _ = usage.Chats.Add(chat);
                         break;
                 }
             }

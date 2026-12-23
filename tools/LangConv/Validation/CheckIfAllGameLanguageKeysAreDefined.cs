@@ -15,6 +15,7 @@ internal sealed class CheckIfAllGameLanguageKeysAreDefined : IValidator
             expected.Remove("theme", "event", "player-notification");
             expected.Remove("theme", "label");
             expected.Remove("theme", "scene");
+            expected.Remove("theme", "chat");
             expected.Remove("theme", "phase");
             expected.Remove("theme", "character");
             expected.Remove("theme", "sequence");
