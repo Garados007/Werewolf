@@ -273,7 +273,7 @@ view_internal model lang =
         |> Maybe.withDefault (text "")
     , case ( model.chatView, Maybe.map .game model.state ) of
         ( Just input, Just game ) ->
-            Views.ViewChat.view lang game model.removedUser model.chats input
+            Views.ViewChat.view lang game model.removedUser model.chats model.chatRoom input
                 |> Html.map WrapChat
 
         _ ->
@@ -671,21 +671,37 @@ update_internal msg model =
             , Cmd.none
             )
 
-        WrapChat (Views.ViewChat.Send input) ->
-            ( { model | chatView = Just "" }
-            , if String.trim input == "" then
-                Cmd.none
-
-              else
-                Network.Message
-                    (model.state
-                        |> Maybe.map .game
-                        |> Maybe.andThen .phase
-                        |> Maybe.map .langId
-                    )
-                    input
-                    |> Network.wsSend
+        WrapChat (Views.ViewChat.SetRoom room) ->
+            ( { model | chatRoom = Just room }
+            , Cmd.none
             )
+
+        WrapChat (Views.ViewChat.Send target input) ->
+            case ( target, String.trim input ) of
+                ( _, "" ) ->
+                    ( model, Cmd.none )
+
+                ( Nothing, _ ) ->
+                    ( model, Cmd.none )
+
+                ( Just chat, _ ) ->
+                    ( { model | chatView = Just "" }
+                    , Network.Message
+                        (model.state
+                            |> Maybe.map .game
+                            |> Maybe.andThen .phase
+                            |> Maybe.map .langId
+                        )
+                        (case chat of
+                            Data.ChatScene ->
+                                Nothing
+
+                            Data.ChatRoomTarget room ->
+                                Just room.id
+                        )
+                        input
+                        |> Network.wsSend
+                    )
 
         WrapChat Views.ViewChat.Close ->
             ( { model | chatView = Nothing }

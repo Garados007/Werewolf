@@ -2,6 +2,7 @@ module Fixtures exposing
     ( addParticipant
     , addVoting
     , chatEvent
+    , chatEventRoom
     , chatServiceMessagePhase
     , chatServiceMessageVote
     , enterMaintenance
@@ -22,6 +23,7 @@ module Fixtures exposing
     , removeParticipant
     , removeVoting
     , removeVotingVote
+    , sendChatRooms
     , sendGameDataLobby
     , sendGameDataRunning
     , sendSequences
@@ -115,7 +117,14 @@ sendGameDataLobby =
                 "default"
             ],
             "sequences": [],
-            "auto-skip": true
+            "auto-skip": true,
+            "chats": {
+                "scene": {
+                    "can-read": true,
+                    "can-write": true
+                },
+                "rooms": []
+            }
         },
         "user": "6b11f72dba3ba947edfb2271",
         "user-config": {
@@ -436,7 +445,20 @@ sendGameDataRunning =
                 "default"
             ],
             "sequences": [],
-            "auto-skip": false
+            "auto-skip": false,
+            "chats": {
+                "scene": {
+                    "can-read": true,
+                    "can-write": true
+                },
+                "rooms": [
+                    {
+                        "id": 1,
+                        "name": "dead",
+                        "can-write": false
+                    }
+                ]
+            }
         },
         "user": "6b11f889db3fbf6d47961e8e",
         "user-config": {
@@ -922,6 +944,52 @@ addParticipant =
             "level": 0,
             "current-xp": 0,
             "max-xp": 40
+        }
+    }
+    """
+
+
+{-| A message in the chat room 2 (the night room of `sendChatRooms`).
+-}
+chatEventRoom : String
+chatEventRoom =
+    """
+    {
+        "$type": "ChatEvent",
+        "sender": "6b11f889db3fbf6d47961e8e",
+        "phase": "Witch",
+        "room": 2,
+        "message": "who dies?",
+        "can-send": true
+    }
+    """
+
+
+{-| At night: the scene chat is closed, the witch writes in her own room and reads the room of
+the dead.
+-}
+sendChatRooms : String
+sendChatRooms =
+    """
+    {
+        "$type": "SendChatRooms",
+        "chats": {
+            "scene": {
+                "can-read": true,
+                "can-write": false
+            },
+            "rooms": [
+                {
+                    "id": 1,
+                    "name": "dead",
+                    "can-write": false
+                },
+                {
+                    "id": 2,
+                    "name": "night",
+                    "can-write": true
+                }
+            ]
         }
     }
     """

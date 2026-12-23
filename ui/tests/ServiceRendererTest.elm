@@ -146,6 +146,7 @@ suite =
                 , TextVarUser "42"
                 , TextVarVoting "DailyVoting"
                 , TextVarPhase "Night"
+                , TextVarChat "dead"
                 , TextVarVotingOption "DailyVoting" "character" (Dict.fromList [ ( "name", "Heidi" ), ( "id", "7" ) ])
                 ]
                     |> List.map Renderer.renderDefaultVariable
@@ -154,6 +155,7 @@ suite =
                         , "<#42>"
                         , "<DailyVoting>"
                         , "<Night>"
+                        , "<dead>"
                         , "<DailyVoting:character> {id=7, name=Heidi}"
                         ]
         ]

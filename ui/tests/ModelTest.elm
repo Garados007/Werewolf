@@ -517,6 +517,36 @@ chatTests =
                     |> .chats
                     |> List.length
                     |> Expect.equal 1
+        , test "SendChatRooms replaces the chats" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.sendChatRooms)
+                    |> game
+                    |> Maybe.map (.chats >> .rooms >> List.map .name)
+                    |> Expect.equal (Just [ "dead", "night" ])
+        , test "a message keeps the name of its room" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.sendChatRooms)
+                    |> apply (event Fixtures.chatEventRoom)
+                    -- the room ends with the night; the message keeps its name
+                    |> apply (event Fixtures.sendGameDataRunning)
+                    |> .chats
+                    |> List.map .roomName
+                    |> Expect.equal [ Just "night" ]
+        , test "a message of an unknown room has no room name" <|
+            \() ->
+                running
+                    |> apply (event Fixtures.chatEventRoom)
+                    |> .chats
+                    |> List.map .roomName
+                    |> Expect.equal [ Nothing ]
+        , test "the chosen room is forgotten at the game end and start" <|
+            \() ->
+                ( { running | chatRoom = Just (Just 3) } |> apply (GameEnd Nothing) |> .chatRoom
+                , { running | chatRoom = Just (Just 3) } |> apply (event Fixtures.gameStart) |> .chatRoom
+                )
+                    |> Expect.equal ( Nothing, Nothing )
         , test "at most 31 messages are kept" <|
             \() ->
                 List.foldl (\_ m -> apply (event Fixtures.chatEvent) m) running (List.range 1 40)

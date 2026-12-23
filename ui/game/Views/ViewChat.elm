@@ -12,7 +12,8 @@ import Language.ServiceRenderer
 
 type Msg
     = SetInput String
-    | Send String
+    | SetRoom (Maybe Int)
+    | Send (Maybe Data.ChatTarget) String
     | Close
 
 
@@ -21,35 +22,54 @@ view :
     -> Data.Game
     -> Dict String Data.GameUser
     -> List Data.ChatLog
+    -> Maybe (Maybe Int)
     -> String
     -> Html Msg
-view lang game removedUser chats input =
+view lang game removedUser chats chosenRoom input =
+    let
+        target : Maybe Data.ChatTarget
+        target =
+            Data.selectChatTarget game.chats chosenRoom
+    in
     div [ class "chat-box" ]
         [ chats
             |> List.reverse
             |> List.map
-                (\{ entry } ->
+                (\{ entry, roomName } ->
                     case entry of
                         Data.ChatEntryMessage message ->
-                            viewChatEntry lang game removedUser message
+                            viewChatEntry lang game removedUser roomName message
 
                         Data.ChatEntryService message ->
                             viewChatService lang game removedUser message
                 )
             |> div [ class "chat-history", HA.id "chat-box-history" ]
-        , div [ class "chat-input-box" ]
-            [ Html.textarea
+        , div
+            [ HA.classList
+                [ ( "chat-input-box", True )
+                , ( "disabled", target == Nothing )
+                ]
+            ]
+            [ viewSelector lang game target
+            , Html.textarea
                 [ HA.value input
 
                 -- server limit: chat-max-length in config.ini
                 , HA.maxlength 1000
+                , HA.disabled <| target == Nothing
+                , HA.placeholder <|
+                    if target == Nothing then
+                        Language.getTextOrPath lang [ "chat", "cannot-write" ]
+
+                    else
+                        ""
                 , HE.onInput SetInput
-                , onNotShiftEnter <| Send input
+                , onNotShiftEnter <| Send target input
                 ]
                 []
             , div
                 [ class "chat-input-send"
-                , HE.onClick <| Send input
+                , HE.onClick <| Send target input
                 ]
                 []
             ]
@@ -61,14 +81,68 @@ view lang game removedUser chats input =
         ]
 
 
-viewChatEntry : Language -> Data.Game -> Dict String Data.GameUser -> Data.ChatMessage -> Html Msg
-viewChatEntry lang game removedUser chat =
-    List.filterMap identity
-        [ if chat.phase == Nothing then
-            Nothing
+{-| Chooses the chat for the next message. It shows only while the user can write in more than one
+chat.
+-}
+viewSelector : Language -> Data.Game -> Maybe Data.ChatTarget -> Html Msg
+viewSelector lang game selected =
+    let
+        writable : List Data.ChatTarget
+        writable =
+            Data.writableChats game.chats
 
-          else
-            Just <| Language.ServiceRenderer.TokenVariable "phase"
+        value : Data.ChatTarget -> String
+        value target =
+            case target of
+                Data.ChatScene ->
+                    "scene"
+
+                Data.ChatRoomTarget room ->
+                    String.fromInt room.id
+
+        label : Data.ChatTarget -> String
+        label target =
+            case target of
+                Data.ChatScene ->
+                    game.phase
+                        |> Maybe.andThen (\phase -> Language.getText lang [ "theme", "scene", phase.langId ])
+                        |> Maybe.withDefault (Language.getTextOrPath lang [ "chat", "scene" ])
+
+                Data.ChatRoomTarget room ->
+                    Language.getTextOrPath lang [ "theme", "chat", room.name ]
+    in
+    if List.length writable > 1 then
+        writable
+            |> List.map
+                (\target ->
+                    Html.option
+                        [ HA.value <| value target
+                        , HA.selected <| Just target == selected
+                        ]
+                        [ text <| label target ]
+                )
+            |> Html.select
+                [ class "chat-input-room"
+                , HA.title <| Language.getTextOrPath lang [ "chat", "select" ]
+                , HE.onInput (SetRoom << String.toInt)
+                ]
+
+    else
+        text ""
+
+
+viewChatEntry : Language -> Data.Game -> Dict String Data.GameUser -> Maybe String -> Data.ChatMessage -> Html Msg
+viewChatEntry lang game removedUser roomName chat =
+    List.filterMap identity
+        [ case ( chat.room, chat.phase ) of
+            ( Just _, _ ) ->
+                Just <| Language.ServiceRenderer.TokenVariable "chat"
+
+            ( Nothing, Just _ ) ->
+                Just <| Language.ServiceRenderer.TokenVariable "phase"
+
+            ( Nothing, Nothing ) ->
+                Nothing
         , Just <| Language.ServiceRenderer.TokenRaw " "
         , Just <| Language.ServiceRenderer.TokenVariable "user"
         , Just <| Language.ServiceRenderer.TokenRaw " "
@@ -79,6 +153,13 @@ viewChatEntry lang game removedUser chat =
             removedUser
             (List.filterMap identity
                 [ Maybe.map (Tuple.pair "phase" << Data.TextVarPhase) chat.phase
+                , chat.room
+                    |> Maybe.map
+                        (\id ->
+                            ( "chat"
+                            , Data.TextVarChat <| Maybe.withDefault ("#" ++ String.fromInt id) roomName
+                            )
+                        )
                 , Just <| ( "user", Data.TextVarUser chat.sender )
                 ]
                 |> Dict.fromList

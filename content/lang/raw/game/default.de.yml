@@ -1,7 +1,10 @@
 banner:
   maintenance: Der aktuelle Server wird in {minute}:{sec-prefix}{sec} neugestartet.
 chat:
+  cannot-write: Du kannst gerade in keinen Chat schreiben.
   not-allowed: Die Nachricht durfte nicht gesendet werden.
+  scene: Alle
+  select: Chat auswählen
 fallback: >-
   Die Übersetzung für die Sprache "{lang}" konnte leider nicht gefunden werden.
   Von daher siehst du nun alles auf Deutsch.

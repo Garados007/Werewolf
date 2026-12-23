@@ -72,6 +72,12 @@ suite =
                                             |> Maybe.map (.user >> List.length)
                                         )
                                 , \s -> Expect.equal ( "Theme.werewolf.Mode_BasicWerewolf", "default" ) s.game.theme
+                                , \s ->
+                                    Expect.equal
+                                        { scene = { canRead = True, canWrite = True }
+                                        , rooms = [ { id = 1, name = "dead", canWrite = False } ]
+                                        }
+                                        s.game.chats
                                 , \s -> Expect.equal Nothing s.game.winner
                                 , \s -> Expect.equal [] s.game.sequences
                                 ]
@@ -285,11 +291,36 @@ suite =
                         (ChatEvent
                             { sender = "6b11f72dba3ba947edfb2271"
                             , phase = Nothing
+                            , room = Nothing
                             , message = "hello"
                             , canSend = True
                             }
                         )
                         Fixtures.chatEvent
+            , test "ChatEvent in a chat room" <|
+                \() ->
+                    expectEvent
+                        (ChatEvent
+                            { sender = "6b11f889db3fbf6d47961e8e"
+                            , phase = Just "Witch"
+                            , room = Just 2
+                            , message = "who dies?"
+                            , canSend = True
+                            }
+                        )
+                        Fixtures.chatEventRoom
+            , test "SendChatRooms" <|
+                \() ->
+                    expectEvent
+                        (SendChatRooms
+                            { scene = { canRead = True, canWrite = False }
+                            , rooms =
+                                [ { id = 1, name = "dead", canWrite = False }
+                                , { id = 2, name = "night", canWrite = True }
+                                ]
+                            }
+                        )
+                        Fixtures.sendChatRooms
             , test "GetJoinToken" <|
                 \() ->
                     expectEvent

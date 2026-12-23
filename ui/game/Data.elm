@@ -2,7 +2,10 @@ module Data exposing
     ( ChatEntry(..)
     , ChatLog
     , ChatMessage
+    , ChatRoom
+    , ChatRooms
     , ChatServiceMessage
+    , ChatTarget(..)
     , Game
     , GameGlobalState
     , GameParticipant
@@ -21,18 +24,22 @@ module Data exposing
     , UserConfig
     , UserInfo
     , decodeChatMessage
+    , decodeChatRooms
     , decodeChatServiceMessage
     , decodeError
     , decodeGameGlobalState
     , decodeRoleTemplates
     , decodeSequenceInfo
     , decodeTextVariable
+    , readableChats
+    , selectChatTarget
+    , writableChats
     )
 
 import Dict exposing (Dict)
 import Iso8601
 import Json.Decode as JD exposing (Decoder)
-import Json.Decode.Pipeline exposing (required)
+import Json.Decode.Pipeline exposing (optional, required)
 import Level exposing (LevelData)
 import Time exposing (Posix)
 
@@ -81,6 +88,7 @@ type alias Game =
     , theme : ( String, String )
     , sequences : List SequenceInfo
     , autoSkip : Bool
+    , chats : ChatRooms
     }
 
 
@@ -251,6 +259,7 @@ decodeGameGlobalState =
                     )
                 |> required "sequences" (JD.list decodeSequenceInfo)
                 |> required "auto-skip" JD.bool
+                |> required "chats" decodeChatRooms
             )
         |> required "user" JD.string
         |> required "user-config"
@@ -267,9 +276,13 @@ decodeError =
         |> JD.field "error"
 
 
+{-| An entry of the chat. `roomName` is the name of the chat room of a message, taken when the
+message arrived: the room may be gone later.
+-}
 type alias ChatLog =
     { time : Posix
     , shown : Bool
+    , roomName : Maybe String
     , entry : ChatEntry
     }
 
@@ -279,9 +292,12 @@ type ChatEntry
     | ChatEntryService ChatServiceMessage
 
 
+{-| A chat message. `room` is the id of its chat room, or `Nothing` for the chat of the scene.
+-}
 type alias ChatMessage =
     { sender : String
     , phase : Maybe String
+    , room : Maybe Int
     , message : String
     , canSend : Bool
     }
@@ -292,8 +308,115 @@ decodeChatMessage =
     JD.succeed ChatMessage
         |> required "sender" JD.string
         |> required "phase" (JD.nullable JD.string)
+        |> optional "room" (JD.nullable JD.int) Nothing
         |> required "message" JD.string
         |> required "can-send" JD.bool
+
+
+{-| The chats the user can read: the chat of the current scene and the chat rooms. The server
+sends only the rooms the user can read.
+-}
+type alias ChatRooms =
+    { scene : { canRead : Bool, canWrite : Bool }
+    , rooms : List ChatRoom
+    }
+
+
+{-| A chat room. Its `name` is the key of its text `theme.chat.<name>`.
+-}
+type alias ChatRoom =
+    { id : Int
+    , name : String
+    , canWrite : Bool
+    }
+
+
+decodeChatRooms : Decoder ChatRooms
+decodeChatRooms =
+    JD.succeed ChatRooms
+        |> required "scene"
+            (JD.succeed (\canRead canWrite -> { canRead = canRead, canWrite = canWrite })
+                |> required "can-read" JD.bool
+                |> required "can-write" JD.bool
+            )
+        |> required "rooms"
+            (JD.succeed ChatRoom
+                |> required "id" JD.int
+                |> required "name" JD.string
+                |> required "can-write" JD.bool
+                |> JD.list
+            )
+
+
+{-| Where a message goes: the chat of the scene or a chat room (with its id and name).
+-}
+type ChatTarget
+    = ChatScene
+    | ChatRoomTarget ChatRoom
+
+
+{-| The chats the user can read.
+-}
+readableChats : ChatRooms -> List ChatTarget
+readableChats chats =
+    (if chats.scene.canRead then
+        [ ChatScene ]
+
+     else
+        []
+    )
+        ++ List.map ChatRoomTarget chats.rooms
+
+
+{-| The chat a message goes to: the chosen room (`Nothing` for the chat of the scene) while the
+user can write there, otherwise the chat of the scene, otherwise the first room the user can
+write in. `Nothing` when the user can write nowhere.
+-}
+selectChatTarget : ChatRooms -> Maybe (Maybe Int) -> Maybe ChatTarget
+selectChatTarget chats chosen =
+    let
+        writable : List ChatTarget
+        writable =
+            writableChats chats
+
+        isChosen : ChatTarget -> Bool
+        isChosen target =
+            case ( target, chosen ) of
+                ( ChatScene, Just Nothing ) ->
+                    True
+
+                ( ChatRoomTarget room, Just (Just id) ) ->
+                    room.id == id
+
+                _ ->
+                    False
+    in
+    case List.filter isChosen writable of
+        target :: _ ->
+            Just target
+
+        [] ->
+            if chats.scene.canWrite then
+                Just ChatScene
+
+            else
+                List.head writable
+
+
+{-| The chats the user can write in.
+-}
+writableChats : ChatRooms -> List ChatTarget
+writableChats chats =
+    (if chats.scene.canWrite then
+        [ ChatScene ]
+
+     else
+        []
+    )
+        ++ (chats.rooms
+                |> List.filter .canWrite
+                |> List.map ChatRoomTarget
+           )
 
 
 type alias ChatServiceMessage =
@@ -316,6 +439,7 @@ type TextVariable
     | TextVarUser String
     | TextVarVoting String
     | TextVarPhase String
+    | TextVarChat String
     | TextVarVotingOption String String (Dict String String)
 
 
