@@ -455,7 +455,8 @@ sendGameDataRunning =
                     {
                         "id": 1,
                         "name": "dead",
-                        "can-write": false
+                        "can-write": false,
+                        "members": ["6b11f889db3fbf6d47961e8e"]
                     }
                 ]
             }
@@ -982,12 +983,14 @@ sendChatRooms =
                 {
                     "id": 1,
                     "name": "dead",
-                    "can-write": false
+                    "can-write": false,
+                    "members": []
                 },
                 {
                     "id": 2,
                     "name": "night",
-                    "can-write": true
+                    "can-write": true,
+                    "members": ["6b11f889db3fbf6d47961e8e"]
                 }
             ]
         }

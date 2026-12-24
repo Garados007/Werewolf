@@ -35,15 +35,16 @@ view lang game removedUser chats chosenRoom input =
         [ chats
             |> List.reverse
             |> List.map
-                (\{ entry, roomName } ->
+                (\{ entry, roomName, roomNumber } ->
                     case entry of
                         Data.ChatEntryMessage message ->
-                            viewChatEntry lang game removedUser roomName message
+                            viewChatEntry lang game removedUser roomName roomNumber message
 
                         Data.ChatEntryService message ->
                             viewChatService lang game removedUser message
                 )
             |> div [ class "chat-history", HA.id "chat-box-history" ]
+        , viewMembers lang game removedUser target
         , div
             [ HA.classList
                 [ ( "chat-input-box", True )
@@ -109,7 +110,7 @@ viewSelector lang game selected =
                         |> Maybe.withDefault (Language.getTextOrPath lang [ "chat", "scene" ])
 
                 Data.ChatRoomTarget room ->
-                    Language.getTextOrPath lang [ "theme", "chat", room.name ]
+                    roomLabel lang game room
     in
     if List.length writable > 1 then
         writable
@@ -131,8 +132,53 @@ viewSelector lang game selected =
         text ""
 
 
-viewChatEntry : Language -> Data.Game -> Dict String Data.GameUser -> Maybe String -> Data.ChatMessage -> Html Msg
-viewChatEntry lang game removedUser roomName chat =
+{-| The name of a chat room, with its number while the user knows several rooms with this name.
+-}
+roomLabel : Language -> Data.Game -> Data.ChatRoom -> String
+roomLabel lang game room =
+    Language.getTextOrPath lang [ "theme", "chat", room.name ]
+        ++ (Data.chatRoomNumber game.chats.rooms room
+                |> Maybe.map (\number -> " " ++ String.fromInt number)
+                |> Maybe.withDefault ""
+           )
+
+
+{-| Who writes in the chosen chat room: its members and the game master who doesn't play.
+-}
+viewMembers : Language -> Data.Game -> Dict String Data.GameUser -> Maybe Data.ChatTarget -> Html Msg
+viewMembers lang game removedUser target =
+    case target of
+        Just (Data.ChatRoomTarget room) ->
+            let
+                name : String -> String
+                name id =
+                    case Dict.get id game.user of
+                        Just entry ->
+                            entry.user.name
+
+                        Nothing ->
+                            Dict.get id removedUser
+                                |> Maybe.map .name
+                                |> Maybe.withDefault ("#" ++ id)
+            in
+            div
+                [ class "chat-members"
+                , HA.title <| Language.getTextOrPath lang [ "chat", "members" ]
+                ]
+                [ Html.span [ class "chat-members-room" ] [ text <| roomLabel lang game room ++ ":" ]
+                , room.members
+                    |> List.map name
+                    |> List.sortBy String.toLower
+                    |> String.join ", "
+                    |> text
+                ]
+
+        _ ->
+            text ""
+
+
+viewChatEntry : Language -> Data.Game -> Dict String Data.GameUser -> Maybe String -> Maybe Int -> Data.ChatMessage -> Html Msg
+viewChatEntry lang game removedUser roomName roomNumber chat =
     List.filterMap identity
         [ case ( chat.room, chat.phase ) of
             ( Just _, _ ) ->
@@ -157,7 +203,7 @@ viewChatEntry lang game removedUser roomName chat =
                     |> Maybe.map
                         (\id ->
                             ( "chat"
-                            , Data.TextVarChat <| Maybe.withDefault ("#" ++ String.fromInt id) roomName
+                            , Data.TextVarChat (Maybe.withDefault ("#" ++ String.fromInt id) roomName) roomNumber
                             )
                         )
                 , Just <| ( "user", Data.TextVarUser chat.sender )

@@ -75,7 +75,7 @@ suite =
                                 , \s ->
                                     Expect.equal
                                         { scene = { canRead = True, canWrite = True }
-                                        , rooms = [ { id = 1, name = "dead", canWrite = False } ]
+                                        , rooms = [ { id = 1, name = "dead", canWrite = False, members = [ "6b11f889db3fbf6d47961e8e" ] } ]
                                         }
                                         s.game.chats
                                 , \s -> Expect.equal Nothing s.game.winner
@@ -315,8 +315,8 @@ suite =
                         (SendChatRooms
                             { scene = { canRead = True, canWrite = False }
                             , rooms =
-                                [ { id = 1, name = "dead", canWrite = False }
-                                , { id = 2, name = "night", canWrite = True }
+                                [ { id = 1, name = "dead", canWrite = False, members = [] }
+                                , { id = 2, name = "night", canWrite = True, members = [ "6b11f889db3fbf6d47961e8e" ] }
                                 ]
                             }
                         )

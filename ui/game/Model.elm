@@ -341,6 +341,18 @@ applyEventData event model =
             )
 
         EventData.ChatEvent chat ->
+            let
+                rooms : List Data.ChatRoom
+                rooms =
+                    model.state
+                        |> Maybe.map (.game >> .chats >> .rooms)
+                        |> Maybe.withDefault []
+
+                room : Maybe Data.ChatRoom
+                room =
+                    chat.room
+                        |> Maybe.andThen (\id -> List.filter (\r -> r.id == id) rooms |> List.head)
+            in
             ( { model
                 | chats =
                     model.chats
@@ -356,17 +368,8 @@ applyEventData event model =
                         |> (::)
                             { time = model.now
                             , shown = model.chatView /= Nothing
-                            , roomName =
-                                chat.room
-                                    |> Maybe.andThen
-                                        (\id ->
-                                            model.state
-                                                |> Maybe.map (.game >> .chats >> .rooms)
-                                                |> Maybe.withDefault []
-                                                |> List.filter (\room -> room.id == id)
-                                                |> List.head
-                                        )
-                                    |> Maybe.map .name
+                            , roomName = Maybe.map .name room
+                            , roomNumber = Maybe.andThen (Data.chatRoomNumber rooms) room
                             , entry = Data.ChatEntryMessage chat
                             }
               }
@@ -924,6 +927,7 @@ applyEventData event model =
                             { time = model.now
                             , shown = model.chatView /= Nothing
                             , roomName = Nothing
+                            , roomNumber = Nothing
                             , entry = Data.ChatEntryService msg
                             }
               }

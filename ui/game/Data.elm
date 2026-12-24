@@ -23,6 +23,7 @@ module Data exposing
     , TextVariable(..)
     , UserConfig
     , UserInfo
+    , chatRoomNumber
     , decodeChatMessage
     , decodeChatRooms
     , decodeChatServiceMessage
@@ -276,13 +277,15 @@ decodeError =
         |> JD.field "error"
 
 
-{-| An entry of the chat. `roomName` is the name of the chat room of a message, taken when the
-message arrived: the room may be gone later.
+{-| An entry of the chat. `roomName` and `roomNumber` are the name and the number
+(`chatRoomNumber`) of the chat room of a message, taken when the message arrived: the room may be
+gone later.
 -}
 type alias ChatLog =
     { time : Posix
     , shown : Bool
     , roomName : Maybe String
+    , roomNumber : Maybe Int
     , entry : ChatEntry
     }
 
@@ -322,12 +325,14 @@ type alias ChatRooms =
     }
 
 
-{-| A chat room. Its `name` is the key of its text `theme.chat.<name>`.
+{-| A chat room. Its `name` is the key of its text `theme.chat.<name>`. `members` are the ids of
+the users who write there: the members of the room and the game master who doesn't play.
 -}
 type alias ChatRoom =
     { id : Int
     , name : String
     , canWrite : Bool
+    , members : List String
     }
 
 
@@ -344,8 +349,31 @@ decodeChatRooms =
                 |> required "id" JD.int
                 |> required "name" JD.string
                 |> required "can-write" JD.bool
+                |> required "members" (JD.list JD.string)
                 |> JD.list
             )
+
+
+{-| The number of a room among the rooms with the same name (1, 2, …, ordered by their id), or
+`Nothing` while no other room has its name. The numbers tell the rooms of this user apart; other
+users may know other rooms and see other numbers.
+-}
+chatRoomNumber : List ChatRoom -> ChatRoom -> Maybe Int
+chatRoomNumber rooms room =
+    let
+        sameName : List ChatRoom
+        sameName =
+            List.filter (\other -> other.name == room.name) rooms
+    in
+    if List.length sameName > 1 then
+        sameName
+            |> List.filter (\other -> other.id < room.id)
+            |> List.length
+            |> (+) 1
+            |> Just
+
+    else
+        Nothing
 
 
 {-| Where a message goes: the chat of the scene or a chat room (with its id and name).
@@ -439,7 +467,7 @@ type TextVariable
     | TextVarUser String
     | TextVarVoting String
     | TextVarPhase String
-    | TextVarChat String
+    | TextVarChat String (Maybe Int)
     | TextVarVotingOption String String (Dict String String)
 
 
