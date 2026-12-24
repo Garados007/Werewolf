@@ -6,7 +6,7 @@
 /// [sequence KillCharacter] disables the player. A dying [character Healer] ends their protection, the
 /// partner of a lover dies of grief ([label LovedCrush]) unless they are already dying or are a
 /// victim of the werewolves or a witch tonight, and if the village killed the [character OldMan], a
-/// revealed [character Idiot] dies with him.
+/// revealed [character Idiot] dies too.
 label Killed {
     target { character }
     func view { true }
@@ -19,8 +19,8 @@ label Killed {
         if has($target, label Major) {
             spawn sequence MajorInheritance($target);
         }
-        // the hunter shoots once more, unless the village has lost its special powers: then he
-        // dies without a shot
+        // the hunter shoots once more, unless the village has lost its special powers: then they
+        // die without a shot
         if $target == character Hunter && #villager_powers_active() {
             spawn sequence HunterKill($target);
         }
@@ -44,7 +44,7 @@ label Killed {
             if let $partner = get_with($crush, LovedCrush, partner) {
                 // a partner who is already dead (e.g. whose death killed this lover) doesn't die
                 // of grief, nor does a partner whom the werewolves or the witch kill in the same
-                // night: the night kills kill and report him
+                // night: the night kills kill and report them
                 if has_not($partner, label Killed)
                     && has_not($partner, label WerewolfSelectedTarget)
                     && has_not($partner, label WitchSelectedTarget)
@@ -55,8 +55,8 @@ label Killed {
                 }
             }
         }
-        // a village that kills the old man revises its decision to spare the revealed idiot: he
-        // dies with the old man
+        // a village that kills the old man revises its decision to spare the revealed idiot: they
+        // die with the old man
         if $target == character OldMan && has($target, label OldManKilledByVillage) {
             let $idiots = @character
                 | has_character(character Idiot)

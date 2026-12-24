@@ -38,7 +38,7 @@ voting MajorSelection {
             // a revealed idiot is not allowed to become major
             | has_not(label IdiotShowToVillage)
     }
-    // a revealed idiot has lost his vote
+    // a revealed idiot has lost their vote
     func can_vote {
         has_not($voter, label IdiotShowToVillage)
     }

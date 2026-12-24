@@ -9,9 +9,9 @@ character OldMan {
         add($this, label OldManAdditionalLive);
     }
 }
-/// The extra life of the [character OldMan]: he survives the first attack of the werewolves.
+/// The extra life of the [character OldMan]: they survive the first attack of the werewolves.
 ///
-/// It is only used up if neither a [character Healer] nor a heal potion saved him ([scene NightKills]).
+/// It is only used up if neither a [character Healer] nor a heal potion saved them ([scene NightKills]).
 label OldManAdditionalLive {
     target { character }
 }
@@ -19,7 +19,7 @@ label OldManAdditionalLive {
 ///
 /// Amor, Healer, Oracle, Witch, Girl, sisters and brothers no longer act, the [character Hunter] dies
 /// without a shot, the [character ScapeGoat] can't choose the voters, and a revealed
-/// [character Idiot] dies with him.
+/// [character Idiot] dies too.
 label OldManKilledByVillage {
     target { character }
     func view { true }
