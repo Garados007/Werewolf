@@ -18,7 +18,7 @@ scene DayKills {
                     remove($char, label ProtectedByHealer);
                 }
             }
-            // just kill him
+            // just kill them
             remove($victim, label DailyVictim);
             add($victim, label Killed);
         }

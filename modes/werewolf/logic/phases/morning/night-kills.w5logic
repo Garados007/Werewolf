@@ -13,7 +13,7 @@ scene NightKills {
     func start {
         // check if we have any victims of werewolves
         for let $victim = @character | has(label WerewolfSelectedTarget) {
-            // healer has protected him: the protection counts only while the villagers have their
+            // healer has protected them: the protection counts only while the villagers have their
             // powers and its healer is still enabled (a healer who dies this night still
             // protects, because the dead are disabled after the night kills)
             let $protected = #villager_powers_active() && any(labels($victim) | filter($lbl,
@@ -26,12 +26,12 @@ scene NightKills {
             if $protected {
                 remove($victim, label WerewolfSelectedTarget);
             }
-            // safe him using a witch potion
+            // save them using a witch potion
             if has($victim, label HealPotionTarget) {
                 remove($victim, label HealPotionTarget);
                 remove($victim, label WerewolfSelectedTarget);
             }
-            // use the additional live of the old man, only if nothing else saved him
+            // use the additional live of the old man, only if nothing else saved them
             if has($victim, label WerewolfSelectedTarget) && has($victim, label OldManAdditionalLive) {
                 remove($victim, label OldManAdditionalLive);
                 remove($victim, label WerewolfSelectedTarget);
@@ -42,13 +42,13 @@ scene NightKills {
             | has(label WerewolfSelectedTarget, label WitchSelectedTarget)
         );
         for let $victim = @character | has(label WerewolfSelectedTarget) {
-            // just kill him
+            // just kill them
             remove($victim, label WerewolfSelectedTarget);
             add($victim, label Killed);
         }
         // check if we have any victims of the witch
         for let $victim = @character | has(label WitchSelectedTarget) {
-            // just kill him
+            // just kill them
             remove($victim, label WitchSelectedTarget);
             add($victim, label Killed);
         }

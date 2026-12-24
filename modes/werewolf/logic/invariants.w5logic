@@ -32,7 +32,7 @@ invariant EnabledVoters {
     }
 }
 
-/// A player always sees his own true role, also when he is disabled.
+/// A player always sees their own true role, also when they are disabled.
 invariant OwnRole {
     for let $player = @all_character {
         assert(seen_role($player, $player) == role($player), "a player sees his own role",

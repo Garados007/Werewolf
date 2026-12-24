@@ -7,7 +7,7 @@ template func end_vote_restriction() {
     }
 }
 
-/// The village spares the voted-out idiot and reveals him: he loses his vote. If he was the major,
+/// The village spares the voted-out idiot and reveals them: they lose their vote. If they were the major,
 /// the title is lost for good and no major is elected any more.
 template func reveal_idiot($idiot) {
     add($idiot, label IdiotShowToVillage);
@@ -91,8 +91,8 @@ voting DailyVoting {
             add($scapegoat, label Killed);
             notify character KilledScapegoat({$scapegoat});
         } else {
-            // the major decides the tie if he may vote today: on the day after the scapegoat's
-            // death only if the scapegoat chose him
+            // the major decides the tie if they may vote today: on the day after the scapegoat's
+            // death only if the scapegoat chose them
             let $majors = @all_character
                 | has(label Major)
                 | filter($m,
