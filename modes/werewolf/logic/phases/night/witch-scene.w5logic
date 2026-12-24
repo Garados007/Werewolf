@@ -1,9 +1,9 @@
-/// Each night after the werewolves: every living [character Witch] may use her potions.
+/// Each night after the werewolves: every living [character Witch] may use their potions.
 ///
 /// A witch with the heal potion may save the werewolves' victim ([voting Witch_HealPotion]); a witch
 /// with the death potion may kill a player ([voting Witch_DeathPotion]). The scene is skipped
 /// when the villagers have lost their powers. Each Witch talks with the game master in a chat room of
-/// her own `witch`, which ends with the scene; nobody writes in the chat of the scene.
+/// their own `witch`, which ends with the scene; nobody writes in the chat of the scene.
 scene Witch {
     phase Night;
     after { Werewolf }
@@ -60,7 +60,7 @@ voting Witch_HealPotion {
 }
 /// One voting per living [character Witch] with the death potion: kill a player or not.
 ///
-/// The options are the living players who aren't the werewolves' victim, also the Witch herself.
+/// The options are the living players who aren't the werewolves' victim, also the Witch themselves.
 /// Choosing a player uses the potion ([label WitchSelectedTarget]). Only the Witch sees the voting.
 voting Witch_DeathPotion {
     target each;
