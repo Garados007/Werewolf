@@ -4,6 +4,8 @@ invariants.w5logic(12,9): warning W5L1901: Variable $seen is never used and this
 invariants.w5logic(12,21): error W5L1301: `seen_role` is only allowed inside an invariant.
 invariants.w5logic(13,9): warning W5L1901: Variable $winner is never used and this statement can be removed.
 invariants.w5logic(13,23): error W5L1301: `@winner` is only allowed inside an invariant.
+invariants.w5logic(13,32): warning W5L1901: Variable $w is never used and this statement can be removed.
+invariants.w5logic(13,41): error W5L1202: Variable $win not defined: it only exists inside an invariant
 invariants.w5logic(14,9): error W5L1201: The checked value is not an optional type and cannot therefore assigned to this one. Returned type: Type { Flag = Void, CollectionDepth = 0 }
 invariants.w5logic(14,9): warning W5L1901: Variable $p is never used and this statement can be removed.
 invariants.w5logic(14,21): error W5L1202: Variable $phase not defined: it only exists inside an invariant
@@ -45,13 +47,16 @@ invariants.w5logic(48,12): error W5L1202: Cannot redefine variable $target: the 
 invariants.w5logic(50,9): error W5L1202: Cannot redefine variable $scene with new type Type { Flag = Int, CollectionDepth = 0 } when former type was Type { Flag = Scene, Optional, CollectionDepth = 0 }.
 invariants.w5logic(51,9): error W5L1202: Cannot redefine variable $game_running
 invariants.w5logic(52,9): error W5L1202: Cannot redefine variable $game_over
-invariants.w5logic(53,5): warning W5L1901: Variable $n is never used and this statement can be removed.
-invariants.w5logic(58,13): warning W5L1901: Variable $same is never used and this statement can be removed.
-invariants.w5logic(58,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, Option, CollectionDepth = 0 })
-invariants.w5logic(59,13): warning W5L1901: Variable $skip is never used and this statement can be removed.
-invariants.w5logic(59,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = ExplicitTypeInfo, Option, CollectionDepth = 0 })
-invariants.w5logic(61,17): warning W5L1901: Variable $never is never used and this statement can be removed.
-invariants.w5logic(61,30): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
-invariants.w5logic(62,17): warning W5L1901: Variable $role is never used and this statement can be removed.
-invariants.w5logic(62,29): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
-invariants.w5logic(69,26): error W5L1301: An invariant can't change the game: `notify` is not allowed in invariant `TemplateValue`. (in template `#told` called at invariants.w5logic(72,16))
+invariants.w5logic(53,9): error W5L1202: Cannot redefine variable $win with new type Type { Flag = String, CollectionDepth = 0 } when former type was Type { Flag = WinType, Optional, CollectionDepth = 0 }.
+invariants.w5logic(54,5): warning W5L1901: Variable $n is never used and this statement can be removed.
+invariants.w5logic(59,13): warning W5L1901: Variable $same is never used and this statement can be removed.
+invariants.w5logic(59,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = Character, Option, CollectionDepth = 0 })
+invariants.w5logic(60,13): warning W5L1901: Variable $skip is never used and this statement can be removed.
+invariants.w5logic(60,25): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Option, Optional, CollectionDepth = 0 }, expected: Type { Flag = ExplicitTypeInfo, Option, CollectionDepth = 0 })
+invariants.w5logic(62,17): warning W5L1901: Variable $never is never used and this statement can be removed.
+invariants.w5logic(62,30): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
+invariants.w5logic(63,17): warning W5L1901: Variable $role is never used and this statement can be removed.
+invariants.w5logic(63,29): error W5L1201: An option is never a character or another element, so this is always false. Compare the option with a character (`$o == $c`) or an option type (`$o == option Name`).
+invariants.w5logic(70,26): error W5L1301: An invariant can't change the game: `notify` is not allowed in invariant `TemplateValue`. (in template `#told` called at invariants.w5logic(73,16))
+invariants.w5logic(78,37): error W5L1201: The expected value type is not returned. Expected: WinType. Returned: None
+invariants.w5logic(78,41): error W5L1105: Win Missing not found

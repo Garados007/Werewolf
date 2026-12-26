@@ -97,7 +97,12 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     public GameMode? Theme { get; set; }
 
-    public (uint round, ReadOnlyMemory<UserId> winner)? Winner { get; set; }
+    /// <summary>
+    /// The result of the last game that had a winner: the round it ended in, the users who won and
+    /// the name of the win condition that ended it (<c>null</c> if the caller of
+    /// <see cref="StopGameAsync"/> named none). A stopped game without a winner leaves it unset.
+    /// </summary>
+    public (uint round, ReadOnlyMemory<UserId> winner, string? win)? Winner { get; set; }
 
     public GameRoom(int id, UserInfo leader)
     {
@@ -308,7 +313,11 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
     }
 
-    public async Task StopGameAsync(ReadOnlyMemory<Character>? winner)
+    /// <summary>
+    /// Ends the game. <paramref name="winner"/> are the winners (<c>null</c> if nobody won), and
+    /// <paramref name="win"/> is the name of the win condition that ended the game.
+    /// </summary>
+    public async Task StopGameAsync(ReadOnlyMemory<Character>? winner, string? win = null)
     {
         ExecutionRound++;
 
@@ -327,7 +336,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             {
                 Serilog.Log.Error(e, "cannot calculate winner stats");
             }
-            Winner = (ExecutionRound, winIds.ToArray());
+            Winner = (ExecutionRound, winIds.ToArray(), win);
         }
         Phase = null;
         ChatRooms.Clear();
@@ -486,9 +495,9 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     {
         if (Sequences.Count > 0)
             return false;
-        if (!new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner))
+        if (!new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner, out var win))
             return false;
-        _ = StopGameAsync(winner);
+        _ = StopGameAsync(winner, win);
         return true;
     }
 

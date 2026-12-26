@@ -61,7 +61,7 @@ public sealed class Mode_Classic : GameMode
         return null;
     }
 
-    public override IEnumerable<WinConditionCheck> GetWinConditions()
+    public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
         return [];
     }
@@ -146,7 +146,7 @@ public sealed class Mode_Lovers : GameMode
         return null;
     }
 
-    public override IEnumerable<WinConditionCheck> GetWinConditions()
+    public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
         return [];
     }

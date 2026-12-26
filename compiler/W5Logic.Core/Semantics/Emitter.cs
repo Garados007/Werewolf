@@ -60,6 +60,22 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
     /// them (the mode class calls it in <c>CheckInvariants</c>). The code is always generated;
     /// only the tests call it.
     /// </summary>
+    /// <summary>
+    /// <c>$win</c> of an invariant: the server keeps the name of the win that ended the game, the
+    /// logic compares the type of the win (<c>win Name</c>). A name that is no win of the group,
+    /// e.g. the engine's own win, has no value.
+    /// </summary>
+    private void WriteWinVariable(Output output)
+    {
+        output.WriteLine("OneOf.OneOf<System.Type, OneOf.Types.None> @win = Werewolf.Theme.InvariantTools.Win(game) switch");
+        output.WriteBlockBegin();
+        foreach (var (name, _) in Written(program.Wins))
+            output.WriteLine($"{CSharp.String(name)} => typeof(Win_{name}),");
+        output.WriteLine("_ => new OneOf.Types.None(),");
+        output.Pop();
+        output.WriteLine("};");
+    }
+
     private void WriteInvariants(Output output)
     {
         output.WriteLine("public static class Invariants");
@@ -89,6 +105,8 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
                 output.WriteLine("var @game_running = Werewolf.Theme.InvariantTools.IsGameRunning(game);");
             if (used.Contains("$game_over"))
                 output.WriteLine("var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);");
+            if (used.Contains("$win"))
+                WriteWinVariable(output);
             output.Invariant = (name, program.SourceRoot);
             output.EmitBody(invariant.Body);
             output.Invariant = null;
@@ -196,13 +214,13 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
-        output.WriteLine("public override IEnumerable<WinConditionCheck> GetWinConditions()");
+        output.WriteLine("public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()");
         output.WriteBlockBegin();
         if (mode.Wins.Count == 0)
             output.WriteLine("return [];");
         foreach (var win in mode.Wins)
         {
-            output.WriteLine($"yield return {qualifier}Win_{win.Text}.Check;");
+            output.WriteLine($"yield return (\"{win.Text}\", {qualifier}Win_{win.Text}.Check);");
         }
         output.WriteBlockEnd();
         output.WriteLine();

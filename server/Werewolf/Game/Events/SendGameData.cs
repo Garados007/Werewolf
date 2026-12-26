@@ -74,7 +74,7 @@ public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFact
     }
 
     private void WriteGameUserEntries(Utf8JsonWriter writer, Character? ownRole,
-        (uint round, ReadOnlyMemory<UserId> winner)? winner
+        (uint round, ReadOnlyMemory<UserId> winner, string? win)? winner
     )
     {
         writer.WriteStartObject("users");
@@ -112,7 +112,7 @@ public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFact
     }
 
     private static void WriteWinner(Utf8JsonWriter writer,
-        (uint round, ReadOnlyMemory<UserId> winner)? winner
+        (uint round, ReadOnlyMemory<UserId> winner, string? win)? winner
     )
     {
         if (winner != null)

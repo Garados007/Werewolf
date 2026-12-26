@@ -14,7 +14,7 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 - `Inheritance`: Checks that elements inherit the members of their bases
 - `Invariants`: Checks the invariants: the built-ins only an invariant may use
   (`role`, `seen_role`, `voters`, `choice`, `options`, `$phase`, `$scene`,
-  `$game_running`, `$game_over`, `@winner`), `assert` with the debug form of
+  `$game_running`, `$game_over`, `@winner`, `$win`), `assert` with the debug form of
   its arguments, and `#if` in an invariant.
 - `LabelVisibility`: Checks if the visibility settings of label works.
 - `RandomStuff`: Checks any rng related functions

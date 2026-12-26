@@ -65,9 +65,9 @@ public sealed class Mode_Main : GameMode
         return null;
     }
 
-    public override IEnumerable<WinConditionCheck> GetWinConditions()
+    public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
-        yield return global::Test.Logic.Basic.Invariants.Main.Win_Never.Check;
+        yield return ("Never", global::Test.Logic.Basic.Invariants.Main.Win_Never.Check);
     }
 
     public override bool IsEnabled()
@@ -154,9 +154,9 @@ public sealed class Mode_Lite : GameMode
         return null;
     }
 
-    public override IEnumerable<WinConditionCheck> GetWinConditions()
+    public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
-        yield return global::Test.Logic.Basic.Invariants.Lite.Win_Never.Check;
+        yield return ("Never", global::Test.Logic.Basic.Invariants.Lite.Win_Never.Check);
     }
 
     public override bool IsEnabled()
@@ -946,10 +946,10 @@ public static class Invariants
         report.Run("SeenRoles", "invariants.w5logic:93", () => Invariant_SeenRoles(game, report));
         report.Run("EnabledVoters", "invariants.w5logic:104", () => Invariant_EnabledVoters(game, report));
         report.Run("GameState", "invariants.w5logic:118", () => Invariant_GameState(game, report));
-        report.Run("Show", "invariants.w5logic:127", () => Invariant_Show(game, report));
-        report.Run("ModeName", "invariants.w5logic:153", () => Invariant_ModeName(game, report));
-        report.Run("Crash", "invariants.w5logic:170", () => Invariant_Crash(game, report));
-        report.Run("NobodySkips", "invariants.w5logic:181", () => Invariant_NobodySkips(game, report));
+        report.Run("Show", "invariants.w5logic:130", () => Invariant_Show(game, report));
+        report.Run("ModeName", "invariants.w5logic:156", () => Invariant_ModeName(game, report));
+        report.Run("Crash", "invariants.w5logic:173", () => Invariant_Crash(game, report));
+        report.Run("NobodySkips", "invariants.w5logic:184", () => Invariant_NobodySkips(game, report));
     }
 
     private static void Invariant_OneLeader(GameRoom game, Werewolf.Theme.InvariantReport _report)
@@ -1036,6 +1036,11 @@ public static class Invariants
         var @phase = Werewolf.Theme.InvariantTools.CurrentPhase(game);
         var @game_running = Werewolf.Theme.InvariantTools.IsGameRunning(game);
         var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);
+        OneOf.OneOf<System.Type, OneOf.Types.None> @win = Werewolf.Theme.InvariantTools.Win(game) switch
+        {
+            "Never" => typeof(Win_Never),
+            _ => new OneOf.Types.None(),
+        };
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         if ((@phase).TryPickT0(out var @p, out _))
@@ -1047,12 +1052,23 @@ public static class Invariants
                     new Werewolf.Theme.InvariantArgument("phase", @p),
                     new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
                 ]);
+            if ((@win).TryPickT0(out var @w, out _))
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                _report.Assert(game, false, "GameState", "invariants.w5logic:122", "a running game has no win", () =>
+                    [
+                        new Werewolf.Theme.InvariantArgument("phase", @p),
+                        new Werewolf.Theme.InvariantArgument("win", @w),
+                    ]);
+            }
+            ;
         }
         else
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            _report.Assert(game, (!(@game_running) && (@game_over || !(Werewolf.Theme.InvariantTools.Winners(game)).Any())), "GameState", "invariants.w5logic:122", "a game without a phase is over or not started", () =>
+            _report.Assert(game, (!(@game_running) && (@game_over || !(Werewolf.Theme.InvariantTools.Winners(game)).Any())), "GameState", "invariants.w5logic:125", "a game without a phase is over or not started", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
                 ]);
@@ -1066,6 +1082,11 @@ public static class Invariants
         var @scene = Werewolf.Theme.InvariantTools.CurrentScene(game);
         var @game_running = Werewolf.Theme.InvariantTools.IsGameRunning(game);
         var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);
+        OneOf.OneOf<System.Type, OneOf.Types.None> @win = Werewolf.Theme.InvariantTools.Win(game) switch
+        {
+            "Never" => typeof(Win_Never),
+            _ => new OneOf.Types.None(),
+        };
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         var @shown = (0L);
@@ -1083,7 +1104,7 @@ public static class Invariants
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                    _report.Assert(game, false, "Show", "invariants.w5logic:132", "roles", () =>
+                    _report.Assert(game, false, "Show", "invariants.w5logic:135", "roles", () =>
                         [
                             new Werewolf.Theme.InvariantArgument("character", @c),
                             new Werewolf.Theme.InvariantArgument("role", (@c).GetType()),
@@ -1098,7 +1119,7 @@ public static class Invariants
             {
                 // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                _report.Assert(game, false, "Show", "invariants.w5logic:136", "voting", () =>
+                _report.Assert(game, false, "Show", "invariants.w5logic:139", "voting", () =>
                     [
                         new Werewolf.Theme.InvariantArgument("voting", @v),
                         new Werewolf.Theme.InvariantArgument("voters", Werewolf.Theme.InvariantTools.Voters(game, @v)),
@@ -1113,7 +1134,7 @@ public static class Invariants
                     {
                         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                        _report.Assert(game, false, "Show", "invariants.w5logic:139", "the option Skip", () =>
+                        _report.Assert(game, false, "Show", "invariants.w5logic:142", "the option Skip", () =>
                             [
                                 new Werewolf.Theme.InvariantArgument("option", @o),
                             ]);
@@ -1123,7 +1144,7 @@ public static class Invariants
                     {
                         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                        _report.Assert(game, false, "Show", "invariants.w5logic:142", "the option of the player", () =>
+                        _report.Assert(game, false, "Show", "invariants.w5logic:145", "the option of the player", () =>
                             [
                                 new Werewolf.Theme.InvariantArgument("option", @o),
                             ]);
@@ -1134,7 +1155,7 @@ public static class Invariants
             }
             ;
             @shown = ((@shown + 1L));
-            _report.Assert(game, false, "Show", "invariants.w5logic:147", "values", () =>
+            _report.Assert(game, false, "Show", "invariants.w5logic:150", "values", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("labels", (@c).Labels),
                     new Werewolf.Theme.InvariantArgument("phase", @phase),
@@ -1142,6 +1163,7 @@ public static class Invariants
                     new Werewolf.Theme.InvariantArgument("running", @game_running),
                     new Werewolf.Theme.InvariantArgument("over", @game_over),
                     new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
+                    new Werewolf.Theme.InvariantArgument("win", @win),
                     new Werewolf.Theme.InvariantArgument("number", -42L),
                     new Werewolf.Theme.InvariantArgument("text", "a \"quoted\" text"),
                     new Werewolf.Theme.InvariantArgument("flag", true),
@@ -1166,7 +1188,7 @@ public static class Invariants
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            _report.Assert(game, false, "ModeName", "invariants.w5logic:156", "only in Main", () =>
+            _report.Assert(game, false, "ModeName", "invariants.w5logic:159", "only in Main", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("character", @c),
                 ]);
@@ -1185,12 +1207,12 @@ public static class Invariants
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            _report.Assert(game, false, "Crash", "invariants.w5logic:173", "the arguments throw", () =>
+            _report.Assert(game, false, "Crash", "invariants.w5logic:176", "the arguments throw", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("ratio", (1L / @zero)),
                 ]);
             var @ratio = ((1L / @zero));
-            _report.Assert(game, (@ratio == 1L), "Crash", "invariants.w5logic:175", "never reached", () =>
+            _report.Assert(game, (@ratio == 1L), "Crash", "invariants.w5logic:178", "never reached", () =>
                 [
                     new Werewolf.Theme.InvariantArgument(null, @c),
                 ]);
@@ -1214,7 +1236,7 @@ public static class Invariants
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Void, CollectionDepth = 0 }
-                    _report.Assert(game, @o is not Option_Skip, "NobodySkips", "invariants.w5logic:185", "nobody skips", () =>
+                    _report.Assert(game, @o is not Option_Skip, "NobodySkips", "invariants.w5logic:188", "nobody skips", () =>
                         [
                             new Werewolf.Theme.InvariantArgument("voting", @v),
                             new Werewolf.Theme.InvariantArgument("voter", @c),
@@ -1982,10 +2004,10 @@ public static class Invariants
         report.Run("SeenRoles", "invariants.w5logic:93", () => Invariant_SeenRoles(game, report));
         report.Run("EnabledVoters", "invariants.w5logic:104", () => Invariant_EnabledVoters(game, report));
         report.Run("GameState", "invariants.w5logic:118", () => Invariant_GameState(game, report));
-        report.Run("Show", "invariants.w5logic:127", () => Invariant_Show(game, report));
-        report.Run("ModeName", "invariants.w5logic:153", () => Invariant_ModeName(game, report));
-        report.Run("Crash", "invariants.w5logic:170", () => Invariant_Crash(game, report));
-        report.Run("NobodySkips", "invariants.w5logic:181", () => Invariant_NobodySkips(game, report));
+        report.Run("Show", "invariants.w5logic:130", () => Invariant_Show(game, report));
+        report.Run("ModeName", "invariants.w5logic:156", () => Invariant_ModeName(game, report));
+        report.Run("Crash", "invariants.w5logic:173", () => Invariant_Crash(game, report));
+        report.Run("NobodySkips", "invariants.w5logic:184", () => Invariant_NobodySkips(game, report));
     }
 
     private static void Invariant_OneLeader(GameRoom game, Werewolf.Theme.InvariantReport _report)
@@ -2072,6 +2094,11 @@ public static class Invariants
         var @phase = Werewolf.Theme.InvariantTools.CurrentPhase(game);
         var @game_running = Werewolf.Theme.InvariantTools.IsGameRunning(game);
         var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);
+        OneOf.OneOf<System.Type, OneOf.Types.None> @win = Werewolf.Theme.InvariantTools.Win(game) switch
+        {
+            "Never" => typeof(Win_Never),
+            _ => new OneOf.Types.None(),
+        };
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         if ((@phase).TryPickT0(out var @p, out _))
@@ -2083,12 +2110,23 @@ public static class Invariants
                     new Werewolf.Theme.InvariantArgument("phase", @p),
                     new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
                 ]);
+            if ((@win).TryPickT0(out var @w, out _))
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                _report.Assert(game, false, "GameState", "invariants.w5logic:122", "a running game has no win", () =>
+                    [
+                        new Werewolf.Theme.InvariantArgument("phase", @p),
+                        new Werewolf.Theme.InvariantArgument("win", @w),
+                    ]);
+            }
+            ;
         }
         else
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            _report.Assert(game, (!(@game_running) && (@game_over || !(Werewolf.Theme.InvariantTools.Winners(game)).Any())), "GameState", "invariants.w5logic:122", "a game without a phase is over or not started", () =>
+            _report.Assert(game, (!(@game_running) && (@game_over || !(Werewolf.Theme.InvariantTools.Winners(game)).Any())), "GameState", "invariants.w5logic:125", "a game without a phase is over or not started", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
                 ]);
@@ -2102,6 +2140,11 @@ public static class Invariants
         var @scene = Werewolf.Theme.InvariantTools.CurrentScene(game);
         var @game_running = Werewolf.Theme.InvariantTools.IsGameRunning(game);
         var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);
+        OneOf.OneOf<System.Type, OneOf.Types.None> @win = Werewolf.Theme.InvariantTools.Win(game) switch
+        {
+            "Never" => typeof(Win_Never),
+            _ => new OneOf.Types.None(),
+        };
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         var @shown = (0L);
@@ -2119,7 +2162,7 @@ public static class Invariants
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                    _report.Assert(game, false, "Show", "invariants.w5logic:132", "roles", () =>
+                    _report.Assert(game, false, "Show", "invariants.w5logic:135", "roles", () =>
                         [
                             new Werewolf.Theme.InvariantArgument("character", @c),
                             new Werewolf.Theme.InvariantArgument("role", (@c).GetType()),
@@ -2134,7 +2177,7 @@ public static class Invariants
             {
                 // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                _report.Assert(game, false, "Show", "invariants.w5logic:136", "voting", () =>
+                _report.Assert(game, false, "Show", "invariants.w5logic:139", "voting", () =>
                     [
                         new Werewolf.Theme.InvariantArgument("voting", @v),
                         new Werewolf.Theme.InvariantArgument("voters", Werewolf.Theme.InvariantTools.Voters(game, @v)),
@@ -2149,7 +2192,7 @@ public static class Invariants
                     {
                         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                        _report.Assert(game, false, "Show", "invariants.w5logic:139", "the option Skip", () =>
+                        _report.Assert(game, false, "Show", "invariants.w5logic:142", "the option Skip", () =>
                             [
                                 new Werewolf.Theme.InvariantArgument("option", @o),
                             ]);
@@ -2159,7 +2202,7 @@ public static class Invariants
                     {
                         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                        _report.Assert(game, false, "Show", "invariants.w5logic:142", "the option of the player", () =>
+                        _report.Assert(game, false, "Show", "invariants.w5logic:145", "the option of the player", () =>
                             [
                                 new Werewolf.Theme.InvariantArgument("option", @o),
                             ]);
@@ -2170,7 +2213,7 @@ public static class Invariants
             }
             ;
             @shown = ((@shown + 1L));
-            _report.Assert(game, false, "Show", "invariants.w5logic:147", "values", () =>
+            _report.Assert(game, false, "Show", "invariants.w5logic:150", "values", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("labels", (@c).Labels),
                     new Werewolf.Theme.InvariantArgument("phase", @phase),
@@ -2178,6 +2221,7 @@ public static class Invariants
                     new Werewolf.Theme.InvariantArgument("running", @game_running),
                     new Werewolf.Theme.InvariantArgument("over", @game_over),
                     new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
+                    new Werewolf.Theme.InvariantArgument("win", @win),
                     new Werewolf.Theme.InvariantArgument("number", -42L),
                     new Werewolf.Theme.InvariantArgument("text", "a \"quoted\" text"),
                     new Werewolf.Theme.InvariantArgument("flag", true),
@@ -2202,7 +2246,7 @@ public static class Invariants
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            _report.Assert(game, false, "ModeName", "invariants.w5logic:158", "only in Lite", () =>
+            _report.Assert(game, false, "ModeName", "invariants.w5logic:161", "only in Lite", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("character", @c),
                 ]);
@@ -2221,12 +2265,12 @@ public static class Invariants
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            _report.Assert(game, false, "Crash", "invariants.w5logic:173", "the arguments throw", () =>
+            _report.Assert(game, false, "Crash", "invariants.w5logic:176", "the arguments throw", () =>
                 [
                     new Werewolf.Theme.InvariantArgument("ratio", (1L / @zero)),
                 ]);
             var @ratio = ((1L / @zero));
-            _report.Assert(game, (@ratio == 1L), "Crash", "invariants.w5logic:175", "never reached", () =>
+            _report.Assert(game, (@ratio == 1L), "Crash", "invariants.w5logic:178", "never reached", () =>
                 [
                     new Werewolf.Theme.InvariantArgument(null, @c),
                 ]);
@@ -2250,7 +2294,7 @@ public static class Invariants
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Void, CollectionDepth = 0 }
-                    _report.Assert(game, @o is not Option_Skip, "NobodySkips", "invariants.w5logic:185", "nobody skips", () =>
+                    _report.Assert(game, @o is not Option_Skip, "NobodySkips", "invariants.w5logic:188", "nobody skips", () =>
                         [
                             new Werewolf.Theme.InvariantArgument("voting", @v),
                             new Werewolf.Theme.InvariantArgument("voter", @c),

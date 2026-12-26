@@ -9,7 +9,8 @@ public abstract class GameMode
 
     public abstract Phase? GetStartPhase(GameRoom game);
 
-    public abstract IEnumerable<WinConditionCheck> GetWinConditions();
+    /// <summary>The win conditions of the mode in the order they are checked, each with its name.</summary>
+    public abstract IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions();
 
     public GameRoom? Game { get; }
 

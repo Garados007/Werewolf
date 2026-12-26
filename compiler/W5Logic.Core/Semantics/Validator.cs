@@ -41,6 +41,8 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             "True while a game runs; false before the first start and after the end."),
         ("$game_over", Binding.ValueType.Bool,
             "True if the results of a finished game are available; false before the first start and while a game runs."),
+        ("$win", Binding.ValueType.WinType | Binding.ValueType.Optional,
+            "The win condition that ended the game (compare it with `win Name`); empty while the game runs and when the game ended without one of the wins of the mode group."),
     ];
 
     private readonly BoundProgram data = data;
