@@ -188,4 +188,25 @@ public class SettingTest
         CollectionAssert.AreEqual(new[] { "^\U0001F600" }, result.Info!.RealModes["M"].Settings[0].Patterns);
         CSharpCheck.Compiles(result.Code.Single().Text);
     }
+
+    [TestMethod]
+    public void AnOptionComparedInAVotingIsNoChoiceOfIt()
+    {
+        var result = Compile("""
+            option A;
+            option B;
+            option Skip;
+            mode M { character { C } with option{A, B} rule = option A; }
+            voting V {
+                func voting_option {
+                    if setting(rule) == option B { {option Skip} } else { {} }
+                }
+                func can_vote { setting(rule) != option A }
+                func choice { }
+                func empty { }
+            }
+            """);
+        IsFalse(result.HasErrors, string.Join("\n", result.Diagnostics));
+        CollectionAssert.AreEqual(new[] { "Skip" }, result.Info!.Votings["V"].UsedOptions);
+    }
 }

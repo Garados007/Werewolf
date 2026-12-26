@@ -19,12 +19,18 @@ internal static class InfoBuilder
 
     public static Info Build(BoundProgram program)
     {
+        // the options a player can choose: an option compared with `==`/`!=` is no choice
         static IEnumerable<string> SearchForUsedOptions(BoundBlock block)
         {
+            var compared = new HashSet<BoundTypedName>(block
+                .GetAll(x => x is BoundComparison)
+                .Cast<BoundComparison>()
+                .SelectMany(x => new[] { x.Left, x.Right })
+                .OfType<BoundTypedName>());
             return block
                 .GetAll(x => x is BoundTypedName)
                 .Cast<BoundTypedName>()
-                .Where(x => x.Type == NameType.Option)
+                .Where(x => x.Type == NameType.Option && !compared.Contains(x))
                 .Select(x => x.Name.Text)
                 .Distinct();
         }
@@ -45,9 +51,10 @@ internal static class InfoBuilder
                 Concrete(program.Votings).Select(x =>
                     (x.Key, new VotingInfo
                     {
+                        // only the options a player can choose need a text
                         UsedOptions =
                         {
-                            x.Value.Funcs.Select(x => x.Body)
+                            x.Value.Funcs.Where(x => x.Name.Text == "voting_option").Select(x => x.Body)
                             .SelectMany(x => SearchForUsedOptions(x))
                             .Distinct()
                             .Order(StringComparer.Ordinal)
