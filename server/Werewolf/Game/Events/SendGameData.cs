@@ -22,7 +22,7 @@ public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFact
 
         WritePhaseInfo(writer, ownRole);
         WriteGameUserEntries(writer, ownRole, winner);
-        WriteWinner(writer, winner);
+        Werewolf.Theme.Events.GameEnd.WriteResult(writer, GameRoom, winner);
         WriteRoleConfig(writer);
 
         writer.WriteBoolean("leader-is-player", GameRoom.LeaderIsPlayer);
@@ -109,20 +109,6 @@ public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFact
             writer.WriteEndObject(); // end of id
         }
         writer.WriteEndObject(); // end of users
-    }
-
-    private static void WriteWinner(Utf8JsonWriter writer,
-        (uint round, ReadOnlyMemory<UserId> winner, string? win)? winner
-    )
-    {
-        if (winner != null)
-        {
-            writer.WriteStartArray("winner");
-            foreach (var item in winner.Value.winner.ToArray())
-                writer.WriteStringValue(item.ToString());
-            writer.WriteEndArray();
-        }
-        else writer.WriteNull("winner");
     }
 
     private void WriteRoleConfig(Utf8JsonWriter writer)

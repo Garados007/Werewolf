@@ -104,6 +104,13 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// </summary>
     public (uint round, ReadOnlyMemory<UserId> winner, string? win)? Winner { get; set; }
 
+    /// <summary>
+    /// The faction of each player when the last game with a winner ended (user id → faction
+    /// name), saved with <see cref="Winner"/>. A copy: the characters dealt for the next game
+    /// must not show here before it starts.
+    /// </summary>
+    public IReadOnlyDictionary<UserId, string> FinalFactions { get; private set; } = new Dictionary<UserId, string>();
+
     public GameRoom(int id, UserInfo leader)
     {
         Id = id;
@@ -291,6 +298,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     public async Task StartGameAsync()
     {
         Winner = null;
+        FinalFactions = new Dictionary<UserId, string>();
         ExecutionRound++;
         lock (sequencesLock)
             sequences.Clear();
@@ -337,6 +345,9 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
                 Serilog.Log.Error(e, "cannot calculate winner stats");
             }
             Winner = (ExecutionRound, winIds.ToArray(), win);
+            FinalFactions = Users
+                .Where(x => x.Value.Character?.Faction is not null)
+                .ToDictionary(x => x.Key, x => x.Value.Character!.Faction!.Name);
         }
         Phase = null;
         ChatRooms.Clear();
