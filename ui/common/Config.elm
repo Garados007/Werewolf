@@ -1,4 +1,4 @@
-module Config exposing (oauthAuthorizationEndpoint, oauthBaseServerUrl, oauthClientId, oauthEmailMap, oauthPictureMap, oauthTokenEndpoint, oauthUserInfoEndpoint, oauthUsernameDefaultMap, oauthUsernameMap, prontoGame, prontoHost, version)
+module Config exposing (oauthAuthorizationEndpoint, oauthBaseServerUrl, oauthClientId, oauthEmailMap, oauthPictureMap, oauthTokenEndpoint, oauthUserInfoEndpoint, oauthUsernameDefaultMap, oauthUsernameMap, preview, prontoGame, prontoHost, version)
 
 import Url exposing (Url)
 
@@ -77,6 +77,14 @@ prontoHost =
 prontoGame : String
 prontoGame =
     "werewolf"
+
+
+{-| True in a preview build of a development branch (`docker/game-ui.Dockerfile`, build argument
+`PREVIEW`): the page title starts with a construction sign.
+-}
+preview : Bool
+preview =
+    False
 
 
 version : String

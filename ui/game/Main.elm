@@ -103,6 +103,12 @@ main =
                             else
                                 identity
                            )
+                        |> (if Config.preview then
+                                (++) "🚧 "
+
+                            else
+                                identity
+                           )
                 , body = view model
                 }
         , update = update

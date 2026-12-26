@@ -10,6 +10,8 @@ ARG ELM_VERSION=0.19.3
 ARG ELM_SHA256=d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
 # game id at pronto; a preview build (werewolf-next) only sees the servers and lobbies of that id
 ARG PRONTO_GAME=werewolf
+# true for a preview build: the page title starts with a construction sign and the icon is red
+ARG PREVIEW=false
 # The download from GitHub releases fails now and then; retry it and print errors (no -q).
 RUN apt-get -qq update -y && \
     apt-get -qq install -y --no-install-recommends ca-certificates wget && \
@@ -40,6 +42,14 @@ RUN chmod +x ui/preprocess-elm.sh && \
     if ! grep -A1 "^prontoGame =\$" common/Config.elm | grep -q "^    \"$PRONTO_GAME\"\$"; then \
         echo "error: PRONTO_GAME not written to ui/common/Config.elm" >&2; exit 1; \
     fi && \
+    case "$PREVIEW" in \
+        true) sed -i "/^preview =\$/{n;s/False/True/}" common/Config.elm && \
+            if ! grep -A1 "^preview =\$" common/Config.elm | grep -q "^    True\$"; then \
+                echo "error: PREVIEW not written to ui/common/Config.elm" >&2; exit 1; \
+            fi ;; \
+        false) ;; \
+        *) echo "error: PREVIEW must be true or false" >&2; exit 1 ;; \
+    esac && \
     mkdir /content && \
     mkdir /content/special && \
     elm make --optimize --output=/content/index.js game/Main.elm && \
@@ -116,6 +126,7 @@ RUN dotnet run -d /src/content/lang --no-print-missing-lang-string-warning $(cat
     rm -r /src/content/lang/raw
 
 FROM httpd:2.4
+ARG PREVIEW=false
 COPY --from=js-compressor /content /usr/local/apache2/htdocs/content
 COPY --from=builder /content/special /usr/local/apache2/htdocs/content/special
 COPY --from=vendor /src/content /usr/local/apache2/htdocs/content
@@ -130,4 +141,13 @@ RUN ver="$(cat /usr/local/apache2/htdocs/content/version)" && \
         /usr/local/apache2/htdocs/content/index.html && \
     if ! grep -q "/content/index.js?_v=$ver\"" /usr/local/apache2/htdocs/content/index.html; then \
         echo "error: cache buster not written to index.html" >&2; exit 1; \
+    fi
+# preview build: construction sign in the title before the UI has loaded, and the red icon
+RUN if [ "$PREVIEW" = true ]; then \
+        page=/usr/local/apache2/htdocs/content/index.html && \
+        sed -i -e "s@<title>@<title>\&#x1F6A7; @" \
+            -e "s@/content/Werwolf_Bild.ico\"@/content/Werwolf_Bild.next.ico\"@" "$page" && \
+        grep -q "<title>&#x1F6A7; " "$page" && \
+        grep -q "/content/Werwolf_Bild.next.ico\"" "$page" || \
+            { echo "error: preview title or icon not written to index.html" >&2; exit 1; }; \
     fi

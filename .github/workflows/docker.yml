@@ -92,6 +92,7 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
             PRONTO_GAME=${{ env.NEXT == 'true' && 'werewolf-next' || 'werewolf' }}
+            PREVIEW=${{ env.NEXT }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
