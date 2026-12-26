@@ -40,14 +40,16 @@ info =
               , { title = Dict.singleton "en" "Mode A"
                 , themes =
                     Dict.fromList
-                        [ ( "dark", { title = Dict.fromList [ ( "de", "Dunkel" ), ( "en", "Dark" ) ], default = Nothing, enabled = True, ignoreCharacter = [] } )
-                        , ( "light", { title = Dict.singleton "en" "Light", default = Nothing, enabled = True, ignoreCharacter = [] } )
+                        [ ( "dark", { title = Dict.fromList [ ( "de", "Dunkel" ), ( "en", "Dark" ) ], default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] } )
+                        , ( "light", { title = Dict.singleton "en" "Light", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] } )
                         ]
+                , factions = Dict.empty
                 }
               )
             , ( "ModeB"
               , { title = Dict.empty
-                , themes = Dict.singleton "default" { title = Dict.singleton "en" "Default", default = Nothing, enabled = True, ignoreCharacter = [] }
+                , themes = Dict.singleton "default" { title = Dict.singleton "en" "Default", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }
+                , factions = Dict.empty
                 }
               )
             ]
@@ -163,8 +165,8 @@ infoTests =
                     { info
                         | modes =
                             Dict.fromList
-                                [ ( "A", { title = Dict.empty, themes = Dict.singleton "t" { title = Dict.empty, default = Nothing, enabled = True, ignoreCharacter = [] } } )
-                                , ( "B", { title = Dict.empty, themes = Dict.singleton "u" { title = Dict.singleton "en" "U", default = Nothing, enabled = True, ignoreCharacter = [] } } )
+                                [ ( "A", { title = Dict.empty, themes = Dict.singleton "t" { title = Dict.empty, default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty } )
+                                , ( "B", { title = Dict.empty, themes = Dict.singleton "u" { title = Dict.singleton "en" "U", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty } )
                                 ]
                     }
                     |> Expect.equal (Just ( "B", "u", "en" ))
@@ -180,14 +182,44 @@ infoTests =
                     """{"languages":{"de":"Deutsch"},"icons":{"de":"de.svg"},"modes":{"M":{"title":{"de":"M"},"themes":{"t":{"title":{"de":"T"}}}}}}"""
                     |> Result.map (.modes >> Dict.get "M" >> Maybe.andThen (.themes >> Dict.get "t"))
                     |> Expect.equal
-                        (Ok <| Just { title = Dict.singleton "de" "T", default = Nothing, enabled = True, ignoreCharacter = [] })
+                        (Ok <| Just { title = Dict.singleton "de" "T", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] })
         , test "decodeLanguageInfo with all theme fields" <|
             \() ->
                 JD.decodeString Info.decodeLangThemeInfo
-                    """{"title":{},"default":"de","enabled":false,"ignore_character":["Amor"]}"""
+                    """{"title":{},"default":"de","enabled":false,"ignore_character":["Amor"],"faction_colors":{"Wolves":"#b3261e","Village":"#3d8b37"}}"""
                     |> Expect.equal
-                        (Ok { title = Dict.empty, default = Just "de", enabled = False, ignoreCharacter = [ "Amor" ] })
+                        (Ok
+                            { title = Dict.empty
+                            , default = Just "de"
+                            , enabled = False
+                            , ignoreCharacter = [ "Amor" ]
+                            , factionColors = [ ( "Wolves", "#b3261e" ), ( "Village", "#3d8b37" ) ]
+                            }
+                        )
+        , test "factionColors takes the missing colors from the default theme, in order" <|
+            \() ->
+                JD.decodeString Info.decodeLanguageInfo factionInfo
+                    |> Result.map (\x -> Info.factionColors x ( "M", "dark" ))
+                    |> Expect.equal (Ok [ ( "Wolves", "#000000" ), ( "Village", "#00ff00" ), ( "Flutist", "#0000ff" ) ])
+        , test "factionColors stops at a circle of default themes" <|
+            \() ->
+                JD.decodeString Info.decodeLanguageInfo factionInfo
+                    |> Result.map (\x -> Info.factionColors x ( "M", "loop" ))
+                    |> Expect.equal (Ok [ ( "Village", "#111111" ) ])
+        , test "defaultFaction finds the faction of a character" <|
+            \() ->
+                JD.decodeString Info.decodeLanguageInfo factionInfo
+                    |> Result.map (\x -> ( Info.defaultFaction x "M" "Werewolf", Info.defaultFaction x "M" "Unknown" ))
+                    |> Expect.equal (Ok ( Just "Wolves", Nothing ))
         ]
+
+
+factionInfo : String
+factionInfo =
+    """{"languages":{},"icons":{},"modes":{"M":{"title":{},"factions":{"Village":["Villager","Hunter"],"Wolves":["Werewolf"]},"themes":{
+        "default":{"title":{},"faction_colors":{"Village":"#00ff00","Wolves":"#ff0000","Flutist":"#0000ff"}},
+        "dark":{"title":{},"default":"default","faction_colors":{"Wolves":"#000000"}},
+        "loop":{"title":{},"default":"loop","faction_colors":{"Village":"#111111"}}}}}}"""
 
 
 configTests : Test

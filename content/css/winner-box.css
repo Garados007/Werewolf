@@ -32,3 +32,21 @@
   text-align: center;
   margin: 0 0 0.65em;
 }
+
+.winner-win {
+  font-size: 1.3em;
+  text-align: center;
+  margin: 0.5em 1em;
+}
+
+.winner-box .image.faction-colored {
+  outline: 0.3em solid;
+  outline-offset: 0.2em;
+  border-radius: 80%;
+}
+
+.winner-box .faction {
+  text-align: center;
+  font-weight: bold;
+  margin: -0.4em 0 0.65em;
+}

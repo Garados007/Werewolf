@@ -14,7 +14,7 @@ type EventData
     | AddParticipant String GameUser
     | AddVoting GameVoting
     | ChatEvent Data.ChatMessage
-    | GameEnd (Maybe (List String))
+    | GameEnd Data.GameResult
     | GameStart (Dict String (Maybe GameParticipant))
     | MultiPlayerNotification (Dict String (List String))
     | NextPhase (Maybe String)
@@ -123,11 +123,7 @@ decodeEventData =
                         JD.map ChatEvent Data.decodeChatMessage
 
                     "GameEnd" ->
-                        JD.string
-                            |> JD.list
-                            |> JD.nullable
-                            |> JD.field "winner"
-                            |> JD.map GameEnd
+                        JD.map GameEnd Data.decodeGameResult
 
                     "GameStart" ->
                         JD.succeed GameParticipant

@@ -13,7 +13,26 @@ suite : Test
 suite =
     describe "Data"
         [ describe "decodeGameGlobalState"
-            [ test "user, user config and online state of the lobby fixture" <|
+            [ test "game data without a result (also from an older server without win and factions)" <|
+                \() ->
+                    JD.decodeString Data.decodeGameGlobalState Fixtures.sendGameDataLobby
+                        |> Result.map (\s -> ( s.game.winner, s.game.win, s.game.factions ))
+                        |> Expect.equal (Ok ( Nothing, Nothing, Dict.empty ))
+            , test "game data after the end carries the result (a reconnect)" <|
+                \() ->
+                    Fixtures.sendGameDataLobby
+                        |> String.replace "\"winner\": null,"
+                            "\"winner\": [ \"6b11f72dba3ba947edfb2271\" ], \"win\": \"OnlyWolves\", \"factions\": { \"6b11f72dba3ba947edfb2271\": \"Wolves\", \"6b11f72dba3ba947edfb2272\": \"Village\" },"
+                        |> JD.decodeString Data.decodeGameGlobalState
+                        |> Result.map (\s -> ( s.game.winner, s.game.win, Dict.toList s.game.factions ))
+                        |> Expect.equal
+                            (Ok
+                                ( Just [ "6b11f72dba3ba947edfb2271" ]
+                                , Just "OnlyWolves"
+                                , [ ( "6b11f72dba3ba947edfb2271", "Wolves" ), ( "6b11f72dba3ba947edfb2272", "Village" ) ]
+                                )
+                            )
+            , test "user, user config and online state of the lobby fixture" <|
                 \() ->
                     -- the frame is the event; the state decoder reads the same object
                     case JD.decodeString Data.decodeGameGlobalState Fixtures.sendGameDataLobby of

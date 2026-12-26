@@ -10,15 +10,31 @@ import Level exposing (Level, LevelData)
 import Time exposing (Posix)
 
 
+{-| The winners of a game with the text of the win that ended it. Each winner shows the role
+and the faction at the end of the game, in the color of the faction (`colors`: faction -> CSS
+color of the current theme).
+-}
 view :
     Language
     -> Avatar.AvatarStorage
     -> Posix
     -> Dict String Level
+    -> List ( String, String )
     -> Data.Game
     -> List String
     -> Html Never
-view lang avatar now levels game winners =
+view lang avatar now levels colors game winners =
+    let
+        viewWin : Html Never
+        viewWin =
+            -- a win without a text (the engine's own win of a mode without factions) shows nothing
+            case game.win |> Maybe.andThen (\win -> Language.getText lang [ "theme", "win", win ]) of
+                Just winText ->
+                    div [ class "winner-win" ] [ text winText ]
+
+                Nothing ->
+                    text ""
+    in
     winners
         |> List.map
             (\winner ->
@@ -53,6 +69,21 @@ view lang avatar now levels game winners =
                             , "name"
                             ]
 
+                    faction : Maybe String
+                    faction =
+                        Dict.get winner game.factions
+
+                    color : Maybe String
+                    color =
+                        faction
+                            |> Maybe.andThen
+                                (\f ->
+                                    colors
+                                        |> List.filter (Tuple.first >> (==) f)
+                                        |> List.head
+                                        |> Maybe.map Tuple.second
+                                )
+
                     level : LevelData
                     level =
                         Dict.get winner levels
@@ -62,9 +93,18 @@ view lang avatar now levels game winners =
                                 , xp = 0
                                 , maxXp = 0
                                 }
+
+                    colored : String -> List (Html.Attribute Never)
+                    colored property =
+                        color
+                            |> Maybe.map (HA.style property >> List.singleton)
+                            |> Maybe.withDefault []
                 in
                 div [ class "winner" ]
-                    [ div [ class "image" ]
+                    [ div
+                        (HA.classList [ ( "image", True ), ( "faction-colored", color /= Nothing ) ]
+                            :: colored "outline-color"
+                        )
                         [ Avatar.viewOrImg avatar img
                         , if isGuest then
                             Language.getTextOrPath lang
@@ -80,6 +120,15 @@ view lang avatar now levels game winners =
                         [ text name ]
                     , div [ class "role" ]
                         [ text role ]
+                    , case faction of
+                        Just f ->
+                            Language.getTextOrPath lang [ "theme", "faction", f ]
+                                |> text
+                                |> List.singleton
+                                |> div (class "faction" :: colored "color")
+
+                        Nothing ->
+                            text ""
                     , div
                         [ class "user-info-level" ]
                         [ div [ class "text" ]
@@ -102,3 +151,6 @@ view lang avatar now levels game winners =
                     ]
             )
         |> div [ class "winner-box" ]
+        |> List.singleton
+        |> (::) viewWin
+        |> div []

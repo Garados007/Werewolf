@@ -11,6 +11,7 @@ import Json.Decode as JD
 import Json.Encode as JE
 import Language exposing (Language)
 import Language.Config as LangConfig exposing (LangConfig)
+import Language.Info as LanguageInfo
 import Level
 import Maybe.Extra
 import Model exposing (Model)
@@ -301,6 +302,7 @@ view_internal model lang =
                 model.avatar
                 model.now
                 model.levels
+                (LanguageInfo.factionColors (LangConfig.unwrap model.lang).info game.theme)
                 game
                 list
                 |> List.singleton

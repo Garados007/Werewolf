@@ -1,4 +1,4 @@
-module Language.Info exposing (LangModeInfo, LangThemeInfo, LanguageInfo, ThemeKey, ThemeRawKey, decodeLangThemeInfo, decodeLanguageInfo, firstTheme, getThemeName, toThemeKey, toThemeRawKey)
+module Language.Info exposing (LangModeInfo, LangThemeInfo, LanguageInfo, ThemeKey, ThemeRawKey, decodeLangThemeInfo, decodeLanguageInfo, defaultFaction, factionColors, firstTheme, getThemeName, toThemeKey, toThemeRawKey)
 
 import Dict exposing (Dict)
 import Json.Decode as JD exposing (Decoder)
@@ -81,6 +81,9 @@ decodeLanguageInfo =
 type alias LangModeInfo =
     { title : Dict String String
     , themes : Dict String LangThemeInfo
+
+    -- faction -> the characters whose default faction it is
+    , factions : Dict String (List String)
     }
 
 
@@ -89,6 +92,7 @@ decodeLangModeInfo =
     JD.succeed LangModeInfo
         |> required "title" (JD.dict JD.string)
         |> required "themes" (JD.dict decodeLangThemeInfo)
+        |> optional "factions" (JD.dict (JD.list JD.string)) Dict.empty
 
 
 type alias LangThemeInfo =
@@ -96,6 +100,9 @@ type alias LangThemeInfo =
     , default : Maybe String
     , enabled : Bool
     , ignoreCharacter : List String
+
+    -- faction -> CSS color, in the order the factions are listed
+    , factionColors : List ( String, String )
     }
 
 
@@ -106,3 +113,57 @@ decodeLangThemeInfo =
         |> optional "default" (JD.nullable JD.string) Nothing
         |> optional "enabled" JD.bool True
         |> optional "ignore_character" (JD.list JD.string) []
+        |> optional "faction_colors" (JD.keyValuePairs JD.string) []
+
+
+{-| The faction colors of a theme in their order: its own colors, then the ones of its default
+themes that it leaves out.
+-}
+factionColors : LanguageInfo -> ThemeRawKey -> List ( String, String )
+factionColors info ( impl, ui ) =
+    let
+        themes : Dict String LangThemeInfo
+        themes =
+            Dict.get impl info.modes
+                |> Maybe.map .themes
+                |> Maybe.withDefault Dict.empty
+
+        collect : List String -> String -> List ( String, String ) -> List ( String, String )
+        collect visited name result =
+            case Dict.get name themes of
+                Just theme ->
+                    let
+                        added : List ( String, String )
+                        added =
+                            result
+                                ++ List.filter
+                                    (\( faction, _ ) -> not <| List.any (Tuple.first >> (==) faction) result)
+                                    theme.factionColors
+                    in
+                    case theme.default of
+                        Just next ->
+                            if List.member next visited then
+                                added
+
+                            else
+                                collect (next :: visited) next added
+
+                        Nothing ->
+                            added
+
+                Nothing ->
+                    result
+    in
+    collect [ ui ] ui []
+
+
+{-| The default faction of a character in a mode, if the mode has factions.
+-}
+defaultFaction : LanguageInfo -> String -> String -> Maybe String
+defaultFaction info impl character =
+    Dict.get impl info.modes
+        |> Maybe.map .factions
+        |> Maybe.withDefault Dict.empty
+        |> Dict.filter (\_ characters -> List.member character characters)
+        |> Dict.keys
+        |> List.head

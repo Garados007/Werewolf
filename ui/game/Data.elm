@@ -10,6 +10,7 @@ module Data exposing
     , GameGlobalState
     , GameParticipant
     , GamePhase
+    , GameResult
     , GameStage
     , GameUser
     , GameUserEntry
@@ -29,6 +30,7 @@ module Data exposing
     , decodeChatServiceMessage
     , decodeError
     , decodeGameGlobalState
+    , decodeGameResult
     , decodeRoleTemplates
     , decodeSequenceInfo
     , decodeTextVariable
@@ -78,6 +80,8 @@ type alias Game =
     , phase : Maybe GamePhase
     , user : Dict String GameUserEntry
     , winner : Maybe (List String)
+    , win : Maybe String
+    , factions : Dict String String
     , config : Dict String Int
     , leaderIsPlayer : Bool
     , deadCanSeeAllRoles : Bool
@@ -91,6 +95,33 @@ type alias Game =
     , autoSkip : Bool
     , chats : ChatRooms
     }
+
+
+{-| The result of a game: the winners (`Nothing` without a result), the name of the win that
+ended the game and the faction of each player at the end (user id -> faction; empty in a mode
+without factions).
+-}
+type alias GameResult =
+    { winner : Maybe (List String)
+    , win : Maybe String
+    , factions : Dict String String
+    }
+
+
+decodeGameResult : Decoder GameResult
+decodeGameResult =
+    JD.succeed GameResult
+        |> withGameResult
+
+
+{-| The fields of the result of the last game (`winner`, `win`, `factions`), as the game end and
+the game data send them.
+-}
+withGameResult : Decoder (Maybe (List String) -> Maybe String -> Dict String String -> a) -> Decoder a
+withGameResult =
+    required "winner" (JD.nullable <| JD.list JD.string)
+        >> optional "win" (JD.nullable JD.string) Nothing
+        >> optional "factions" (JD.dict JD.string) Dict.empty
 
 
 type alias GameUserEntry =
@@ -243,8 +274,7 @@ decodeGameGlobalState =
                             )
                         |> JD.dict
                     )
-                |> required "winner"
-                    (JD.nullable <| JD.list <| JD.string)
+                |> withGameResult
                 |> required "config" (JD.dict JD.int)
                 |> required "leader-is-player" JD.bool
                 |> required "dead-can-see-all-roles" JD.bool
