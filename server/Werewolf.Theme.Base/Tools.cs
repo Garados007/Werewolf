@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using OneOf;
 using OneOf.Types;
 using Werewolf.Theme.Labels;
+using Werewolf.User;
 
 namespace Werewolf.Theme;
 
@@ -27,6 +28,24 @@ public static class Tools
     {
         rng.Value = new Random();
     }
+
+    private static object? Setting(GameRoom game, string name)
+        => game.ModeSettings.TryGetValue(name, out var value) ? value
+            : throw new InvalidOperationException($"the mode setting {name} has no value");
+
+    /// <summary>The value of a bool setting (<c>setting(name)</c>).</summary>
+    public static bool SettingBool(GameRoom game, string name) => (bool)Setting(game, name)!;
+
+    /// <summary>The value of an int setting.</summary>
+    public static long SettingInt(GameRoom game, string name) => (long)Setting(game, name)!;
+
+    /// <summary>The value of a string setting, or the id of the chosen option of an option setting.</summary>
+    public static string SettingString(GameRoom game, string name) => (string)Setting(game, name)!;
+
+    /// <summary>The character of the player a character setting names; none without one.</summary>
+    public static OneOf<Character, None> SettingCharacter(GameRoom game, string name)
+        => Setting(game, name) is UserId user && game.Users.TryGetValue(user, out var entry) && entry.Character is { } character
+            ? character : new None();
 
     public static long GetRandom(long max)
     {
