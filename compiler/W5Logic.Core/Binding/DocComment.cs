@@ -24,10 +24,10 @@ internal sealed class DocComment
 
     /// <summary>The kinds of elements that a link can name.</summary>
     public static readonly IReadOnlyList<string> LinkKinds =
-        ["mode", "character", "label", "phase", "scene", "voting", "option", "win", "sequence", "event"];
+        ["mode", "character", "label", "phase", "scene", "voting", "option", "win", "sequence", "event", "faction"];
 
     private static readonly Regex LinkPattern = new(
-        @"\[(mode|character|label|phase|scene|voting|option|win|sequence|event) ([A-Za-z_][A-Za-z0-9_]*)\]",
+        @"\[(mode|character|label|phase|scene|voting|option|win|sequence|event|faction) ([A-Za-z_][A-Za-z0-9_]*)\]",
         RegexOptions.CultureInvariant);
 
     /// <summary>Inline code: links in it are text.</summary>

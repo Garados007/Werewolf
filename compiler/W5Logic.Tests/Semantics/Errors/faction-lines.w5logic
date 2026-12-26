@@ -1,0 +1,11 @@
+// at most one faction line in a character and in a win
+faction Village;
+faction Wolves;
+character A {
+    faction Village;
+    faction Wolves;
+}
+win W {
+    faction Village;
+    faction Wolves;
+}

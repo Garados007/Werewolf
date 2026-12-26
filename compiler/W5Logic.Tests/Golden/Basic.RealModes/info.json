@@ -32,6 +32,8 @@
   },
   "Options": [],
   "Events": [],
+  "Wins": [],
+  "Factions": {},
   "RealModes": {
     "Classic": {
       "PlayerNotification": [],
@@ -58,7 +60,9 @@
         }
       },
       "Options": [],
-      "Events": []
+      "Events": [],
+      "Wins": [],
+      "Factions": {}
     },
     "Lovers": {
       "PlayerNotification": [],
@@ -86,7 +90,9 @@
         }
       },
       "Options": [],
-      "Events": []
+      "Events": [],
+      "Wins": [],
+      "Factions": {}
     }
   }
 }

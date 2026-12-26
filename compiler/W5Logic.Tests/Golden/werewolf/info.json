@@ -211,6 +211,15 @@
     "Spy"
   ],
   "Events": [],
+  "Wins": [
+    "AngelWon",
+    "Empty",
+    "FlutistWin",
+    "LoveWins",
+    "OnlyVillager",
+    "OnlyWolves"
+  ],
+  "Factions": {},
   "RealModes": {
     "BasicWerewolf": {
       "PlayerNotification": [
@@ -421,7 +430,16 @@
         "None",
         "Spy"
       ],
-      "Events": []
+      "Events": [],
+      "Wins": [
+        "AngelWon",
+        "Empty",
+        "FlutistWin",
+        "LoveWins",
+        "OnlyVillager",
+        "OnlyWolves"
+      ],
+      "Factions": {}
     }
   }
 }

@@ -1,0 +1,19 @@
+// a mode group without factions can't use them
+mode M { character { A } win { W } }
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+scene S {
+    phase P;
+    func start {
+        for let $c = @character {
+            set_faction($c, faction Village);
+            let $x = faction_of($c);
+            let $y = @character | has_not_faction(faction Village);
+        }
+    }
+}
+character A { faction Village; }
+win W { faction Village; }
+label L {
+    target { character }
+    with faction side;
+}

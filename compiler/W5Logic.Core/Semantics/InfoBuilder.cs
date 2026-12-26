@@ -70,6 +70,7 @@ internal static class InfoBuilder
                 .OrderBy(x => x.Key, StringComparer.Ordinal)
             },
             Events = { Names(program.Events) },
+            Wins = { Names(program.Wins) },
             PlayerNotification =
             {
                 AllBodies(program)
@@ -86,6 +87,19 @@ internal static class InfoBuilder
                 .Select(x => Functions.AllFunctions.ChatArgs.SpawnedName(x)!)
                 .Distinct()
                 .Order(StringComparer.Ordinal)
+            },
+            Factions =
+            {
+                program.Factions.Keys.Order(StringComparer.Ordinal).Select(name => (name, new FactionInfo
+                {
+                    Characters =
+                    {
+                        Concrete(program.Characters)
+                            .Where(x => x.Value.Faction?.Text == name)
+                            .Select(x => x.Key)
+                            .Order(StringComparer.Ordinal)
+                    },
+                }))
             },
         };
     }
@@ -138,8 +152,13 @@ internal static class InfoBuilder
                 Steps = Names(a.Steps.Concat(b.Steps)),
             }),
             Events = Names(infos.SelectMany(x => x.Events)),
+            Wins = Names(infos.SelectMany(x => x.Wins)),
             PlayerNotification = Names(infos.SelectMany(x => x.PlayerNotification)),
             Chats = Names(infos.SelectMany(x => x.Chats)),
+            Factions = Table(infos.SelectMany(x => x.Factions), (a, b) => new FactionInfo
+            {
+                Characters = Names(a.Characters.Concat(b.Characters)),
+            }),
         };
     }
 
@@ -158,8 +177,13 @@ internal static class InfoBuilder
             Options = [.. info.Options.Where(x => usage.Uses(SymbolKind.Option, x))],
             Sequences = Filter(info.Sequences, x => usage.Uses(SymbolKind.Sequence, x)),
             Events = [.. info.Events.Where(x => usage.Uses(SymbolKind.Event, x))],
+            Wins = [.. info.Wins.Where(x => usage.Uses(SymbolKind.Win, x))],
             PlayerNotification = [.. info.PlayerNotification.Where(usage.Notifications.Contains)],
             Chats = [.. info.Chats.Where(usage.Chats.Contains)],
+            Factions = info.Factions.ToDictionary(x => x.Key, x => new FactionInfo
+            {
+                Characters = [.. x.Value.Characters.Where(y => usage.Uses(SymbolKind.Character, y))],
+            }, StringComparer.Ordinal),
         };
 
     private static Dictionary<string, T> Filter<T>(Dictionary<string, T> dict, Func<string, bool> keep)

@@ -114,9 +114,11 @@ internal enum ValueType : ulong
     Win = 0x8000,
     Sequence = 0x1_0000,
     Event = 0x2_0000,
-    // The id of a chat room. It is not in GLOBAL_TYPES: the functions that take any element
-    // (`has`, `get_with`, …) don't take it, and it only compares with another chat id.
+    // The id of a chat room (in VALUE_TYPES).
     ChatId = 0x4_0000,
+    // The faction of a character (`faction Name`, in VALUE_TYPES). A faction has no subtypes, so
+    // the reference `faction Name` is the value itself.
+    Faction = 0x8_0000,
 
     // Global type info
 
@@ -150,6 +152,10 @@ internal enum ValueType : ulong
     SPECIAL = 0x300_0000_00f0,
     GLOBAL_TYPES = 0x3_ff00,
     GLOBAL_TYPE_INFO = 0x3ff0_0000,
+    // Values that are no elements: they carry no labels and have no type info, so the functions
+    // that take any element (`has`, `get_with`, …) don't take them, and a value only compares
+    // with another value of the same type.
+    VALUE_TYPES = ChatId | Faction,
     LABEL_TARGET = 0x1f_0000_0000,
 }
 
@@ -165,6 +171,7 @@ internal enum NameType : byte
     Event,
     Option,
     Label,
+    Faction,
 }
 
 internal static class TypeHelper
@@ -248,7 +255,7 @@ internal static class TypeHelper
             );
         }
         // type info collision
-        var mask = ValueType.GLOBAL_TYPE_INFO | ValueType.GLOBAL_TYPES | ValueType.ChatId;
+        var mask = ValueType.GLOBAL_TYPE_INFO | ValueType.GLOBAL_TYPES | ValueType.VALUE_TYPES;
         if ((expected.Flag & mask) != ValueType.None &&
             (expected.Flag & preType.Flag & mask) == ValueType.None &&
             !(expected.Flag.HasFlag(ValueType.Option) && preType.Flag.HasFlag(ValueType.Character))

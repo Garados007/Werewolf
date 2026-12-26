@@ -1,0 +1,132 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Chats": [],
+  "Labels": {
+    "FactionBeforeCreate": {
+      "Target": "Character"
+    },
+    "FactionOfWorks": {
+      "Target": "Character"
+    },
+    "FilterWorks": {
+      "Target": "Character"
+    },
+    "HasFactionWorks": {
+      "Target": "Character"
+    },
+    "InWorks": {
+      "Target": "Character"
+    },
+    "Side": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Check",
+    "Turn"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "Hermit",
+    "Shown",
+    "Turncoat",
+    "Villager",
+    "Wolf"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [],
+  "Events": [],
+  "Wins": [
+    "VillageWins",
+    "WolvesWin"
+  ],
+  "Factions": {
+    "Loner": {
+      "Characters": [
+        "Hermit"
+      ]
+    },
+    "Village": {
+      "Characters": [
+        "Turncoat",
+        "Villager"
+      ]
+    },
+    "Wolves": {
+      "Characters": [
+        "Wolf"
+      ]
+    }
+  },
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Chats": [],
+      "Labels": {
+        "FactionBeforeCreate": {
+          "Target": "Character"
+        },
+        "FactionOfWorks": {
+          "Target": "Character"
+        },
+        "FilterWorks": {
+          "Target": "Character"
+        },
+        "HasFactionWorks": {
+          "Target": "Character"
+        },
+        "InWorks": {
+          "Target": "Character"
+        },
+        "Side": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Check",
+        "Turn"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "Hermit",
+        "Turncoat",
+        "Villager",
+        "Wolf"
+      ],
+      "Sequences": {},
+      "Votings": {},
+      "Options": [],
+      "Events": [],
+      "Wins": [
+        "VillageWins",
+        "WolvesWin"
+      ],
+      "Factions": {
+        "Loner": {
+          "Characters": [
+            "Hermit"
+          ]
+        },
+        "Village": {
+          "Characters": [
+            "Turncoat",
+            "Villager"
+          ]
+        },
+        "Wolves": {
+          "Characters": [
+            "Wolf"
+          ]
+        }
+      }
+    }
+  }
+}

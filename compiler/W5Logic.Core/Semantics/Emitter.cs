@@ -51,6 +51,8 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             Write(output, sequence);
         foreach (var (_, @event) in Written(program.Events))
             Write(output, @event);
+        foreach (var (_, faction) in Written(program.Factions))
+            Write(output, faction);
         if (program.Invariants.Count > 0)
             WriteInvariants(output);
     }
@@ -224,6 +226,13 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         }
         output.WriteBlockEnd();
         output.WriteLine();
+
+        if (program.Factions.Count > 0)
+        {
+            // all wins come from the logic: the engine's own win for a single faction stays off
+            output.WriteLine("public override bool HasFactions => true;");
+            output.WriteLine();
+        }
 
         output.WriteLine("public override bool IsEnabled()");
         output.WriteBlockBegin();
@@ -546,6 +555,9 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteLine();
         output.WriteLine($"public Character_{character.Name.Text}(GameMode mode) : base(mode)");
         output.WriteBlockBegin();
+        // the default faction, before `func create` runs
+        if (character.Faction is { } faction)
+            output.WriteLine($"Faction = Faction_{faction.Text}.Instance;");
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -938,6 +950,24 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteLine();
     }
 
+    /// <summary>
+    /// A faction: one class with a single instance, which <c>faction Name</c> refers to.
+    /// </summary>
+    private static void Write(Output output, FactionSymbol faction)
+    {
+        output.WriteLine($"public sealed class Faction_{faction.Name.Text} : Werewolf.Theme.Faction");
+        output.WriteBlockBegin();
+        output.WriteLine($"public static readonly Faction_{faction.Name.Text} Instance = new();");
+        output.WriteLine();
+        output.WriteLine($"private Faction_{faction.Name.Text}()");
+        output.WriteBlockBegin();
+        output.WriteBlockEnd();
+        output.WriteLine();
+        output.WriteLine($"public override string Name => \"{faction.Name.Text}\";");
+        output.WriteBlockEnd();
+        output.WriteLine();
+    }
+
     private static void Write(Output output, WinSymbol symbol)
     {
         var win = symbol.Resolved;
@@ -976,7 +1006,13 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteLine($"private static bool CheckCondition(GameRoom game)");
         output.WriteBlockBegin();
         func = win.Get("check");
-        if (func is not null)
+        if (win.Faction is { } faction)
+        {
+            // the shorthand: someone is alive, and everyone alive is in the faction
+            output.WriteLine("var alive = game.EnabledCharacters.ToList();");
+            output.WriteLine($"return alive.Count > 0 && alive.All(x => x.Faction == Faction_{faction.Text}.Instance);");
+        }
+        else if (func is not null)
             output.EmitBody(func.Body);
         else output.WriteLine("return false;");
         output.WriteBlockEnd();
@@ -985,7 +1021,15 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteLine($"private static IEnumerable<Character> GetWinner(GameRoom game)");
         output.WriteBlockBegin();
         func = win.Get("winner");
-        if (func is not null)
+        if (win.Faction is { } members)
+        {
+            // every member of the faction wins, the dead ones too; `func winner` may change the list
+            output.WriteLine($"var @winner = game.AllCharacters.Where(x => x.Faction == Faction_{members.Text}.Instance).ToList();");
+            if (func is not null)
+                output.EmitBody(func.Body);
+            else output.WriteLine("return @winner;");
+        }
+        else if (func is not null)
             output.EmitBody(func.Body);
         else output.WriteLine("return Enumerable.Empty<Character>();");
         output.WriteBlockEnd();

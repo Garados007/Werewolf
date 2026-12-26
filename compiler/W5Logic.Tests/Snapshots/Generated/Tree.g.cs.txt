@@ -19,6 +19,12 @@ public interface IBodyElementSyntax : ITypedSyntax { }
 /// <summary>A node of rule <c>CodeMember</c>.</summary>
 public interface ICodeMemberSyntax : ITypedSyntax { }
 
+/// <summary>A node of rule <c>CharacterMember</c>.</summary>
+public interface ICharacterMemberSyntax : ITypedSyntax { }
+
+/// <summary>A node of rule <c>WinMember</c>.</summary>
+public interface IWinMemberSyntax : ITypedSyntax { }
+
 /// <summary>A node of rule <c>SceneMember</c>.</summary>
 public interface ISceneMemberSyntax : ITypedSyntax { }
 
@@ -86,6 +92,19 @@ public sealed partial class BaseListSyntax : ITypedSyntax
 public sealed partial class OptionSyntax : ITypedSyntax, IDeclarationSyntax, IElementSyntax
 {
     internal OptionSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>name</c>.</summary>
+    public SyntaxToken? Name => UnderlyingNode.Token(0);
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
+/// <summary>Node <c>Faction</c> (rule <c>Faction</c>).</summary>
+public sealed partial class FactionSyntax : ITypedSyntax, IDeclarationSyntax, IElementSyntax
+{
+    internal FactionSyntax(SyntaxNode node) => UnderlyingNode = node;
 
     public SyntaxNode UnderlyingNode { get; }
 
@@ -163,7 +182,7 @@ public sealed partial class CharacterSyntax : ITypedSyntax, IDeclarationSyntax, 
     public BaseListSyntax? Bases => SyntaxNodes.Wrap(UnderlyingNode.Node(1)) as BaseListSyntax;
 
     /// <summary>Field <c>members</c>.</summary>
-    public global::System.Collections.Generic.IEnumerable<ICodeMemberSyntax> Members => global::System.Linq.Enumerable.OfType<ICodeMemberSyntax>(global::System.Linq.Enumerable.Select(UnderlyingNode.Nodes(2), SyntaxNodes.Wrap));
+    public global::System.Collections.Generic.IEnumerable<ICharacterMemberSyntax> Members => global::System.Linq.Enumerable.OfType<ICharacterMemberSyntax>(global::System.Linq.Enumerable.Select(UnderlyingNode.Nodes(2), SyntaxNodes.Wrap));
 
     public override string ToString() => UnderlyingNode.ToString();
 }
@@ -182,7 +201,20 @@ public sealed partial class WinSyntax : ITypedSyntax, IDeclarationSyntax, IEleme
     public BaseListSyntax? Bases => SyntaxNodes.Wrap(UnderlyingNode.Node(1)) as BaseListSyntax;
 
     /// <summary>Field <c>members</c>.</summary>
-    public global::System.Collections.Generic.IEnumerable<ICodeMemberSyntax> Members => global::System.Linq.Enumerable.OfType<ICodeMemberSyntax>(global::System.Linq.Enumerable.Select(UnderlyingNode.Nodes(2), SyntaxNodes.Wrap));
+    public global::System.Collections.Generic.IEnumerable<IWinMemberSyntax> Members => global::System.Linq.Enumerable.OfType<IWinMemberSyntax>(global::System.Linq.Enumerable.Select(UnderlyingNode.Nodes(2), SyntaxNodes.Wrap));
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
+/// <summary>Node <c>FactionMember</c> (rule <c>FactionMember</c>).</summary>
+public sealed partial class FactionMemberSyntax : ITypedSyntax, ICharacterMemberSyntax, IWinMemberSyntax
+{
+    internal FactionMemberSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>name</c>.</summary>
+    public SyntaxToken? Name => UnderlyingNode.Token(0);
 
     public override string ToString() => UnderlyingNode.ToString();
 }
@@ -386,7 +418,7 @@ public sealed partial class EventTargetSyntax : ITypedSyntax, IEventMemberSyntax
 }
 
 /// <summary>Node <c>Func</c> (rule <c>Func</c>).</summary>
-public sealed partial class FuncSyntax : ITypedSyntax, ICodeMemberSyntax, ISceneMemberSyntax, ILabelMemberSyntax, IVotingMemberSyntax, IEventMemberSyntax
+public sealed partial class FuncSyntax : ITypedSyntax, ICodeMemberSyntax, ICharacterMemberSyntax, IWinMemberSyntax, ISceneMemberSyntax, ILabelMemberSyntax, IVotingMemberSyntax, IEventMemberSyntax
 {
     internal FuncSyntax(SyntaxNode node) => UnderlyingNode = node;
 
@@ -421,7 +453,7 @@ public sealed partial class StepSyntax : ITypedSyntax, ISequenceMemberSyntax
 }
 
 /// <summary>Node <c>Template</c> (rule <c>Template</c>).</summary>
-public sealed partial class TemplateSyntax : ITypedSyntax, IDeclarationSyntax, ICodeMemberSyntax, ISceneMemberSyntax, ILabelMemberSyntax, IVotingMemberSyntax, ISequenceMemberSyntax, IEventMemberSyntax
+public sealed partial class TemplateSyntax : ITypedSyntax, IDeclarationSyntax, ICodeMemberSyntax, ICharacterMemberSyntax, IWinMemberSyntax, ISceneMemberSyntax, ILabelMemberSyntax, IVotingMemberSyntax, ISequenceMemberSyntax, IEventMemberSyntax
 {
     internal TemplateSyntax(SyntaxNode node) => UnderlyingNode = node;
 
@@ -952,11 +984,13 @@ public static class SyntaxNodes
         (int)SyntaxKind.Abstract => new AbstractSyntax(node),
         (int)SyntaxKind.BaseList => new BaseListSyntax(node),
         (int)SyntaxKind.Option => new OptionSyntax(node),
+        (int)SyntaxKind.Faction => new FactionSyntax(node),
         (int)SyntaxKind.Mode => new ModeSyntax(node),
         (int)SyntaxKind.ModeMember => new ModeMemberSyntax(node),
         (int)SyntaxKind.Phase => new PhaseSyntax(node),
         (int)SyntaxKind.Character => new CharacterSyntax(node),
         (int)SyntaxKind.Win => new WinSyntax(node),
+        (int)SyntaxKind.FactionMember => new FactionMemberSyntax(node),
         (int)SyntaxKind.Scene => new SceneSyntax(node),
         (int)SyntaxKind.ScenePhase => new ScenePhaseSyntax(node),
         (int)SyntaxKind.Cycle => new CycleSyntax(node),
@@ -1017,11 +1051,13 @@ public abstract class SyntaxVisitor<T>
         (int)SyntaxKind.Abstract => VisitAbstract(new AbstractSyntax(node)),
         (int)SyntaxKind.BaseList => VisitBaseList(new BaseListSyntax(node)),
         (int)SyntaxKind.Option => VisitOption(new OptionSyntax(node)),
+        (int)SyntaxKind.Faction => VisitFaction(new FactionSyntax(node)),
         (int)SyntaxKind.Mode => VisitMode(new ModeSyntax(node)),
         (int)SyntaxKind.ModeMember => VisitModeMember(new ModeMemberSyntax(node)),
         (int)SyntaxKind.Phase => VisitPhase(new PhaseSyntax(node)),
         (int)SyntaxKind.Character => VisitCharacter(new CharacterSyntax(node)),
         (int)SyntaxKind.Win => VisitWin(new WinSyntax(node)),
+        (int)SyntaxKind.FactionMember => VisitFactionMember(new FactionMemberSyntax(node)),
         (int)SyntaxKind.Scene => VisitScene(new SceneSyntax(node)),
         (int)SyntaxKind.ScenePhase => VisitScenePhase(new ScenePhaseSyntax(node)),
         (int)SyntaxKind.Cycle => VisitCycle(new CycleSyntax(node)),
@@ -1082,6 +1118,8 @@ public abstract class SyntaxVisitor<T>
 
     public virtual T VisitOption(OptionSyntax node) => DefaultVisit(node.UnderlyingNode);
 
+    public virtual T VisitFaction(FactionSyntax node) => DefaultVisit(node.UnderlyingNode);
+
     public virtual T VisitMode(ModeSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitModeMember(ModeMemberSyntax node) => DefaultVisit(node.UnderlyingNode);
@@ -1091,6 +1129,8 @@ public abstract class SyntaxVisitor<T>
     public virtual T VisitCharacter(CharacterSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitWin(WinSyntax node) => DefaultVisit(node.UnderlyingNode);
+
+    public virtual T VisitFactionMember(FactionMemberSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitScene(SceneSyntax node) => DefaultVisit(node.UnderlyingNode);
 
@@ -1198,11 +1238,13 @@ public abstract class SyntaxWalker
             case (int)SyntaxKind.Abstract: VisitAbstract(new AbstractSyntax(node)); break;
             case (int)SyntaxKind.BaseList: VisitBaseList(new BaseListSyntax(node)); break;
             case (int)SyntaxKind.Option: VisitOption(new OptionSyntax(node)); break;
+            case (int)SyntaxKind.Faction: VisitFaction(new FactionSyntax(node)); break;
             case (int)SyntaxKind.Mode: VisitMode(new ModeSyntax(node)); break;
             case (int)SyntaxKind.ModeMember: VisitModeMember(new ModeMemberSyntax(node)); break;
             case (int)SyntaxKind.Phase: VisitPhase(new PhaseSyntax(node)); break;
             case (int)SyntaxKind.Character: VisitCharacter(new CharacterSyntax(node)); break;
             case (int)SyntaxKind.Win: VisitWin(new WinSyntax(node)); break;
+            case (int)SyntaxKind.FactionMember: VisitFactionMember(new FactionMemberSyntax(node)); break;
             case (int)SyntaxKind.Scene: VisitScene(new SceneSyntax(node)); break;
             case (int)SyntaxKind.ScenePhase: VisitScenePhase(new ScenePhaseSyntax(node)); break;
             case (int)SyntaxKind.Cycle: VisitCycle(new CycleSyntax(node)); break;
@@ -1268,6 +1310,8 @@ public abstract class SyntaxWalker
 
     public virtual void VisitOption(OptionSyntax node) => VisitChildren(node.UnderlyingNode);
 
+    public virtual void VisitFaction(FactionSyntax node) => VisitChildren(node.UnderlyingNode);
+
     public virtual void VisitMode(ModeSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitModeMember(ModeMemberSyntax node) => VisitChildren(node.UnderlyingNode);
@@ -1277,6 +1321,8 @@ public abstract class SyntaxWalker
     public virtual void VisitCharacter(CharacterSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitWin(WinSyntax node) => VisitChildren(node.UnderlyingNode);
+
+    public virtual void VisitFactionMember(FactionMemberSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitScene(SceneSyntax node) => VisitChildren(node.UnderlyingNode);
 

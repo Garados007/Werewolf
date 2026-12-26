@@ -51,6 +51,7 @@ internal static class DocWriter
         (SymbolKind.Option, "Options"),
         (SymbolKind.Sequence, "Sequences"),
         (SymbolKind.Event, "Events"),
+        (SymbolKind.Faction, "Factions"),
     ];
 
     /// <summary>

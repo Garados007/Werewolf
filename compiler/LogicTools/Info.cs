@@ -29,6 +29,15 @@ public sealed class Info
 
     public List<string> Events { get; set; } = [];
 
+    /// <summary>The names of the wins (the end screen shows the text of the win that ended the game).</summary>
+    public List<string> Wins { get; set; } = [];
+
+    /// <summary>
+    /// The factions by name, each with the characters whose default faction it is. Empty for a
+    /// group without factions.
+    /// </summary>
+    public Dictionary<string, FactionInfo> Factions { get; set; } = [];
+
     /// <summary>
     /// The elements each real mode uses, by the name of the mode: what its game can reach from
     /// the mode (its characters and wins, the phases with their scenes, the events, the
@@ -56,6 +65,8 @@ public sealed class Info
             Votings = Votings,
             Options = Options,
             Events = Events,
+            Wins = Wins,
+            Factions = Factions,
         };
 }
 
@@ -82,6 +93,15 @@ public sealed class ModeInfo
     public List<string> Options { get; set; } = [];
 
     public List<string> Events { get; set; } = [];
+
+    /// <summary>The names of the wins of the mode.</summary>
+    public List<string> Wins { get; set; } = [];
+
+    /// <summary>
+    /// All factions of the group (the logic may move a character into any of them), each with the
+    /// characters of the mode whose default faction it is.
+    /// </summary>
+    public Dictionary<string, FactionInfo> Factions { get; set; } = [];
 }
 
 public sealed class LabelInfo
@@ -97,4 +117,10 @@ public sealed class SequenceInfo
 public sealed class VotingInfo
 {
     public List<string> UsedOptions { get; set; } = [];
+}
+
+public sealed class FactionInfo
+{
+    /// <summary>The characters whose default faction this is (the role editor groups them).</summary>
+    public List<string> Characters { get; set; } = [];
 }

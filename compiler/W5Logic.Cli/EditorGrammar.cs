@@ -25,7 +25,7 @@ public static partial class EditorGrammar
 
     /// <summary>The keywords that start a declaration of a game element.</summary>
     private static readonly string[] ElementKinds =
-        ["mode", "phase", "scene", "label", "character", "voting", "option", "win", "sequence", "event"];
+        ["mode", "phase", "scene", "label", "character", "voting", "option", "win", "sequence", "event", "faction"];
 
     private static readonly string[] Constants = ["true", "false"];
 

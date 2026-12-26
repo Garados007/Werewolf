@@ -61,11 +61,12 @@ internal enum SymbolKind
     Win,
     Sequence,
     Event,
+    Faction,
 }
 
 /// <summary>
-/// A declared element: a mode, phase, scene, label, character, voting, option, win, sequence or
-/// event. It holds its own members; <see cref="Resolved"/> is the element with the members of its
+/// A declared element: a mode, phase, scene, label, character, voting, option, win, sequence,
+/// event or faction. It holds its own members; <see cref="Resolved"/> is the element with the members of its
 /// bases (see <see cref="Binder.ResolveInheritance"/>).
 /// </summary>
 internal abstract class Symbol(SymbolKind kind, Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
@@ -223,11 +224,20 @@ internal sealed class LabelSymbol(Identifier name, bool isAbstract, Location loc
 internal sealed class CharacterSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : CodeSymbol(SymbolKind.Character, name, isAbstract, location, declaration)
 {
+    /// <summary>
+    /// The default faction of the character (<c>faction Name;</c>); a character without one
+    /// takes the one of its first base that has one.
+    /// </summary>
+    public Identifier? Faction { get; set; }
+
     public new CharacterSymbol Resolved => (CharacterSymbol)base.Resolved;
 
     internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
     {
-        var result = new CharacterSymbol(Name, IsAbstract, Location!, Declaration);
+        var result = new CharacterSymbol(Name, IsAbstract, Location!, Declaration)
+        {
+            Faction = Faction ?? bases.Cast<CharacterSymbol>().Select(x => x.Faction).FirstOrDefault(x => x is not null),
+        };
         MergeFuncs(result, bases);
         return result;
     }
@@ -264,14 +274,31 @@ internal sealed class OptionSymbol(Identifier name, bool isAbstract, Location lo
     internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
 }
 
+/// <summary><c>faction Name;</c>: a side of the game. Each character belongs to one at a time.</summary>
+internal sealed class FactionSymbol(Identifier name, Location location, ITypedSyntax declaration)
+    : Symbol(SymbolKind.Faction, name, false, location, declaration)
+{
+    internal override Symbol? Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics) => null;
+}
+
 internal sealed class WinSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : CodeSymbol(SymbolKind.Win, name, isAbstract, location, declaration)
 {
+    /// <summary>
+    /// The faction of a win shorthand (<c>faction Name;</c>): the win ends the game when every
+    /// living character is in the faction, and its members win. Inherited from the first base
+    /// that has one.
+    /// </summary>
+    public Identifier? Faction { get; set; }
+
     public new WinSymbol Resolved => (WinSymbol)base.Resolved;
 
     internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
     {
-        var result = new WinSymbol(Name, IsAbstract, Location!, Declaration);
+        var result = new WinSymbol(Name, IsAbstract, Location!, Declaration)
+        {
+            Faction = Faction ?? bases.Cast<WinSymbol>().Select(x => x.Faction).FirstOrDefault(x => x is not null),
+        };
         MergeFuncs(result, bases);
         return result;
     }
@@ -382,6 +409,7 @@ internal sealed class BoundWith(Identifier type, Identifier name, Location locat
             "string" => ValueType.String,
             "int" => ValueType.Int,
             "bool" => ValueType.Bool,
+            "faction" => ValueType.Faction,
             _ => throw new InvalidOperationException($"Cannot convert type {Type.Text}"),
         };
     }

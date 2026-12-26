@@ -12,6 +12,12 @@ public abstract class GameMode
     /// <summary>The win conditions of the mode in the order they are checked, each with its name.</summary>
     public abstract IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions();
 
+    /// <summary>
+    /// The mode declares factions. Then all wins come from the mode: the engine's own win "only
+    /// one faction is left" (<see cref="WinCondition"/>) stays off.
+    /// </summary>
+    public virtual bool HasFactions => false;
+
     public GameRoom? Game { get; }
 
     public UserFactory Users { get; }

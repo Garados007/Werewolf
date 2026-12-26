@@ -1,0 +1,45 @@
+// a mode group with factions
+faction Village;
+faction Wolves;
+mode M { character { A, B, C, D } win { W1, W2, W3 } }
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+scene S {
+    phase P;
+    func start {
+        for let $c = @character {
+            set_faction($c, faction Nobody);
+            let $x = faction_of($c) < faction Wolves;
+            let $y = faction_of($c) == $c;
+            let $z = faction_of($c) == 1;
+            set_faction($c, $c);
+            let $w = @character | has_faction($c);
+        }
+    }
+}
+character A { faction Village; }
+// no faction although the mode deals it
+character B {}
+abstract character Base { faction Wolves; }
+// inherits one
+character C : Base {}
+// an unknown faction
+character D { faction Nobody; }
+// the shorthand decides when the win ends the game
+win W1 {
+    faction Village;
+    func check { true }
+}
+win W2 {
+    faction Wolves;
+    func has_one { @character }
+}
+// `$winner` only exists in a shorthand
+win W3 {
+    func check { false }
+    func winner { $winner }
+}
+label L {
+    target { character }
+    with faction side;
+    func view { faction_of($current) == faction Village }
+}

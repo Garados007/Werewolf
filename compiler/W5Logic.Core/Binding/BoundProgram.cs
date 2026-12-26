@@ -16,6 +16,7 @@ internal sealed class BoundProgram
     public Dictionary<string, WinSymbol> Wins { get; } = [];
     public Dictionary<string, SequenceSymbol> Sequences { get; } = [];
     public Dictionary<string, EventSymbol> Events { get; } = [];
+    public Dictionary<string, FactionSymbol> Factions { get; } = [];
 
     /// <summary>The template functions at the root, by name.</summary>
     public Dictionary<string, BoundTemplate> Templates { get; } = [];
@@ -61,6 +62,7 @@ internal sealed class BoundProgram
                 WinSymbol x => Wins.TryAdd(x.Name.Text, x),
                 SequenceSymbol x => Sequences.TryAdd(x.Name.Text, x),
                 EventSymbol x => Events.TryAdd(x.Name.Text, x),
+                FactionSymbol x => Factions.TryAdd(x.Name.Text, x),
                 _ => throw new InvalidOperationException($"Unexpected symbol {symbol.GetType().Name}"),
             };
             if (!added)
@@ -87,6 +89,7 @@ internal sealed class BoundProgram
         SymbolKind.Win => Cast(Wins),
         SymbolKind.Sequence => Cast(Sequences),
         SymbolKind.Event => Cast(Events),
+        SymbolKind.Faction => Cast(Factions),
         _ => throw new InvalidOperationException($"Unexpected kind {kind}"),
     };
 

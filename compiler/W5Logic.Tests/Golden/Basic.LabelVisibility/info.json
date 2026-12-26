@@ -35,6 +35,8 @@
   "Votings": {},
   "Options": [],
   "Events": [],
+  "Wins": [],
+  "Factions": {},
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
@@ -69,7 +71,9 @@
       "Sequences": {},
       "Votings": {},
       "Options": [],
-      "Events": []
+      "Events": [],
+      "Wins": [],
+      "Factions": {}
     }
   }
 }

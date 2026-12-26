@@ -721,28 +721,21 @@ internal sealed class BoundComparison : BoundExpression
         _ => "<",
     };
 
-    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.ChatId;
+    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.VALUE_TYPES;
 
     /// <summary>
     /// Values compare with values and with types (<c>$c == character Wolf</c>), types with types.
     /// An optional value must be taken with <c>if let</c> first. Types only compare with
     /// <c>==</c> and <c>!=</c> (and <c>in</c>), and an option is never a character or another
     /// element: it compares with an option type only. A chat id only compares with another chat
-    /// id, with <c>==</c> and <c>!=</c>.
+    /// id, a faction with another faction, both with <c>==</c> and <c>!=</c>.
     /// </summary>
     protected override void CalcPostType(Context context, Type type)
     {
         var left = Left?.PreType ?? ValueType.Void;
         var right = Right?.PreType ?? ValueType.Void;
-        if (((left.Flag | right.Flag) & ValueType.ChatId) != ValueType.None)
-        {
-            if (Op is not (CompOp.Equal or CompOp.Unequal))
-                context.Diagnostics.Error(DiagnosticCodes.Type, this,
-                    $"Chat ids have no order: `{OpText}` doesn't work with a chat id. Compare them with `==` or `!=`.");
-            else if ((left.Flag & Kinds) != ValueType.ChatId || (right.Flag & Kinds) != ValueType.ChatId)
-                context.Diagnostics.Error(DiagnosticCodes.Type, this,
-                    $"A chat id only compares with another chat id. (left: {left}, right: {right})");
-        }
+        CheckOnlySame(context, left, right, ValueType.ChatId, "Chat ids", "chat id");
+        CheckOnlySame(context, left, right, ValueType.Faction, "Factions", "faction");
         if (((left.Flag | right.Flag) & ValueType.GLOBAL_TYPE_INFO) != ValueType.None
             && Op is not (CompOp.Equal or CompOp.Unequal))
             context.Diagnostics.Error(DiagnosticCodes.Type, this,
@@ -773,6 +766,22 @@ internal sealed class BoundComparison : BoundExpression
         Right?.SetPostType(context, common);
     }
 
+    /// <summary>
+    /// A value of the kind <paramref name="kind"/> (a chat id, a faction) has no order and only
+    /// compares with a value of the same kind.
+    /// </summary>
+    private void CheckOnlySame(Context context, Type left, Type right, ValueType kind, string plural, string noun)
+    {
+        if (((left.Flag | right.Flag) & kind) == ValueType.None)
+            return;
+        if (Op is not (CompOp.Equal or CompOp.Unequal))
+            context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                $"{plural} have no order: `{OpText}` doesn't work with a {noun}. Compare them with `==` or `!=`.");
+        else if ((left.Flag & Kinds) != kind || (right.Flag & Kinds) != kind)
+            context.Diagnostics.Error(DiagnosticCodes.Type, this,
+                $"A {noun} only compares with another {noun}. (left: {left}, right: {right})");
+    }
+
     protected override Type CalcPreType(Context context)
     {
         _ = Left?.GetPreType(context);
@@ -799,7 +808,7 @@ internal sealed class BoundIn : BoundExpression
 
     public IBoundExpression? Right { get; init; }
 
-    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.ChatId;
+    private const ValueType Kinds = ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.VALUE_TYPES;
 
     protected override void CalcPostType(Context context, Type type)
     {
@@ -949,7 +958,7 @@ internal sealed class BoundCollection : BoundExpression
     protected override void CalcPostType(Context context, Type type)
     {
         // C# needs the type of the items of `[]`
-        if (Values.Count == 0 && (type.Flag & (ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.ChatId)) == ValueType.None)
+        if (Values.Count == 0 && (type.Flag & (ValueType.GENERAL | ValueType.GLOBAL_TYPES | ValueType.GLOBAL_TYPE_INFO | ValueType.VALUE_TYPES)) == ValueType.None)
             context.Diagnostics.Error(DiagnosticCodes.Type, this, "The type of an empty collection can't be inferred here.");
         var subType = type.RemoveCollection();
         foreach (var expr in Values)
@@ -1076,6 +1085,7 @@ internal sealed class BoundName : BoundExpression
             Check(ValueType.EventType, NameType.Event, context.Program.Events),
             Check(ValueType.OptionType, NameType.Option, context.Program.Options),
             Check(ValueType.LabelType, NameType.Label, context.Program.Labels),
+            Check(ValueType.Faction, NameType.Faction, context.Program.Factions),
         }.Where(x => x.HasValue).Select(x => x!.Value).ToList();
         if (result.Count == 0)
         {
@@ -1283,6 +1293,14 @@ internal sealed class BoundTypedName : BoundExpression
                 context.Diagnostics.Error(DiagnosticCodes.UnknownReference, Name, $"{Type} {Name.Text} is defined as abstract and therefore cannot be referenced.");
             return type;
         }
+        ValueType CheckFaction()
+        {
+            if (context.Program.Factions.Count == 0)
+                return NoFactions(context, Name);
+            // an unknown faction is still a faction: its use reports nothing more
+            _ = Check(ValueType.Faction, context.Program.Factions);
+            return ValueType.Faction;
+        }
         var type = Type switch
         {
             NameType.Mode => Check(ValueType.ModeType, context.Program.Modes),
@@ -1295,9 +1313,21 @@ internal sealed class BoundTypedName : BoundExpression
             NameType.Event => Check(ValueType.EventType, context.Program.Events),
             NameType.Option => Check(ValueType.OptionType, context.Program.Options),
             NameType.Label => Check(ValueType.LabelType, context.Program.Labels),
+            NameType.Faction => CheckFaction(),
             _ => throw new InvalidOperationException($"Invalid type {Type}"),
         };
         return type | GetLabelTypeFlag(context, type);
+    }
+
+    /// <summary>
+    /// Reports a faction feature in a mode group without <c>faction</c> elements; the value type
+    /// a faction has.
+    /// </summary>
+    public static ValueType NoFactions(Context context, ISourceNode source)
+    {
+        context.Diagnostics.Error(DiagnosticCodes.Faction, source,
+            "The mode group declares no faction (`faction Name;`), so it can't use factions.");
+        return ValueType.Faction;
     }
 
     public override IEnumerable<ISourceNode> GetChildren()

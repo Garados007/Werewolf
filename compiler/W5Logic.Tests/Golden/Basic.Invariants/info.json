@@ -46,6 +46,10 @@
     "Skip"
   ],
   "Events": [],
+  "Wins": [
+    "Never"
+  ],
+  "Factions": {},
   "RealModes": {
     "Main": {
       "PlayerNotification": [],
@@ -90,7 +94,11 @@
       "Options": [
         "Skip"
       ],
-      "Events": []
+      "Events": [],
+      "Wins": [
+        "Never"
+      ],
+      "Factions": {}
     },
     "Lite": {
       "PlayerNotification": [],
@@ -135,7 +143,11 @@
       "Options": [
         "Skip"
       ],
-      "Events": []
+      "Events": [],
+      "Wins": [
+        "Never"
+      ],
+      "Factions": {}
     }
   }
 }

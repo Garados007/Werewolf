@@ -34,6 +34,8 @@ public enum SyntaxKind
     VotingKeyword,
     /// <summary><c>"option"</c></summary>
     OptionKeyword,
+    /// <summary><c>"faction"</c></summary>
+    FactionKeyword,
     /// <summary><c>"sequence"</c></summary>
     SequenceKeyword,
     /// <summary><c>"event"</c></summary>
@@ -142,6 +144,8 @@ public enum SyntaxKind
     BaseList,
     /// <summary>node Option</summary>
     Option,
+    /// <summary>node Faction</summary>
+    Faction,
     /// <summary>node Mode</summary>
     Mode,
     /// <summary>node ModeMember</summary>
@@ -152,6 +156,8 @@ public enum SyntaxKind
     Character,
     /// <summary>node Win</summary>
     Win,
+    /// <summary>node FactionMember</summary>
+    FactionMember,
     /// <summary>node Scene</summary>
     Scene,
     /// <summary>node ScenePhase</summary>
