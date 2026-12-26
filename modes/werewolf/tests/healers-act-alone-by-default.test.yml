@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Without sameRole two healers don't see each other and protect one player each
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: hans, role: Healer }
+    - { name: hugo, role: Healer }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Healer
+      seen: { hans: { hugo: Unknown }, hugo: { hans: Unknown } }
+      votings: { HealerProtection: open }
+  - do: { vote: HealerProtection, by: hans, target: anna }
+    expect:
+      labels: { anna: [ProtectedByHealer] }
+  - do: { vote: HealerProtection, by: hugo, target: ben }
+    expect:
+      scene: Werewolf
+      labels: { ben: [ProtectedByHealer] }
+      votings: { HealerProtection: closed, Werewolf_SelectTarget: open }

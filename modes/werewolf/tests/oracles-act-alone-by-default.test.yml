@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Without sameRole two oracles don't see each other and each looks at a player
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: olga, role: Oracle }
+    - { name: otto, role: Oracle }
+    - { name: anna, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: OracleView
+      seen: { olga: { otto: Unknown }, otto: { olga: Unknown } }
+      votings: { OracleView: open }
+  - do: { vote: OracleView, by: olga, target: wolf }
+    expect:
+      seen: { olga: { wolf: Werewolf } }
+  - do: { vote: OracleView, by: otto, target: anna }
+    expect:
+      scene: Werewolf
+      seen: { otto: { anna: Villager } }
+      votings: { OracleView: closed, Werewolf_SelectTarget: open }

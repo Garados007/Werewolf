@@ -26,6 +26,12 @@ mode BasicWerewolf {
     /// How many players the [character Flutist] enchants each night: one in this house rule for
     /// small groups, or two as in the official rules.
     with option{OneForSmallGroups, Official} flutistTargets = option OneForSmallGroups;
+
+    /// Whether several players with the same role among [character Amor], [character Healer],
+    /// [character Oracle] and [character Witch] act alone, or together: they see each other, share
+    /// one night room, and Amors, Healers and Oracles decide once for the group. Every Witch keeps her
+    /// own potions; the [character Flutist] always acts alone.
+    with option{Independent, Together} sameRole = option Independent;
 }
 
 /// The Flutist enchants one player each night ([voting FlutistSelection]), a house rule for small
@@ -33,6 +39,10 @@ mode BasicWerewolf {
 option OneForSmallGroups;
 /// The official rules: the Flutist enchants two players each night ([voting FlutistSelectionTwo]).
 option Official;
+/// Every player acts alone, also with the same role as another one.
+option Independent;
+/// Players with the same role act together (see the setting `sameRole`).
+option Together;
 /// Choose nobody: the player doesn't use their power this time ([voting GirlSpy],
 /// [voting Witch_HealPotion], [voting Witch_DeathPotion]).
 option None;

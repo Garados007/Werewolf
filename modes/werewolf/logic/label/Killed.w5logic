@@ -27,8 +27,13 @@ label Killed {
         if has($target, label ScapeGoatWasKilledByVillage) {
             spawn sequence ScapeGoatKill($target);
         }
-        // a dead healer can't renew the protection: it ends with the healer
-        if $target == character Healer {
+        // a dead healer can't renew the protection: it ends with the healer. A group of healers
+        // who act together keeps it while one of them lives: their next voting ends it, and they
+        // can't protect the same player twice in a row
+        if $target == character Healer && (
+            (!#same_role_together())
+            || empty(@character | has_character(character Healer) | filter($x, $x != $target))
+        ) {
             for let $char = @all_character {
                 for let $lbl = labels($char) {
                     if let $healer = get_with($lbl, label ProtectedByHealer, healer) {

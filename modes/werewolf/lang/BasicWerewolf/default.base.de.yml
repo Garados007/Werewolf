@@ -234,6 +234,17 @@ theme:
       step:
         vote: Das Testament wird vorgelesen
   setting:
+    sameRole:
+      description: |-
+        Was passiert, wenn mehrere Spieler dieselbe Rolle haben (Amor, Heiler, Seherin, Hexe).
+        - **Allein:** jeder kennt nur sich selbst und entscheidet für sich.
+        - **Gemeinsam:** sie erkennen sich, haben nachts einen gemeinsamen Raum, und Amor, Heiler und Seherin entscheiden einmal für die ganze Gruppe; jede Hexe behält ihre eigenen Tränke.
+
+        Der Flötenspieler handelt immer allein.
+      options:
+        Independent: "allein (jeder für sich)"
+        Together: "gemeinsam"
+      title: "Gleiche Rollen"
     flutistTargets:
       description: |-
         Wie viele Spieler der Flötenspieler jede Nacht verzaubert.

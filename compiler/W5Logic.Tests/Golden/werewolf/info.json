@@ -210,10 +210,12 @@
   },
   "Options": [
     "Continue",
+    "Independent",
     "None",
     "Official",
     "OneForSmallGroups",
-    "Spy"
+    "Spy",
+    "Together"
   ],
   "Events": [],
   "Wins": [
@@ -464,10 +466,12 @@
       },
       "Options": [
         "Continue",
+        "Independent",
         "None",
         "Official",
         "OneForSmallGroups",
-        "Spy"
+        "Spy",
+        "Together"
       ],
       "Events": [],
       "Wins": [
@@ -519,6 +523,18 @@
           "Options": [
             "OneForSmallGroups",
             "Official"
+          ]
+        },
+        {
+          "Name": "sameRole",
+          "Type": "option",
+          "Default": "Independent",
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": [
+            "Independent",
+            "Together"
           ]
         }
       ]

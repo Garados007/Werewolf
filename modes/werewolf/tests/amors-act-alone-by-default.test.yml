@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Without sameRole two Amors each choose a pair of lovers
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: amor, role: Amor }
+    - { name: amy, role: Amor }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: dora, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Amor
+      labels: { amor: [AmorVoteRight], amy: [AmorVoteRight] }
+      seen: { amor: { amy: Unknown }, amy: { amor: Unknown } }
+      votings: { AmorSelection: open }
+  - do: { vote: AmorSelection, by: amor, target: anna }
+  - do: { vote: AmorSelection, by: amor, target: ben }
+  - do: { vote: AmorSelection, by: amor, target: stop-voting }
+    expect:
+      labels: { amor: [], anna: [LovedCrush, LovedOne], ben: [LovedCrush, LovedOne] }
+  - do: { vote: AmorSelection, by: amy, target: carl }
+  - do: { vote: AmorSelection, by: amy, target: dora }
+  - do: { vote: AmorSelection, by: amy, target: stop-voting }
+    expect:
+      scene: Werewolf
+      labels: { amy: [], carl: [LovedCrush, LovedOne], dora: [LovedCrush, LovedOne] }
+      votings: { AmorSelection: closed, Werewolf_SelectTarget: open }

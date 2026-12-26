@@ -4,6 +4,49 @@ template func villager_powers_active() {
     empty(@all_character | has_character(character OldMan) | has(label OldManKilledByVillage))
 }
 
+/// Whether players with the same role act together (the setting `sameRole`).
+template func same_role_together() {
+    setting(sameRole) == option Together
+}
+
+/// The players of a role who are the target of its night voting: each of them, or with `sameRole`
+/// = `Together` only the first one, whose voting the whole group shares.
+/// @param $players the living players of the role
+template func acting($players) {
+    if #same_role_together() {
+        $players | filter($x,
+            if let $first = get(0, $players) {
+                $x == $first
+            } else {
+                false
+            }
+        )
+    } else {
+        $players
+    }
+}
+
+/// Whether `$a` acts for `$b`: the same player, or with `sameRole` = `Together` two players of
+/// the role `$role`.
+/// @param $a a player
+/// @param $b a player
+/// @param $role the role of a group that acts together
+template func acts_for($a, $b, $role) {
+    $a == $b || (#same_role_together() && $a == $role && $b == $role)
+}
+
+/// The role a player of `$role` shows to `$viewer`: their own role to the others of the group with
+/// `sameRole` = `Together`, otherwise nothing.
+/// @param $viewer the player who looks
+/// @param $role the role of the player
+template func same_role_view($viewer, $role) {
+    if #same_role_together() && $viewer == $role {
+        $role
+    } else {
+        character Unknown
+    }
+}
+
 /// The `valid_usage` of a role that is played by a group of `$size` players: the number goes
 /// from 0 to `$size` and back, other numbers keep the old one.
 /// @param $count the new number of the role

@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Healers acting together can't protect the same player twice in a row, also after one of them died
+mode: BasicWerewolf
+setup:
+  settings: { sameRole: Together }
+  players:
+    - { name: hans, role: Healer }
+    - { name: hugo, role: Healer }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Healer
+      votings: { HealerProtection: { voters: [hans, hugo] } }
+  - do: { vote: HealerProtection, by: [hans, hugo], target: anna }
+    expect:
+      scene: Werewolf
+      labels: { anna: [ProtectedByHealer] }
+      votings: { HealerProtection: closed, Werewolf_SelectTarget: open }
+  # the werewolf kills hans, whose voting the group shared
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: hans }
+    expect:
+      phase: Day
+      scene: Major
+      alive: { hans: false }
+      labels: { hans: [Killed] }
+      notifications: { KilledAtNight: [hans] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  # hugo acts alone now, but anna was protected by the group the night before
+  - do: { continue-until: { voting: HealerProtection } }
+    expect:
+      phase: Night
+      scene: Healer
+      labels: { anna: none }
+      votings: { MajorSelection: closed, HealerProtection: { voters: [hugo], options: [hugo, ben, carl, wolf] } }

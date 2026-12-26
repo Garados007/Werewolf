@@ -1,19 +1,19 @@
 /// A villager who sees the true role of one player each night ([scene OracleView]).
 ///
-/// Nobody else sees the role, also not another Oracle: several of them act independently.
+/// Nobody else sees the role; several Oracles act independently, or together with the setting
+/// `sameRole` = `Together`: then they see each other and look at one player for the group.
 character Oracle {
     faction Village;
-    // Nobody else sees the role of an oracle, also not another oracle: several oracles act
-    // independently. The engine shows the true role to the oracle themselves, at the game end and
-    // to dead players as the room options allow.
-    func view { character Unknown }
+    // The engine shows the true role to the oracle themselves, at the game end and to dead
+    // players as the room options allow.
+    func view { #same_role_view($viewer, character Oracle) }
 }
 /// Each night before the werewolves: every living [character Oracle] looks at one player's role
 /// ([voting OracleView]).
 ///
 /// The scene is skipped when the villagers have lost their powers. Each Oracle talks with the game
-/// master in a chat room of their own `oracle`, which ends with the scene; nobody writes in the chat
-/// of the scene.
+/// master in a chat room of their own `oracle` (with `sameRole` = `Together` one room for all),
+/// which ends with the scene; nobody writes in the chat of the scene.
 scene OracleView {
     phase Night;
     after { Healer }
@@ -27,33 +27,40 @@ scene OracleView {
     }
     func can_message { false }
     func start {
-        for let $player = @character | has_character(character Oracle) {
-            pin_chat_to_current_scene(spawn_chat("oracle", $player));
+        if #same_role_together() {
+            pin_chat_to_current_scene(spawn_chat("oracle", @character | has_character(character Oracle)));
+        } else {
+            for let $player = @character | has_character(character Oracle) {
+                pin_chat_to_current_scene(spawn_chat("oracle", $player));
+            }
         }
         spawn voting OracleView;
     }
 }
 /// One voting per living [character Oracle]: they choose a player whose true role they see from now
-/// on.
+/// on. With `sameRole` = `Together` there is one voting for all Oracles, and all of them see the
+/// role.
 ///
 /// The options are all living players. Only the Oracle sees the voting.
 voting OracleView {
     target each;
     func targets {
-        @character | has_character(character Oracle)
+        #acting(@character | has_character(character Oracle))
     }
     func voting_option {
         @character
     }
     func can_vote {
-        $target == $voter
+        #acts_for($voter, $target, character Oracle)
     }
     func can_view {
-        $target == $viewer
+        #acts_for($viewer, $target, character Oracle)
     }
     func choice {
         if let $ch = $character {
-            set_visible($ch, $target);
+            for let $oracle = @character | filter($x, #acts_for($x, $target, character Oracle)) {
+                set_visible($ch, $oracle);
+            }
         }
     }
     // the oracle sees nobody this night

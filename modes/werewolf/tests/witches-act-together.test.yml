@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With sameRole Together two witches see each other but each keeps her own potions and votes
+mode: BasicWerewolf
+setup:
+  settings: { sameRole: Together }
+  players:
+    - { name: wanda, role: Witch }
+    - { name: wilma, role: Witch }
+    - { name: anna, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { wanda: [HasDeathPotion, HasHealPotion], wilma: [HasDeathPotion, HasHealPotion] }
+      seen: { wanda: { wilma: Witch }, wilma: { wanda: Witch } }
+      votings: { Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Witch
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_HealPotion: open, Witch_DeathPotion: open }
+  - do: { vote: Witch_HealPotion, by: wanda, target: anna }
+    expect:
+      labels: { wanda: [HasDeathPotion], anna: [HealPotionTarget, WerewolfSelectedTarget] }
+  - do: { vote: Witch_HealPotion, by: wilma, target: None }
+    expect:
+      votings: { Witch_HealPotion: closed }
+  - do: { vote: Witch_DeathPotion, by: [wanda, wilma], target: None }
+    expect:
+      phase: Day
+      scene: Major
+      labels: { anna: [] }
+      notifications: { KilledAtNight: [] }
+      votings: { Witch_DeathPotion: closed, MajorSelection: open }

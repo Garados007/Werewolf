@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With sameRole Together two healers see each other and protect one player together
+mode: BasicWerewolf
+setup:
+  settings: { sameRole: Together }
+  players:
+    - { name: hans, role: Healer }
+    - { name: hugo, role: Healer }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Healer
+      seen: { hans: { hugo: Healer }, hugo: { hans: Healer } }
+      votings: { HealerProtection: { voters: [hans, hugo], options: [hans, hugo, anna, ben, wolf] } }
+  - do: { vote: HealerProtection, by: [hans, hugo], target: anna }
+    expect:
+      scene: Werewolf
+      labels: { anna: [ProtectedByHealer] }
+      votings: { HealerProtection: closed, Werewolf_SelectTarget: open }
+  # the werewolf attacks the protected player: nobody dies
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      phase: Day
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  # the next night the group can't protect anna again
+  - do: { continue-until: { voting: HealerProtection } }
+    expect:
+      phase: Night
+      scene: Healer
+      # the new voting ends the protection of the night before
+      labels: { anna: none }
+      votings: { MajorSelection: closed, HealerProtection: { voters: [hans, hugo], options: [hans, hugo, ben, wolf] } }

@@ -210,6 +210,17 @@ theme:
     ScapeGoatKill:
       name: Auswahl der Stimmberechtigten
   setting:
+    sameRole:
+      description: |-
+        Was passiert, wenn mehrere Spieler dieselbe Rolle haben (Essensausgabe, Sanitäter, Aufklärer, Oberfeldarzt).
+        - **Allein:** jeder kennt nur sich selbst und entscheidet für sich.
+        - **Gemeinsam:** sie erkennen sich, haben nachts einen gemeinsamen Raum, und Essensausgabe, Sanitäter und Aufklärer entscheiden einmal für die ganze Gruppe; jeder Oberfeldarzt behält die eigenen Tränke.
+
+        Der Spion handelt immer allein.
+      options:
+        Independent: "allein (jeder für sich)"
+        Together: "gemeinsam"
+      title: "Gleiche Rollen"
     flutistTargets:
       description: |-
         Wie viele Soldaten der Spion jede Nacht anwirbt.
