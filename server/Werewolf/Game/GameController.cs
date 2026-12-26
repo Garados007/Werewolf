@@ -128,7 +128,7 @@ public class GameController : IDisposable
             return room.JoinToken;
         if (Pronto is null)
             return null;
-        room.JoinToken = await Pronto.CreateToken("werewolf", GetLobbyToken(room.Room)).CAF();
+        room.JoinToken = await Pronto.CreateToken(Pronto.Config.Game, GetLobbyToken(room.Room)).CAF();
         return room.JoinToken;
     }
 
