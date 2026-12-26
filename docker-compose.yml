@@ -1,5 +1,6 @@
 # Reference setup. `docker compose build` builds the images locally, `docker compose pull` fetches
-# the ones CI published to ghcr.io instead (WEREWOLF_TAG picks a tag, default `latest`). The images
+# the ones CI published to ghcr.io instead (WEREWOLF_TAG picks a tag, default `latest`; `next` is the
+# development branch, together with PRONTO_GAME=werewolf-next). The images
 # are private for now: `docker login ghcr.io` with a token that has the `read:packages` scope.
 services:
     game:
@@ -15,6 +16,8 @@ services:
             GAME_SERVER_DOMAIN: ${GAME_SERVER_DOMAIN}
             PRONTO_URL: ${PRONTO_URL}
             PRONTO_TOKEN: ${PRONTO_TOKEN}
+            # game id at pronto: werewolf-next for a preview server with the `next` images
+            PRONTO_GAME: ${PRONTO_GAME:-werewolf}
             OAUTH_USERINFO: ${OAUTH_USERINFO}
             # seconds running games get to finish after `docker stop` (SIGTERM)
             GAME_SERVER_DRAIN_TIMEOUT: ${GAME_SERVER_DRAIN_TIMEOUT:-1800}

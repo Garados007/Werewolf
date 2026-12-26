@@ -1,12 +1,15 @@
 name: Docker images
 
-# Builds the game, UI and database images. Pull requests only build them; a push to main also
-# publishes them to the GitHub Container Registry (ghcr.io/garados007/werewolf-*) and removes old
-# image versions afterwards (job `cleanup`).
+# Builds the game, UI and database images. Pull requests only build them; a push to main or to a
+# development branch (v5, v6, ...) also publishes them to the GitHub Container Registry
+# (ghcr.io/garados007/werewolf-*) and removes old image versions afterwards (job `cleanup`).
+# main publishes the release images (latest, <version>); a development branch publishes the
+# preview images (next), whose UI only talks to the pronto game id werewolf-next.
 on:
   push:
     branches:
       - main
+      - "v*"
   # every PR, also stacked PRs whose base is another topic branch
   pull_request:
   workflow_dispatch:
@@ -36,7 +39,8 @@ jobs:
           - image: werewolf-db
             dockerfile: docker/game-db.Dockerfile
     env:
-      PUSH: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
+      PUSH: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v')) }}
+      NEXT: ${{ github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/v') }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -56,13 +60,16 @@ jobs:
         uses: docker/metadata-action@v6
         with:
           images: ghcr.io/${{ github.repository_owner }}/${{ matrix.image }}
-          # main: 4.6, 4.6-<sha>, sha-<sha>, latest (+ mongo-<version> for the database image)
+          # main: 4.8, 4.8-<sha>, sha-<sha>, latest (+ mongo-<version> for the database image)
+          # development branch: next, next-<sha>, sha-<sha>
           tags: |
             ${{ steps.version.outputs.extra-tag }}
             type=raw,value=${{ steps.version.outputs.version }},enable={{is_default_branch}}
             type=raw,value=${{ steps.version.outputs.version }}-{{sha}},enable={{is_default_branch}}
             type=sha
             type=raw,value=latest,enable={{is_default_branch}}
+            type=raw,value=next,enable=${{ env.NEXT }}
+            type=raw,value=next-{{sha}},enable=${{ env.NEXT }}
           labels: |
             org.opencontainers.image.title=${{ matrix.image }}
             org.opencontainers.image.version=${{ steps.version.outputs.version }}
@@ -83,6 +90,9 @@ jobs:
           push: ${{ env.PUSH == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            PRONTO_GAME=${{ env.NEXT == 'true' && 'werewolf-next' || 'werewolf' }}
+            PREVIEW=${{ env.NEXT }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
@@ -102,15 +112,15 @@ jobs:
           echo "image builds: $RESULT"
           [ "$RESULT" = success ]
 
-  # Old image versions are never removed by GHCR itself. Keep `latest`, the newest image of every
-  # version line (`4.6`, `4.7`, ...), every `mongo-*` image and the 10 newest other builds (for a
+  # Old image versions are never removed by GHCR itself. Keep `latest`, `next`, the newest image of
+  # every version line (`4.7`, `4.8`, ...), every `mongo-*` image and the 10 newest other builds (for a
   # rollback with `WEREWOLF_TAG=sha-<sha>`); delete everything else, including untagged leftovers.
   # The packages must give this repository the Admin role ("Manage Actions access" in the package
   # settings), otherwise the deletion fails with 403.
   cleanup:
     name: delete old images
     needs: image
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/v'))
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -123,6 +133,6 @@ jobs:
         with:
           packages: werewolf-game,werewolf-ui,werewolf-db
           use-regex: true
-          exclude-tags: '^latest$|^\d+\.\d+$|^mongo-'
+          exclude-tags: '^latest$|^next$|^\d+\.\d+$|^mongo-'
           keep-n-tagged: 10
           delete-untagged: true

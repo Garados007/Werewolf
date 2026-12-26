@@ -54,7 +54,7 @@ internal partial class Program
         var prontoServer = pronto.GetServer();
         prontoServer.Name = group.GetString("name", "default");
         prontoServer.Uri = group.GetString("domain", "http://localhost:8000/");
-        var prontoGame = pronto.GetGame("werewolf");
+        var prontoGame = pronto.GetGame(pronto.Config.Game);
         prontoGame.Uri = prontoServer.Uri;
         pronto.OnBeforeSendUpdate += _ =>
         {

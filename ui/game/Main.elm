@@ -103,6 +103,12 @@ main =
                             else
                                 identity
                            )
+                        |> (if Config.preview then
+                                (++) "🚧 "
+
+                            else
+                                identity
+                           )
                 , body = view model
                 }
         , update = update
@@ -513,7 +519,7 @@ initGame serverId lobbyId =
                                 info.info.games
                                     |> List.filterMap
                                         (\game ->
-                                            if game.name == "werewolf" then
+                                            if game.name == Config.prontoGame then
                                                 Just game.uri
 
                                             else
