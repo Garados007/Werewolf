@@ -119,6 +119,21 @@ public class Runner<TMode>
         return this;
     }
 
+    /// <summary>
+    /// Sets a mode setting, checked as the lobby checks it. An int setting takes an
+    /// <see cref="int"/> as well; a character setting a <see cref="UserId"/> or <c>null</c>.
+    /// </summary>
+    public Runner<TMode> Setting(string name, object? value)
+    {
+        if (value is int number)
+            value = (long)number;
+        var setting = Mode.GetSettings().FirstOrDefault(x => x.Name == name);
+        IsNotNull(setting, $"{typeof(TMode).Name} has no setting {name}");
+        IsNull(setting.Validate(value, GameRoom), $"the value {value} of the setting {name}");
+        GameRoom.SetModeSetting(name, value);
+        return this;
+    }
+
     public bool HasCapturedEvents()
         => capturedEvents.Count > 0;
 

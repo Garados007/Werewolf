@@ -91,6 +91,9 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                         CheckNodes(node, modeInfo.Wins, ["theme", "win"]);
                     if (modeInfo.Factions.Count > 0)
                         CheckNodes(node, modeInfo.Factions.Keys, ["theme", "faction"]);
+                    // the lobby shows every setting with its title, description and option texts
+                    if (modeInfo.Settings.Count > 0)
+                        CheckNodes(node, new LangTree().Add(modeInfo.Settings.Select(x => (x.Name, SettingTexts(x)))), ["theme", "setting"]);
                     CheckNodes(node, modeInfo.Phases, ["theme", "phase"]);
                     CheckNodes(
                         node,
@@ -199,6 +202,18 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                 }
             }
         }
+    }
+
+    /// <summary>The texts of a setting: <c>title</c>, <c>description</c> and an <c>options</c> text per option.</summary>
+    private static LangTree SettingTexts(LogicTools.SettingInfo setting)
+    {
+        var tree = new LangTree()
+            .Add("title", new LangTree { HasLanguageStrings = true })
+            .Add("description", new LangTree { HasLanguageStrings = true });
+        if (setting.Options.Count > 0)
+            _ = tree.Add("options", new LangTree()
+                .Add(setting.Options.Select(x => (x, new LangTree { HasLanguageStrings = true }))));
+        return tree;
     }
 
     private void WriteSchema()

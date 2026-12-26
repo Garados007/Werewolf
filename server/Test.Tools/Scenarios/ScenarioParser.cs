@@ -122,7 +122,7 @@ public static class ScenarioParser
 
         private ScenarioSetup ReadSetup(YamlMappingNode map)
         {
-            OnlyKeys(map, "setup", "seed", "config", "players");
+            OnlyKeys(map, "setup", "seed", "config", "settings", "players");
             var seed = 0;
             if (Get(map, "seed") is { } seedNode && !int.TryParse(Scalar(seedNode, "seed"), out seed))
                 throw Error(seedNode, "seed must be a number");
@@ -133,6 +133,13 @@ public static class ScenarioParser
                 OnlyKeys(configMap, "config", configKeys);
                 foreach (var entry in configMap.Children)
                     config[Key(entry)] = Bool(entry.Value, Key(entry));
+            }
+            var settings = new Dictionary<string, ScenarioSetting>();
+            if (Get(map, "settings") is { } settingsNode)
+            {
+                // the declarations are in the mode; the runner checks names and values
+                foreach (var entry in Map(settingsNode, "settings").Children)
+                    settings[Key(entry)] = new(Scalar(entry.Value, Key(entry)), Line(entry.Value));
             }
             var playersNode = Require(map, "players", "setup") as YamlSequenceNode
                 ?? throw Error(map, "players must be a list");
@@ -152,7 +159,7 @@ public static class ScenarioParser
             }
             if (players.Count == 0)
                 throw Error(playersNode, "players must not be empty");
-            return new ScenarioSetup(config, seed, players);
+            return new ScenarioSetup(config, seed, players, settings);
         }
 
         private ScenarioStep ReadStep(YamlNode node, int number)

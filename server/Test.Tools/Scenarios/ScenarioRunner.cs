@@ -104,7 +104,45 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
             game.Users[user.Id].Character = character;
             _ = game.RoleConfiguration.AddOrUpdate(player.Role, 1, (_, old) => old + 1);
         }
+        game.SetModeSettings(ReadSettings(mode));
         Werewolf.Theme.Tools.SetSeed(scenario.Setup.Seed);
+    }
+
+    /// <summary>
+    /// The values of <c>setup.settings</c> with the types of the declarations in the mode, checked
+    /// as the lobby checks them.
+    /// </summary>
+    private List<KeyValuePair<string, object?>> ReadSettings(GameMode mode)
+    {
+        var declarations = mode.GetSettings();
+        var values = new List<KeyValuePair<string, object?>>();
+        foreach (var (name, setting) in scenario.Setup.Settings)
+        {
+            var declaration = declarations.FirstOrDefault(x => x.Name == name)
+                ?? throw Failure(setting.Line, "setup", [$"{GameSnapshot.TypeName(modeType)} has no setting {name}; it has: {string.Join(", ", declarations.Select(x => x.Name))}"]);
+            object? value = declaration.Type switch
+            {
+                ModeSettingType.Bool => setting.Value switch
+                {
+                    "true" => true,
+                    "false" => false,
+                    _ => throw Failure(setting.Line, "setup", [$"the setting {name} is true or false, not '{setting.Value}'"]),
+                },
+                ModeSettingType.Int => long.TryParse(setting.Value, out var number)
+                    ? number
+                    : throw Failure(setting.Line, "setup", [$"the setting {name} is a number, not '{setting.Value}'"]),
+                ModeSettingType.Character => setting.Value == "none"
+                    ? null
+                    : playerIds.TryGetValue(setting.Value, out var id)
+                        ? id
+                        : throw Failure(setting.Line, "setup", [$"the setting {name} names a player or none, not '{setting.Value}'"]),
+                _ => setting.Value,
+            };
+            if (declaration.Validate(value, game) is { } error)
+                throw Failure(setting.Line, "setup", [error]);
+            values.Add(new(name, value));
+        }
+        return values;
     }
 
     private List<GameEvent> TakeEvents()

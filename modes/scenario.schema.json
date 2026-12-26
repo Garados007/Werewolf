@@ -276,6 +276,17 @@
                     },
                     "additionalProperties": false
                 },
+                "settings": {
+                    "type": "object",
+                    "description": "Values of the settings of the mode (`with` in the logic); the others keep their defaults. A character setting names a player or is none.",
+                    "additionalProperties": {
+                        "type": [
+                            "boolean",
+                            "integer",
+                            "string"
+                        ]
+                    }
+                },
                 "players": {
                     "type": "array",
                     "minItems": 1,
