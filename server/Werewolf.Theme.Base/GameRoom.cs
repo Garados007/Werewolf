@@ -133,6 +133,50 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         }
     }
 
+    /// <summary>
+    /// Checks the count of every configured role again (the logic of a role may check its count
+    /// against a setting) and corrects the counts the logic doesn't accept. Returns whether a
+    /// count changed.
+    /// </summary>
+    public bool CorrectRoleCounts()
+    {
+        if (Theme is null)
+            return false;
+        var changed = false;
+        foreach (var (role, count) in RoleConfiguration.ToArray())
+        {
+            var corrected = count;
+            if (!Theme.CheckRoleUsage(role, ref corrected, 0, out _) && corrected != count)
+            {
+                RoleConfiguration[role] = corrected;
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>
+    /// Clears the character settings whose player no longer plays (they left the room, or the
+    /// leader stopped playing). Only in the lobby: a running game keeps the values it started
+    /// with. Returns whether a value changed.
+    /// </summary>
+    public bool ClearInvalidCharacterSettings()
+    {
+        if (Theme is null || Phase is not null)
+            return false;
+        var invalid = Theme.GetSettings()
+            .Where(x => x.Type == ModeSettingType.Character
+                && ModeSettings.TryGetValue(x.Name, out var value)
+                && value is not null
+                && x.Validate(value, this) is not null)
+            .Select(x => new KeyValuePair<string, object?>(x.Name, null))
+            .ToList();
+        if (invalid.Count == 0)
+            return false;
+        SetModeSettings(invalid);
+        return true;
+    }
+
     /// <summary>Changes the value of one setting (see <see cref="SetModeSettings"/>).</summary>
     public void SetModeSetting(string name, object? value)
         => SetModeSettings([new(name, value)]);
@@ -178,6 +222,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         if (Users.Count > 1 && user.Id == Leader)
             return false;
         _ = Users.Remove(user.Id, out _);
+        _ = ClearInvalidCharacterSettings();
         SendEvent(new Events.RemoveParticipant(user.Id));
         return true;
     }

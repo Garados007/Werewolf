@@ -37,4 +37,11 @@ public class SetGameConfig : TaggedEvent
 
     [JsonPropertyName("theme-lang")]
     public string? ThemeLang { get; set; }
+
+    /// <summary>
+    /// New values of mode settings: name → value (see <see cref="Theme.ModeSetting"/>). With a
+    /// new mode in the same message they are settings of that mode.
+    /// </summary>
+    [JsonPropertyName("settings")]
+    public Dictionary<string, System.Text.Json.JsonElement>? Settings { get; set; }
 }

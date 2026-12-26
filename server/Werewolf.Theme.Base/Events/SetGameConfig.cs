@@ -31,6 +31,7 @@ public class SetGameConfig : GameEvent
         writer.WriteBoolean("autofinish-votings", game.AutoFinishVotings);
         writer.WriteBoolean("voting-timeout", game.UseVotingTimeouts);
         writer.WriteBoolean("autofinish-rounds", game.AutoFinishRounds);
+        ModeSetting.WriteValues(writer, game);
 
         writer.WriteStartArray("theme");
         writer.WriteStringValue(game.Theme?.GetType().FullName ?? DefaultTheme?.FullName);
