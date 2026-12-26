@@ -8,6 +8,8 @@ RUN echo "$(cat version.txt)-$(git rev-parse --short HEAD)" > version
 FROM ubuntu:26.04 AS builder
 ARG ELM_VERSION=0.19.3
 ARG ELM_SHA256=d11702b31577ed8b720b9d81c52c8a19a52b72b1fcfadef0fcad92f21798c58a
+# game id at pronto; a preview build (werewolf-next) only sees the servers and lobbies of that id
+ARG PRONTO_GAME=werewolf
 # The download from GitHub releases fails now and then; retry it and print errors (no -q).
 RUN apt-get -qq update -y && \
     apt-get -qq install -y --no-install-recommends ca-certificates wget && \
@@ -30,6 +32,13 @@ RUN chmod +x ui/preprocess-elm.sh && \
     sed -i "/^version =\$/{n;s/\".*\"/\"$ver\"/}" common/Config.elm && \
     if ! grep -q "^    \"$ver\"\$" common/Config.elm; then \
         echo "error: version $ver not written to ui/common/Config.elm" >&2; exit 1; \
+    fi && \
+    case "$PRONTO_GAME" in \
+        "" | *[!a-z0-9-]*) echo "error: PRONTO_GAME must be lower-case letters, digits and -" >&2; exit 1 ;; \
+    esac && \
+    sed -i "/^prontoGame =\$/{n;s/\".*\"/\"$PRONTO_GAME\"/}" common/Config.elm && \
+    if ! grep -A1 "^prontoGame =\$" common/Config.elm | grep -q "^    \"$PRONTO_GAME\"\$"; then \
+        echo "error: PRONTO_GAME not written to ui/common/Config.elm" >&2; exit 1; \
     fi && \
     mkdir /content && \
     mkdir /content/special && \
