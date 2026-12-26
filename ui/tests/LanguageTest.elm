@@ -44,12 +44,14 @@ info =
                         , ( "light", { title = Dict.singleton "en" "Light", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] } )
                         ]
                 , factions = Dict.empty
+                , settings = []
                 }
               )
             , ( "ModeB"
               , { title = Dict.empty
                 , themes = Dict.singleton "default" { title = Dict.singleton "en" "Default", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }
                 , factions = Dict.empty
+                , settings = []
                 }
               )
             ]
@@ -165,8 +167,8 @@ infoTests =
                     { info
                         | modes =
                             Dict.fromList
-                                [ ( "A", { title = Dict.empty, themes = Dict.singleton "t" { title = Dict.empty, default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty } )
-                                , ( "B", { title = Dict.empty, themes = Dict.singleton "u" { title = Dict.singleton "en" "U", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty } )
+                                [ ( "A", { title = Dict.empty, themes = Dict.singleton "t" { title = Dict.empty, default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty, settings = [] } )
+                                , ( "B", { title = Dict.empty, themes = Dict.singleton "u" { title = Dict.singleton "en" "U", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty, settings = [] } )
                                 ]
                     }
                     |> Expect.equal (Just ( "B", "u", "en" ))
@@ -176,6 +178,12 @@ infoTests =
             \() -> Info.getThemeName info ( "ModeA", "dark", "en" ) |> Expect.equal (Just "Dark")
         , test "getThemeName for a missing language" <|
             \() -> Info.getThemeName info ( "ModeA", "light", "de" ) |> Expect.equal Nothing
+        , test "decodeLanguageInfo reads the settings of a mode" <|
+            \() ->
+                JD.decodeString Info.decodeLanguageInfo
+                    """{"languages":{},"icons":{},"modes":{"M":{"title":{},"themes":{},"settings":[{"name":"on","type":"bool","default":true}]}}}"""
+                    |> Result.map (.modes >> Dict.get "M" >> Maybe.map (.settings >> List.map .name))
+                    |> Expect.equal (Ok <| Just [ "on" ])
         , test "decodeLanguageInfo with defaults" <|
             \() ->
                 JD.decodeString Info.decodeLanguageInfo

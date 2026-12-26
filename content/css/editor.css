@@ -139,6 +139,50 @@ img.editor-role-image {
   color: var(--text-color-light);
   text-decoration: line-through;
 }
+.mode-settings {
+  margin: 1em auto 0;
+  max-width: 35em;
+}
+.mode-settings h3 {
+  margin: 0.5em 0;
+  font-size: 1.1em;
+}
+/* the title, then the control at the right end; the description below both */
+.mode-setting {
+  display: block;
+  margin-bottom: 0.8em;
+}
+.mode-setting-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.mode-setting-title {
+  flex: 1;
+  font-weight: bold;
+}
+.mode-setting input[type="number"] {
+  width: 4em;
+}
+.mode-setting.invalid input {
+  outline: 2px solid var(--color-error, #c00);
+}
+.mode-setting-problem {
+  color: var(--color-error, #c00);
+  font-size: 0.85em;
+}
+.mode-setting-description {
+  margin-top: 0.2em;
+  font-size: 0.85em;
+  color: var(--text-color-light);
+}
+.mode-setting-description p,
+.mode-setting-description ul {
+  margin: 0 0 0.3em;
+}
+.mode-setting-description ul {
+  padding-left: 1.4em;
+}
 .editor .start-button {
   flex-shrink: 0;
   box-sizing: border-box;

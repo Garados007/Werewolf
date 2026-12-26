@@ -44,6 +44,7 @@ import Iso8601
 import Json.Decode as JD exposing (Decoder)
 import Json.Decode.Pipeline exposing (optional, required)
 import Level exposing (LevelData)
+import ModeSetting exposing (SettingValue)
 import Time exposing (Posix)
 
 
@@ -90,6 +91,9 @@ type alias Game =
     , autofinishVotings : Bool
     , votingTimeout : Bool
     , autofinishRound : Bool
+
+    -- the values of the mode settings (name -> value)
+    , settings : Dict String SettingValue
     , theme : ( String, String )
     , sequences : List SequenceInfo
     , autoSkip : Bool
@@ -283,6 +287,7 @@ decodeGameGlobalState =
                 |> required "autofinish-votings" JD.bool
                 |> required "voting-timeout" JD.bool
                 |> required "autofinish-rounds" JD.bool
+                |> optional "settings" (JD.dict ModeSetting.decodeValue) Dict.empty
                 |> required "theme"
                     (JD.map2 Tuple.pair
                         (JD.index 0 JD.string)

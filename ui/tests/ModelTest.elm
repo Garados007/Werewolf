@@ -14,6 +14,7 @@ import Fixtures
 import Json.Decode as JD
 import Language exposing (Language(..))
 import Language.Config as Config
+import ModeSetting exposing (SettingValue(..))
 import Model exposing (Model)
 import Network exposing (NetworkRequest(..), NetworkResponse(..))
 import Network.NetworkManager exposing (NetworkManager(..))
@@ -620,6 +621,7 @@ configTests =
             , votingTimeout = False
             , autofinishRound = False
             , theme = theme
+            , settings = Dict.singleton "count" (SettingInt 2)
             }
     in
     describe "configuration"
@@ -640,6 +642,13 @@ configTests =
                         ( Just ( Dict.singleton "Villager" 8, ( False, True ), ( False, True, ( False, False ) ) )
                         , [ Network.NetReq <| GetLang ( "Theme.werewolf.Mode_BasicWerewolf", "default", "en" ) ]
                         )
+        , test "SetGameConfig copies the mode settings" <|
+            \() ->
+                running
+                    |> apply (SetGameConfig config)
+                    |> game
+                    |> Maybe.map .settings
+                    |> Expect.equal (Just <| Dict.singleton "count" (SettingInt 2))
         , test "SetGameConfig with the same theme keeps the roles" <|
             \() ->
                 running

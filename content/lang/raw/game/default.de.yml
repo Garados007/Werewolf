@@ -129,6 +129,9 @@ settings:
     leader-is-player: Spielleiter ist auch ein Mitspieler
     start: Start
     votings-timeout: Votings automatisch nach einen Timeout beenden
+  mode-settings:
+    no-player: niemand
+    title: Regeln dieses Spielmodus
   page:
     options: Optionen
     roles: Rollen

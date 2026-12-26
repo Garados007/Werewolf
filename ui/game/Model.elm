@@ -42,6 +42,9 @@ type alias Model =
     -- local editor
     , editorPage : EditorPage
 
+    -- the texts of setting fields the UI rejected (name -> text)
+    , settingDrafts : Dict String String
+
     -- buffer
     , oldBufferedConfig : ( Posix, Data.UserConfig )
     , bufferedConfig : Data.UserConfig
@@ -98,6 +101,7 @@ init network token lang joinToken storage =
     , modal = NoModal
     , pendingWinner = Nothing
     , editorPage = PageTheme
+    , settingDrafts = Dict.empty
     , oldBufferedConfig =
         ( Time.millisToPosix 0
         , { theme = ""
@@ -673,6 +677,7 @@ applyEventData event model =
                                         , autofinishVotings = newConfig.autofinishVotings
                                         , votingTimeout = newConfig.votingTimeout
                                         , autofinishRound = newConfig.autofinishRound
+                                        , settings = newConfig.settings
                                         , theme = newConfig.theme
                                     }
                     }

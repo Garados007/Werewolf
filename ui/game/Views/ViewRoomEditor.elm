@@ -14,17 +14,21 @@ import Json.Decode as JD
 import Language exposing (Language)
 import Language.Config as LangConfig exposing (LangConfig)
 import Language.Info as LanguageInfo exposing (LanguageInfo, ThemeRawKey)
+import ModeSetting
 import Model exposing (EditorPage(..))
 import Network exposing (EditGameConfig, editGameConfig)
 import Set exposing (Set)
 import Url
 import Views.Icons
+import Views.ViewModeSettings
 
 
 type Msg
     = SetBuffer (Dict String Int) EditGameConfig
     | SetPage EditorPage
     | SendConf EditGameConfig
+      -- a new value of a mode setting, or the rejected text of its input field
+    | SetModeSetting String (Result String ModeSetting.SettingValue)
     | StartGame
     | ShowRoleInfo String
     | MissingImg String
@@ -230,8 +234,9 @@ view :
     -> Bool
     -> EditorPage
     -> Set String
+    -> Dict String String
     -> Html Msg
-view lang langConfig roles theme game editable page missingImg =
+view lang langConfig roles theme game editable page missingImg settingDrafts =
     let
         config : LangConfig.LangConfigRaw
         config =
@@ -525,6 +530,16 @@ view lang langConfig roles theme game editable page missingImg =
                                         | autofinishRound = Just new
                                     }
                         ]
+                    , Views.ViewModeSettings.viewEditor lang
+                        (theme
+                            |> Maybe.map (Views.ViewModeSettings.settingsOf config.info)
+                            |> Maybe.withDefault []
+                        )
+                        game
+                        settingDrafts
+                        editable
+                        SetModeSetting
+                        Noop
                     ]
         , if editable then
             div

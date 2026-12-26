@@ -24,6 +24,7 @@ import Http
 import Json.Encode as JE
 import Language exposing (Language)
 import Language.Info exposing (LanguageInfo, ThemeKey, decodeLanguageInfo)
+import ModeSetting exposing (SettingValue)
 import Ports exposing (sendSocketCommand)
 import Url
 import WebSocket
@@ -89,6 +90,13 @@ encodeSocketRequest request =
                     , Maybe.map
                         (\( _, x ) -> ( "theme-lang", JE.string x ))
                         conf.theme
+                    , Maybe.map
+                        (Tuple.pair "settings"
+                            << JE.object
+                            << List.map (Tuple.mapSecond ModeSetting.encodeValue)
+                            << Dict.toList
+                        )
+                        conf.settings
                     ]
 
             SetUserConfig conf ->
@@ -252,6 +260,7 @@ editGameConfig =
     , votingTimeout = Nothing
     , autofinishRound = Nothing
     , theme = Nothing
+    , settings = Nothing
     }
 
 
@@ -266,6 +275,9 @@ type alias EditGameConfig =
     , votingTimeout : Maybe Bool
     , autofinishRound : Maybe Bool
     , theme : Maybe ( String, String )
+
+    -- new values of mode settings (name -> value)
+    , settings : Maybe (Dict String SettingValue)
     }
 
 

@@ -4,6 +4,7 @@ import Dict
 import Expect
 import Json.Decode as JD
 import Json.Encode as JE
+import ModeSetting exposing (SettingValue(..))
 import Network exposing (SocketRequest(..))
 import Network.NetworkManager as Manager exposing (NetworkManager(..))
 import Test exposing (Test, describe, test)
@@ -95,12 +96,14 @@ encodeTests =
                         , votingTimeout = Just False
                         , autofinishRound = Just True
                         , theme = Just ( "Mode", "default" )
+                        , settings = Just <| Dict.fromList [ ( "count", SettingInt 2 ), ( "player", SettingCharacter Nothing ) ]
                         }
                     )
                     |> Expect.equal
                         ("""{"$type":"SetGameConfig","leader":"u2","config":{"Villager":3,"Werewolf":1},"leader-is-player":true,"""
                             ++ """"dead-can-see-all-roles":false,"all-can-see-role-of-dead":true,"autostart-votings":false,"""
-                            ++ """"autofinish-votings":true,"voting-timeout":false,"autofinish-rounds":true,"theme-impl":"Mode","theme-lang":"default"}"""
+                            ++ """"autofinish-votings":true,"voting-timeout":false,"autofinish-rounds":true,"theme-impl":"Mode","theme-lang":"default","""
+                            ++ """"settings":{"count":2,"player":null}}"""
                         )
         , test "SetUserConfig" <|
             \() ->
