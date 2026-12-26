@@ -22,7 +22,17 @@ mode BasicWerewolf {
         // special roles
         LoveWins, AngelWon
     }
+
+    /// How many players the [character Flutist] enchants each night: one in this house rule for
+    /// small groups, or two as in the official rules.
+    with option{OneForSmallGroups, Official} flutistTargets = option OneForSmallGroups;
 }
+
+/// The Flutist enchants one player each night ([voting FlutistSelection]), a house rule for small
+/// groups.
+option OneForSmallGroups;
+/// The official rules: the Flutist enchants two players each night ([voting FlutistSelectionTwo]).
+option Official;
 /// Choose nobody: the player doesn't use their power this time ([voting GirlSpy],
 /// [voting Witch_HealPotion], [voting Witch_DeathPotion]).
 option None;

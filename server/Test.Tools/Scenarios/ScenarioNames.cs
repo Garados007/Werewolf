@@ -32,6 +32,8 @@ public static class ScenarioNames
         var labels = Names("Labels");
         var notifications = Names("PlayerNotification");
         var options = Names("Options");
+        // the option of a multi_each voting that submits the choice
+        _ = options.Add("stop-voting");
         var factions = Names("Factions");
         // the engine's own win can end a game of a group without factions
         var wins = Names("Wins").Append(Werewolf.Theme.WinCondition.OnlyOneFactionId).ToHashSet();

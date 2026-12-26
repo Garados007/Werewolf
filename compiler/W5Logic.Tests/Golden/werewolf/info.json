@@ -157,6 +157,9 @@
     "FlutistSelection": {
       "UsedOptions": []
     },
+    "FlutistSelectionTwo": {
+      "UsedOptions": []
+    },
     "GirlSpy": {
       "UsedOptions": [
         "None",
@@ -208,6 +211,8 @@
   "Options": [
     "Continue",
     "None",
+    "Official",
+    "OneForSmallGroups",
     "Spy"
   ],
   "Events": [],
@@ -406,6 +411,9 @@
         "FlutistSelection": {
           "UsedOptions": []
         },
+        "FlutistSelectionTwo": {
+          "UsedOptions": []
+        },
         "GirlSpy": {
           "UsedOptions": [
             "None",
@@ -457,6 +465,8 @@
       "Options": [
         "Continue",
         "None",
+        "Official",
+        "OneForSmallGroups",
         "Spy"
       ],
       "Events": [],
@@ -498,7 +508,20 @@
           ]
         }
       },
-      "Settings": []
+      "Settings": [
+        {
+          "Name": "flutistTargets",
+          "Type": "option",
+          "Default": "OneForSmallGroups",
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": [
+            "OneForSmallGroups",
+            "Official"
+          ]
+        }
+      ]
     }
   }
 }

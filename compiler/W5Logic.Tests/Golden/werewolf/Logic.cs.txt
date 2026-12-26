@@ -133,6 +133,12 @@ public sealed class Mode_BasicWerewolf : GameMode
         yield return ("AngelWon", global::Theme.werewolf.BasicWerewolf.Win_AngelWon.Check);
     }
 
+    private static readonly ModeSetting[] settings = [
+        new() { Name = "flutistTargets", Type = ModeSettingType.Option, Default = "OneForSmallGroups", Options = ["OneForSmallGroups", "Official"] },
+    ];
+
+    public override IReadOnlyList<ModeSetting> GetSettings() => settings;
+
     public override bool HasFactions => true;
 
     public override bool IsEnabled()
@@ -539,10 +545,25 @@ public sealed class Scene_Flutist : Scene
             Werewolf.Theme.Tools.PinChats(game, new Werewolf.Theme.Chats.ChatId[] { Werewolf.Theme.Tools.SpawnChat(game, "flutist", new Werewolf.Theme.Character[] { @player }) });
         }
         ;
-        foreach (var _target in Voting_FlutistSelection.GetTargets(game))
+        if (Settings.@flutistTargets(game) is Option_Official)
         {
-            game.AddVoting(new Voting_FlutistSelection(game, _target));
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            foreach (var _target in Voting_FlutistSelectionTwo.GetTargets(game))
+            {
+                game.AddVoting(new Voting_FlutistSelectionTwo(game, _target));
+            }
         }
+        else
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            foreach (var _target in Voting_FlutistSelection.GetTargets(game))
+            {
+                game.AddVoting(new Voting_FlutistSelection(game, _target));
+            }
+        }
+        ;
     }
 
     public override void Exit(GameRoom game)
@@ -3331,18 +3352,18 @@ public sealed class Voting_FlutistSelection : Voting
         // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
         // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
         return game.EnabledCharacters
-            .Where(@x =>
+            .Where(_t_x_3 =>
             {
-                return ((@x != @target) && !((@x).Labels
-                    .Where(@y =>
+                return ((_t_x_3 != @target) && !((_t_x_3).Labels
+                    .Where(_t_y_4 =>
                     {
                         return (new Func<bool>(() =>
                         {
-                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Character>(@y, _x => _x.Member_flutist)).TryPickT0(out var @flutist, out _))
+                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Character>(_t_y_4, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
                             {
                                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                                return (@flutist == @target);
+                                return (@_t_other == @target);
                             }
                             else
                             {
@@ -3448,6 +3469,254 @@ public sealed class Voting_FlutistSelection : Voting
 
     private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
         => ids?.Select(game.TryGetRole).OfType<Character>().ToList();
+
+}
+
+public sealed class Voting_FlutistSelectionTwo : Voting
+{
+    private readonly Dictionary<int, VoteOption> options = new();
+    private readonly HashSet<Werewolf.User.UserId>? eligable;
+    private readonly HashSet<Werewolf.User.UserId>? viewer;
+    private readonly Character target;
+    private int remainingOpt = 1;
+
+    public Voting_FlutistSelectionTwo(
+        GameRoom game,
+        Character target,
+        IEnumerable<VoteOption>? choices = null,
+        IEnumerable<Character>? eligable = null,
+        IEnumerable<Character>? viewer = null
+    ) : base(game)
+    {
+        this.target = target;
+        choices ??= GetDefaultOptions(game);
+        int id = 0;
+        foreach (var choice in choices)
+        {
+            choice.Users.Clear();
+            this.options.Add(id++, choice);
+        }
+        if (eligable != null)
+        {
+            this.eligable = [];
+            foreach (var character in eligable)
+            {
+                if (game.TryGetId(character) is Werewolf.User.UserId uid)
+                    _ = this.eligable.Add(uid);
+            }
+        }
+        if (viewer != null)
+        {
+            this.viewer = [];
+            foreach (var character in viewer)
+            {
+                if (game.TryGetId(character) is Werewolf.User.UserId uid)
+                    _ = this.viewer.Add(uid);
+            }
+        }
+
+        Create(game);
+    }
+
+    protected override int GetMissingVotes(GameRoom game)
+    {
+        return remainingOpt;
+    }
+
+    public override string? Vote(GameRoom game, Werewolf.User.UserId voter, int id)
+    {
+        if (id == -1)
+        {
+            var opts = options.Values.Where(x => x.Users.Count > 0).ToList();
+            var chars = opts.Where(x => x is CharacterOption).Cast<CharacterOption>().Select(x => x.Character).ToList();
+            if (!CanFinish(game, opts, chars))
+                return "cannot stop voting right now";
+            remainingOpt = 0;
+            game.SendEvent(new Werewolf.Theme.Events.SetVotingVote(this, id, voter));
+            CheckVotingFinished(game);
+            return null;
+        }
+
+        if (!options.TryGetValue(id, out var option))
+            return "option not found";
+
+        if (option.Users.Contains(voter))
+        {
+            var existing = option.Users.Where(x => x != voter).ToList();
+            option.Users.Clear();
+            foreach (var user in existing)
+                option.Users.Add(user);
+            game.SendEvent(new Werewolf.Theme.Events.RemoveVotingVote(this, id, voter));
+        }
+        else
+        {
+            option.Users.Add(voter);
+            game.SendEvent(new Werewolf.Theme.Events.SetVotingVote(this, id, voter));
+        }
+
+        CheckVotingFinished(game);
+        return null;
+    }
+
+    public override IEnumerable<(int id, VoteOption option)> Options => options.Select(x => (x.Key, x.Value)).Append((-1, new VoteOption("stop-voting")));
+
+    public override string LanguageId => "FlutistSelectionTwo";
+
+    public static IEnumerable<Character> GetTargets(GameRoom game)
+    {
+        // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
+        // post: Type { Flag = Collection, Character, CollectionDepth = 1 }
+        return game.EnabledCharacters
+            .Where(_x => _x is Character_Flutist)
+        ;
+    }
+
+    private IEnumerable<VoteOption> GetDefaultOptions(GameRoom game)
+    {
+        // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
+        // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
+        return game.EnabledCharacters
+            .Where(_t_x_6 =>
+            {
+                return ((_t_x_6 != @target) && !((_t_x_6).Labels
+                    .Where(_t_y_7 =>
+                    {
+                        return (new Func<bool>(() =>
+                        {
+                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Character>(_t_y_7, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
+                            {
+                                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                                // post: Type { Flag = Bool, CollectionDepth = 0 }
+                                return (@_t_other == @target);
+                            }
+                            else
+                            {
+                                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                                // post: Type { Flag = Bool, CollectionDepth = 0 }
+                                return false;
+                            }
+                        }
+                        ))();
+                    })
+                ).Any());
+            })
+            .Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x));
+    }
+
+    public override bool CanView(GameRoom game, Character viewer)
+    {
+        if (viewer == this.target)
+            return true;
+        if (this.viewer != null && game.TryGetId(viewer) is Werewolf.User.UserId _uid)
+            return this.viewer.Contains(_uid);
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return (@target == @viewer);
+    }
+
+    protected override bool CanVoteBase(GameRoom game, Character voter)
+    {
+        if (voter == this.target)
+            return true;
+        if (this.eligable != null && game.TryGetId(voter) is Werewolf.User.UserId _uid)
+            return this.eligable.Contains(_uid);
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return (@target == @voter);
+    }
+
+    private void Create(GameRoom game)
+    {
+    }
+
+    private bool CanFinish(GameRoom game, List<VoteOption> choices, List<Character> characters)
+    {
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return (((@characters).Count() == 2L) || (((@characters).Count() == 1L) && ((game.EnabledCharacters
+            .Where(_t_x_9 =>
+            {
+                return ((_t_x_9 != @target) && !((_t_x_9).Labels
+                    .Where(_t_y_10 =>
+                    {
+                        return (new Func<bool>(() =>
+                        {
+                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Character>(_t_y_10, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
+                            {
+                                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                                // post: Type { Flag = Bool, CollectionDepth = 0 }
+                                return (@_t_other == @target);
+                            }
+                            else
+                            {
+                                // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                                // post: Type { Flag = Bool, CollectionDepth = 0 }
+                                return false;
+                            }
+                        }
+                        ))();
+                    })
+                ).Any());
+            })
+        ).Count() == 1L)));
+    }
+
+    protected override void Execute(GameRoom game, int id)
+    {
+        var option = options[id];
+        if (option is CharacterOption chOption)
+            ExecuteChoice(game, [option], [chOption.Character]);
+        else
+            ExecuteChoice(game, [option], []);
+    }
+
+    private void ExecuteChoice(GameRoom game, List<VoteOption> choices, List<Character> characters)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Label, CollectionDepth = 1 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        var @valid = (((@characters).Count() <= 2L));
+        foreach (var @char in @characters
+            .Where(@x =>
+            {
+                return @valid;
+            })
+        )
+        {
+            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Add(game, @char, new Label_EnchantedByFlutist(
+                flutist: @target
+            ));
+        }
+        ;
+    }
+
+    protected override void Execute(GameRoom game, IEnumerable<int> ids)
+    {
+        var options = ids
+            .Where(x => x >= 0)
+            .Select(x => this.options[x])
+            .Where(x => x.Users.Count > 0)
+            .ToList();
+        if (options.Count == 0)
+        {
+            // nobody voted
+            ExecuteEmpty(game);
+            return;
+        }
+        var characters = options
+            .Where(x => x is CharacterOption)
+            .Cast<CharacterOption>()
+            .Select(x => x.Character)
+            .ToList();
+        ExecuteChoice(game, options, characters);
+    }
+
+    private void ExecuteEmpty(GameRoom game)
+    {
+        // pre:  Type { Flag = Void, CollectionDepth = 0 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+    }
 
 }
 
@@ -6261,6 +6530,20 @@ public sealed class Voting_Witch_DeathPotion : Voting
 
 }
 
+public sealed class Option_OneForSmallGroups : VoteOption
+{
+    public Option_OneForSmallGroups() : base("OneForSmallGroups")
+    {
+    }
+}
+
+public sealed class Option_Official : VoteOption
+{
+    public Option_Official() : base("Official")
+    {
+    }
+}
+
 public sealed class Option_None : VoteOption
 {
     public Option_None() : base("None")
@@ -6948,6 +7231,17 @@ public static class Invariants
         }
         ;
     }
+}
+
+public static class Settings
+{
+    public static Werewolf.Theme.VoteOption @flutistTargets(GameRoom game)
+        => Werewolf.Theme.Tools.SettingString(game, "flutistTargets") switch
+        {
+            "OneForSmallGroups" => new Option_OneForSmallGroups(),
+            "Official" => new Option_Official(),
+            var x => throw new System.InvalidOperationException($"unknown option {x} of the setting flutistTargets"),
+        };
 }
 
 }

@@ -189,6 +189,16 @@ theme:
       name: Zuhälter bestimmt seinen Nachfolger
     ScapeGoatKill:
       name: Entscheidung wer kommen darf
+  setting:
+    flutistTargets:
+      description: |-
+        Wie viele Spieler die Domina jede Nacht unterwirft.
+        - **Hausregel:** einen pro Nacht, damit sie in kleinen Runden nicht zu schnell gewinnt.
+        - **Offizielle Regel:** zwei pro Nacht (ist nur noch einer übrig, nur dieser).
+      options:
+        OneForSmallGroups: "einer (Hausregel für kleine Runden)"
+        Official: "zwei (offizielle Regel)"
+      title: "Opfer der Domina pro Nacht"
   voting:
     GirlSpy:
       options:

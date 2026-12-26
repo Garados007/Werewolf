@@ -204,6 +204,16 @@ theme:
       name: Vererbung des Bürgermeisters
     ScapeGoatKill:
       name: Ein guter Witz
+  setting:
+    flutistTargets:
+      description: |-
+        Wie viele Gäste der Musiker jede Nacht verzaubert.
+        - **Hausregel:** einen pro Nacht, damit er in kleinen Runden nicht zu schnell gewinnt.
+        - **Offizielle Regel:** zwei pro Nacht (ist nur noch einer übrig, nur dieser).
+      options:
+        OneForSmallGroups: "einer (Hausregel für kleine Runden)"
+        Official: "zwei (offizielle Regel)"
+      title: "Opfer des Musikers pro Nacht"
   voting:
     GirlSpy:
       options:

@@ -209,6 +209,16 @@ theme:
       name: Vererbung des Spieß
     ScapeGoatKill:
       name: Auswahl der Stimmberechtigten
+  setting:
+    flutistTargets:
+      description: |-
+        Wie viele Soldaten der Spion jede Nacht anwirbt.
+        - **Hausregel:** einen pro Nacht, damit er in kleinen Runden nicht zu schnell gewinnt.
+        - **Offizielle Regel:** zwei pro Nacht (ist nur noch einer übrig, nur dieser).
+      options:
+        OneForSmallGroups: "einer (Hausregel für kleine Runden)"
+        Official: "zwei (offizielle Regel)"
+      title: "Anhänger des Spions pro Nacht"
   voting:
     GirlSpy:
       options:
