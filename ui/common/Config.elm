@@ -1,4 +1,4 @@
-module Config exposing (oauthAuthorizationEndpoint, oauthBaseServerUrl, oauthClientId, oauthEmailMap, oauthPictureMap, oauthTokenEndpoint, oauthUserInfoEndpoint, oauthUsernameDefaultMap, oauthUsernameMap, prontoHost, version)
+module Config exposing (oauthAuthorizationEndpoint, oauthBaseServerUrl, oauthClientId, oauthEmailMap, oauthPictureMap, oauthTokenEndpoint, oauthUserInfoEndpoint, oauthUsernameDefaultMap, oauthUsernameMap, prontoGame, prontoHost, version)
 
 import Url exposing (Url)
 
@@ -69,6 +69,14 @@ oauthClientId =
 prontoHost : String
 prontoHost =
     "https://pronto.2complex.de"
+
+
+{-| The game id of the servers and lobbies at pronto. The image build of a preview UI replaces it
+(`docker/game-ui.Dockerfile`, build argument `PRONTO_GAME`).
+-}
+prontoGame : String
+prontoGame =
+    "werewolf"
 
 
 version : String

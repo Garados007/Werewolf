@@ -513,7 +513,7 @@ initGame serverId lobbyId =
                                 info.info.games
                                     |> List.filterMap
                                         (\game ->
-                                            if game.name == "werewolf" then
+                                            if game.name == Config.prontoGame then
                                                 Just game.uri
 
                                             else

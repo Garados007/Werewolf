@@ -170,7 +170,7 @@ update msg model =
                 { model | loading = True }
                 (Pronto.getTargetHost
                     { host = Config.prontoHost }
-                    { game = "werewolf"
+                    { game = Config.prontoGame
                     , developer = model.dev
                     , fallback = True
                     }
