@@ -3,6 +3,7 @@
 /// When the villagers have lost their powers (the village killed the [character OldMan]), the Hunter
 /// dies without a shot. Nobody else sees the role.
 character Hunter {
+    faction Village;
     func view { character Unknown }
 }
 /// The last shot of a dying [character Hunter] ([voting HunterKill]); [label Killed] starts it while

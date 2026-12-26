@@ -133,6 +133,8 @@ public sealed class Mode_BasicWerewolf : GameMode
         yield return ("AngelWon", global::Theme.werewolf.BasicWerewolf.Win_AngelWon.Check);
     }
 
+    public override bool HasFactions => true;
+
     public override bool IsEnabled()
     {
         return Game is not null
@@ -1130,7 +1132,7 @@ public sealed class Scene_Werewolf : Scene
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return game.AllCharacters
-            .Where(_x => _x is Character_Werewolf)
+            .Where(_x => Werewolf.Theme.Tools.HasFaction(_x, Faction_Wolves.Instance))
             .Any()
         ;
     }
@@ -1140,7 +1142,7 @@ public sealed class Scene_Werewolf : Scene
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return game.EnabledCharacters
-            .Where(_x => _x is Character_Werewolf)
+            .Where(_x => Werewolf.Theme.Tools.HasFaction(_x, Faction_Wolves.Instance))
             .Any()
         ;
     }
@@ -1149,7 +1151,7 @@ public sealed class Scene_Werewolf : Scene
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @character is Character_Werewolf;
+        return (Werewolf.Theme.Tools.FactionOf(@character) == Faction_Wolves.Instance);
     }
 
     public override void Init(GameRoom game)
@@ -2415,7 +2417,7 @@ public sealed class Label_WerewolfSelectedTarget : Werewolf.Theme.Labels.ILabel,
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return (@ch is Character_Werewolf || @ch is Character_Witch);
+                return ((Werewolf.Theme.Tools.FactionOf(@ch) == Faction_Wolves.Instance) || @ch is Character_Witch);
             }
             else
             {
@@ -2524,6 +2526,7 @@ public sealed class Character_Amor : Character
 
     public Character_Amor(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2560,6 +2563,7 @@ public sealed class Character_Angel : Character
 
     public Character_Angel(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2596,6 +2600,7 @@ public sealed class Character_Flutist : Character
 
     public Character_Flutist(GameMode mode) : base(mode)
     {
+        Faction = Faction_Flutist.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2629,6 +2634,7 @@ public sealed class Character_Girl : Character
 
     public Character_Girl(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2662,6 +2668,7 @@ public sealed class Character_Healer : Character
 
     public Character_Healer(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2695,6 +2702,7 @@ public sealed class Character_Hunter : Character
 
     public Character_Hunter(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2728,6 +2736,7 @@ public sealed class Character_Idiot : Character
 
     public Character_Idiot(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2776,6 +2785,7 @@ public sealed class Character_OldMan : Character
 
     public Character_OldMan(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2812,6 +2822,7 @@ public sealed class Character_Oracle : Character
 
     public Character_Oracle(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2845,6 +2856,7 @@ public sealed class Character_PureSoul : Character
 
     public Character_PureSoul(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2878,6 +2890,7 @@ public sealed class Character_ScapeGoat : Character
 
     public Character_ScapeGoat(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -2911,6 +2924,7 @@ public sealed class Character_ThreeBrothers : Character
 
     public Character_ThreeBrothers(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -3009,6 +3023,7 @@ public sealed class Character_TwoSisters : Character
 
     public Character_TwoSisters(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -3138,6 +3153,7 @@ public sealed class Character_Villager : Character
 
     public Character_Villager(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -3171,6 +3187,7 @@ public sealed class Character_Werewolf : Character
 
     public Character_Werewolf(GameMode mode) : base(mode)
     {
+        Faction = Faction_Wolves.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -3179,7 +3196,7 @@ public sealed class Character_Werewolf : Character
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
         return (new Func<System.Type>(() =>
         {
-            if (@viewer is Character_Werewolf)
+            if ((Werewolf.Theme.Tools.FactionOf(@viewer) == Faction_Wolves.Instance))
             {
                 // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
                 // post: Type { Flag = CharacterType, CollectionDepth = 0 }
@@ -3219,6 +3236,7 @@ public sealed class Character_Witch : Character
 
     public Character_Witch(GameMode mode) : base(mode)
     {
+        Faction = Faction_Village.Instance;
     }
 
     public override Type ViewRole(GameRoom game, Character viewer)
@@ -3565,7 +3583,7 @@ public sealed class Voting_GirlSpy : Voting
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             var @wolves = (game.EnabledCharacters
-                .Where(_x => _x is Character_Werewolf)
+                .Where(_x => Werewolf.Theme.Tools.HasFaction(_x, Faction_Wolves.Instance))
             ).AsList();
             var @wolfCount = ((@wolves).Count());
             var @aliveCount = ((game.EnabledCharacters).Count());
@@ -5769,7 +5787,7 @@ public sealed class Voting_Werewolf_SelectTarget : Voting
         // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
         // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
         return game.EnabledCharacters
-            .Where(_x => _x is  not Character_Werewolf)
+            .Where(_x => !Werewolf.Theme.Tools.HasFaction(_x, Faction_Wolves.Instance))
             .Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x));
     }
 
@@ -5779,7 +5797,7 @@ public sealed class Voting_Werewolf_SelectTarget : Voting
             return this.viewer.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @viewer is Character_Werewolf;
+        return (Werewolf.Theme.Tools.FactionOf(@viewer) == Faction_Wolves.Instance);
     }
 
     protected override bool CanVoteBase(GameRoom game, Character voter)
@@ -5788,7 +5806,7 @@ public sealed class Voting_Werewolf_SelectTarget : Voting
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @voter is Character_Werewolf;
+        return (Werewolf.Theme.Tools.FactionOf(@voter) == Faction_Wolves.Instance);
     }
 
     private void Create(GameRoom game)
@@ -6279,36 +6297,14 @@ public static class Win_OnlyVillager
 
     private static bool CheckCondition(GameRoom game)
     {
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-        // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return (!(game.EnabledCharacters
-            .Where(_x => _x is  not Character_Amor)
-            .Where(_x => _x is  not Character_Angel)
-            .Where(_x => _x is  not Character_Girl)
-            .Where(_x => _x is  not Character_Healer)
-            .Where(_x => _x is  not Character_Hunter)
-            .Where(_x => _x is  not Character_Idiot)
-            .Where(_x => _x is  not Character_OldMan)
-            .Where(_x => _x is  not Character_Oracle)
-            .Where(_x => _x is  not Character_PureSoul)
-            .Where(_x => _x is  not Character_ScapeGoat)
-            .Where(_x => _x is  not Character_ThreeBrothers)
-            .Where(_x => _x is  not Character_TwoSisters)
-            .Where(_x => _x is  not Character_Villager)
-            .Where(_x => _x is  not Character_Witch)
-        ).Any() && game.EnabledCharacters
-            .Where(_x => !_x.Labels.Contains<Label_Killed>())
-            .Any()
-        );
+        var alive = game.EnabledCharacters.ToList();
+        return alive.Count > 0 && alive.All(x => x.Faction == Faction_Village.Instance);
     }
 
     private static IEnumerable<Character> GetWinner(GameRoom game)
     {
-        // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
-        // post: Type { Flag = Collection, Character, CollectionDepth = 1 }
-        return game.AllCharacters
-            .Where(_x => _x is Character_Amor or Character_Angel or Character_Girl or Character_Healer or Character_Hunter or Character_Idiot or Character_OldMan or Character_Oracle or Character_PureSoul or Character_ScapeGoat or Character_ThreeBrothers or Character_TwoSisters or Character_Villager or Character_Witch)
-        ;
+        var @winner = game.AllCharacters.Where(x => x.Faction == Faction_Village.Instance).ToList();
+        return @winner;
     }
 }
 
@@ -6327,23 +6323,14 @@ public static class Win_OnlyWolves
 
     private static bool CheckCondition(GameRoom game)
     {
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-        // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return (!(game.EnabledCharacters
-            .Where(_x => _x is  not Character_Werewolf)
-        ).Any() && game.EnabledCharacters
-            .Where(_x => !_x.Labels.Contains<Label_Killed>())
-            .Any()
-        );
+        var alive = game.EnabledCharacters.ToList();
+        return alive.Count > 0 && alive.All(x => x.Faction == Faction_Wolves.Instance);
     }
 
     private static IEnumerable<Character> GetWinner(GameRoom game)
     {
-        // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
-        // post: Type { Flag = Collection, Character, CollectionDepth = 1 }
-        return game.AllCharacters
-            .Where(_x => _x is Character_Werewolf)
-        ;
+        var @winner = game.AllCharacters.Where(x => x.Faction == Faction_Wolves.Instance).ToList();
+        return @winner;
     }
 }
 
@@ -6741,6 +6728,39 @@ public sealed class Sequence_MajorInheritance : Sequence
     }
 }
 
+public sealed class Faction_Village : Werewolf.Theme.Faction
+{
+    public static readonly Faction_Village Instance = new();
+
+    private Faction_Village()
+    {
+    }
+
+    public override string Name => "Village";
+}
+
+public sealed class Faction_Wolves : Werewolf.Theme.Faction
+{
+    public static readonly Faction_Wolves Instance = new();
+
+    private Faction_Wolves()
+    {
+    }
+
+    public override string Name => "Wolves";
+}
+
+public sealed class Faction_Flutist : Werewolf.Theme.Faction
+{
+    public static readonly Faction_Flutist Instance = new();
+
+    private Faction_Flutist()
+    {
+    }
+
+    public override string Name => "Flutist";
+}
+
 public static class Invariants
 {
     public static void Check(GameRoom game, Werewolf.Theme.InvariantReport report)
@@ -6749,6 +6769,9 @@ public static class Invariants
         report.Run("OneMajor", "invariants.w5logic:16", () => Invariant_OneMajor(game, report));
         report.Run("EnabledVoters", "invariants.w5logic:25", () => Invariant_EnabledVoters(game, report));
         report.Run("OwnRole", "invariants.w5logic:36", () => Invariant_OwnRole(game, report));
+        report.Run("KnownFaction", "invariants.w5logic:44", () => Invariant_KnownFaction(game, report));
+        report.Run("FactionOfRole", "invariants.w5logic:54", () => Invariant_FactionOfRole(game, report));
+        report.Run("FactionWinners", "invariants.w5logic:68", () => Invariant_FactionWinners(game, report));
     }
 
     private static void Invariant_SeenRoles(GameRoom game, Werewolf.Theme.InvariantReport _report)
@@ -6832,6 +6855,96 @@ public static class Invariants
                     new Werewolf.Theme.InvariantArgument("player", @player),
                     new Werewolf.Theme.InvariantArgument("seen", Werewolf.Theme.InvariantTools.SeenRole(game, @player, @player)),
                 ]);
+        }
+        ;
+    }
+
+    private static void Invariant_KnownFaction(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        foreach (var @player in game.AllCharacters)
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            _report.Assert(game, Werewolf.Theme.Tools.HasFaction(@player, Faction_Village.Instance, Faction_Wolves.Instance, Faction_Flutist.Instance), "KnownFaction", "invariants.w5logic:46", "a player is in a faction of the mode", () =>
+                [
+                    new Werewolf.Theme.InvariantArgument("player", @player),
+                ]);
+        }
+        ;
+    }
+
+    private static void Invariant_FactionOfRole(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        foreach (var @player in game.AllCharacters)
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            var @wolf = (((@player).GetType() == typeof(Character_Werewolf)));
+            var @flutist = (((@player).GetType() == typeof(Character_Flutist)));
+            var @faction = (Werewolf.Theme.Tools.FactionOf(@player));
+            _report.Assert(game, (((@wolf && (@faction == Faction_Wolves.Instance)) || (@flutist && (@faction == Faction_Flutist.Instance))) || ((!(@wolf) && !(@flutist)) && (@faction == Faction_Village.Instance))), "FactionOfRole", "invariants.w5logic:59", "a player is in the faction of their role", () =>
+                [
+                    new Werewolf.Theme.InvariantArgument("player", @player),
+                    new Werewolf.Theme.InvariantArgument("faction", @faction),
+                ]);
+        }
+        ;
+    }
+
+    private static void Invariant_FactionWinners(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        OneOf.OneOf<System.Type, OneOf.Types.None> @win = Werewolf.Theme.InvariantTools.Win(game) switch
+        {
+            "OnlyVillager" => typeof(Win_OnlyVillager),
+            "OnlyWolves" => typeof(Win_OnlyWolves),
+            "Empty" => typeof(Win_Empty),
+            "LoveWins" => typeof(Win_LoveWins),
+            "AngelWon" => typeof(Win_AngelWon),
+            "FlutistWin" => typeof(Win_FlutistWin),
+            _ => new OneOf.Types.None(),
+        };
+        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        if ((@win).TryPickT0(out var @w, out _))
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            if ((@w == typeof(Win_OnlyVillager)))
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                var @members = (game.AllCharacters
+                    .Where(_x => Werewolf.Theme.Tools.HasFaction(_x, Faction_Village.Instance))
+                ).AsList();
+                _report.Assert(game, (!(Werewolf.Theme.InvariantTools.Winners(game)
+                    .Where(_x => !Werewolf.Theme.Tools.HasFaction(_x, Faction_Village.Instance))
+                ).Any() && ((Werewolf.Theme.InvariantTools.Winners(game)).Count() == (@members).Count())), "FactionWinners", "invariants.w5logic:73", "the village wins with all villagers", () =>
+                    [
+                        new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
+                        new Werewolf.Theme.InvariantArgument("members", @members),
+                    ]);
+            }
+            ;
+            if ((@w == typeof(Win_OnlyWolves)))
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                var @members = (game.AllCharacters
+                    .Where(_x => Werewolf.Theme.Tools.HasFaction(_x, Faction_Wolves.Instance))
+                ).AsList();
+                _report.Assert(game, (!(Werewolf.Theme.InvariantTools.Winners(game)
+                    .Where(_x => !Werewolf.Theme.Tools.HasFaction(_x, Faction_Wolves.Instance))
+                ).Any() && ((Werewolf.Theme.InvariantTools.Winners(game)).Count() == (@members).Count())), "FactionWinners", "invariants.w5logic:78", "the wolves win with all wolves", () =>
+                    [
+                        new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
+                        new Werewolf.Theme.InvariantArgument("members", @members),
+                    ]);
+            }
+            ;
         }
         ;
     }

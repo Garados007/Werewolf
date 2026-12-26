@@ -2,6 +2,7 @@
 ///
 /// The role is played by exactly two players or none. The sisters see each other's role.
 character TwoSisters {
+    faction Village;
     /// The lobby only allows 0 or 2 sisters.
     func valid_usage { #group_valid_usage($count, $old, 2) }
     func view {

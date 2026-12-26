@@ -4,6 +4,7 @@
 /// their victim, also the Witch themselves. Nobody else sees the role, also not another Witch: several
 /// of them act independently.
 character Witch {
+    faction Village;
     /// Gives the Witch both potions ([label HasHealPotion], [label HasDeathPotion]).
     func create {
         add($this, label HasHealPotion);

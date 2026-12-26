@@ -2,6 +2,7 @@
 ///
 /// The role is played by exactly three players or none. The brothers see each other's role.
 character ThreeBrothers {
+    faction Village;
     /// The lobby only allows 0 or 3 brothers.
     func valid_usage { #group_valid_usage($count, $old, 3) }
     func view {

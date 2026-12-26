@@ -3,8 +3,9 @@
 /// The werewolves see each other's role and win when only werewolves are left alive
 /// ([win OnlyWolves]).
 character Werewolf {
+    faction Wolves;
     func view {
-        if $viewer == character Werewolf {
+        if faction_of($viewer) == faction Wolves {
             character Werewolf
         } else {
             character Unknown

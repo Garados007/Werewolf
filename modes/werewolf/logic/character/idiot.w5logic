@@ -3,6 +3,7 @@
 /// The revealed Idiot loses their vote and can't become the major. This only works while no
 /// [character OldMan] was killed; if the village kills the old man, a revealed Idiot dies too.
 character Idiot {
+    faction Village;
     /// The role is hidden until the village reveals the Idiot; then everybody sees it.
     func view {
         if has($this, label IdiotShowToVillage) {

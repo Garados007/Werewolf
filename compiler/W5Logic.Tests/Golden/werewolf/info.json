@@ -219,7 +219,36 @@
     "OnlyVillager",
     "OnlyWolves"
   ],
-  "Factions": {},
+  "Factions": {
+    "Flutist": {
+      "Characters": [
+        "Flutist"
+      ]
+    },
+    "Village": {
+      "Characters": [
+        "Amor",
+        "Angel",
+        "Girl",
+        "Healer",
+        "Hunter",
+        "Idiot",
+        "OldMan",
+        "Oracle",
+        "PureSoul",
+        "ScapeGoat",
+        "ThreeBrothers",
+        "TwoSisters",
+        "Villager",
+        "Witch"
+      ]
+    },
+    "Wolves": {
+      "Characters": [
+        "Werewolf"
+      ]
+    }
+  },
   "RealModes": {
     "BasicWerewolf": {
       "PlayerNotification": [
@@ -439,7 +468,36 @@
         "OnlyVillager",
         "OnlyWolves"
       ],
-      "Factions": {}
+      "Factions": {
+        "Flutist": {
+          "Characters": [
+            "Flutist"
+          ]
+        },
+        "Village": {
+          "Characters": [
+            "Amor",
+            "Angel",
+            "Girl",
+            "Healer",
+            "Hunter",
+            "Idiot",
+            "OldMan",
+            "Oracle",
+            "PureSoul",
+            "ScapeGoat",
+            "ThreeBrothers",
+            "TwoSisters",
+            "Villager",
+            "Witch"
+          ]
+        },
+        "Wolves": {
+          "Characters": [
+            "Werewolf"
+          ]
+        }
+      }
     }
   }
 }

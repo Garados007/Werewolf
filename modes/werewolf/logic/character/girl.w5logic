@@ -3,6 +3,7 @@
 /// Spying reveals werewolves to the Girl by chance, but a werewolf may also see the Girl. Nobody else
 /// sees the role.
 character Girl {
+    faction Village;
     func view { character Unknown }
 }
 /// One voting per living [character Girl] during the werewolves' vote: spy ([option Spy]) or not.
@@ -45,7 +46,7 @@ voting GirlSpy {
             // revealed to `number of wolves / number of player` wolves.
             //
             // Its up to the player to decide what to do...
-            let $wolves = @character | has_character(character Werewolf);
+            let $wolves = @character | has_faction(faction Wolves);
             let $wolfCount = length($wolves);
             let $aliveCount = length(@character);
             for let $wolf = $wolves {

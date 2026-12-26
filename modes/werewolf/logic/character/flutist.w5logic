@@ -3,6 +3,7 @@
 /// The Flutist wins alone ([win FlutistWin]) when every other living player is enchanted by them.
 /// Nobody else sees the role.
 character Flutist {
+    faction Flutist;
     func view { character Unknown }
 }
 /// Marks a player enchanted by a [character Flutist].

@@ -3,6 +3,7 @@
 /// While the villagers have their powers, the dying scapegoat then chooses who may vote on the next
 /// day ([voting ScapeGoat]). Nobody else sees the role.
 character ScapeGoat {
+    faction Village;
     func view { character Unknown }
 }
 /// Marks a [character ScapeGoat] who dies for a tied daily vote: their death starts

@@ -1,5 +1,6 @@
 /// A plain villager without a special power. Nobody else sees the role.
 character Villager {
+    faction Village;
     func view {
         character Unknown
     }

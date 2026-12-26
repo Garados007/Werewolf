@@ -2,6 +2,7 @@
 ///
 /// Nobody else sees the role, also not another Oracle: several of them act independently.
 character Oracle {
+    faction Village;
     // Nobody else sees the role of an oracle, also not another oracle: several oracles act
     // independently. The engine shows the true role to the oracle themselves, at the game end and
     // to dead players as the room options allow.
