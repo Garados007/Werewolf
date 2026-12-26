@@ -1,7 +1,31 @@
-/// True until the village kills the [character OldMan]: then the villagers lose their special
-/// powers.
+/// True until the death of the [character OldMan] ends the special powers of the villagers
+/// ([label VillagerPowersLost]): the village kills him, or with the setting
+/// `oldManPowerLossByHunterOrWitch` the [character Hunter] or the [character Witch].
 template func villager_powers_active() {
-    empty(@all_character | has_character(character OldMan) | has(label OldManKilledByVillage))
+    empty(@all_character | has_character(character OldMan) | has(label VillagerPowersLost))
+}
+
+/// The villagers lose their powers for the rest of the game when `$victim` is the
+/// [character OldMan] ([label VillagerPowersLost]). Call it before the victim gets [label Killed]:
+/// a revealed Idiot dies with him. Every protection of a [character Healer] ends, because the
+/// Healer can't renew it.
+/// @param $victim a player who dies now
+template func old_man_power_loss($victim) {
+    if $victim == character OldMan {
+        add($victim, label VillagerPowersLost);
+        for let $char = @all_character {
+            remove($char, label ProtectedByHealer);
+        }
+    }
+}
+
+/// With the setting `oldManPowerLossByHunterOrWitch`: the same as `old_man_power_loss`
+/// for a player the [character Hunter] shoots or the [character Witch] poisons.
+/// @param $victim a player who dies now
+template func old_man_power_loss_by_hunter_or_witch($victim) {
+    if setting(oldManPowerLossByHunterOrWitch) {
+        #old_man_power_loss($victim);
+    }
 }
 
 /// Whether players with the same role act together (the setting `sameRole`).

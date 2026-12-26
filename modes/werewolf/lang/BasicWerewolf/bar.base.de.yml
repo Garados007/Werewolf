@@ -205,6 +205,12 @@ theme:
     ScapeGoatKill:
       name: Ein guter Witz
   setting:
+    oldManPowerLossByHunterOrWitch:
+      description: |-
+        Stirbt der trinkfeste Mann durch das Dorf, verlieren alle Dorfbewohner ihre Fähigkeiten.
+        - **An:** das passiert auch, wenn der Jäger ihn erschießt oder der Drogendieler ihn vergiftet (französische und englische Regeln); ein aufgedeckter Besoffene stirbt dann ebenfalls.
+        - **Aus:** nur die Abstimmung des Dorfes zählt (deutsche Regeln).
+      title: "Fähigkeiten enden auch durch Jäger und Drogendieler"
     sameRole:
       description: |-
         Was passiert, wenn mehrere Spieler dieselbe Rolle haben (Kellner, Wirt, Bierleiche, Drogendieler).

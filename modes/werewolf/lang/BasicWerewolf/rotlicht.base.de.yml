@@ -190,6 +190,12 @@ theme:
     ScapeGoatKill:
       name: Entscheidung wer kommen darf
   setting:
+    oldManPowerLossByHunterOrWitch:
+      description: |-
+        Stirbt der Alte Sack durch das Dorf, verlieren alle Dorfbewohner ihre Fähigkeiten.
+        - **An:** das passiert auch, wenn die Polizei ihn erschießt oder der verrückte Apotheker ihn vergiftet (französische und englische Regeln); ein aufgedecktes Inzuchtskind stirbt dann ebenfalls.
+        - **Aus:** nur die Abstimmung des Dorfes zählt (deutsche Regeln).
+      title: "Fähigkeiten enden auch durch Polizei und Apotheker"
     sameRole:
       description: |-
         Was passiert, wenn mehrere Spieler dieselbe Rolle haben (Tinder, Kondomverteiler, Stalker, verrückter Apotheker).

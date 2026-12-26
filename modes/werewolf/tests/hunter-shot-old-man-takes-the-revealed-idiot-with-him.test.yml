@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With oldManPowerLossByHunterOrWitch the hanged hunter who shoots the old man also kills the revealed idiot
+mode: BasicWerewolf
+setup:
+  settings: { oldManPowerLossByHunterOrWitch: true }
+  players:
+    - { name: anna, role: Villager }
+    - { name: hank, role: Hunter }
+    - { name: ida, role: Idiot }
+    - { name: otto, role: OldMan }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { otto: [OldManAdditionalLive] }
+      votings: { Werewolf_SelectTarget: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed }
+  # the village votes out the idiot: he is revealed and survives
+  - do: { vote: DailyVoting, by: [anna, hank, ida, otto, wolf], target: ida }
+    expect:
+      scene: Werewolf
+      labels: { ida: [IdiotShowToVillage] }
+      seen: { anna: { ida: Idiot }, hank: { ida: Idiot }, otto: { ida: Idiot }, wolf: { ida: Idiot } }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      notifications: { KilledAtNight: [] }
+      votings: { Werewolf_SelectTarget: closed }
+  - do: { vote: DailyVoting, by: [anna, hank, otto, wolf], target: hank }
+    expect:
+      phase: Afternoon
+      scene: DayKills
+      labels: { hank: [Killed] }
+      notifications: { KilledByVillage: [hank] }
+      votings: { DailyVoting: closed }
+  # the kill sequence lets the dying hunter shoot first
+  - do: continue
+    expect:
+      votings: { HunterKill: { voters: [hank], options: [anna, ida, otto, wolf] } }
+  # the hunter shoots the old man: the powers end and the revealed idiot dies with him
+  - do: { vote: HunterKill, by: hank, target: otto }
+    expect:
+      phase: Night
+      scene: Werewolf
+      alive: { hank: false, ida: false, otto: false }
+      labels: { ida: [IdiotShowToVillage, Killed], otto: [Killed, OldManAdditionalLive, VillagerPowersLost] }
+      notifications: { HunterKill: [hank], OldManAndIdiotKilled: [ida] }
+      votings: { HunterKill: closed, Werewolf_SelectTarget: open }

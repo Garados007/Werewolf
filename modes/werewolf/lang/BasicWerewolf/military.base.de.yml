@@ -210,6 +210,12 @@ theme:
     ScapeGoatKill:
       name: Auswahl der Stimmberechtigten
   setting:
+    oldManPowerLossByHunterOrWitch:
+      description: |-
+        Stirbt der Veteran durch das Dorf, verlieren alle Dorfbewohner ihre Fähigkeiten.
+        - **An:** das passiert auch, wenn der Scharfschütze ihn erschießt oder der Oberfeldarzt ihn vergiftet (französische und englische Regeln); ein aufgedeckter Trottel vom Dienst stirbt dann ebenfalls.
+        - **Aus:** nur die Abstimmung des Dorfes zählt (deutsche Regeln).
+      title: "Fähigkeiten enden auch durch Scharfschütze und Oberfeldarzt"
     sameRole:
       description: |-
         Was passiert, wenn mehrere Spieler dieselbe Rolle haben (Essensausgabe, Sanitäter, Aufklärer, Oberfeldarzt).

@@ -1,7 +1,8 @@
 /// A villager who survives the first attack of the werewolves ([label OldManAdditionalLive]).
 ///
 /// If the village kills the old man, all villagers lose their special powers for the rest of the
-/// game ([label OldManKilledByVillage]). Nobody else sees the role.
+/// game ([label VillagerPowersLost]); with the setting `oldManPowerLossByHunterOrWitch` also when the
+/// [character Hunter] shoots him or the [character Witch] poisons him. Nobody else sees the role.
 character OldMan {
     faction Village;
     func view { character Unknown }
@@ -16,12 +17,14 @@ character OldMan {
 label OldManAdditionalLive {
     target { character }
 }
-/// Marks an [character OldMan] whom the village killed: from then on the villagers have no powers.
+/// Marks an [character OldMan] whose death ended the powers of the villagers: the village killed
+/// him, or with the setting `oldManPowerLossByHunterOrWitch` the [character Hunter] or the
+/// [character Witch].
 ///
 /// Amor, Healer, Oracle, Witch, Girl, sisters and brothers no longer act, the [character Hunter] dies
 /// without a shot, the [character ScapeGoat] can't choose the voters, and a revealed
 /// [character Idiot] dies too.
-label OldManKilledByVillage {
+label VillagerPowersLost {
     target { character }
     func view { true }
 }

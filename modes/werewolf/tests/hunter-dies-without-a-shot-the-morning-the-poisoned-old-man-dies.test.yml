@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With oldManPowerLossByHunterOrWitch a hunter who dies the same morning as the poisoned old man doesn't shoot
+mode: BasicWerewolf
+setup:
+  settings: { oldManPowerLossByHunterOrWitch: true }
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: hank, role: Hunter }
+    - { name: otto, role: OldMan }
+    - { name: wanda, role: Witch }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { otto: [OldManAdditionalLive], wanda: [HasDeathPotion, HasHealPotion] }
+      votings: { Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: hank }
+    expect:
+      scene: Witch
+      labels: { hank: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, Witch_HealPotion: open, Witch_DeathPotion: open }
+  - do: { vote: Witch_HealPotion, by: wanda, target: None }
+    expect:
+      votings: { Witch_HealPotion: closed }
+  # the old man's death ends the powers before the hunter dies: no shot
+  - do: { vote: Witch_DeathPotion, by: wanda, target: otto }
+    expect:
+      phase: Day
+      scene: Major
+      alive: { hank: false, otto: false }
+      labels: { hank: [Killed], otto: [Killed, OldManAdditionalLive, VillagerPowersLost], wanda: [HasHealPotion] }
+      notifications: { KilledAtNight: [hank, otto] }
+      votings: { Witch_DeathPotion: closed, MajorSelection: open }

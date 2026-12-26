@@ -32,9 +32,9 @@ theme:
     LovedOne: (verliebt)
     Major: (Bürgermeister)
     OldManAdditionalLive: (Erfahrung des alten Mannes)
-    OldManKilledByVillage: (durch Dorf getötet)
     ProtectedByHealer: (geschützt)
     ScapeGoatWasKilledByVillage: (durch Dorf getötet)
+    VillagerPowersLost: (Dorf ohne Fähigkeiten)
     WerewolfSelectedTarget: (Werwolfopfer)
     WitchSelectedTarget: (Opfer der Hexe)
   names:
@@ -234,6 +234,12 @@ theme:
       step:
         vote: Das Testament wird vorgelesen
   setting:
+    oldManPowerLossByHunterOrWitch:
+      description: |-
+        Stirbt der Alte Mann durch das Dorf, verlieren alle Dorfbewohner ihre Fähigkeiten.
+        - **An:** das passiert auch, wenn der Jäger ihn erschießt oder die Hexe ihn vergiftet (französische und englische Regeln); ein aufgedeckter Dorfdepp stirbt dann ebenfalls.
+        - **Aus:** nur die Abstimmung des Dorfes zählt (deutsche Regeln).
+      title: "Fähigkeiten enden auch durch Jäger und Hexe"
     sameRole:
       description: |-
         Was passiert, wenn mehrere Spieler dieselbe Rolle haben (Amor, Heiler, Seherin, Hexe).

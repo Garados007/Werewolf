@@ -107,8 +107,8 @@ public class HiddenLabelTest
         var flutist = room.GetCharacter<Character_Flutist>(0);
 
         // public: everyone knows that the village killed the old man
-        _ = oldMan.Labels.Add(new Label_OldManKilledByVillage());
-        Contains("OldManKilledByVillage", Tags(room, guest, oldMan));
+        _ = oldMan.Labels.Add(new Label_VillagerPowersLost());
+        Contains("VillagerPowersLost", Tags(room, guest, oldMan));
 
         // secret: the guest sees none of them
         _ = oldMan.Labels.Add(new Label_OldManAdditionalLive());

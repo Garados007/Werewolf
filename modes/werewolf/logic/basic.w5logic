@@ -32,6 +32,11 @@ mode BasicWerewolf {
     /// one night room, and Amors, Healers and Oracles decide once for the group. Every Witch keeps her
     /// own potions; the [character Flutist] always acts alone.
     with option{Independent, Together} sameRole = option Independent;
+
+    /// Whether the villagers also lose their powers when the [character Hunter] shoots the
+    /// [character OldMan] or the [character Witch] poisons him, not only when the village votes
+    /// him out (German rules: only the village vote).
+    with bool oldManPowerLossByHunterOrWitch = false;
 }
 
 /// The Flutist enchants one player each night ([voting FlutistSelection]), a house rule for small

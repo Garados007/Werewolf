@@ -71,13 +71,13 @@
     "OldManAdditionalLive": {
       "Target": "Character"
     },
-    "OldManKilledByVillage": {
-      "Target": "Character"
-    },
     "ProtectedByHealer": {
       "Target": "Character"
     },
     "ScapeGoatWasKilledByVillage": {
+      "Target": "Character"
+    },
+    "VillagerPowersLost": {
       "Target": "Character"
     },
     "WerewolfSelectedTarget": {
@@ -327,13 +327,13 @@
         "OldManAdditionalLive": {
           "Target": "Character"
         },
-        "OldManKilledByVillage": {
-          "Target": "Character"
-        },
         "ProtectedByHealer": {
           "Target": "Character"
         },
         "ScapeGoatWasKilledByVillage": {
+          "Target": "Character"
+        },
+        "VillagerPowersLost": {
           "Target": "Character"
         },
         "WerewolfSelectedTarget": {
@@ -536,6 +536,15 @@
             "Independent",
             "Together"
           ]
+        },
+        {
+          "Name": "oldManPowerLossByHunterOrWitch",
+          "Type": "bool",
+          "Default": false,
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": []
         }
       ]
     }
