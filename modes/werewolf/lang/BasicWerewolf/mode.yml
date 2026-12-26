@@ -9,6 +9,11 @@ themes:
   default:
     title:
       de: Standard-Theme
+    # the color of each faction on the end screen and in the role editor, in this order
+    faction_colors:
+      Village: "#3d8b37"
+      Wolves: "#b3261e"
+      Flutist: "#7b4fb5"
   rotlicht:
     # enabled: false
     default: default

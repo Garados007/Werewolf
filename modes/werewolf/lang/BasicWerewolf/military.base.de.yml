@@ -45,6 +45,15 @@ theme:
     healer: Sanitäter
     oracle: Aufklärer
     witch: Oberfeldarzt
+  faction:
+    Flutist: Spion
+    Village: Truppe
+    Wolves: Saboteure
+  win:
+    AngelWon: Der traumatisierte Kamerad ist früh gestorben und gewinnt allein.
+    FlutistWin: Der Spion hat alle Überlebenden angeworben und gewinnt.
+    OnlyVillager: Die Truppe hat alle Saboteure enttarnt.
+    OnlyWolves: Die Saboteure haben die Truppe zerschlagen.
   character:
     Amor:
       info: >-

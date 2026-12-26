@@ -86,6 +86,11 @@ internal sealed class LanguageCheckIfEverythingFromThemesAreDefined : IValidator
                     CheckNodes(node, modeInfo.Scenes, ["theme", "scene"]);
                     if (modeInfo.Chats.Count > 0)
                         CheckNodes(node, modeInfo.Chats, ["theme", "chat"]);
+                    // the end screen shows the win that ended the game and the factions
+                    if (modeInfo.Wins.Count > 0)
+                        CheckNodes(node, modeInfo.Wins, ["theme", "win"]);
+                    if (modeInfo.Factions.Count > 0)
+                        CheckNodes(node, modeInfo.Factions.Keys, ["theme", "faction"]);
                     CheckNodes(node, modeInfo.Phases, ["theme", "phase"]);
                     CheckNodes(
                         node,

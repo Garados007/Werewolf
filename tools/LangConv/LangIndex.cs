@@ -57,6 +57,12 @@ public class LangMode
     public Dictionary<string, string> Title { get; set; } = [];
 
     public Dictionary<string, LangTheme> Themes { get; set; } = [];
+
+    /// <summary>
+    /// The factions of the mode, each with the characters whose default faction it is (the role
+    /// editor groups them). Taken from the info JSON of the logic, not from <c>mode.yml</c>.
+    /// </summary>
+    public Dictionary<string, List<string>> Factions { get; set; } = [];
 }
 
 public class LangTheme
@@ -68,4 +74,10 @@ public class LangTheme
     public bool Enabled { get; set; } = true;
 
     public List<string> IgnoreCharacter { get; set; } = [];
+
+    /// <summary>
+    /// The color of each faction (a CSS color <c>#rrggbb</c>), in the order the UI lists the
+    /// factions. A theme with a <c>default</c> theme takes the colors it leaves out from there.
+    /// </summary>
+    public Dictionary<string, string> FactionColors { get; set; } = [];
 }

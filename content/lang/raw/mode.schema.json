@@ -35,6 +35,17 @@
                             "type": "boolean",
                             "default": true
                         },
+                        "faction_colors": {
+                            "description": "Faction -> CSS color (#rrggbb) for the end screen and the role editor, in the order the factions are listed. A theme with a default theme takes the missing colors from there.",
+                            "type": "object",
+                            "patternProperties": {
+                                "^[a-zA-Z0-9_]+$": {
+                                    "type": "string",
+                                    "pattern": "^#[0-9a-fA-F]{6}$"
+                                }
+                            },
+                            "additionalProperties": false
+                        },
                         "ignore_character": {
                             "type": "array",
                             "items": {

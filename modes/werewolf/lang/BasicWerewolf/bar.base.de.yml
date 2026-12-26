@@ -39,6 +39,15 @@ theme:
     healer: Wirt
     oracle: Bierleiche
     witch: Drogendieler
+  faction:
+    Flutist: Musiker
+    Village: Kneipenbesucher
+    Wolves: Bierpanscher
+  win:
+    AngelWon: Bruder Thomas ist früh gestorben und gewinnt allein.
+    FlutistWin: Der Musiker hat alle Überlebenden in seinen Bann gezogen und gewinnt.
+    OnlyVillager: Die Kneipenbesucher haben alle Bierpanscher erwischt.
+    OnlyWolves: Die Bierpanscher haben die Kneipe übernommen.
   character:
     Amor:
       info: >-
