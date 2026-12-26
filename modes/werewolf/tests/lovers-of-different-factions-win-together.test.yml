@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A villager and a werewolf in love are the last two players and win together
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: amor, role: Amor }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Amor
+      labels: { amor: [AmorVoteRight] }
+      votings: { AmorSelection: open }
+  - do: { vote: AmorSelection, by: amor, target: anna }
+  - do: { vote: AmorSelection, by: amor, target: wolf }
+  - do: { finish: AmorSelection }
+    expect:
+      scene: Werewolf
+      labels: { amor: [], anna: [LovedCrush, LovedOne], wolf: [LovedCrush, LovedOne] }
+      votings: { AmorSelection: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: ben }
+    expect:
+      scene: Major
+      alive: { ben: false }
+      labels: { ben: [Killed] }
+      notifications: { KilledAtNight: [ben] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  - do: { vote: DailyVoting, by: [anna, wolf], target: amor }
+  # amor doesn't vote; the voting ends with its timeout
+  - do: continue
+    expect:
+      phase: none
+      scene: none
+      alive: { amor: false }
+      labels: { amor: [Killed] }
+      notifications: { KilledByVillage: [amor] }
+      votings: { DailyVoting: closed }
+      # no faction is alone: the lovers win, and only they
+      faction: { anna: Village, wolf: Wolves }
+      winner: [anna, wolf]
+      win: LoveWins

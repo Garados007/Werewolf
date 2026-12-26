@@ -205,7 +205,7 @@ public class ScenarioRunnerTest
     [TestMethod]
     public async Task ContinueUntilAfterTheGameEndFails()
     {
-        var message = await RunDuelFailing(DuelEnd + "      winner: [wolf]\n  - do: { continue-until: { scene: Witch } }\n");
+        var message = await RunDuelFailing(DuelEnd + "      winner: [wolf]\n      win: OnlyWolves\n  - do: { continue-until: { scene: Witch } }\n");
         StringAssert.Contains(message, "step 3 (continue until scene Witch) failed");
         StringAssert.Contains(message, "the game ended before reaching it");
     }
@@ -222,6 +222,15 @@ public class ScenarioRunnerTest
     {
         var message = await RunDuelFailing(DuelEnd);
         StringAssert.Contains(message, "unexpected change: winner: (none) -> wolf");
+        StringAssert.Contains(message, "unexpected change: win: (none) -> OnlyWolves");
+    }
+
+    [TestMethod]
+    public async Task TheWinAndTheFactionsAreChecked()
+    {
+        var message = await RunDuelFailing(DuelEnd + "      winner: [wolf]\n      win: OnlyVillager\n      faction: { anna: Wolves }\n");
+        StringAssert.Contains(message, "expected win = OnlyVillager, actual OnlyWolves");
+        StringAssert.Contains(message, "expected faction.anna = Wolves, actual Village");
     }
 
     [TestMethod]
@@ -285,7 +294,7 @@ public class ScenarioRunnerTest
     }
 
     [TestMethod]
-    public void NamesInSeenWinnerAndNotificationsAreChecked()
+    public void NamesInSeenWinnerNotificationsFactionsAndWinsAreChecked()
     {
         var scenario = Parse("""
               - do: start
@@ -293,15 +302,20 @@ public class ScenarioRunnerTest
                   seen: { anna: { bob: Wolf } }
                   winner: [carl]
                   notifications: { KilledAtDawn: [anna] }
+                  faction: { anna: Wolfs, bob: Village }
+                  win: OnlyWolfs
             """);
         using var info = JsonDocument.Parse("""
             { "Modes": ["BasicWerewolf"], "Characters": ["Villager", "Werewolf"],
-              "PlayerNotification": ["KilledAtNight"], "Options": ["None"] }
+              "PlayerNotification": ["KilledAtNight"], "Options": ["None"],
+              "Factions": { "Village": { "Characters": ["Villager"] } }, "Wins": ["OnlyVillager"] }
             """);
         var problems = string.Join("\n", ScenarioNames.Validate(scenario, info.RootElement));
         StringAssert.Contains(problems, "unknown player 'bob'");
         StringAssert.Contains(problems, "unknown role 'Wolf'");
         StringAssert.Contains(problems, "unknown player 'carl'");
         StringAssert.Contains(problems, "unknown notification 'KilledAtDawn'");
+        StringAssert.Contains(problems, "unknown faction 'Wolfs'");
+        StringAssert.Contains(problems, "unknown win 'OnlyWolfs'");
     }
 }

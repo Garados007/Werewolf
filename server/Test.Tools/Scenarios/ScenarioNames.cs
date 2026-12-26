@@ -7,7 +7,7 @@ namespace Test.Tools.Scenarios;
 
 /// <summary>
 /// Checks every name in a scenario (modes, roles, votings, scenes, phases, labels,
-/// notifications) against the info JSON that the build of the mode group writes
+/// notifications, factions, wins) against the info JSON that the build of the mode group writes
 /// (<c>modes/&lt;group&gt;/obj/w5logic/&lt;group&gt;.json</c>). A typo is reported before the
 /// game runs, with the line and the known names.
 /// </summary>
@@ -32,6 +32,9 @@ public static class ScenarioNames
         var labels = Names("Labels");
         var notifications = Names("PlayerNotification");
         var options = Names("Options");
+        var factions = Names("Factions");
+        // the engine's own win can end a game of a group without factions
+        var wins = Names("Wins").Append(Werewolf.Theme.WinCondition.OnlyOneFactionId).ToHashSet();
         var players = scenario.Setup.Players.Select(x => x.Name).ToHashSet();
 
         void Check(int line, string what, string name, HashSet<string> known)
@@ -84,6 +87,9 @@ public static class ScenarioNames
                     case "scene" when expect.Value is not null:
                         Check(expect.Line, "scene", expect.Value, scenes);
                         break;
+                    case "win" when expect.Value is not null:
+                        Check(expect.Line, "win", expect.Value, wins);
+                        break;
                     case "votings":
                         Check(expect.Line, "voting", parts[1], votings);
                         if (parts.Length == 3 && expect.Value is not null)
@@ -93,7 +99,7 @@ public static class ScenarioNames
                                     Check(expect.Line, "player", name, players);
                             }
                         break;
-                    case "alive" or "role" or "labels":
+                    case "alive" or "role" or "faction" or "labels":
                         Check(expect.Line, "player", parts[1], players);
                         break;
                     case "seen":
@@ -106,6 +112,8 @@ public static class ScenarioNames
                 }
                 if (parts[0] is "role" or "seen" && expect.Value is not null)
                     Check(expect.Line, "role", expect.Value, characters);
+                if (parts[0] == "faction" && expect.Value is not null)
+                    Check(expect.Line, "faction", expect.Value, factions);
                 if (parts[0] == "labels" && expect.Value is not null)
                     foreach (var label in expect.Value.Split(", "))
                         Check(expect.Line, "label", label, labels);

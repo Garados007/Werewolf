@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A living flutist blocks the village win; the flutist wins once every other living player is enchanted
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: flute, role: Flutist }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      faction: { anna: Village, ben: Village, flute: Flutist, wolf: Wolves }
+      votings: { Werewolf_SelectTarget: open }
+  # the werewolf doesn't choose a victim
+  - do: skip
+    expect:
+      scene: Flutist
+      votings: { Werewolf_SelectTarget: closed, FlutistSelection: { voters: [flute], options: [anna, ben, wolf] } }
+  - do: { vote: FlutistSelection, by: flute, target: anna }
+    expect:
+      phase: Day
+      scene: Major
+      labels: { anna: [EnchantedByFlutist] }
+      notifications: { KilledAtNight: [] }
+      votings: { FlutistSelection: closed, MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  - do: { vote: DailyVoting, by: [anna, ben, flute], target: wolf }
+  # only villagers and the flutist are alive: the flutist blocks the village win
+  - do: { continue-until: { voting: FlutistSelection } }
+    expect:
+      phase: Night
+      scene: Flutist
+      alive: { wolf: false }
+      labels: { wolf: [Killed] }
+      notifications: { KilledByVillage: [wolf] }
+      votings: { DailyVoting: closed, FlutistSelection: { voters: [flute], options: [ben] } }
+      winner: none
+      win: none
+  # the last living player outside the flutist is enchanted: the game ends right away
+  - do: { vote: FlutistSelection, by: flute, target: ben }
+    expect:
+      phase: none
+      scene: none
+      labels: { ben: [EnchantedByFlutist] }
+      votings: { FlutistSelection: closed }
+      winner: [flute]
+      win: FlutistWin

@@ -20,3 +20,4 @@ steps:
       notifications: { KilledAtNight: [anna] }
       votings: { Werewolf_SelectTarget: closed }
       winner: [wolf]
+      win: OnlyWolves

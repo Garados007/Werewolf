@@ -1,0 +1,32 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The wolf kills the hunter, the hunter shoots the wolf; nobody is left and nobody wins
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: hank, role: Hunter }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      faction: { hank: Village, wolf: Wolves }
+      votings: { Werewolf_SelectTarget: { voters: [wolf], options: [hank] } }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: hank }
+    expect:
+      scene: NightKills
+      labels: { hank: [Killed] }
+      notifications: { KilledAtNight: [hank] }
+      votings: { Werewolf_SelectTarget: closed }
+  - do: continue
+    expect:
+      votings: { HunterKill: { voters: [hank], options: [wolf] } }
+  - do: { vote: HunterKill, by: hank, target: wolf }
+    expect:
+      phase: none
+      scene: none
+      alive: { hank: false, wolf: false }
+      labels: { wolf: [Killed] }
+      notifications: { HunterKill: [hank] }
+      votings: { HunterKill: closed }
+      winner: []
+      win: Empty
