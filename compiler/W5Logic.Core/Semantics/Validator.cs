@@ -256,7 +256,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                     preconditions are met to start a game. This function is called everytime when
                     someone changes the current number of characters for this type. There is no
                     `$game` instance for this function and every method that rely on this cannot be
-                    used.
+                    used; `setting(name)` reads the settings the lobby chose.
 
                     Returning a value differnet to `$count` is considered as an user error, will be
                     reported and the number will be changed to the returned one. `$old` will contain
@@ -782,6 +782,154 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 else if (symbol.IsAbstract)
                     data.Diagnostics.Error(DiagnosticCodes.UnknownReference, win, $"Win {win.Text} is abstract and can't be part of a mode");
             }
+            CheckSettings(mode);
+        }
+    }
+
+    /// <summary>
+    /// The settings a mode declares (type, restriction, default) and the defaults it changes,
+    /// which must fit the inherited setting.
+    /// </summary>
+    private void CheckSettings(ModeSymbol mode)
+    {
+        // with errors in the inheritance the mode has no resolved form
+        var effective = (mode.IsResolved ? mode.Resolved : mode).ResolveSettings(data.Diagnostics);
+        foreach (var setting in mode.Settings)
+        {
+            if (!setting.IsOverride)
+            {
+                CheckDeclaration(setting);
+                continue;
+            }
+            var declaration = effective.FirstOrDefault(x => x.Name == setting.Name.Text)?.Declaration;
+            if (declaration is null)
+                continue;
+            if (declaration.Kind == SettingKind.Character)
+                data.Diagnostics.Error(DiagnosticCodes.Setting, setting.Name, $"The character setting `{setting.Name.Text}` has no default: the lobby chooses a player.");
+            else if (setting.Default is null)
+                data.Diagnostics.Error(DiagnosticCodes.Setting, setting.Name, $"`with {setting.Name.Text}` without a type changes the default: write `with {setting.Name.Text} = value;`.");
+            else CheckValue(declaration, setting.Default);
+        }
+    }
+
+    private void CheckDeclaration(SettingSymbol setting)
+    {
+        var name = setting.Name.Text;
+        var restriction = setting.Restriction;
+        void RestrictionError(string message)
+            => data.Diagnostics.Error(DiagnosticCodes.Setting, setting.RestrictionLocation, message);
+        switch (setting.Kind)
+        {
+            case SettingKind.Bool or SettingKind.Character when restriction is not null:
+                RestrictionError($"A `{setting.KindName!.Text}` setting has no restriction: write `with {setting.KindName.Text} {name}`.");
+                break;
+            case SettingKind.Int when restriction is not null:
+                if (restriction.Count != 2)
+                    RestrictionError($"An `int` setting has the restriction `int{{min, max}}` (each may be empty), not {restriction.Count} item{(restriction.Count == 1 ? "" : "s")}.");
+                foreach (var item in restriction.Take(2).OfType<SettingConstant>().Where(x => x.Value is not null and not long))
+                    data.Diagnostics.Error(DiagnosticCodes.Setting, item, $"The bounds of `int{{min, max}}` are integers, not `{item.Display}`.");
+                if (setting.Min > setting.Max)
+                    RestrictionError($"The smallest value {setting.Min} of `{name}` is larger than its largest value {setting.Max}.");
+                break;
+            case SettingKind.String when restriction is not null:
+                foreach (var (item, index) in restriction.Select((x, i) => (x, i)))
+                {
+                    if (item is null)
+                        RestrictionError("The restriction of a `string` setting lists patterns: `string{\"^[a-z]+$\"}`; an item is empty.");
+                    else if (item.Value is not string pattern)
+                        data.Diagnostics.Error(DiagnosticCodes.Setting, item, $"The restriction of a `string` setting lists patterns (strings), not `{item.Display}`.");
+                    else
+                    {
+                        try
+                        {
+                            _ = new System.Text.RegularExpressions.Regex(pattern);
+                        }
+                        catch (ArgumentException e)
+                        {
+                            data.Diagnostics.Error(DiagnosticCodes.Setting, item, $"The pattern {item.Display} is no valid regular expression: {e.Message}");
+                        }
+                    }
+                }
+                break;
+            case SettingKind.Option:
+                if (restriction is null || restriction.All(x => x is null))
+                {
+                    data.Diagnostics.Error(DiagnosticCodes.Setting, setting.RestrictionLocation ?? setting.KindName!.Location,
+                        $"An `option` setting lists its options: `with option{{A, B}} {name} = option A;`.");
+                    break;
+                }
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var item in restriction)
+                {
+                    if (item is null)
+                        RestrictionError("The restriction of an `option` setting lists option names; an item is empty.");
+                    else if (item.Value is not Identifier option)
+                        data.Diagnostics.Error(DiagnosticCodes.Setting, item, $"The restriction of an `option` setting lists option names, not `{item.Display}`.");
+                    else if (!data.Options.ContainsKey(option.Text))
+                        data.Diagnostics.Error(DiagnosticCodes.UnknownReference, item, $"There is no option `{option.Text}` (`option {option.Text};`).");
+                    else if (!seen.Add(option.Text))
+                        data.Diagnostics.Error(DiagnosticCodes.Setting, item, $"The option `{option.Text}` is listed twice.");
+                }
+                break;
+        }
+        if (setting.Kind == SettingKind.Character)
+        {
+            if (setting.Default is not null)
+                data.Diagnostics.Error(DiagnosticCodes.Setting, setting.Default, $"A character setting has no default: the lobby chooses a player (`with character {name};`).");
+            return;
+        }
+        if (setting.Default is null)
+        {
+            data.Diagnostics.Error(DiagnosticCodes.Setting, setting.Name, $"The setting `{name}` needs a default: `with {setting.KindName!.Text} {name} = value;`.");
+            return;
+        }
+        CheckValue(setting, setting.Default);
+    }
+
+    /// <summary>Reports a default that doesn't fit the type or the restriction of <paramref name="setting"/>.</summary>
+    private void CheckValue(SettingSymbol setting, SettingConstant value)
+    {
+        if (value.Value is null)
+            return;
+        var name = setting.Name.Text;
+        void Error(string message) => data.Diagnostics.Error(DiagnosticCodes.Setting, value, message);
+        switch (setting.Kind)
+        {
+            case SettingKind.Bool when value.Value is not bool:
+                Error($"The default of the `bool` setting `{name}` is `true` or `false`, not `{value.Display}`.");
+                break;
+            case SettingKind.Int when value.Value is not long:
+                Error($"The default of the `int` setting `{name}` is an integer, not `{value.Display}`.");
+                break;
+            case SettingKind.Int when value.Value is long x && !(setting.Min > setting.Max) && (x < setting.Min || x > setting.Max):
+                Error($"The default {x} of `{name}` is outside of {setting.Min?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "…"} to {setting.Max?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "…"}.");
+                break;
+            case SettingKind.String when value.Value is not string:
+                Error($"The default of the `string` setting `{name}` is a string, not `{value.Display}`.");
+                break;
+            case SettingKind.String when value.Value is string x:
+                foreach (var pattern in setting.Patterns)
+                {
+                    bool matches;
+                    try
+                    {
+                        matches = System.Text.RegularExpressions.Regex.IsMatch(x, pattern);
+                    }
+                    catch (ArgumentException)
+                    {
+                        // reported with the declaration
+                        continue;
+                    }
+                    if (!matches)
+                        Error($"The default {value.Display} of `{name}` doesn't match the pattern \"{pattern}\".");
+                }
+                break;
+            case SettingKind.Option when value.Value is not Identifier || !value.IsOption:
+                Error($"The default of the `option` setting `{name}` is `option Name`, not `{value.Display}`.");
+                break;
+            case SettingKind.Option when value.Value is Identifier x && setting.Options.Any() && !setting.Options.Any(y => y.Text == x.Text):
+                Error($"The default `option {x.Text}` of `{name}` is none of its options ({string.Join(", ", setting.Options.Select(y => y.Text))}).");
+                break;
         }
     }
 

@@ -100,12 +100,12 @@ public enum SyntaxKind
     OpenBraceToken,
     /// <summary><c>"}"</c></summary>
     CloseBraceToken,
+    /// <summary><c>"="</c></summary>
+    EqualsToken,
     /// <summary><c>"("</c></summary>
     OpenParenToken,
     /// <summary><c>")"</c></summary>
     CloseParenToken,
-    /// <summary><c>"="</c></summary>
-    EqualsToken,
     /// <summary><c>"*"</c></summary>
     AsteriskToken,
     /// <summary><c>"|"</c></summary>
@@ -150,6 +150,14 @@ public enum SyntaxKind
     Mode,
     /// <summary>node ModeMember</summary>
     ModeMember,
+    /// <summary>node Setting</summary>
+    Setting,
+    /// <summary>node SettingType</summary>
+    SettingType,
+    /// <summary>node SettingRestriction</summary>
+    SettingRestriction,
+    /// <summary>node SettingRestrictionItem</summary>
+    SettingRestrictionItem,
     /// <summary>node Phase</summary>
     Phase,
     /// <summary>node Character</summary>

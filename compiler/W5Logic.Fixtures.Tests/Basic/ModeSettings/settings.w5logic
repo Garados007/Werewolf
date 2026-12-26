@@ -1,0 +1,90 @@
+option Short;
+option Long;
+
+/// Declares a setting of every type.
+abstract mode Base {
+    character { Player, Limited }
+    /// Whether the players greet each other.
+    with bool greet = true;
+    /// How many rounds the game has.
+    with int{1, 10} rounds = 3;
+    /// Only an upper bound.
+    with int{, 5} offset = -2;
+    /// A title that starts with a capital letter and ends with a small one.
+    with string{"^[A-Z]", "[a-z]$"} title = "Abc";
+    /// How long the game takes.
+    with option{Short, Long} length = option Short;
+    /// The player who starts.
+    with character chosen;
+}
+
+/// Changes inherited defaults.
+mode Changed : Base {
+    with rounds = 5;
+    with length = option Long;
+}
+
+/// Adds a setting of its own.
+mode Plain : Base {
+    /// Only in this mode.
+    with bool extra = false;
+}
+
+character Player {
+    // a value function may read a setting
+    func view {
+        if setting(greet) { character Player } else { character Unknown }
+    }
+}
+
+/// What the others see while nobody greets.
+character Unknown {}
+
+/// At most `rounds` of them.
+character Limited {
+    func valid_usage {
+        if $count > setting(rounds) { $old } else { $count }
+    }
+}
+
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+
+/// Copies the settings into labels.
+scene Check {
+    phase Phase;
+    func start {
+        for let $character = @character {
+            if setting(greet) {
+                add($character, label Greeted);
+            }
+            add($character, label Values, rounds = setting(rounds), offset = setting(offset), title = setting(title));
+            if setting(length) == option Long {
+                add($character, label LongGame);
+            }
+            #if (mode Plain)
+            if setting(extra) {
+                add($character, label Extra);
+            }
+            #end
+        }
+        if let $chosen = setting(chosen) {
+            add($chosen, label Chosen);
+        }
+    }
+}
+
+label Greeted { target { character } }
+label LongGame { target { character } }
+label Extra { target { character } }
+label Chosen { target { character } }
+label Values {
+    target { character }
+    with int rounds;
+    with int offset;
+    with string title;
+}

@@ -31,6 +31,12 @@ internal sealed class BoundProgram
     /// </summary>
     public string SourceRoot { get; init; } = "";
 
+    /// <summary>
+    /// The real mode of this run (its <c>#if</c> are resolved for it); <c>null</c> for a group
+    /// without real modes. <c>setting(name)</c> reads its settings.
+    /// </summary>
+    public string? RealMode { get; init; }
+
     /// <summary>The scene order; set by the <see cref="Validator"/>.</summary>
     public Flow? Flow { get; set; }
 

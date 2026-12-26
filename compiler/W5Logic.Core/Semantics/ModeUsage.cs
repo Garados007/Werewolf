@@ -5,8 +5,8 @@ namespace W5Logic;
 /// <summary>
 /// The elements one real mode uses, from the program of its run (with its <c>#if</c> resolved and
 /// its templates expanded). The roots are the characters and wins of the mode and its bases,
-/// every phase, scene, event and faction of the group (the engine picks them, a mode doesn't list them)
-/// and the invariants. From there everything the code of a used element names is used too (typed
+/// every phase, scene, event and faction of the group (the engine picks them, a mode doesn't list them),
+/// the options of its option settings and the invariants. From there everything the code of a used element names is used too (typed
 /// names, <c>spawn</c>, <c>notify</c> with a sequence), until nothing new is found. The code of
 /// the mode has a class for each of these elements and no other (<see cref="Emitter"/>), the info
 /// of the mode lists the same elements (<see cref="InfoBuilder.Usage"/>).
@@ -45,6 +45,10 @@ internal sealed class ModeUsage
             Use(SymbolKind.Character, character.Text);
         foreach (var win in resolved.Wins)
             Use(SymbolKind.Win, win.Text);
+        // `setting(name)` of an option setting creates any of its options
+        foreach (var setting in resolved.ResolveSettings(program.Diagnostics))
+            foreach (var option in setting.Declaration.Options)
+                Use(SymbolKind.Option, option.Text);
         foreach (var kind in new[] { SymbolKind.Phase, SymbolKind.Scene, SymbolKind.Event, SymbolKind.Faction })
             foreach (var name in program.Table(kind).Keys)
                 Use(kind, name);

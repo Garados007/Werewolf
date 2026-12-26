@@ -166,9 +166,19 @@ internal static class InfoBuilder
     /// The elements of <paramref name="info"/> (<see cref="Build"/> of the program of a real
     /// mode) that the mode uses (<paramref name="usage"/>).
     /// </summary>
-    public static ModeInfo Usage(ModeUsage usage, Info info)
+    public static ModeInfo Usage(ModeUsage usage, Info info, ModeSymbol mode)
         => new()
         {
+            Settings = [.. mode.Merged().EffectiveSettings.Select(x => new SettingInfo
+            {
+                Name = x.Name,
+                Type = x.Declaration.KindName!.Text,
+                Default = x.Default?.Value is Identifier option ? option.Text : x.Default?.Value,
+                Min = x.Declaration.Min,
+                Max = x.Declaration.Max,
+                Patterns = [.. x.Declaration.Patterns],
+                Options = [.. x.Declaration.Options.Select(y => y.Text)],
+            })],
             Phases = [.. info.Phases.Where(x => usage.Uses(SymbolKind.Phase, x))],
             Scenes = [.. info.Scenes.Where(x => usage.Uses(SymbolKind.Scene, x))],
             Labels = Filter(info.Labels, x => usage.Uses(SymbolKind.Label, x)),

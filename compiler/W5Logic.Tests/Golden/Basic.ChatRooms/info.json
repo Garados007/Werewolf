@@ -69,7 +69,8 @@
       "Options": [],
       "Events": [],
       "Wins": [],
-      "Factions": {}
+      "Factions": {},
+      "Settings": []
     }
   }
 }

@@ -13,7 +13,7 @@ fragment Letter = [a-zA-Z_];
 fragment Digit = [0-9];
 fragment Hex = [0-9a-fA-F];
 
-// `///` documents the next declaration, func, step, with field, template or invariant
+// `///` documents the next declaration, func, step, with field, setting, template or invariant
 doc DocComment = '///' ~[\n]*;
 trivia LineComment = '//' ~[\n]*;
 trivia BlockComment = '/*' .*? '*/';
@@ -69,9 +69,19 @@ Option = 'option' name:Name ';';
 /// `faction Name;`: a side of the game; a character has one at a time
 Faction = 'faction' name:Name ';';
 
-Mode = 'mode' name:Name bases:BaseList? '{' members:ModeMember* '}';
+Mode = 'mode' name:Name bases:BaseList? '{' members:ModeItem* '}';
+ModeItem^ = ModeMember | Setting;
 /// `character { A, B }`, `win { W1, W2 }`, `flag { F1, F2 }` (the flags the mode sets, for `#if`)
 ModeMember = kind:('character' | 'win' | 'flag') '{' names:Name ** ',' '}';
+/// A setting the lobby chooses before the game: `with int{1, 10} rounds = 3;`,
+/// `with option{A, B} rule = option A;`, `with character leader;` (no default). Without a type it
+/// changes the default of an inherited setting: `with rounds = 5;`. The binder checks the values.
+Setting = 'with' (type:SettingType name:Name | name:Name) ('=' value:Expr)? ';';
+/// `bool`, `int{min, max}` (both optional), `string{"pattern", ...}`, `option{A, B}`, `character`
+SettingType = kind:('bool' | 'int' | 'string' | 'option' | 'character') restriction:SettingRestriction?;
+/// `{a, b}`; an item may be empty: `int{, 10}`
+SettingRestriction = '{' first:Expr? items:SettingRestrictionItem* '}';
+SettingRestrictionItem = ',' value:Expr?;
 
 Phase = 'phase' name:Name bases:BaseList? '{' members:CodeMember* '}';
 CodeMember^ = Func | Template;

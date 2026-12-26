@@ -18,6 +18,8 @@ internal static class DocWriter
             docs = docs.Concat(code.Funcs.Select(x => x.Doc));
         if (symbol is LabelSymbol label)
             docs = docs.Concat(label.Withs.Select(x => x.Doc));
+        if (symbol is ModeSymbol mode)
+            docs = docs.Concat(mode.Settings.Select(x => x.Doc));
         if (symbol is SequenceSymbol sequence)
             docs = docs.Concat(sequence.Steps.Select(x => x.Doc));
         if (symbol is EventSymbol @event)
@@ -38,6 +40,16 @@ internal static class DocWriter
     /// <summary><c>template func name($a, $b)</c></summary>
     private static string Signature(BoundTemplate template)
         => $"template func {template.Name.Text}({string.Join(", ", template.Parameters.Select(x => x.Text))})";
+
+    /// <summary><c>with option{A, B} name = option A</c>, <c>with name = 3</c></summary>
+    private static string Signature(SettingSymbol setting)
+    {
+        var type = setting.KindName is { } kind ? kind.Text : null;
+        if (type is not null && setting.Restriction is { } restriction)
+            type += "{" + string.Join(", ", restriction.Select(x => x?.Display ?? "")) + "}";
+        var value = setting.Default is { } constant ? $" = {constant.Display}" : "";
+        return $"with {(type is null ? "" : type + " ")}{setting.Name.Text}{value}";
+    }
 
     private static readonly (SymbolKind Kind, string Title)[] Sections =
     [
@@ -135,6 +147,8 @@ internal static class DocWriter
         var members = new List<(string Name, DocComment? Doc)>();
         if (symbol is LabelSymbol label)
             members.AddRange(label.Withs.Select(x => ($"with {x.Type.Text} {x.Name.Text}", x.Doc)));
+        if (symbol is ModeSymbol mode)
+            members.AddRange(mode.Settings.Select(x => (Signature(x), x.Doc)));
         if (symbol is CodeSymbol code)
             members.AddRange(code.Funcs.Select(x => ($"func {x.Name.Text}", x.Doc ?? code.Merged().Get(x.Name.Text)?.Doc)));
         if (symbol is SequenceSymbol sequence)

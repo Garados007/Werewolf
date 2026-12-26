@@ -1,0 +1,4 @@
+settings-constant.w5logic(6,20): error W5L1109: A setting value is a constant: `true`, `false`, an integer, a string or `option Name`.
+settings-constant.w5logic(7,17): error W5L1109: A setting value is a constant: `true`, `false`, an integer, a string or `option Name`.
+settings-constant.w5logic(8,22): error W5L1109: A setting value is a constant: `true`, `false`, an integer, a string or `option Name`.
+settings-constant.w5logic(10,17): error W5L1002: The integer 99999999999999999999 is out of range: an integer is from -9223372036854775808 to 9223372036854775807.

@@ -16,6 +16,9 @@ public interface IElementSyntax : ITypedSyntax { }
 /// <summary>A node of rule <c>BodyElement</c>.</summary>
 public interface IBodyElementSyntax : ITypedSyntax { }
 
+/// <summary>A node of rule <c>ModeItem</c>.</summary>
+public interface IModeItemSyntax : ITypedSyntax { }
+
 /// <summary>A node of rule <c>CodeMember</c>.</summary>
 public interface ICodeMemberSyntax : ITypedSyntax { }
 
@@ -128,13 +131,13 @@ public sealed partial class ModeSyntax : ITypedSyntax, IDeclarationSyntax, IElem
     public BaseListSyntax? Bases => SyntaxNodes.Wrap(UnderlyingNode.Node(1)) as BaseListSyntax;
 
     /// <summary>Field <c>members</c>.</summary>
-    public global::System.Collections.Generic.IEnumerable<ModeMemberSyntax> Members => global::System.Linq.Enumerable.OfType<ModeMemberSyntax>(global::System.Linq.Enumerable.Select(UnderlyingNode.Nodes(2), SyntaxNodes.Wrap));
+    public global::System.Collections.Generic.IEnumerable<IModeItemSyntax> Members => global::System.Linq.Enumerable.OfType<IModeItemSyntax>(global::System.Linq.Enumerable.Select(UnderlyingNode.Nodes(2), SyntaxNodes.Wrap));
 
     public override string ToString() => UnderlyingNode.ToString();
 }
 
 /// <summary>Node <c>ModeMember</c> (rule <c>ModeMember</c>).</summary>
-public sealed partial class ModeMemberSyntax : ITypedSyntax
+public sealed partial class ModeMemberSyntax : ITypedSyntax, IModeItemSyntax
 {
     internal ModeMemberSyntax(SyntaxNode node) => UnderlyingNode = node;
 
@@ -145,6 +148,70 @@ public sealed partial class ModeMemberSyntax : ITypedSyntax
 
     /// <summary>Field <c>names</c>.</summary>
     public global::System.Collections.Generic.IEnumerable<SyntaxToken> Names => UnderlyingNode.Tokens(1);
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
+/// <summary>Node <c>Setting</c> (rule <c>Setting</c>).</summary>
+public sealed partial class SettingSyntax : ITypedSyntax, IModeItemSyntax
+{
+    internal SettingSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>type</c>.</summary>
+    public SettingTypeSyntax? Type => SyntaxNodes.Wrap(UnderlyingNode.Node(0)) as SettingTypeSyntax;
+
+    /// <summary>Field <c>name</c>.</summary>
+    public SyntaxToken? Name => UnderlyingNode.Token(1);
+
+    /// <summary>Field <c>value</c>.</summary>
+    public IExprSyntax? Value => SyntaxNodes.Wrap(UnderlyingNode.Node(2)) as IExprSyntax;
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
+/// <summary>Node <c>SettingType</c> (rule <c>SettingType</c>).</summary>
+public sealed partial class SettingTypeSyntax : ITypedSyntax
+{
+    internal SettingTypeSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>kind</c>.</summary>
+    public SyntaxToken? Kind => UnderlyingNode.Token(0);
+
+    /// <summary>Field <c>restriction</c>.</summary>
+    public SettingRestrictionSyntax? Restriction => SyntaxNodes.Wrap(UnderlyingNode.Node(1)) as SettingRestrictionSyntax;
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
+/// <summary>Node <c>SettingRestriction</c> (rule <c>SettingRestriction</c>).</summary>
+public sealed partial class SettingRestrictionSyntax : ITypedSyntax
+{
+    internal SettingRestrictionSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>first</c>.</summary>
+    public IExprSyntax? First => SyntaxNodes.Wrap(UnderlyingNode.Node(0)) as IExprSyntax;
+
+    /// <summary>Field <c>items</c>.</summary>
+    public global::System.Collections.Generic.IEnumerable<SettingRestrictionItemSyntax> Items => global::System.Linq.Enumerable.OfType<SettingRestrictionItemSyntax>(global::System.Linq.Enumerable.Select(UnderlyingNode.Nodes(1), SyntaxNodes.Wrap));
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
+/// <summary>Node <c>SettingRestrictionItem</c> (rule <c>SettingRestrictionItem</c>).</summary>
+public sealed partial class SettingRestrictionItemSyntax : ITypedSyntax
+{
+    internal SettingRestrictionItemSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>value</c>.</summary>
+    public IExprSyntax? Value => SyntaxNodes.Wrap(UnderlyingNode.Node(0)) as IExprSyntax;
 
     public override string ToString() => UnderlyingNode.ToString();
 }
@@ -987,6 +1054,10 @@ public static class SyntaxNodes
         (int)SyntaxKind.Faction => new FactionSyntax(node),
         (int)SyntaxKind.Mode => new ModeSyntax(node),
         (int)SyntaxKind.ModeMember => new ModeMemberSyntax(node),
+        (int)SyntaxKind.Setting => new SettingSyntax(node),
+        (int)SyntaxKind.SettingType => new SettingTypeSyntax(node),
+        (int)SyntaxKind.SettingRestriction => new SettingRestrictionSyntax(node),
+        (int)SyntaxKind.SettingRestrictionItem => new SettingRestrictionItemSyntax(node),
         (int)SyntaxKind.Phase => new PhaseSyntax(node),
         (int)SyntaxKind.Character => new CharacterSyntax(node),
         (int)SyntaxKind.Win => new WinSyntax(node),
@@ -1054,6 +1125,10 @@ public abstract class SyntaxVisitor<T>
         (int)SyntaxKind.Faction => VisitFaction(new FactionSyntax(node)),
         (int)SyntaxKind.Mode => VisitMode(new ModeSyntax(node)),
         (int)SyntaxKind.ModeMember => VisitModeMember(new ModeMemberSyntax(node)),
+        (int)SyntaxKind.Setting => VisitSetting(new SettingSyntax(node)),
+        (int)SyntaxKind.SettingType => VisitSettingType(new SettingTypeSyntax(node)),
+        (int)SyntaxKind.SettingRestriction => VisitSettingRestriction(new SettingRestrictionSyntax(node)),
+        (int)SyntaxKind.SettingRestrictionItem => VisitSettingRestrictionItem(new SettingRestrictionItemSyntax(node)),
         (int)SyntaxKind.Phase => VisitPhase(new PhaseSyntax(node)),
         (int)SyntaxKind.Character => VisitCharacter(new CharacterSyntax(node)),
         (int)SyntaxKind.Win => VisitWin(new WinSyntax(node)),
@@ -1123,6 +1198,14 @@ public abstract class SyntaxVisitor<T>
     public virtual T VisitMode(ModeSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitModeMember(ModeMemberSyntax node) => DefaultVisit(node.UnderlyingNode);
+
+    public virtual T VisitSetting(SettingSyntax node) => DefaultVisit(node.UnderlyingNode);
+
+    public virtual T VisitSettingType(SettingTypeSyntax node) => DefaultVisit(node.UnderlyingNode);
+
+    public virtual T VisitSettingRestriction(SettingRestrictionSyntax node) => DefaultVisit(node.UnderlyingNode);
+
+    public virtual T VisitSettingRestrictionItem(SettingRestrictionItemSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitPhase(PhaseSyntax node) => DefaultVisit(node.UnderlyingNode);
 
@@ -1241,6 +1324,10 @@ public abstract class SyntaxWalker
             case (int)SyntaxKind.Faction: VisitFaction(new FactionSyntax(node)); break;
             case (int)SyntaxKind.Mode: VisitMode(new ModeSyntax(node)); break;
             case (int)SyntaxKind.ModeMember: VisitModeMember(new ModeMemberSyntax(node)); break;
+            case (int)SyntaxKind.Setting: VisitSetting(new SettingSyntax(node)); break;
+            case (int)SyntaxKind.SettingType: VisitSettingType(new SettingTypeSyntax(node)); break;
+            case (int)SyntaxKind.SettingRestriction: VisitSettingRestriction(new SettingRestrictionSyntax(node)); break;
+            case (int)SyntaxKind.SettingRestrictionItem: VisitSettingRestrictionItem(new SettingRestrictionItemSyntax(node)); break;
             case (int)SyntaxKind.Phase: VisitPhase(new PhaseSyntax(node)); break;
             case (int)SyntaxKind.Character: VisitCharacter(new CharacterSyntax(node)); break;
             case (int)SyntaxKind.Win: VisitWin(new WinSyntax(node)); break;
@@ -1315,6 +1402,14 @@ public abstract class SyntaxWalker
     public virtual void VisitMode(ModeSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitModeMember(ModeMemberSyntax node) => VisitChildren(node.UnderlyingNode);
+
+    public virtual void VisitSetting(SettingSyntax node) => VisitChildren(node.UnderlyingNode);
+
+    public virtual void VisitSettingType(SettingTypeSyntax node) => VisitChildren(node.UnderlyingNode);
+
+    public virtual void VisitSettingRestriction(SettingRestrictionSyntax node) => VisitChildren(node.UnderlyingNode);
+
+    public virtual void VisitSettingRestrictionItem(SettingRestrictionItemSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitPhase(PhaseSyntax node) => VisitChildren(node.UnderlyingNode);
 

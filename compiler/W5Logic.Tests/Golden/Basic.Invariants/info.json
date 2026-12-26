@@ -98,7 +98,8 @@
       "Wins": [
         "Never"
       ],
-      "Factions": {}
+      "Factions": {},
+      "Settings": []
     },
     "Lite": {
       "PlayerNotification": [],
@@ -147,7 +148,8 @@
       "Wins": [
         "Never"
       ],
-      "Factions": {}
+      "Factions": {},
+      "Settings": []
     }
   }
 }

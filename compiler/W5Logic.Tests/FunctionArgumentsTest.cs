@@ -46,6 +46,50 @@ public class FunctionArgumentsTest
             CSharpCheck.Compiles(result.Code.Single().Text);
     }
 
+    /// <summary>Arguments with the names of mode settings, for a source with a real mode that declares them.</summary>
+    private static readonly string[] SettingArguments =
+    [
+        "b",
+        "i",
+        "s",
+        "o",
+        "who",
+        "nothing",
+        "b, i",
+        "x = b",
+        "option O",
+        "setting(b)",
+    ];
+
+    public static IEnumerable<object[]> SettingCalls
+        => Functions.Registry.CallFunctions.Keys.SelectMany(name => SettingArguments.Select(args => new object[] { $"{name}({args})" }))
+            .Concat(Functions.Registry.PipedFunctions.Keys.SelectMany(name => SettingArguments.Select(args => new object[] { $"@character | {name}({args})" })));
+
+    /// <summary>The functions with setting names as arguments, in a mode group with a real mode.</summary>
+    [TestMethod]
+    [DynamicData(nameof(SettingCalls))]
+    public void SettingArgumentsAreNoInternalError(string call)
+    {
+        var result = Compilation.Compile([("a.w5logic", $$"""
+            option O;
+            mode M {
+                character { C }
+                with bool b = true;
+                with int{0, 5} i = 1;
+                with string{"a"} s = "a";
+                with option{O} o = option O;
+                with character who;
+            }
+            phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+            label L { target { character } with int x; }
+            character C { func create { let $y = {{call}}; notify character N({ $this }); } }
+            """)], new CompileOptions { Namespace = "Test" });
+        var internalErrors = result.Diagnostics.Where(x => x.Code == DiagnosticCodes.Internal).ToList();
+        AreEqual(0, internalErrors.Count, string.Join("\n", result.Diagnostics));
+        if (!result.HasErrors)
+            CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
     /// <summary>Arguments with factions, for a source that declares one.</summary>
     private static readonly string[] FactionArguments =
     [

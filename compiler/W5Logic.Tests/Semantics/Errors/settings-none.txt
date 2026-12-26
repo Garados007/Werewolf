@@ -1,0 +1,3 @@
+settings-none.w5logic(8,12): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Bool, CollectionDepth = 0 })
+settings-none.w5logic(8,12): error W5L1201: type Void was returned but Bool was expected
+settings-none.w5logic(8,20): error W5L1109: `setting(flag)` reads a setting of the real mode, but the mode group has no real mode.

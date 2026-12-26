@@ -106,6 +106,19 @@ public class W5LogicGrammarCheckTest
     private static readonly string[] contextualNames =
         ["after", "auto", "before", "bool", "flag", "int", "step", "string", "target", "with"];
 
+    /// <summary>
+    /// The places where a contextual keyword is a keyword and a name: after <c>with</c> in a mode,
+    /// <c>bool</c>, <c>int</c> and <c>string</c> start the type of a new setting, a name changes
+    /// the default of an inherited one. The parser checks contextual keywords by their text first,
+    /// so a setting can't be named <c>bool</c>, <c>int</c> or <c>string</c> (a syntax error).
+    /// </summary>
+    private static readonly string[] expectedOverlaps =
+    [
+        "'bool' is a keyword and a name after state N (Name|contextual → 'bool')",
+        "'int' is a keyword and a name after state N (Name|contextual → 'int')",
+        "'string' is a keyword and a name after state N (Name|contextual → 'string')",
+    ];
+
     private static IEnumerable<string> Expected(bool contextualAsNames)
         => expected.Concat(contextualAsNames
             ? contextualNames.Select(x => $"shift-reduce on '{x}': shift, or reduce Expr#0:Name? → ε  [prefer: greedy 'Name?' in Expr#0]")
@@ -130,7 +143,9 @@ public class W5LogicGrammarCheckTest
         AreEqual("", string.Join("\n", result.Errors));
         AreEqual("", string.Join("\n", result.Unexplained), "conflicts that no prefer explains");
         AreEqual(string.Join("\n", Expected(contextualAsNames).Order(StringComparer.Ordinal)), string.Join("\n", result.Conflicts.Select(x => x.ToString()).Distinct().Order(StringComparer.Ordinal)));
-        AreEqual("", string.Join("\n", result.ContextualOverlaps));
+        AreEqual(
+            string.Join("\n", contextualAsNames ? expectedOverlaps : []),
+            string.Join("\n", result.ContextualOverlaps.Select(x => System.Text.RegularExpressions.Regex.Replace(x, @"state \d+", "state N")).Order(StringComparer.Ordinal)));
     }
 
     /// <summary>

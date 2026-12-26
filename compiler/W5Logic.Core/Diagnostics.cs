@@ -136,6 +136,13 @@ public static class DiagnosticCodes
     /// </summary>
     public const string Faction = "W5L1108";
 
+    /// <summary>
+    /// A wrong mode setting: a default that doesn't fit its type or restriction, a setting
+    /// declared twice, a new default of an unknown setting, an invalid pattern, or
+    /// <c>setting(name)</c> with a name the real mode doesn't have.
+    /// </summary>
+    public const string Setting = "W5L1109";
+
     /// <summary>A type error.</summary>
     public const string Type = "W5L1201";
 
