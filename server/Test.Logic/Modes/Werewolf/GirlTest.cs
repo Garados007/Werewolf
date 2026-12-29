@@ -211,6 +211,53 @@ public class GirlTest
     }
 
     [TestMethod]
+    public async Task WatchingGirlSeesTheWerewolfVotingWithoutSpying()
+    {
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .Setting("girlSpying", "Watch")
+            .InitChars<Character_Villager>(2)
+            .InitChars<Character_Girl>(1)
+            .InitChars<Character_Werewolf>(1);
+        var room = runner.GameRoom;
+        var vill = room.GetCharacter<Character_Villager>(0);
+        var girl = room.GetCharacter<Character_Girl>(0);
+        var wolf = room.GetCharacter<Character_Werewolf>(0);
+
+        await room.StartGameAsync();
+        IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
+        room.ExpectNoVoting<Voting_GirlSpy>();
+        var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
+        IsTrue(voting.CanView(room, girl));
+        IsFalse(voting.CanView(room, vill));
+        IsFalse(voting.CanVote(room, girl));
+        AreSame(typeof(Character_Werewolf), wolf.GetSeenRole(room, girl));
+        AreSame(typeof(Character_Unknown), girl.GetSeenRole(room, wolf));
+    }
+
+    [TestMethod]
+    public async Task WatchingGirlWithoutPowersSeesNothing()
+    {
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .Setting("girlSpying", "Watch")
+            .InitChars<Character_Villager>(2)
+            .InitChars<Character_Girl>(1)
+            .InitChars<Character_OldMan>(1)
+            .InitChars<Character_Werewolf>(1);
+        var room = runner.GameRoom;
+        var girl = room.GetCharacter<Character_Girl>(0);
+        var oldman = room.GetCharacter<Character_OldMan>(0);
+        var wolf = room.GetCharacter<Character_Werewolf>(0);
+        _ = oldman.Labels.Add(new Label_VillagerPowersLost());
+
+        await room.StartGameAsync();
+        IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
+        room.ExpectNoVoting<Voting_GirlSpy>();
+        var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
+        IsFalse(voting.CanView(room, girl));
+        AreSame(typeof(Character_Unknown), wolf.GetSeenRole(room, girl));
+    }
+
+    [TestMethod]
     public async Task CheckVisibility()
     {
         // create runner and fill with data

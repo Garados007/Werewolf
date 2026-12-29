@@ -231,6 +231,15 @@ theme:
         OneForSmallGroups: "einer (Hausregel für kleine Runden)"
         Official: "zwei (offizielle Regel)"
       title: "Opfer des Musikers pro Nacht"
+    girlSpying:
+      description: |-
+        Wie die Tochter vom Wirt nachts die Bierpanscher beobachtet. Keine der beiden Varianten ist eine offizielle Regel.
+        - **Zufall:** sie entscheidet, ob sie hinsieht; dann erkennt sie vielleicht einige von ihnen, kann aber auch selbst erwischt werden.
+        - **Zuschauen:** sie sieht alle von ihnen und ihre Abstimmung, kann aber nicht mitstimmen, und die Bierpanscher sehen sie nie. Gut für Einsteigerrunden.
+      options:
+        Chance: "Zufall"
+        Watch: "Zuschauen"
+      title: "Beobachten der Bierpanscher"
   voting:
     GirlSpy:
       options:

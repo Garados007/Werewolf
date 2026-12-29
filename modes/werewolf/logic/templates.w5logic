@@ -28,6 +28,13 @@ template func old_man_power_loss_by_hunter_or_witch($victim) {
     }
 }
 
+/// Whether the player is a [character Girl] who watches the werewolves (the setting `girlSpying`)
+/// while the villagers have their powers.
+/// @param $viewer a living player
+template func girl_watches($viewer) {
+    setting(girlSpying) == option Watch && #villager_powers_active() && $viewer == character Girl
+}
+
 /// Whether players with the same role act together (the setting `sameRole`).
 template func same_role_together() {
     setting(sameRole) == option Together

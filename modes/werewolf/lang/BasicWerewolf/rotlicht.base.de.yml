@@ -216,6 +216,15 @@ theme:
         OneForSmallGroups: "einer (Hausregel für kleine Runden)"
         Official: "zwei (offizielle Regel)"
       title: "Opfer der Domina pro Nacht"
+    girlSpying:
+      description: |-
+        Wie das Kind der Prostituierten nachts die Personen mit AIDS beobachtet. Keine der beiden Varianten ist eine offizielle Regel.
+        - **Zufall:** es entscheidet, ob es hinsieht; dann erkennt es vielleicht einige von ihnen, kann aber auch selbst erwischt werden.
+        - **Zuschauen:** es sieht alle von ihnen und ihre Abstimmung, kann aber nicht mitstimmen, und die Personen mit AIDS sehen es nie. Gut für Einsteigerrunden.
+      options:
+        Chance: "Zufall"
+        Watch: "Zuschauen"
+      title: "Beobachten der Personen mit AIDS"
   voting:
     GirlSpy:
       options:

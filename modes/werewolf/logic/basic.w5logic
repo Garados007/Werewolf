@@ -37,6 +37,12 @@ mode BasicWerewolf {
     /// [character OldMan] or the [character Witch] poisons him, not only when the village votes
     /// him out (German rules: only the village vote).
     with bool oldManPowerLossByHunterOrWitch = false;
+
+    /// How the [character Girl] spies on the werewolves at night. By chance: she decides to spy and
+    /// may see werewolves or be caught by them ([voting GirlSpy]). Watching, for beginner rounds: she
+    /// sees every werewolf and their vote without voting, and the werewolves never see her. Neither
+    /// is the official rule.
+    with option{Chance, Watch} girlSpying = option Chance;
 }
 
 /// The Flutist enchants one player each night ([voting FlutistSelection]), a house rule for small
@@ -48,6 +54,10 @@ option Official;
 option Independent;
 /// Players with the same role act together (see the setting `sameRole`).
 option Together;
+/// The [character Girl] spies by chance ([voting GirlSpy]).
+option Chance;
+/// The [character Girl] watches the werewolves safely (see the setting `girlSpying`).
+option Watch;
 /// Choose nobody: the player doesn't use their power this time ([voting GirlSpy],
 /// [voting Witch_HealPotion], [voting Witch_DeathPotion]).
 option None;

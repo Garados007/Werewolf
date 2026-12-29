@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A watching girl sees every werewolf and their vote without voting, and no werewolf sees her
+mode: BasicWerewolf
+setup:
+  settings: { girlSpying: Watch }
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: girl, role: Girl }
+    - { name: wolf, role: Werewolf }
+    - { name: wolf2, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      seen:
+        girl: { wolf: Werewolf, wolf2: Werewolf, anna: Unknown }
+        wolf: { girl: Unknown }
+        wolf2: { girl: Unknown }
+      votings: { Werewolf_SelectTarget: { voters: [wolf, wolf2], options: [anna, ben, girl] } }
+  - do: { vote: Werewolf_SelectTarget, by: [wolf, wolf2], target: anna }
+    expect:
+      phase: Day
+      scene: Major
+      alive: { anna: false }
+      labels: { anna: [Killed] }
+      notifications: { KilledAtNight: [anna] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+      seen:
+        girl: { wolf: Werewolf, wolf2: Werewolf }
+        wolf: { girl: Unknown }
