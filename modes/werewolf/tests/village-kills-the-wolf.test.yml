@@ -32,3 +32,4 @@ steps:
       notifications: { KilledByVillage: [wolf] }
       votings: { DailyVoting: closed }
       winner: [anna, ben]
+      win: OnlyVillager

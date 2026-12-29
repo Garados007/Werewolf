@@ -14,13 +14,15 @@ namespace Test.Tools.Scenarios;
 /// <item><c>phase</c>, <c>scene</c>: the current names (missing after the game end)</item>
 /// <item><c>votings.&lt;name&gt;</c> = <c>open</c> for every open voting, with the details
 /// <c>votings.&lt;name&gt;.voters</c> and <c>.options</c></item>
-/// <item><c>alive.&lt;player&gt;</c> = <c>true</c>/<c>false</c>, <c>role.&lt;player&gt;</c></item>
+/// <item><c>alive.&lt;player&gt;</c> = <c>true</c>/<c>false</c>, <c>role.&lt;player&gt;</c>,
+/// <c>faction.&lt;player&gt;</c> (in a mode with factions)</item>
 /// <item><c>labels.&lt;player&gt;</c>: the labels of the character (missing if none)</item>
 /// <item><c>seen.&lt;viewer&gt;.&lt;target&gt;</c>: the role a living player sees for another
 /// player (dead players see what the room options allow, that is engine behavior)</item>
 /// <item>who voted for what is not part of the state; a vote step checks that the vote is
 /// accepted</item>
-/// <item><c>winner</c>: the winners after the game end</item>
+/// <item><c>winner</c>: the winners after the game end (<c>[]</c> if nobody won), <c>win</c>: the name of the win that
+/// ended it</item>
 /// <item><c>notifications.&lt;id&gt;</c>: the players of each notification sent during the
 /// step (<c>[]</c> if it names nobody)</item>
 /// </list>
@@ -87,6 +89,8 @@ public sealed class GameSnapshot
         {
             values[$"alive.{name}"] = character!.Enabled ? "true" : "false";
             values[$"role.{name}"] = CharacterName(game, character.GetType());
+            if (character.Faction is { } faction)
+                values[$"faction.{name}"] = faction.Name;
             var labels = character.Labels.GetEffects<Werewolf.Theme.Labels.ICharacterLabel>()
                 .Select(x => TypeName(x.GetType()))
                 .ToList();
@@ -110,7 +114,12 @@ public sealed class GameSnapshot
         }
 
         if (game.Winner is { } winner)
-            values["winner"] = Join(winner.winner.ToArray().Select(Player));
+        {
+            // [] = the game ended without winners
+            values["winner"] = Join(winner.winner.ToArray().Select(Player)) is { Length: > 0 } list ? list : "[]";
+            if (winner.win is { } win)
+                values["win"] = win;
+        }
 
         foreach (var group in stepEvents.OfType<PlayerNotification>().GroupBy(x => x.NotificationId))
             values[$"notifications.{group.Key}"] = Join(group.SelectMany(x => x.Player.ToArray()).Select(Player)) is { Length: > 0 } list ? list : "[]";

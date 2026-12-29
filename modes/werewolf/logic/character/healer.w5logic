@@ -3,6 +3,7 @@
 /// The same player can't be protected two nights in a row. Nobody else sees the role, also not
 /// another Healer: several of them act independently.
 character Healer {
+    faction Village;
     // Nobody else sees the role, also not another healer: several of them act independently.
     func view { character Unknown }
 }

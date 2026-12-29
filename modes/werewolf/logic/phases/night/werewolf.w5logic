@@ -7,13 +7,13 @@ scene Werewolf {
     after { OracleView }
     before { Witch }
     func enable {
-        any(@all_character | has_character(character Werewolf))
+        any(@all_character | has_faction(faction Wolves))
     }
     func run_on {
-        any(@character | has_character(character Werewolf))
+        any(@character | has_faction(faction Wolves))
     }
     func can_message {
-        $character == character Werewolf
+        faction_of($character) == faction Wolves
     }
     func start {
         spawn voting Werewolf_SelectTarget;
@@ -26,13 +26,13 @@ scene Werewolf {
 /// voting, and a tie repeats it. Any result, also none, cancels the open [voting GirlSpy] votings.
 voting Werewolf_SelectTarget {
     func voting_option {
-        @character | has_not_character(character Werewolf)
+        @character | has_not_faction(faction Wolves)
     }
     func can_vote {
-        $voter == character Werewolf
+        faction_of($voter) == faction Wolves
     }
     func can_view {
-        $viewer == character Werewolf
+        faction_of($viewer) == faction Wolves
     }
     func choice {
         if let $ch = $character {
@@ -56,7 +56,7 @@ label WerewolfSelectedTarget {
     /// Only werewolves and witches see the label.
     func view {
         if let $ch = $viewer {
-            $ch == character Werewolf || $ch == character Witch
+            faction_of($ch) == faction Wolves || $ch == character Witch
         } else {
             false
         }

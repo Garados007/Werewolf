@@ -62,12 +62,13 @@ seconds): the state changes only through the steps. A voting still ends as soon 
 missing vote arrives, as in a real game.
 
 **Expectations are a strict diff.** After every step the runner compares the state with the
-state after the previous step: phase, scene, open votings, `alive`, `role` and `labels` per
-player, the roles living players see of the others (`seen`), the winner, and the notifications
-sent in the step. Every change must be listed in `expect` or be implied by the action:
+state after the previous step: phase, scene, open votings, `alive`, `role`, `faction` (in a mode
+with factions) and `labels` per player, the roles living players see of the others (`seen`), the
+winner with the name of the win that ended the game (`win`), and the notifications sent in the
+step. Every change must be listed in `expect` or be implied by the action:
 - `start` implies the phase and the scene; `continue-until` the phase, scene or voting it waits
   for (and the phase or scene around it); `continue-until: game-end` the end of the phase, scene
-  and votings, but not the winner, which must be listed;
+  and votings, but not the winner and the win, which must be listed;
 - an expected `scene` allows the phase to change (every scene belongs to one phase);
 - a player who dies no longer sees roles (dead players see what the room options allow).
 
@@ -75,7 +76,7 @@ Listed values are checked even if they didn't change. The voters and options of 
 only checked when listed; who voted for what is not part of the state. `none` means no value,
 e.g. `phase: none` after the game end, `labels: { anna: none }` (or `[]`), `winner: none`;
 votings are `open` or `closed`. For notifications, `[]` means "sent, naming nobody" and `none`
-"not sent".
+"not sent"; for the winner, `[]` means "the game ended without winners".
 
 All names are checked against the info JSON of the mode group
 (`modes/<group>/obj/w5logic/<group>.json`, written by its build) before the game runs. Player

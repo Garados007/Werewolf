@@ -39,3 +39,44 @@ invariant OwnRole {
             player = $player, seen = seen_role($player, $player));
     }
 }
+
+/// Every player is in one of the factions of the mode.
+invariant KnownFaction {
+    for let $player = @all_character {
+        assert(has_faction($player, faction Village, faction Wolves, faction Flutist),
+            "a player is in a faction of the mode", player = $player);
+    }
+}
+
+/// A player stays in the faction of their role, also after their death: no rule of these modes
+/// changes a faction. A new role outside the village (or a rule that changes a faction) needs an
+/// entry here.
+invariant FactionOfRole {
+    for let $player = @all_character {
+        let $wolf = role($player) == character Werewolf;
+        let $flutist = role($player) == character Flutist;
+        let $faction = faction_of($player);
+        assert(
+            ($wolf && ($faction == faction Wolves))
+                || ($flutist && ($faction == faction Flutist))
+                || ((!$wolf) && (!$flutist) && ($faction == faction Village)),
+            "a player is in the faction of their role", player = $player, faction = $faction);
+    }
+}
+
+/// The winners of a faction win are exactly the members of the faction, the dead ones too.
+invariant FactionWinners {
+    if let $w = $win {
+        // no winner outside the faction, and as many winners as members: the same set
+        if $w == win OnlyVillager {
+            let $members = @all_character | has_faction(faction Village);
+            assert(empty(@winner | has_not_faction(faction Village)) && length(@winner) == length($members),
+                "the village wins with all villagers", winner = @winner, members = $members);
+        }
+        if $w == win OnlyWolves {
+            let $members = @all_character | has_faction(faction Wolves);
+            assert(empty(@winner | has_not_faction(faction Wolves)) && length(@winner) == length($members),
+                "the wolves win with all wolves", winner = @winner, members = $members);
+        }
+    }
+}

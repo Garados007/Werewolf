@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The village votes out the angel on the first day; the angel wins alone
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: angel, role: Angel }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      # with an angel the game starts by day
+      scene: Major
+      faction: { angel: Village, anna: Village, ben: Village, wolf: Wolves }
+      labels: { angel: [AngelRight] }
+      votings: { MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  - do: { vote: DailyVoting, by: [anna, ben], target: angel }
+  - do: continue
+    expect:
+      phase: none
+      scene: none
+      alive: { angel: false }
+      labels: { angel: [AngelRight, Killed] }
+      notifications: { KilledByVillage: [angel] }
+      votings: { DailyVoting: closed }
+      # the angel still had the right to win by an early death; the wolf is alive, so no faction won
+      winner: [angel]
+      win: AngelWon

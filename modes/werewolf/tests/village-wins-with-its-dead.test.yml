@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The village votes out the last werewolf and wins together with its dead
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: hank, role: Hunter }
+    - { name: wolf, role: Werewolf }
+# hank is the third villager; as a Hunter he wins with the village although he never shoots
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      faction: { anna: Village, ben: Village, hank: Village, wolf: Wolves }
+      votings: { Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Major
+      alive: { anna: false }
+      labels: { anna: [Killed] }
+      notifications: { KilledAtNight: [anna] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  - do: { vote: DailyVoting, by: [ben, hank], target: wolf }
+  # the wolf doesn't vote; the voting ends with its timeout
+  - do: continue
+    expect:
+      phase: none
+      scene: none
+      alive: { wolf: false }
+      labels: { wolf: [Killed] }
+      notifications: { KilledByVillage: [wolf] }
+      votings: { DailyVoting: closed }
+      # the dead anna wins with the village, and the dead keep their faction
+      faction: { anna: Village, wolf: Wolves }
+      winner: [anna, ben, hank]
+      win: OnlyVillager

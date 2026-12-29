@@ -26,53 +26,23 @@ mode BasicWerewolf {
 /// Choose nobody: the player doesn't use their power this time ([voting GirlSpy],
 /// [voting Witch_HealPotion], [voting Witch_DeathPotion]).
 option None;
-/// The village wins when only villagers are left alive.
+/// The village: the [character Villager] and every other villager role.
+faction Village;
+/// The [character Werewolf] players.
+faction Wolves;
+/// The [character Flutist], a side of its own.
+faction Flutist;
+
+/// The village wins when only members of [faction Village] are left alive.
 ///
 /// All villagers win, also the dead ones. A living [character Werewolf] or [character Flutist] blocks
 /// it.
-win OnlyVillager {
-    func check {
-        empty(
-            @character
-                | has_not_character(character Amor)
-                | has_not_character(character Angel)
-                | has_not_character(character Girl)
-                | has_not_character(character Healer)
-                | has_not_character(character Hunter)
-                | has_not_character(character Idiot)
-                | has_not_character(character OldMan)
-                | has_not_character(character Oracle)
-                | has_not_character(character PureSoul)
-                | has_not_character(character ScapeGoat)
-                | has_not_character(character ThreeBrothers)
-                | has_not_character(character TwoSisters)
-                | has_not_character(character Villager)
-                | has_not_character(character Witch)
-        ) && any(@character | has_not(label Killed))
-    }
-    func winner {
-        @all_character | has_character(
-            character Amor, character Angel, character Girl, character Healer, character Hunter,
-            character Idiot, character OldMan, character Oracle, character PureSoul,
-            character ScapeGoat, character ThreeBrothers, character TwoSisters, character Villager,
-            character Witch
-        )
+win OnlyVillager { faction Village; }
 
-    }
-}
+/// The werewolves win when only members of [faction Wolves] are left alive; the dead werewolves win
+/// as well.
+win OnlyWolves { faction Wolves; }
 
-/// The werewolves win when only werewolves are left alive; the dead werewolves win as well.
-win OnlyWolves {
-    func check {
-        empty(
-            @character
-                | has_not_character(character Werewolf)
-        ) && any(@character | has_not(label Killed))
-    }
-    func winner {
-        @all_character | has_character(character Werewolf)
-    }
-}
 /// Nobody is left alive: the game ends without a winner.
 win Empty {
     func check { empty(@character) }

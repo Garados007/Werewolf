@@ -244,7 +244,7 @@ public static class ScenarioParser
 
         private void ReadExpect(YamlMappingNode map, List<Expectation> result)
         {
-            OnlyKeys(map, "expect", "phase", "scene", "votings", "alive", "role", "labels", "seen", "winner", "notifications");
+            OnlyKeys(map, "expect", "phase", "scene", "votings", "alive", "role", "faction", "labels", "seen", "winner", "win", "notifications");
             foreach (var entry in map.Children)
             {
                 var key = Key(entry);
@@ -253,10 +253,12 @@ public static class ScenarioParser
                 {
                     case "phase":
                     case "scene":
+                    case "win":
                         result.Add(new(key, NameOrNone(value, key), Line(value)));
                         break;
                     case "winner":
-                        result.Add(new(key, JoinOrNone(value, key), Line(value)));
+                        // [] = the game ended without winners, none = it didn't end
+                        result.Add(new(key, ListOrNone(value, key) is { } winners ? JoinSorted(winners) ?? "[]" : null, Line(value)));
                         break;
                     case "votings":
                         foreach (var voting in Map(value, key).Children)
@@ -282,8 +284,9 @@ public static class ScenarioParser
                             result.Add(new($"alive.{Key(player)}", Bool(player.Value, Key(player)) ? "true" : "false", Line(player.Value)));
                         break;
                     case "role":
+                    case "faction":
                         foreach (var player in Map(value, key).Children)
-                            result.Add(new($"role.{Key(player)}", Scalar(player.Value, Key(player)), Line(player.Value)));
+                            result.Add(new($"{key}.{Key(player)}", Scalar(player.Value, Key(player)), Line(player.Value)));
                         break;
                     case "labels":
                         foreach (var player in Map(value, key).Children)

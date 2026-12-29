@@ -1,4 +1,5 @@
 /// A villager without a special power whose role everybody sees.
 character PureSoul {
+    faction Village;
     func view { character PureSoul }
 }

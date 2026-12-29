@@ -176,6 +176,13 @@
                         "$ref": "#/definitions/name"
                     }
                 },
+                "faction": {
+                    "type": "object",
+                    "description": "Player -> the current faction of the character (in a mode with factions)",
+                    "additionalProperties": {
+                        "$ref": "#/definitions/name"
+                    }
+                },
                 "labels": {
                     "type": "object",
                     "description": "Player -> the labels of the character, or none",
@@ -196,6 +203,10 @@
                 "winner": {
                     "description": "The winners, or none.",
                     "$ref": "#/definitions/names"
+                },
+                "win": {
+                    "description": "The name of the win that ended the game, or none.",
+                    "$ref": "#/definitions/nameOrNone"
                 },
                 "notifications": {
                     "type": "object",
