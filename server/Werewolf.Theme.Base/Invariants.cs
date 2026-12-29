@@ -267,6 +267,13 @@ public static class InvariantTools
             : [];
 
     /// <summary>
+    /// <c>$win</c>: the name of the win condition that ended the game; null while the game runs
+    /// and after a game without one. The generated code maps it to the type of the win.
+    /// </summary>
+    public static string? Win(GameRoom game)
+        => game.Winner?.win;
+
+    /// <summary>
     /// <c>seen_role($viewer, $target)</c>: the role the player of <paramref name="viewer"/> sees
     /// for <paramref name="target"/>, like the server shows it (the game rules, then the
     /// <c>view</c> func of the target).

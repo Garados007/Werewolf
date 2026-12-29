@@ -123,14 +123,14 @@ public sealed class Mode_BasicWerewolf : GameMode
         return null;
     }
 
-    public override IEnumerable<WinConditionCheck> GetWinConditions()
+    public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
-        yield return global::Theme.werewolf.BasicWerewolf.Win_Empty.Check;
-        yield return global::Theme.werewolf.BasicWerewolf.Win_FlutistWin.Check;
-        yield return global::Theme.werewolf.BasicWerewolf.Win_OnlyVillager.Check;
-        yield return global::Theme.werewolf.BasicWerewolf.Win_OnlyWolves.Check;
-        yield return global::Theme.werewolf.BasicWerewolf.Win_LoveWins.Check;
-        yield return global::Theme.werewolf.BasicWerewolf.Win_AngelWon.Check;
+        yield return ("Empty", global::Theme.werewolf.BasicWerewolf.Win_Empty.Check);
+        yield return ("FlutistWin", global::Theme.werewolf.BasicWerewolf.Win_FlutistWin.Check);
+        yield return ("OnlyVillager", global::Theme.werewolf.BasicWerewolf.Win_OnlyVillager.Check);
+        yield return ("OnlyWolves", global::Theme.werewolf.BasicWerewolf.Win_OnlyWolves.Check);
+        yield return ("LoveWins", global::Theme.werewolf.BasicWerewolf.Win_LoveWins.Check);
+        yield return ("AngelWon", global::Theme.werewolf.BasicWerewolf.Win_AngelWon.Check);
     }
 
     public override bool IsEnabled()

@@ -118,6 +118,9 @@ invariant EnabledVoters {
 invariant GameState {
     if let $p = $phase {
         assert($game_running && (!$game_over) && empty(@winner), "a running game has no winner", phase = $p, winner = @winner);
+        if let $w = $win {
+            assert(false, "a running game has no win", phase = $p, win = $w);
+        }
     } else {
         assert((!$game_running) && ($game_over || empty(@winner)), "a game without a phase is over or not started", winner = @winner);
     }
@@ -145,7 +148,7 @@ invariant Show {
         }
         let $shown = $shown + 1;
         assert(false, "values", labels = labels($c), phase = $phase, scene = $scene, running = $game_running,
-            over = $game_over, winner = @winner, number = -42, text = "a \"quoted\" text", flag = true, $shown, {1, 2});
+            over = $game_over, winner = @winner, win = $win, number = -42, text = "a \"quoted\" text", flag = true, $shown, {1, 2});
     }
 }
 

@@ -336,7 +336,7 @@ public class TemplateTest
             .Where(x => !Validator.InvariantVariables.Any(v => v.Name == x))
             .Distinct()
             .Order(StringComparer.Ordinal);
-        AreEqual(string.Join(" ", names), string.Join(" ", names.Where(Validator.ImplicitVariables.Contains)));
+        AreEqual(string.Join(" ", names), string.Join(" ", names.Where(x => Validator.ImplicitVariables.Contains(x) || Validator.ContextVariables.Contains(x))));
     }
 
     [TestMethod]

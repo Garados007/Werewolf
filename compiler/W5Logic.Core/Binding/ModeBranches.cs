@@ -163,6 +163,7 @@ internal static class ModeBranches
     [
         SymbolKind.Mode, SymbolKind.Character, SymbolKind.Win, SymbolKind.Phase, SymbolKind.Scene,
         SymbolKind.Voting, SymbolKind.Sequence, SymbolKind.Event, SymbolKind.Option, SymbolKind.Label,
+        SymbolKind.Faction,
     ];
 
     private static IReadOnlyDictionary<string, Symbol> Table(BoundProgram program, NameType type)

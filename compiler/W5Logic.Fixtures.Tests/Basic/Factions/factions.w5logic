@@ -1,0 +1,90 @@
+/// The village.
+faction Village;
+/// The wolves and the ones who joined them.
+faction Wolves;
+/// Plays alone; no win of its own, so it blocks the other wins while alive.
+faction Loner;
+
+mode Mode {
+    character { Villager, Turncoat, Wolf, Hermit }
+    win { WolvesWin, VillageWins }
+}
+
+abstract character VillageRole { faction Village; }
+character Villager : VillageRole {
+    // the default faction is set before `func create`
+    func create {
+        if faction_of($this) == faction Village {
+            add($this, label FactionBeforeCreate);
+        }
+    }
+}
+/// Starts in the village and joins the wolves in [scene Turn].
+character Turncoat : VillageRole {}
+character Wolf { faction Wolves; }
+character Hermit { faction Loner; }
+/// Never dealt (no mode lists it), so it needs no faction.
+character Shown {}
+
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+
+/// Checks the faction built-ins on the first villager.
+scene Check {
+    phase Phase;
+    func start {
+        if let $first = get(0, @character | has_character(character Villager)) {
+            if faction_of($first) == faction Village && faction_of($first) != faction Wolves {
+                add($first, label FactionOfWorks);
+            }
+            if has_faction($first, faction Wolves, faction Village) && has_not_faction($first, faction Wolves, faction Loner) {
+                add($first, label HasFactionWorks);
+            }
+            if length(@character | has_faction(faction Village)) == 2
+                && length(@character | has_not_faction(faction Village, faction Loner)) == 1
+            {
+                add($first, label FilterWorks);
+            }
+            if (faction_of($first) in { faction Village, faction Loner }) && !(faction_of($first) in { faction Wolves }) {
+                add($first, label InWorks);
+            }
+            add($first, label Side, side = faction_of($first));
+        }
+    }
+}
+
+/// The turncoat joins the wolves.
+scene Turn {
+    phase Phase;
+    after { Check }
+    func start {
+        for let $turncoat = @character | has_character(character Turncoat) {
+            set_faction($turncoat, faction Wolves);
+        }
+    }
+}
+
+label FactionBeforeCreate { target { character } }
+label FactionOfWorks { target { character } }
+label HasFactionWorks { target { character } }
+label FilterWorks { target { character } }
+label InWorks { target { character } }
+label Side {
+    target { character }
+    with faction side;
+}
+
+/// The village wins when only villagers are alive.
+win VillageWins { faction Village; }
+
+/// The wolves win when only wolves are alive; the hermit wins with them, dead or alive.
+win WolvesWin {
+    faction Wolves;
+    func winner {
+        flatten({ $winner, @all_character | has_character(character Hermit) })
+    }
+}

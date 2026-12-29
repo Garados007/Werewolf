@@ -27,6 +27,8 @@
   },
   "Options": [],
   "Events": [],
+  "Wins": [],
+  "Factions": {},
   "RealModes": {
     "BasicRoles": {
       "PlayerNotification": [],
@@ -53,7 +55,9 @@
         }
       },
       "Options": [],
-      "Events": []
+      "Events": [],
+      "Wins": [],
+      "Factions": {}
     }
   }
 }

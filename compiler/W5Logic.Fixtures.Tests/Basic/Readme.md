@@ -10,11 +10,16 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 - `ChatRooms`: Checks the chat room functions: rooms by name, id and ids,
   members, pinned rooms that end with their scene, and `ChatId` comparisons.
 - `Expressions`: Checks the operators: precedence, grouping and their results
+- `Factions`: Checks factions: the default faction of a character (own line or
+  inherited from a base), undealt characters without one, comparisons, `in`,
+  labels with a faction value, changing a faction in a game, and the win
+  shorthand `faction Name;` with and without `func winner`; the winner keeps
+  the name of its win.
 - `Filter`: Checks filter operations
 - `Inheritance`: Checks that elements inherit the members of their bases
 - `Invariants`: Checks the invariants: the built-ins only an invariant may use
   (`role`, `seen_role`, `voters`, `choice`, `options`, `$phase`, `$scene`,
-  `$game_running`, `$game_over`, `@winner`), `assert` with the debug form of
+  `$game_running`, `$game_over`, `@winner`, `$win`), `assert` with the debug form of
   its arguments, and `#if` in an invariant.
 - `LabelVisibility`: Checks if the visibility settings of label works.
 - `RandomStuff`: Checks any rng related functions
@@ -35,13 +40,16 @@ The following language functions are tested in ...
 | `... \| get` | `LabelVisibility` |
 | `... \| has` | `Filter` |
 | `... \| has_character` | `Filter` |
+| `... \| has_faction` | `Factions` |
 | `... \| has_not` | `Filter` |
 | `... \| has_not_character` | `Filter` |
+| `... \| has_not_faction` | `Factions` |
 | `add` | `BasicRoles`, `Filter`, `LabelVisibility`, `RandomStuff` |
 | `add_to_chat` | `ChatRooms` |
 | `assert` (invariant only) | `Invariants` |
 | `choice` (invariant only) | `Invariants` |
 | `empty` | `Filter` |
+| `faction_of` | `Factions` |
 | `get` | `LabelVisibility`, `RandomStuff` |
 | `get_chat_members` | `ChatRooms` |
 | `get_chats` | `ChatRooms` |
@@ -49,8 +57,10 @@ The following language functions are tested in ...
 | `get2` | `RandomStuff` |
 | `has` | `Filter` |
 | `has_character` | `Filter` |
+| `has_faction` | `Factions` |
 | `has_not` | `Filter` |
 | `has_not_character` | `Filter` |
+| `has_not_faction` | `Factions` |
 | `labels` | `LabelVisibility` |
 | `length` | `Filter`, `RandomStuff` |
 | `options` (invariant only) | `Invariants` |
@@ -60,6 +70,7 @@ The following language functions are tested in ...
 | `remove_from_chat` | `ChatRooms` |
 | `role` (invariant only) | `Invariants` |
 | `seen_role` (invariant only) | `Invariants` |
+| `set_faction` | `Factions` |
 | `set_invisible` | `LabelVisibility` |
 | `set_visible` | `LabelVisibility` |
 | `shuffle` | `RandomStuff` |

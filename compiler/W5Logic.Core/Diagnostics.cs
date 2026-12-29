@@ -130,6 +130,12 @@ public static class DiagnosticCodes
     /// <summary>A real mode with a name the generated C# can't use as its namespace.</summary>
     public const string ModeName = "W5L1107";
 
+    /// <summary>
+    /// A wrong use of factions: a character of a mode without a faction, a faction feature in a
+    /// mode group without factions, or a win shorthand with its own check.
+    /// </summary>
+    public const string Faction = "W5L1108";
+
     /// <summary>A type error.</summary>
     public const string Type = "W5L1201";
 

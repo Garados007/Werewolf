@@ -10,7 +10,7 @@ character C {
         assert(true, "outside");
         let $role = role($this);
         let $seen = seen_role($this, $this);
-        let $winner = @winner;
+        let $winner = @winner; let $w = $win;
         if let $p = $phase { notify $role; }
     }
 }
@@ -50,6 +50,7 @@ invariant Names {
     let $scene = 2;
     let $game_running = false;
     let $game_over = true;
+    let $win = "";
     let $n = $this;
 }
 invariant Choices {
@@ -71,4 +72,8 @@ invariant TemplateValue {
     for let $c = @character {
         assert(#told($c) == 1, "a template that notifies");
     }
+}
+// a misspelled win is an error, not a check that is never true
+invariant WinName {
+    if let $w = $win { assert($w != win Missing, "a misspelled win"); }
 }

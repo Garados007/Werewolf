@@ -73,7 +73,7 @@
       ]
     },
     "firstLevel": {
-      "begin": "\\b(?:(abstract)|(character|event|label|mode|option|phase|scene|sequence|voting|win))\\b",
+      "begin": "\\b(?:(abstract)|(character|event|faction|label|mode|option|phase|scene|sequence|voting|win))\\b",
       "beginCaptures": {
         "1": {
           "name": "storage.modifier"
@@ -92,7 +92,7 @@
           "include": "#firstLevelBlock"
         },
         {
-          "match": "\\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\\b",
+          "match": "\\b(character|event|faction|label|mode|option|phase|scene|sequence|voting|win)\\b",
           "name": "storage.type"
         },
         {
@@ -408,7 +408,7 @@
           "name": "constant.numeric"
         },
         {
-          "begin": "\\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\\b",
+          "begin": "\\b(character|event|faction|label|mode|option|phase|scene|sequence|voting|win)\\b",
           "beginCaptures": {
             "1": {
               "name": "storage.type"

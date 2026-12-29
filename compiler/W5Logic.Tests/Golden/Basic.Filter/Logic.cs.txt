@@ -65,7 +65,7 @@ public sealed class Mode_Mode : GameMode
         return null;
     }
 
-    public override IEnumerable<WinConditionCheck> GetWinConditions()
+    public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
         return [];
     }

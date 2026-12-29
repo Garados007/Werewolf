@@ -99,7 +99,18 @@ public abstract class Character : ILabelHost<ICharacterLabel>
 
     public GameMode Mode { get; }
 
-    public virtual bool? IsSameFaction(Character other) => null;
+    /// <summary>
+    /// The current faction of the character; <c>null</c> in a mode without factions. A character
+    /// starts with the default faction of its role, and the logic may change it.
+    /// </summary>
+    public Faction? Faction { get; set; }
+
+    /// <summary>
+    /// Whether both characters are in the same faction; <c>null</c> if one of them has none (a mode
+    /// without factions).
+    /// </summary>
+    public virtual bool? IsSameFaction(Character other)
+        => Faction is null || other.Faction is null ? null : Faction == other.Faction;
 
     /// <summary>
     /// List of all character that can see the true identity of this character regardless of the

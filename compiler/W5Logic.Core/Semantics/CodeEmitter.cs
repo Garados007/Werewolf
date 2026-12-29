@@ -648,7 +648,10 @@ internal static class CodeEmitter
 
     private static void TypedName(Output output, BoundTypedName node)
     {
-        if ((node.PostType.Flag & ValueType.GLOBAL_TYPES) != ValueType.None)
+        // a faction has no subtypes: its reference is its only instance
+        if (node.Type == NameType.Faction)
+            output.Write($"Faction_{node.Name.Text}.Instance");
+        else if ((node.PostType.Flag & ValueType.GLOBAL_TYPES) != ValueType.None)
             output.Write($"new {node.Type}_{node.Name.Text}()");
         else if (node.PostType.HasFlag(ValueType.ExplicitTypeInfo))
             output.Write($"{node.Type}_{node.Name.Text}");
@@ -688,6 +691,7 @@ internal static class CodeEmitter
                 (ValueType.Sequence, "Werewolf.Theme.Sequence"),
                 (ValueType.Event, "Werewolf.Theme.Event"),
                 (ValueType.ChatId, "Werewolf.Theme.Chats.ChatId"),
+                (ValueType.Faction, "Werewolf.Theme.Faction"),
                 (ValueType.GLOBAL_TYPE_INFO, "System.Type"),
             }
                 .Where(x => (type.Flag & x.Item1) != ValueType.None)

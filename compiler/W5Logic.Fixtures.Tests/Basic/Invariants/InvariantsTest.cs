@@ -6,8 +6,8 @@ namespace Test.Logic.Basic.Invariants;
 /// <summary>
 /// The invariants of a mode: the built-ins that only an invariant may use (<c>role</c>,
 /// <c>seen_role</c>, <c>voters</c>, <c>choice</c>, <c>options</c>, <c>$phase</c>, <c>$scene</c>,
-/// <c>$game_running</c>, <c>$game_over</c>, <c>@winner</c>), the debug form of the arguments of a failed
-/// <c>assert</c>, and an invariant that <c>#if</c> limits to a real mode.
+/// <c>$game_running</c>, <c>$game_over</c>, <c>@winner</c>, <c>$win</c>), the debug form of the
+/// arguments of a failed <c>assert</c>, and an invariant that <c>#if</c> limits to a real mode.
 /// </summary>
 [TestClass]
 public class InvariantsTest
@@ -98,11 +98,11 @@ public class InvariantsTest
 
         var failures = Check(game, report);
         AreEqual(4, failures.Count, string.Join("\n", failures));
-        StringAssert.StartsWith(failures[1], "invariant Crash (invariants.w5logic:173): the arguments throw\n    the arguments threw DivideByZeroException: ");
-        StringAssert.StartsWith(failures[0], "invariant Crash (invariants.w5logic:170): threw DivideByZeroException: ");
+        StringAssert.StartsWith(failures[1], "invariant Crash (invariants.w5logic:176): the arguments throw\n    the arguments threw DivideByZeroException: ");
+        StringAssert.StartsWith(failures[0], "invariant Crash (invariants.w5logic:173): threw DivideByZeroException: ");
         StringAssert.Contains(failures[0], "\n    at = at ");
         StringAssert.Contains(failures[0], "Invariant_Crash");
-        StringAssert.StartsWith(failures[2], "invariant NobodySkips (invariants.w5logic:185): nobody skips\n");
+        StringAssert.StartsWith(failures[2], "invariant NobodySkips (invariants.w5logic:188): nobody skips\n");
         StringAssert.StartsWith(failures[3], "invariant OneLeader (invariants.w5logic:89): at most one leader\n");
     }
 
@@ -131,43 +131,44 @@ public class InvariantsTest
         const string Bob = "Bob (Wolf, enabled, labels: [Leader, Pair {partner = Carol, rank = 2, note = \"a \\\"note\\\"\", open = true}, Debug])";
         AreSame(
             [
-                "invariant Show (invariants.w5logic:132): roles\n"
+                "invariant Show (invariants.w5logic:135): roles\n"
                     + $"    character = {Bob}\n"
                     + "    role = character Wolf\n"
                     + "    viewer = Alice (Villager, enabled, labels: [])\n"
                     + "    seen = character Hidden",
-                "invariant Show (invariants.w5logic:132): roles\n"
+                "invariant Show (invariants.w5logic:135): roles\n"
                     + $"    character = {Bob}\n"
                     + "    role = character Wolf\n"
                     + "    viewer = Carol (Elder, enabled, labels: [])\n"
                     + "    seen = character Hidden",
-                "invariant Show (invariants.w5logic:136): voting\n"
+                "invariant Show (invariants.w5logic:139): voting\n"
                     + "    voting = Choose (voters: Carol; votes: Carol → Bob)\n"
                     + "    voters = [Carol (Elder, enabled, labels: [])]\n"
                     + $"    options = [{Bob}]\n"
                     + "    choice = none",
-                "invariant Show (invariants.w5logic:136): voting\n"
+                "invariant Show (invariants.w5logic:139): voting\n"
                     + "    voting = Wait (voters: Alice; votes: none)\n"
                     + "    voters = [Alice (Villager, enabled, labels: [])]\n"
                     + "    options = [option Skip]\n"
                     + "    choice = none",
-                "invariant Show (invariants.w5logic:142): the option of the player\n"
+                "invariant Show (invariants.w5logic:145): the option of the player\n"
                     + $"    option = {Bob}",
-                "invariant Show (invariants.w5logic:139): the option Skip\n"
+                "invariant Show (invariants.w5logic:142): the option Skip\n"
                     + "    option = option Skip",
-                "invariant Show (invariants.w5logic:147): values\n"
+                "invariant Show (invariants.w5logic:150): values\n"
                     + "    labels = [Leader, Pair {partner = Carol, rank = 2, note = \"a \\\"note\\\"\", open = true}, Debug]\n"
                     + "    phase = phase Day\n"
                     + "    scene = scene Choose\n"
                     + "    running = true\n"
                     + "    over = false\n"
                     + "    winner = []\n"
+                    + "    win = none\n"
                     + "    number = -42\n"
                     + "    text = \"a \\\"quoted\\\" text\"\n"
                     + "    flag = true\n"
                     + "    1\n"
                     + "    [1, 2]",
-                "invariant ModeName (invariants.w5logic:156): only in Main\n"
+                "invariant ModeName (invariants.w5logic:159): only in Main\n"
                     + $"    character = {Bob}",
             ],
             Check(game, report));
@@ -178,12 +179,13 @@ public class InvariantsTest
     {
         var (game, report) = await StartMain();
         var bob = game.GetCharacter<Main.Character_Wolf>();
-        await game.StopGameAsync(new[] { (Character)bob });
+        await game.StopGameAsync(new[] { (Character)bob }, "Never");
         AreSame([], Check(game, report));
 
         _ = bob.Labels.Add(new Main.Label_Debug());
         var values = Check(game, report).Single(x => x.Contains(": values", StringComparison.Ordinal));
         StringAssert.Contains(values, "phase = none\n    scene = none\n    running = false\n    over = true\n    winner = [Bob (Wolf, enabled");
+        StringAssert.Contains(values, "]\n    win = win Never\n");
     }
 
     [TestMethod]
@@ -197,7 +199,7 @@ public class InvariantsTest
         var report = new InvariantReport();
         _ = game.GetCharacter<Lite.Character_Wolf>().Labels.Add(new Lite.Label_Debug());
         var failures = Check(game, report);
-        IsTrue(failures.Any(x => x.StartsWith("invariant ModeName (invariants.w5logic:158): only in Lite\n", StringComparison.Ordinal)),
+        IsTrue(failures.Any(x => x.StartsWith("invariant ModeName (invariants.w5logic:161): only in Lite\n", StringComparison.Ordinal)),
             string.Join("\n", failures));
         IsFalse(failures.Any(x => x.Contains("only in Main", StringComparison.Ordinal)), string.Join("\n", failures));
     }

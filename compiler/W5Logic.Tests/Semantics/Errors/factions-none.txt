@@ -1,0 +1,10 @@
+factions-none.w5logic(8,13): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.
+factions-none.w5logic(8,37): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.
+factions-none.w5logic(9,13): warning W5L1901: Variable $x is never used and this statement can be removed.
+factions-none.w5logic(9,22): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.
+factions-none.w5logic(10,13): warning W5L1901: Variable $y is never used and this statement can be removed.
+factions-none.w5logic(10,35): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.
+factions-none.w5logic(10,59): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.
+factions-none.w5logic(14,23): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.
+factions-none.w5logic(15,17): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.
+factions-none.w5logic(18,10): error W5L1108: The mode group declares no faction (`faction Name;`), so it can't use factions.

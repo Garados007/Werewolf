@@ -281,7 +281,10 @@ internal sealed class Binder
                 symbol = Label(node, location, declaration, isAbstract);
                 break;
             case CharacterSyntax node:
-                symbol = WithFuncs(new CharacterSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration), node.Bases, node.Members);
+                symbol = WithFuncs(new CharacterSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
+                {
+                    Faction = MemberFaction(node.Members.OfType<FactionMemberSyntax>(), "character"),
+                }, node.Bases, node.Members);
                 break;
             case VotingSyntax node:
                 symbol = Voting(node, location, declaration, isAbstract);
@@ -289,8 +292,14 @@ internal sealed class Binder
             case OptionSyntax node:
                 symbol = new OptionSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
                 break;
+            case FactionSyntax node:
+                symbol = new FactionSymbol(GetId(node.Name, node, "name"), location, declaration);
+                break;
             case WinSyntax node:
-                symbol = WithFuncs(new WinSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration), node.Bases, node.Members);
+                symbol = WithFuncs(new WinSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
+                {
+                    Faction = MemberFaction(node.Members.OfType<FactionMemberSyntax>(), "win"),
+                }, node.Bases, node.Members);
                 break;
             case SequenceSyntax node:
                 var sequence = new SequenceSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
@@ -353,6 +362,15 @@ internal sealed class Binder
         {
             Doc = Doc(node),
         };
+
+    /// <summary>The faction of the <c>faction Name;</c> line of a character or win; at most one.</summary>
+    private Identifier? MemberFaction(IEnumerable<FactionMemberSyntax> members, string kind)
+    {
+        var list = members.ToList();
+        foreach (var extra in list.Skip(1))
+            diagnostics.Error(DiagnosticCodes.Faction, Loc(extra), $"A {kind} has at most one faction.");
+        return list.Count == 0 ? null : GetId(list[0].Name, list[0], "name");
+    }
 
     private SceneSymbol Scene(SceneSyntax node, Location location, ITypedSyntax declaration, bool isAbstract)
     {
@@ -686,6 +704,7 @@ internal sealed class Binder
                         "event" => NameType.Event,
                         "option" => NameType.Option,
                         "label" => NameType.Label,
+                        "faction" => NameType.Faction,
                         var other => throw new InvalidOperationException($"Unexpected type {other}"),
                     },
                     Name = GetId(node.Name, node, "name"),

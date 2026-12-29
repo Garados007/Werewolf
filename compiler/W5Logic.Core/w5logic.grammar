@@ -38,7 +38,7 @@ token String = '"' (
     )* '"';
 
 keyword
-    abstract mode character win phase scene label voting option sequence event
+    abstract mode character win phase scene label voting option faction sequence event
     func template invariant
     let spawn notify if else for in
     true false;
@@ -55,7 +55,7 @@ Declaration^ = Element | Abstract | Template | Invariant | CondDeclaration;
 /// `abstract kind Name { ... }`: an element that is only a base of other elements
 Abstract = 'abstract' element:BodyElement;
 
-Element^ = BodyElement | Option;
+Element^ = BodyElement | Option | Faction;
 
 /// The element kinds with a body: `kind Name [: Base, ...] { members }`. Each kind has its own
 /// members.
@@ -66,14 +66,22 @@ BaseList = ':' bases:Name ++ ',';
 /// `option Name;`
 Option = 'option' name:Name ';';
 
+/// `faction Name;`: a side of the game; a character has one at a time
+Faction = 'faction' name:Name ';';
+
 Mode = 'mode' name:Name bases:BaseList? '{' members:ModeMember* '}';
 /// `character { A, B }`, `win { W1, W2 }`, `flag { F1, F2 }` (the flags the mode sets, for `#if`)
 ModeMember = kind:('character' | 'win' | 'flag') '{' names:Name ** ',' '}';
 
 Phase = 'phase' name:Name bases:BaseList? '{' members:CodeMember* '}';
-Character = 'character' name:Name bases:BaseList? '{' members:CodeMember* '}';
-Win = 'win' name:Name bases:BaseList? '{' members:CodeMember* '}';
 CodeMember^ = Func | Template;
+
+Character = 'character' name:Name bases:BaseList? '{' members:CharacterMember* '}';
+CharacterMember^ = FactionMember | Func | Template;
+Win = 'win' name:Name bases:BaseList? '{' members:WinMember* '}';
+WinMember^ = FactionMember | Func | Template;
+/// `faction Village;`: the default faction of a character, or the faction of a win shorthand
+FactionMember = 'faction' name:Name ';';
 
 Scene = 'scene' name:Name bases:BaseList? '{' members:SceneMember* '}';
 SceneMember^ = ScenePhase | Cycle | Func | Template;
@@ -88,7 +96,7 @@ LabelMember^ = LabelTarget | With | Func | Template;
 LabelTarget = 'target' '{' kinds:TargetKind ** ',' '}';
 TargetKind = kind:('mode' | 'character' | 'phase' | 'scene' | 'voting');
 /// `with character amor;`
-With = 'with' type:('character' | 'string' | 'int' | 'bool') name:Name ';';
+With = 'with' type:('character' | 'string' | 'int' | 'bool' | 'faction') name:Name ';';
 
 Voting = 'voting' name:Name bases:BaseList? '{' members:VotingMember* '}';
 VotingMember^ = VotingTarget | Func | Template;
@@ -181,7 +189,7 @@ Expr = left:Expr '|' call:PipeCall @Pipe
      | name:Global @GlobalRef
      | name:Name arguments:Arguments? @NameRef prefer
      | name:TemplateName arguments:Arguments @TemplateCall
-     | kind:('mode' | 'character' | 'win' | 'phase' | 'scene' | 'voting' | 'sequence' | 'event' | 'option' | 'label') name:Name? @TypeRef prefer
+     | kind:('mode' | 'character' | 'win' | 'phase' | 'scene' | 'voting' | 'sequence' | 'event' | 'option' | 'label' | 'faction') name:Name? @TypeRef prefer
      | '{' items:Expr ** ',' '}' @Collection
      | '(' value:Expr ')' @Group
      | If

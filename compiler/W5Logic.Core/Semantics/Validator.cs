@@ -20,6 +20,13 @@ internal sealed class Validator(BoundProgram data, Output? docs)
     ];
 
     /// <summary>
+    /// The variables only a few funcs have (<c>$winner</c> in the <c>func winner</c> of a win
+    /// shorthand). A template may be inlined there, so it can't declare them; elsewhere, e.g. in
+    /// an invariant, they are free names.
+    /// </summary>
+    public static readonly IReadOnlyList<string> ContextVariables = ["$winner"];
+
+    /// <summary>
     /// The funcs that the invariants run through their built-ins (<c>seen_role</c>,
     /// <c>voters</c>, the debug form of a voting): like an invariant they only read the game.
     /// </summary>
@@ -41,6 +48,8 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             "True while a game runs; false before the first start and after the end."),
         ("$game_over", Binding.ValueType.Bool,
             "True if the results of a finished game are available; false before the first start and while a game runs."),
+        ("$win", Binding.ValueType.WinType | Binding.ValueType.Optional,
+            "The win condition that ended the game (compare it with `win Name`); empty while the game runs and when the game ended without one of the wins of the mode group."),
     ];
 
     private readonly BoundProgram data = data;
@@ -448,8 +457,13 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                     """
                     Returns a collection of all character that won this game right now. If this
                     function is not defined, no winner is selected.
+
+                    In a win shorthand (`faction Name;`) `$winner` holds every character of the
+                    faction, the dead ones too; the function returns the final list (e.g. with an
+                    extra character). Without this function the members of the faction win.
                     """)
-                .Add("$game", Binding.ValueType.Mode),
+                .Add("$game", Binding.ValueType.Mode)
+                .Add<WinSymbol>("$winner", Binding.ValueType.Character | Binding.ValueType.Collection, x => x.Faction is not null),
             new Method(this, "has_one", Binding.ValueType.Character | Binding.ValueType.Collection)
                 .Doc(
                     """
@@ -479,6 +493,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         RestrictNames(data.Events, ["now"]);
 
         HandleModes(data.Modes);
+        CheckFactions();
         CheckSteps(data.Sequences);
         CheckSteps(data.Events);
         CheckInvariants();
@@ -767,6 +782,69 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 else if (symbol.IsAbstract)
                     data.Diagnostics.Error(DiagnosticCodes.UnknownReference, win, $"Win {win.Text} is abstract and can't be part of a mode");
             }
+        }
+    }
+
+    /// <summary>
+    /// The factions: without a <c>faction</c> element a mode group can't use them. With factions
+    /// every character a mode lists needs a faction (its own or one of a base), the faction lines
+    /// name declared factions, and a win shorthand has no check of its own.
+    /// </summary>
+    private void CheckFactions()
+    {
+        var lines = data.Characters.Values.Select(x => x.Faction)
+            .Concat(data.Wins.Values.Select(x => x.Faction))
+            .OfType<Identifier>();
+        if (data.Factions.Count == 0)
+        {
+            foreach (var line in lines)
+                data.Diagnostics.Error(DiagnosticCodes.Faction, line,
+                    "The mode group declares no faction (`faction Name;`), so it can't use factions.");
+            foreach (var with in data.Labels.Values.SelectMany(x => x.Withs).Where(x => x.Type.Text == "faction"))
+                data.Diagnostics.Error(DiagnosticCodes.Faction, with.Type,
+                    "The mode group declares no faction (`faction Name;`), so it can't use factions.");
+            return;
+        }
+        foreach (var line in lines.Where(x => !data.Factions.ContainsKey(x.Text)))
+            data.Diagnostics.Error(DiagnosticCodes.UnknownReference, line, $"Faction {line.Text} not found");
+        // the characters a mode can deal; the others (e.g. a role that is only shown) need none
+        var dealt = new HashSet<string>(data.Modes.Values.SelectMany(x => x.Merged().Characters).Select(x => x.Text));
+        foreach (var character in data.Characters.Values)
+        {
+            if (character.IsAbstract || !dealt.Contains(character.Name.Text) || character.Merged().Faction is not null)
+                continue;
+            data.Diagnostics.Error(DiagnosticCodes.Faction, character.Name,
+                $"Character {character.Name.Text} has no faction: a mode deals it, and the mode group declares factions. Add `faction Name;` to it or to a base.");
+        }
+        foreach (var win in data.Wins.Values.Where(x => x.Merged().Faction is not null))
+            foreach (var func in win.Merged().Funcs.Where(x => x.Name.Text is "check" or "has_one"))
+            {
+                // a base that is a shorthand with this func already reports it
+                if (win.Bases.Any(x => data.Wins.TryGetValue(x.Text, out var other)
+                    && other.Merged().Faction is not null && other.Merged().Get(func.Name.Text) is not null))
+                    continue;
+                data.Diagnostics.Error(DiagnosticCodes.Faction, win.Get(func.Name.Text) is not null ? func.Name : win.Name,
+                    $"The win shorthand `faction {win.Merged().Faction!.Text};` decides when win {win.Name.Text} ends the game: `func {func.Name.Text}` is not allowed. Only `func winner` may change the winners.");
+            }
+        // without an own faction line the first base with one decides: bases with different
+        // factions are likely a mistake
+        CheckBaseFactions(data.Characters, x => x.Faction, "character");
+        CheckBaseFactions(data.Wins, x => x.Faction, "win");
+    }
+
+    private void CheckBaseFactions<T>(Dictionary<string, T> symbols, Func<T, Identifier?> faction, string kind)
+        where T : Symbol
+    {
+        foreach (var symbol in symbols.Values.Where(x => faction(x) is null))
+        {
+            var names = symbol.Bases
+                .Select(x => symbols.TryGetValue(x.Text, out var other) ? faction(other.Merged())?.Text : null)
+                .OfType<string>()
+                .Distinct()
+                .ToList();
+            if (names.Count > 1)
+                data.Diagnostics.Warning(DiagnosticCodes.Faction, symbol.Name,
+                    $"The bases of {kind} {symbol.Name.Text} have different factions ({string.Join(", ", names)}); it takes {names[0]}. Add `faction Name;` to it to choose.");
         }
     }
 

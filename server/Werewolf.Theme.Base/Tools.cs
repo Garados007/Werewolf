@@ -288,6 +288,19 @@ public static class Tools
             MakeInvisible(game, target, view);
     }
 
+    /// <summary><c>faction_of($c)</c>: the current faction of the character.</summary>
+    public static Faction FactionOf(Character character)
+        => character.Faction
+            ?? throw new InvalidOperationException($"The character {character.Name} has no faction");
+
+    /// <summary><c>set_faction($c, faction X)</c></summary>
+    public static void SetFaction(Character character, Faction faction)
+        => character.Faction = faction;
+
+    /// <summary><c>has_faction($c, ...)</c>: the character is in one of the factions.</summary>
+    public static bool HasFaction(Character character, params Faction[] factions)
+        => character.Faction is { } faction && factions.Contains(faction);
+
     public static void Cancel(GameRoom game, Voting voting)
     {
         voting.Abort();

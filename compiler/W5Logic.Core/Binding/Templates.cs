@@ -218,7 +218,7 @@ internal sealed class TemplateExpander
         foreach (var statement in template.Body.Statements)
             Walk(statement, info);
         // the variables of the func or step can't be declared again, as in a func
-        foreach (var name in info.Declarations.Where(x => Validator.ImplicitVariables.Contains(x.Text)))
+        foreach (var name in info.Declarations.Where(x => Validator.ImplicitVariables.Contains(x.Text) || Validator.ContextVariables.Contains(x.Text)))
         {
             Diagnostics.Error(DiagnosticCodes.Variable, name, $"Cannot redefine variable {name.Text}");
             info.HasErrors = true;

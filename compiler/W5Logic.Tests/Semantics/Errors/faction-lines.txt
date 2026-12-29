@@ -1,0 +1,2 @@
+faction-lines.w5logic(6,5): error W5L1108: A character has at most one faction.
+faction-lines.w5logic(10,5): error W5L1108: A win has at most one faction.

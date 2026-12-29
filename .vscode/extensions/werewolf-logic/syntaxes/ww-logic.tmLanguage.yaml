@@ -41,7 +41,7 @@ repository:
         name: entity.name.function
   firstLevel:
     # <generated: first-level-begin>
-    begin: '\b(?:(abstract)|(character|event|label|mode|option|phase|scene|sequence|voting|win))\b'
+    begin: '\b(?:(abstract)|(character|event|faction|label|mode|option|phase|scene|sequence|voting|win))\b'
     # </generated: first-level-begin>
     beginCaptures:
       "1":
@@ -54,7 +54,7 @@ repository:
       - include: "#comment"
       - include: "#firstLevelBlock"
       # <generated: element-kinds>
-      - match: '\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\b'
+      - match: '\b(character|event|faction|label|mode|option|phase|scene|sequence|voting|win)\b'
         name: storage.type
       # </generated: element-kinds>
       - match: \b\w+\b
@@ -229,7 +229,7 @@ repository:
       - match: \b(\d+)\b
         name: constant.numeric
       # <generated: type-ref-begin>
-      - begin: '\b(character|event|label|mode|option|phase|scene|sequence|voting|win)\b'
+      - begin: '\b(character|event|faction|label|mode|option|phase|scene|sequence|voting|win)\b'
       # </generated: type-ref-begin>
         beginCaptures:
           "1":

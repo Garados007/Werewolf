@@ -36,7 +36,7 @@ public static partial class Lexer
     public static bool IsDoc(SyntaxKind kind) => kind is SyntaxKind.DocComment;
 
     /// <summary>Reserved keywords.</summary>
-    public static bool IsKeyword(SyntaxKind kind) => kind is SyntaxKind.AbstractKeyword or SyntaxKind.ModeKeyword or SyntaxKind.CharacterKeyword or SyntaxKind.WinKeyword or SyntaxKind.PhaseKeyword or SyntaxKind.SceneKeyword or SyntaxKind.LabelKeyword or SyntaxKind.VotingKeyword or SyntaxKind.OptionKeyword or SyntaxKind.SequenceKeyword or SyntaxKind.EventKeyword or SyntaxKind.FuncKeyword or SyntaxKind.TemplateKeyword or SyntaxKind.InvariantKeyword or SyntaxKind.LetKeyword or SyntaxKind.SpawnKeyword or SyntaxKind.NotifyKeyword or SyntaxKind.IfKeyword or SyntaxKind.ElseKeyword or SyntaxKind.ForKeyword or SyntaxKind.InKeyword or SyntaxKind.TrueKeyword or SyntaxKind.FalseKeyword;
+    public static bool IsKeyword(SyntaxKind kind) => kind is SyntaxKind.AbstractKeyword or SyntaxKind.ModeKeyword or SyntaxKind.CharacterKeyword or SyntaxKind.WinKeyword or SyntaxKind.PhaseKeyword or SyntaxKind.SceneKeyword or SyntaxKind.LabelKeyword or SyntaxKind.VotingKeyword or SyntaxKind.OptionKeyword or SyntaxKind.FactionKeyword or SyntaxKind.SequenceKeyword or SyntaxKind.EventKeyword or SyntaxKind.FuncKeyword or SyntaxKind.TemplateKeyword or SyntaxKind.InvariantKeyword or SyntaxKind.LetKeyword or SyntaxKind.SpawnKeyword or SyntaxKind.NotifyKeyword or SyntaxKind.IfKeyword or SyntaxKind.ElseKeyword or SyntaxKind.ForKeyword or SyntaxKind.InKeyword or SyntaxKind.TrueKeyword or SyntaxKind.FalseKeyword;
 
     /// <summary>The fixed text of a keyword or punctuation token, otherwise <c>null</c>.</summary>
     public static string? FixedText(SyntaxKind kind) => kind switch
@@ -50,6 +50,7 @@ public static partial class Lexer
         SyntaxKind.LabelKeyword => "label",
         SyntaxKind.VotingKeyword => "voting",
         SyntaxKind.OptionKeyword => "option",
+        SyntaxKind.FactionKeyword => "faction",
         SyntaxKind.SequenceKeyword => "sequence",
         SyntaxKind.EventKeyword => "event",
         SyntaxKind.FuncKeyword => "func",
@@ -619,8 +620,9 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'k') or (>= 'm' and <= 'z'): i++; goto S22;
-            case 'l': i++; goto S90;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'b') or (>= 'd' and <= 'k') or (>= 'm' and <= 'z'): i++; goto S22;
+            case 'c': i++; goto S90;
+            case 'l': i++; goto S91;
             default: goto Done;
         }
     S59:
@@ -630,7 +632,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
-            case 'r': i++; goto S91;
+            case 'r': i++; goto S92;
             default: goto Done;
         }
     S60:
@@ -640,7 +642,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S92;
+            case 'n': i++; goto S93;
             default: goto Done;
         }
     S61:
@@ -659,7 +661,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'u') or (>= 'w' and <= 'z'): i++; goto S22;
-            case 'v': i++; goto S93;
+            case 'v': i++; goto S94;
             default: goto Done;
         }
     S63:
@@ -669,7 +671,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or 'a' or (>= 'c' and <= 'z'): i++; goto S22;
-            case 'b': i++; goto S94;
+            case 'b': i++; goto S95;
             default: goto Done;
         }
     S64:
@@ -679,7 +681,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S95;
+            case 't': i++; goto S96;
             default: goto Done;
         }
     S65:
@@ -689,7 +691,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'c') or (>= 'e' and <= 'z'): i++; goto S22;
-            case 'd': i++; goto S96;
+            case 'd': i++; goto S97;
             default: goto Done;
         }
     S66:
@@ -699,7 +701,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S97;
+            case 't': i++; goto S98;
             default: goto Done;
         }
     S67:
@@ -709,7 +711,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S98;
+            case 't': i++; goto S99;
             default: goto Done;
         }
     S68:
@@ -719,7 +721,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
-            case 'a': i++; goto S99;
+            case 'a': i++; goto S100;
             default: goto Done;
         }
     S69:
@@ -729,7 +731,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S100;
+            case 'e': i++; goto S101;
             default: goto Done;
         }
     S70:
@@ -739,7 +741,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'p') or (>= 'r' and <= 'z'): i++; goto S22;
-            case 'q': i++; goto S101;
+            case 'q': i++; goto S102;
             default: goto Done;
         }
     S71:
@@ -749,7 +751,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
-            case 'a': i++; goto S102;
+            case 'a': i++; goto S103;
             default: goto Done;
         }
     S72:
@@ -759,7 +761,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'l') or (>= 'n' and <= 'z'): i++; goto S22;
-            case 'm': i++; goto S103;
+            case 'm': i++; goto S104;
             default: goto Done;
         }
     S73:
@@ -769,7 +771,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 't') or (>= 'v' and <= 'z'): i++; goto S22;
-            case 'u': i++; goto S104;
+            case 'u': i++; goto S105;
             default: goto Done;
         }
     S74:
@@ -779,7 +781,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S105;
+            case 't': i++; goto S106;
             default: goto Done;
         }
     S75:
@@ -789,7 +791,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S106;
+            case 'n': i++; goto S107;
             default: goto Done;
         }
     S76:
@@ -800,14 +802,14 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case '0': i++; goto S107;
+            case '0': i++; goto S108;
             default: goto Done;
         }
     S78:
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S108;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S109;
             default: goto Done;
         }
     S79:
@@ -824,7 +826,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'r') or (>= 't' and <= 'z'): i++; goto S43;
-            case 's': i++; goto S109;
+            case 's': i++; goto S110;
             default: goto Done;
         }
     S81:
@@ -834,7 +836,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'c') or (>= 'e' and <= 'z'): i++; goto S43;
-            case 'd': i++; goto S110;
+            case 'd': i++; goto S111;
             default: goto Done;
         }
     S82:
@@ -852,7 +854,7 @@ public static partial class Lexer
         {
             case (>= '\u0000' and <= ')') or (>= '+' and <= '.') or (>= '0' and <= '\uFFFF'): i++; goto S48;
             case '*': i++; goto S83;
-            case '/': i++; goto S111;
+            case '/': i++; goto S112;
         }
     S84:
         lastKind = SyntaxKind.LineComment;
@@ -879,7 +881,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S112;
+            case 't': i++; goto S113;
             default: goto Done;
         }
     S87:
@@ -889,7 +891,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
-            case 'r': i++; goto S113;
+            case 'r': i++; goto S114;
             default: goto Done;
         }
     S88:
@@ -899,7 +901,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S114;
+            case 'e': i++; goto S115;
             default: goto Done;
         }
     S89:
@@ -909,7 +911,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S115;
+            case 'n': i++; goto S116;
             default: goto Done;
         }
     S90:
@@ -918,11 +920,21 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'r') or (>= 't' and <= 'z'): i++; goto S22;
-            case 's': i++; goto S116;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
+            case 't': i++; goto S117;
             default: goto Done;
         }
     S91:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'r') or (>= 't' and <= 'z'): i++; goto S22;
+            case 's': i++; goto S118;
+            default: goto Done;
+        }
+    S92:
         lastKind = SyntaxKind.ForKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -931,24 +943,14 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
-    S92:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'b') or (>= 'd' and <= 'z'): i++; goto S22;
-            case 'c': i++; goto S117;
-            default: goto Done;
-        }
     S93:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
-            case 'a': i++; goto S118;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'b') or (>= 'd' and <= 'z'): i++; goto S22;
+            case 'c': i++; goto S119;
             default: goto Done;
         }
     S94:
@@ -957,11 +959,21 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S119;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
+            case 'a': i++; goto S120;
             default: goto Done;
         }
     S95:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S121;
+            default: goto Done;
+        }
+    S96:
         lastKind = SyntaxKind.LetKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -970,24 +982,14 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
-    S96:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S120;
-            default: goto Done;
-        }
     S97:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'h') or (>= 'j' and <= 'z'): i++; goto S22;
-            case 'i': i++; goto S121;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S122;
             default: goto Done;
         }
     S98:
@@ -997,7 +999,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'h') or (>= 'j' and <= 'z'): i++; goto S22;
-            case 'i': i++; goto S122;
+            case 'i': i++; goto S123;
             default: goto Done;
         }
     S99:
@@ -1006,8 +1008,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'r') or (>= 't' and <= 'z'): i++; goto S22;
-            case 's': i++; goto S123;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'h') or (>= 'j' and <= 'z'): i++; goto S22;
+            case 'i': i++; goto S124;
             default: goto Done;
         }
     S100:
@@ -1016,8 +1018,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S124;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'r') or (>= 't' and <= 'z'): i++; goto S22;
+            case 's': i++; goto S125;
             default: goto Done;
         }
     S101:
@@ -1026,8 +1028,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 't') or (>= 'v' and <= 'z'): i++; goto S22;
-            case 'u': i++; goto S125;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
+            case 'n': i++; goto S126;
             default: goto Done;
         }
     S102:
@@ -1036,8 +1038,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'v') or (>= 'x' and <= 'z'): i++; goto S22;
-            case 'w': i++; goto S126;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 't') or (>= 'v' and <= 'z'): i++; goto S22;
+            case 'u': i++; goto S127;
             default: goto Done;
         }
     S103:
@@ -1046,8 +1048,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'o') or (>= 'q' and <= 'z'): i++; goto S22;
-            case 'p': i++; goto S127;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'v') or (>= 'x' and <= 'z'): i++; goto S22;
+            case 'w': i++; goto S128;
             default: goto Done;
         }
     S104:
@@ -1056,8 +1058,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S128;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'o') or (>= 'q' and <= 'z'): i++; goto S22;
+            case 'p': i++; goto S129;
             default: goto Done;
         }
     S105:
@@ -1066,11 +1068,21 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'h') or (>= 'j' and <= 'z'): i++; goto S22;
-            case 'i': i++; goto S129;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S130;
             default: goto Done;
         }
     S106:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'h') or (>= 'j' and <= 'z'): i++; goto S22;
+            case 'i': i++; goto S131;
+            default: goto Done;
+        }
+    S107:
         lastKind = SyntaxKind.WinKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1079,31 +1091,31 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
-    S107:
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case '0': i++; goto S130;
-            default: goto Done;
-        }
     S108:
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S131;
+            case '0': i++; goto S132;
             default: goto Done;
         }
     S109:
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S133;
+            default: goto Done;
+        }
+    S110:
         lastKind = SyntaxKind.TemplateName;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S43;
-            case 'e': i++; goto S132;
+            case 'e': i++; goto S134;
             default: goto Done;
         }
-    S110:
+    S111:
         lastKind = SyntaxKind.HashEnd;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1112,31 +1124,31 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S43;
             default: goto Done;
         }
-    S111:
+    S112:
         lastKind = SyntaxKind.BlockComment;
         lastEnd = i;
         goto Done;
-    S112:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
-            case 'r': i++; goto S133;
-            default: goto Done;
-        }
     S113:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
-            case 'a': i++; goto S134;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
+            case 'r': i++; goto S135;
             default: goto Done;
         }
     S114:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
+            case 'a': i++; goto S136;
+            default: goto Done;
+        }
+    S115:
         lastKind = SyntaxKind.ElseKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1145,33 +1157,24 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
-    S115:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S135;
-            default: goto Done;
-        }
     S116:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S136;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
+            case 't': i++; goto S137;
             default: goto Done;
         }
     S117:
-        lastKind = SyntaxKind.FuncKeyword;
+        lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'h') or (>= 'j' and <= 'z'): i++; goto S22;
+            case 'i': i++; goto S138;
             default: goto Done;
         }
     S118:
@@ -1180,27 +1183,27 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
-            case 'r': i++; goto S137;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S139;
             default: goto Done;
         }
     S119:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'k') or (>= 'm' and <= 'z'): i++; goto S22;
-            case 'l': i++; goto S138;
-            default: goto Done;
-        }
-    S120:
-        lastKind = SyntaxKind.ModeKeyword;
+        lastKind = SyntaxKind.FuncKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            default: goto Done;
+        }
+    S120:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
+            case 'r': i++; goto S140;
             default: goto Done;
         }
     S121:
@@ -1209,18 +1212,17 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'e') or (>= 'g' and <= 'z'): i++; goto S22;
-            case 'f': i++; goto S139;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'k') or (>= 'm' and <= 'z'): i++; goto S22;
+            case 'l': i++; goto S141;
             default: goto Done;
         }
     S122:
-        lastKind = SyntaxKind.Name;
+        lastKind = SyntaxKind.ModeKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'n') or (>= 'p' and <= 'z'): i++; goto S22;
-            case 'o': i++; goto S140;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
     S123:
@@ -1229,8 +1231,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S141;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'e') or (>= 'g' and <= 'z'): i++; goto S22;
+            case 'f': i++; goto S142;
             default: goto Done;
         }
     S124:
@@ -1239,8 +1241,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S142;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'n') or (>= 'p' and <= 'z'): i++; goto S22;
+            case 'o': i++; goto S143;
             default: goto Done;
         }
     S125:
@@ -1250,7 +1252,7 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S143;
+            case 'e': i++; goto S144;
             default: goto Done;
         }
     S126:
@@ -1259,8 +1261,8 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S144;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S145;
             default: goto Done;
         }
     S127:
@@ -1269,17 +1271,18 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'k') or (>= 'm' and <= 'z'): i++; goto S22;
-            case 'l': i++; goto S145;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S146;
             default: goto Done;
         }
     S128:
-        lastKind = SyntaxKind.TrueKeyword;
+        lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
+            case 'n': i++; goto S147;
             default: goto Done;
         }
     S129:
@@ -1288,25 +1291,44 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S146;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'k') or (>= 'm' and <= 'z'): i++; goto S22;
+            case 'l': i++; goto S148;
             default: goto Done;
         }
     S130:
+        lastKind = SyntaxKind.TrueKeyword;
+        lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S147;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
     S131:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
+            case 'n': i++; goto S149;
+            default: goto Done;
+        }
+    S132:
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S150;
+            default: goto Done;
+        }
+    S133:
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S79;
             default: goto Done;
         }
-    S132:
+    S134:
         lastKind = SyntaxKind.HashElse;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1315,27 +1337,27 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S43;
             default: goto Done;
         }
-    S133:
+    S135:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
-            case 'a': i++; goto S148;
+            case 'a': i++; goto S151;
             default: goto Done;
         }
-    S134:
+    S136:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'b') or (>= 'd' and <= 'z'): i++; goto S22;
-            case 'c': i++; goto S149;
+            case 'c': i++; goto S152;
             default: goto Done;
         }
-    S135:
+    S137:
         lastKind = SyntaxKind.EventKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1344,7 +1366,17 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
-    S136:
+    S138:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'n') or (>= 'p' and <= 'z'): i++; goto S22;
+            case 'o': i++; goto S153;
+            default: goto Done;
+        }
+    S139:
         lastKind = SyntaxKind.FalseKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1353,17 +1385,17 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
-    S137:
+    S140:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'h') or (>= 'j' and <= 'z'): i++; goto S22;
-            case 'i': i++; goto S150;
+            case 'i': i++; goto S154;
             default: goto Done;
         }
-    S138:
+    S141:
         lastKind = SyntaxKind.LabelKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1372,42 +1404,14 @@ public static partial class Lexer
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
-    S139:
+    S142:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'x') or 'z': i++; goto S22;
-            case 'y': i++; goto S151;
-            default: goto Done;
-        }
-    S140:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S152;
-            default: goto Done;
-        }
-    S141:
-        lastKind = SyntaxKind.PhaseKeyword;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
-            default: goto Done;
-        }
-    S142:
-        lastKind = SyntaxKind.SceneKeyword;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            case 'y': i++; goto S155;
             default: goto Done;
         }
     S143:
@@ -1417,11 +1421,11 @@ public static partial class Lexer
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S153;
+            case 'n': i++; goto S156;
             default: goto Done;
         }
     S144:
-        lastKind = SyntaxKind.SpawnKeyword;
+        lastKind = SyntaxKind.PhaseKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
@@ -1430,13 +1434,12 @@ public static partial class Lexer
             default: goto Done;
         }
     S145:
-        lastKind = SyntaxKind.Name;
+        lastKind = SyntaxKind.SceneKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
-            case 'a': i++; goto S154;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
     S146:
@@ -1445,38 +1448,20 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'f') or (>= 'h' and <= 'z'): i++; goto S22;
-            case 'g': i++; goto S155;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
+            case 'n': i++; goto S157;
             default: goto Done;
         }
     S147:
+        lastKind = SyntaxKind.SpawnKeyword;
+        lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S78;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
     S148:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'b') or (>= 'd' and <= 'z'): i++; goto S22;
-            case 'c': i++; goto S156;
-            default: goto Done;
-        }
-    S149:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S157;
-            default: goto Done;
-        }
-    S150:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1486,54 +1471,34 @@ public static partial class Lexer
             case 'a': i++; goto S158;
             default: goto Done;
         }
+    S149:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'f') or (>= 'h' and <= 'z'): i++; goto S22;
+            case 'g': i++; goto S159;
+            default: goto Done;
+        }
+    S150:
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'F') or (>= 'a' and <= 'f'): i++; goto S78;
+            default: goto Done;
+        }
     S151:
-        lastKind = SyntaxKind.NotifyKeyword;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
-            default: goto Done;
-        }
-    S152:
-        lastKind = SyntaxKind.OptionKeyword;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
-            default: goto Done;
-        }
-    S153:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
             case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'b') or (>= 'd' and <= 'z'): i++; goto S22;
-            case 'c': i++; goto S159;
+            case 'c': i++; goto S160;
             default: goto Done;
         }
-    S154:
-        lastKind = SyntaxKind.Name;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S160;
-            default: goto Done;
-        }
-    S155:
-        lastKind = SyntaxKind.VotingKeyword;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
-            default: goto Done;
-        }
-    S156:
+    S152:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
@@ -1543,14 +1508,52 @@ public static partial class Lexer
             case 't': i++; goto S161;
             default: goto Done;
         }
+    S153:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
+            case 'n': i++; goto S162;
+            default: goto Done;
+        }
+    S154:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'b' and <= 'z'): i++; goto S22;
+            case 'a': i++; goto S163;
+            default: goto Done;
+        }
+    S155:
+        lastKind = SyntaxKind.NotifyKeyword;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            default: goto Done;
+        }
+    S156:
+        lastKind = SyntaxKind.OptionKeyword;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            default: goto Done;
+        }
     S157:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S162;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'b') or (>= 'd' and <= 'z'): i++; goto S22;
+            case 'c': i++; goto S164;
             default: goto Done;
         }
     S158:
@@ -1559,18 +1562,17 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
-            case 'n': i++; goto S163;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
+            case 't': i++; goto S165;
             default: goto Done;
         }
     S159:
-        lastKind = SyntaxKind.Name;
+        lastKind = SyntaxKind.VotingKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S164;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
     S160:
@@ -1579,27 +1581,27 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
-            case 'e': i++; goto S165;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
+            case 't': i++; goto S166;
             default: goto Done;
         }
     S161:
-        lastKind = SyntaxKind.AbstractKeyword;
-        lastEnd = i;
-        if (i >= end) goto Done;
-        switch (text[i])
-        {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
-            default: goto Done;
-        }
-    S162:
         lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
-            case 'r': i++; goto S166;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S167;
+            default: goto Done;
+        }
+    S162:
+        lastKind = SyntaxKind.FactionKeyword;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
             default: goto Done;
         }
     S163:
@@ -1608,30 +1610,32 @@ public static partial class Lexer
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
-            case 't': i++; goto S167;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'm') or (>= 'o' and <= 'z'): i++; goto S22;
+            case 'n': i++; goto S168;
             default: goto Done;
         }
     S164:
-        lastKind = SyntaxKind.SequenceKeyword;
+        lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S169;
             default: goto Done;
         }
     S165:
-        lastKind = SyntaxKind.TemplateKeyword;
+        lastKind = SyntaxKind.Name;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
         {
-            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'd') or (>= 'f' and <= 'z'): i++; goto S22;
+            case 'e': i++; goto S170;
             default: goto Done;
         }
     S166:
-        lastKind = SyntaxKind.CharacterKeyword;
+        lastKind = SyntaxKind.AbstractKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
         switch (text[i])
@@ -1640,6 +1644,53 @@ public static partial class Lexer
             default: goto Done;
         }
     S167:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'q') or (>= 's' and <= 'z'): i++; goto S22;
+            case 'r': i++; goto S171;
+            default: goto Done;
+        }
+    S168:
+        lastKind = SyntaxKind.Name;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 's') or (>= 'u' and <= 'z'): i++; goto S22;
+            case 't': i++; goto S172;
+            default: goto Done;
+        }
+    S169:
+        lastKind = SyntaxKind.SequenceKeyword;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            default: goto Done;
+        }
+    S170:
+        lastKind = SyntaxKind.TemplateKeyword;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            default: goto Done;
+        }
+    S171:
+        lastKind = SyntaxKind.CharacterKeyword;
+        lastEnd = i;
+        if (i >= end) goto Done;
+        switch (text[i])
+        {
+            case (>= '0' and <= '9') or (>= 'A' and <= 'Z') or '_' or (>= 'a' and <= 'z'): i++; goto S22;
+            default: goto Done;
+        }
+    S172:
         lastKind = SyntaxKind.InvariantKeyword;
         lastEnd = i;
         if (i >= end) goto Done;
