@@ -4,8 +4,9 @@ import Data exposing (GameGlobalState, GameParticipant, GameStage, GameUser, Gam
 import Dict exposing (Dict)
 import Iso8601
 import Json.Decode as JD exposing (Decoder)
-import Json.Decode.Pipeline exposing (required)
+import Json.Decode.Pipeline exposing (optional, required)
 import Level exposing (LevelData)
+import ModeSetting exposing (SettingValue)
 import Time exposing (Posix)
 
 
@@ -50,6 +51,7 @@ type alias EventGameConfig =
     , autofinishVotings : Bool
     , votingTimeout : Bool
     , autofinishRound : Bool
+    , settings : Dict String SettingValue
     , theme : ( String, String )
     }
 
@@ -190,6 +192,7 @@ decodeEventData =
                             |> required "autofinish-votings" JD.bool
                             |> required "voting-timeout" JD.bool
                             |> required "autofinish-rounds" JD.bool
+                            |> optional "settings" (JD.dict ModeSetting.decodeValue) Dict.empty
                             |> required "theme"
                                 (JD.map2 Tuple.pair
                                     (JD.index 0 JD.string)

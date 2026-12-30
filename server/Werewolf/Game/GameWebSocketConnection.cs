@@ -343,12 +343,26 @@ public class GameWebSocketConnection : EventConnection
             {
                 try
                 {
-                    mode = (Theme.GameMode)Activator.CreateInstance(type, Game)!;
+                    mode = (Theme.GameMode)Activator.CreateInstance(type, Game, GameController.UserFactory)!;
                 }
                 catch (Exception e)
                 {
                     return $"cannot instantiate theme implementation: {e}";
                 }
+            }
+        }
+
+        // the settings of the new mode, if the message changes the mode too
+        List<KeyValuePair<string, object?>>? settings = null;
+        if (gameConfig.Settings is not null)
+        {
+            if ((mode ?? Game.Theme) is not { } target)
+                return "there is no game mode to change settings of";
+            if (target.ReadSettings(gameConfig.Settings, Game, out settings) is { } error)
+            {
+                // the client shows the value it sent: send the current ones back
+                Game.SendEvent(new Theme.Events.SetGameConfig(GameController.Current.DefaultGameMode));
+                return error;
             }
         }
 
@@ -406,6 +420,14 @@ public class GameWebSocketConnection : EventConnection
                 entry.Character = null;
             Game.RoleConfiguration.Clear();
         }
+        if (settings is not null)
+        {
+            Game.SetModeSettings(settings);
+            // the logic of a role may check its count against a setting
+            _ = Game.CorrectRoleCounts();
+        }
+        // the chosen player of a character setting may have stopped playing (leader-is-player)
+        _ = Game.ClearInvalidCharacterSettings();
         if (Game.Theme is not null)
             Game.Theme.LanguageTheme = gameConfig.ThemeLang ?? Game.Theme.LanguageTheme;
         Game.SendEvent(new Theme.Events.SetGameConfig(GameController.Current.DefaultGameMode));

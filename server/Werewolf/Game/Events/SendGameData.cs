@@ -32,6 +32,7 @@ public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFact
         writer.WriteBoolean("autofinish-votings", GameRoom.AutoFinishVotings);
         writer.WriteBoolean("voting-timeout", GameRoom.UseVotingTimeouts);
         writer.WriteBoolean("autofinish-rounds", GameRoom.AutoFinishRounds);
+        ModeSetting.WriteValues(writer, GameRoom);
 
         writer.WriteStartArray("theme");
         writer.WriteStringValue(GameRoom.Theme?.GetType().FullName ??

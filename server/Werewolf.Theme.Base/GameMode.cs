@@ -71,6 +71,26 @@ public abstract class GameMode
                 yield return $"unknown setting {name}";
     }
 
+    /// <summary>
+    /// Reads new values of settings as the lobby sends them (name → JSON value) and validates
+    /// each. Returns the first error; <paramref name="values"/> has the values when there is none.
+    /// </summary>
+    public string? ReadSettings(IReadOnlyDictionary<string, System.Text.Json.JsonElement> json, GameRoom game,
+        out List<KeyValuePair<string, object?>> values)
+    {
+        values = [];
+        var settings = GetSettings();
+        foreach (var (name, element) in json)
+        {
+            if (settings.FirstOrDefault(x => x.Name == name) is not { } setting)
+                return $"unknown setting {name}";
+            if ((setting.Read(element, out var value) ?? setting.Validate(value, game)) is { } error)
+                return error;
+            values.Add(new(name, value));
+        }
+        return null;
+    }
+
     public virtual void PostInit(GameRoom game)
     {
 

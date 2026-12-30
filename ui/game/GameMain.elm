@@ -397,6 +397,7 @@ viewGameFrame model lang roles state =
         (state.user == state.game.leader)
         model.editorPage
         model.missingImg
+        model.settingDrafts
         |> Html.map WrapEditor
 
 
@@ -549,6 +550,22 @@ update_internal msg model =
             Network.SetGameConfig req
                 |> Network.wsSend
                 |> Tuple.pair model
+
+        WrapEditor (Views.ViewRoomEditor.SetModeSetting name (Ok value)) ->
+            let
+                config : Network.EditGameConfig
+                config =
+                    Network.editGameConfig
+            in
+            ( { model | settingDrafts = Dict.remove name model.settingDrafts }
+            , Network.SetGameConfig { config | settings = Just <| Dict.singleton name value }
+                |> Network.wsSend
+            )
+
+        WrapEditor (Views.ViewRoomEditor.SetModeSetting name (Err text)) ->
+            ( { model | settingDrafts = Dict.insert name text model.settingDrafts }
+            , Cmd.none
+            )
 
         WrapEditor Views.ViewRoomEditor.StartGame ->
             Network.wsSend Network.GameStart

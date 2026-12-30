@@ -63,6 +63,12 @@ public class LangMode
     /// editor groups them). Taken from the info JSON of the logic, not from <c>mode.yml</c>.
     /// </summary>
     public Dictionary<string, List<string>> Factions { get; set; } = [];
+
+    /// <summary>
+    /// The settings of the mode in their order, as the lobby shows them (name, type, default,
+    /// restriction). Taken from the info JSON of the logic, not from <c>mode.yml</c>.
+    /// </summary>
+    public List<LogicTools.SettingInfo> Settings { get; set; } = [];
 }
 
 public class LangTheme

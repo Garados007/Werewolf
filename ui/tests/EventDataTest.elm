@@ -6,6 +6,7 @@ import EventData exposing (EventData(..))
 import Expect
 import Fixtures
 import Json.Decode as JD
+import ModeSetting exposing (SettingValue(..))
 import Test exposing (Test, describe, test)
 import Time
 
@@ -116,8 +117,31 @@ suite =
                                 , votingTimeout = True
                                 , autofinishRound = True
                                 , theme = ( "Theme.werewolf.Mode_BasicWerewolf", "default" )
+                                , settings = Dict.empty
                                 }
                             )
+            , test "SetGameConfig with mode settings" <|
+                \() ->
+                    case
+                        decode
+                            (String.replace "\"autofinish-rounds\": true,"
+                                "\"autofinish-rounds\": true, \"settings\": {\"flag\": true, \"count\": 3, \"kind\": \"Official\", \"player\": null},"
+                                Fixtures.setGameConfig
+                            )
+                    of
+                        Ok (SetGameConfig config) ->
+                            Expect.equal
+                                (Dict.fromList
+                                    [ ( "count", SettingInt 3 )
+                                    , ( "flag", SettingBool True )
+                                    , ( "kind", SettingString "Official" )
+                                    , ( "player", SettingCharacter Nothing )
+                                    ]
+                                )
+                                config.settings
+
+                        other ->
+                            Expect.fail <| "unexpected result: " ++ resultName other
             , test "GameStart" <|
                 \() ->
                     case decode Fixtures.gameStart of

@@ -35,6 +35,7 @@ mode: BasicWerewolf                 # or modes: [A, B]
 setup:
   seed: 42                          # random numbers of the game (default 0)
   config: { dead-see-all-roles: true }
+  settings: { flutistTargets: 2 }   # mode settings (`with` in the logic), the rest keep their defaults
   players:                          # the first player is the leader
     - { name: anna, role: Villager }
     - { name: wanda, role: Witch }
@@ -47,6 +48,10 @@ steps:
   - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
     expect: { ... }
 ```
+
+**Settings:** a value has the type of its declaration: `true`/`false`, a number, a text or option
+id, or for a character setting a player name or `none`. The runner checks names and values as the
+lobby does; a wrong one fails the setup.
 
 **Actions:** `start`; `continue` (every open voting ends as if its timeout ran out, with the
 votes it has, which continues the game; without open votings the game just continues); `skip`

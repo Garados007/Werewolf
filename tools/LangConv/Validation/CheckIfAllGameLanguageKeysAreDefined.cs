@@ -22,6 +22,7 @@ internal sealed class CheckIfAllGameLanguageKeysAreDefined : IValidator
             expected.Remove("theme", "voting");
             expected.Remove("theme", "win");
             expected.Remove("theme", "faction");
+            expected.Remove("theme", "setting");
 
             foreach (var (themeName, theme) in themes)
             {

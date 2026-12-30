@@ -3,6 +3,7 @@ module Language.Info exposing (LangModeInfo, LangThemeInfo, LanguageInfo, ThemeK
 import Dict exposing (Dict)
 import Json.Decode as JD exposing (Decoder)
 import Json.Decode.Pipeline exposing (optional, required)
+import ModeSetting exposing (SettingInfo)
 
 
 type alias ThemeKey =
@@ -84,6 +85,9 @@ type alias LangModeInfo =
 
     -- faction -> the characters whose default faction it is
     , factions : Dict String (List String)
+
+    -- the settings the lobby chooses, in their order
+    , settings : List SettingInfo
     }
 
 
@@ -93,6 +97,7 @@ decodeLangModeInfo =
         |> required "title" (JD.dict JD.string)
         |> required "themes" (JD.dict decodeLangThemeInfo)
         |> optional "factions" (JD.dict (JD.list JD.string)) Dict.empty
+        |> optional "settings" (JD.list ModeSetting.decodeSettingInfo) []
 
 
 type alias LangThemeInfo =

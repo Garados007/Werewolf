@@ -95,6 +95,22 @@ public class ModeSettingsTest
     }
 
     [TestMethod]
+    public async Task TheRunnerSetsCheckedSettings()
+    {
+        var runner = new Runner<Mode_Changed>().InitChars<Changed.Character_Player>(2)
+            .Setting("rounds", 4)
+            .Setting("greet", false);
+        _ = Throws<AssertFailedException>(() => runner.Setting("rounds", 11));
+        _ = Throws<AssertFailedException>(() => runner.Setting("color", "red"));
+        await runner.GameRoom.StartGameAsync();
+        foreach (var character in runner.GameRoom.AllCharacters)
+        {
+            character.ExpectLabel<ICharacterLabel, Changed.Label_Values>(filter: x => x.Member_rounds == 4);
+            character.ExpectNoLabel<ICharacterLabel, Changed.Label_Greeted>();
+        }
+    }
+
+    [TestMethod]
     public async Task ADerivedModeUsesItsOwnDefaults()
     {
         var runner = new Runner<Mode_Changed>().InitChars<Changed.Character_Player>(2);

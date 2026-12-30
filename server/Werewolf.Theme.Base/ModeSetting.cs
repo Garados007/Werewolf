@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using Werewolf.User;
 
@@ -43,6 +44,66 @@ public sealed class ModeSetting
 
     /// <summary>The ids of the options of an option setting.</summary>
     public IReadOnlyList<string> Options { get; init; } = [];
+
+    /// <summary>
+    /// A value as the lobby sends it (JSON): <c>true</c>/<c>false</c>, an integer, a string (the
+    /// id of an option), a user id or <c>null</c> for a character setting. Returns the error for
+    /// a JSON value of the wrong kind; <see cref="Validate"/> checks the value itself.
+    /// </summary>
+    public string? Read(JsonElement json, out object? value)
+    {
+        value = null;
+        switch (Type)
+        {
+            case ModeSettingType.Bool when json.ValueKind is JsonValueKind.True or JsonValueKind.False:
+                value = json.GetBoolean();
+                return null;
+            case ModeSettingType.Int when json.ValueKind == JsonValueKind.Number && json.TryGetInt64(out var number):
+                value = number;
+                return null;
+            case ModeSettingType.String or ModeSettingType.Option when json.ValueKind == JsonValueKind.String:
+                value = json.GetString();
+                return null;
+            case ModeSettingType.Character when json.ValueKind == JsonValueKind.Null:
+                return null;
+            case ModeSettingType.Character when json.ValueKind == JsonValueKind.String
+                && UserId.TryParse(json.GetString()!, out var user):
+                value = user.Value;
+                return null;
+            default:
+                return $"the setting {Name} has a value of the wrong type";
+        }
+    }
+
+    /// <summary>Writes the values of <paramref name="game"/> as the object <c>settings</c>: name → value.</summary>
+    public static void WriteValues(Utf8JsonWriter writer, GameRoom game)
+    {
+        writer.WriteStartObject("settings");
+        foreach (var setting in game.Theme?.GetSettings() ?? [])
+        {
+            if (!game.ModeSettings.TryGetValue(setting.Name, out var value))
+                continue;
+            switch (value)
+            {
+                case bool x:
+                    writer.WriteBoolean(setting.Name, x);
+                    break;
+                case long x:
+                    writer.WriteNumber(setting.Name, x);
+                    break;
+                case string x:
+                    writer.WriteString(setting.Name, x);
+                    break;
+                case UserId x:
+                    writer.WriteString(setting.Name, x.ToString());
+                    break;
+                default:
+                    writer.WriteNull(setting.Name);
+                    break;
+            }
+        }
+        writer.WriteEndObject();
+    }
 
     /// <summary>
     /// Checks a value: its type and the restriction, for a character setting that the user is in

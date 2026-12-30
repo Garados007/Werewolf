@@ -25,11 +25,18 @@ public sealed record Scenario(
 /// <param name="Seed">seed of the random number generator of the game</param>
 /// <param name="Players">the players in order; the first one is the leader, unless the option
 /// <c>leader-plays</c> is off (then the leader is an extra user who doesn't play)</param>
+/// <param name="Settings">the mode settings by name; the runner reads each value with the type of
+/// its declaration</param>
 public sealed record ScenarioSetup(
     IReadOnlyDictionary<string, bool> Config,
     int Seed,
-    IReadOnlyList<ScenarioPlayer> Players
+    IReadOnlyList<ScenarioPlayer> Players,
+    IReadOnlyDictionary<string, ScenarioSetting> Settings
 );
+
+/// <param name="Value">the value as written: true/false, a number, a text or option id, a player
+/// name or <c>none</c> for a character setting</param>
+public sealed record ScenarioSetting(string Value, int Line);
 
 public sealed record ScenarioPlayer(string Name, string Role, int Line);
 
