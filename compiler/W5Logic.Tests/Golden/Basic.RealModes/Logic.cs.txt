@@ -84,9 +84,9 @@ public sealed class Mode_Classic : GameMode
         switch (character)
         {
             case "Villager":
-                return global::Test.Logic.Basic.RealModes.Classic.Character_Villager.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Classic.Character_Villager.ValidUsage(Game!, ref count, oldCount, out error);
             case "Wolf":
-                return global::Test.Logic.Basic.RealModes.Classic.Character_Wolf.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Classic.Character_Wolf.ValidUsage(Game!, ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -170,11 +170,11 @@ public sealed class Mode_Lovers : GameMode
         switch (character)
         {
             case "Lover":
-                return global::Test.Logic.Basic.RealModes.Lovers.Character_Lover.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Lovers.Character_Lover.ValidUsage(Game!, ref count, oldCount, out error);
             case "Villager":
-                return global::Test.Logic.Basic.RealModes.Lovers.Character_Villager.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Lovers.Character_Villager.ValidUsage(Game!, ref count, oldCount, out error);
             case "Wolf":
-                return global::Test.Logic.Basic.RealModes.Lovers.Character_Wolf.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.RealModes.Lovers.Character_Wolf.ValidUsage(Game!, ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -340,7 +340,7 @@ public sealed class Character_Villager : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -371,7 +371,7 @@ public sealed class Character_Wolf : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -674,7 +674,7 @@ public sealed class Character_Villager : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -705,7 +705,7 @@ public sealed class Character_Wolf : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -736,7 +736,7 @@ public sealed class Character_Lover : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;

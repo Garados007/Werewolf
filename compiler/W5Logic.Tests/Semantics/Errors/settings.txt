@@ -1,0 +1,27 @@
+settings.w5logic(9,20): error W5L1109: The default of the `bool` setting `b1` is `true` or `false`, not `3`.
+settings.w5logic(10,15): error W5L1109: The setting `b2` needs a default: `with bool b2 = value;`.
+settings.w5logic(11,14): error W5L1109: A `bool` setting has no restriction: write `with bool b3`.
+settings.w5logic(12,26): error W5L1109: The default 11 of `i1` is outside of 1 to 10.
+settings.w5logic(13,13): error W5L1109: The smallest value 5 of `i2` is larger than its largest value 1.
+settings.w5logic(14,13): error W5L1109: An `int` setting has the restriction `int{min, max}` (each may be empty), not 1 item.
+settings.w5logic(15,14): error W5L1109: The bounds of `int{min, max}` are integers, not `"a"`.
+settings.w5logic(16,16): error W5L1109: The restriction of a `string` setting lists patterns: `string{"^[a-z]+$"}`; an item is empty.
+settings.w5logic(16,17): error W5L1109: The pattern "[" is no valid regular expression: Invalid pattern '[' at offset 1. Unterminated [] set.
+settings.w5logic(17,28): error W5L1109: The default "b" of `s2` doesn't match the pattern "^a".
+settings.w5logic(18,16): error W5L1109: An `option` setting lists its options: `with option{A, B} o1 = option A;`.
+settings.w5logic(19,20): error W5L1109: The option `A` is listed twice.
+settings.w5logic(19,23): error W5L1105: There is no option `Nope` (`option Nope;`).
+settings.w5logic(20,28): error W5L1109: The default of the `option` setting `o3` is `option Name`, not `A`.
+settings.w5logic(21,25): error W5L1109: The default `option B` of `o4` is none of its options (A).
+settings.w5logic(22,10): error W5L1109: An `option` setting lists its options: `with option{A, B} o5 = option A;`.
+settings.w5logic(23,25): error W5L1109: A character setting has no default: the lobby chooses a player (`with character c1;`).
+settings.w5logic(24,19): error W5L1109: A `character` setting has no restriction: write `with character c2`.
+settings.w5logic(25,15): error W5L1109: The mode `Bad` declares the setting `b1` twice.
+settings.w5logic(26,10): error W5L1109: The mode `Bad` has no setting `nothing` whose default it could change.
+settings.w5logic(34,46): error W5L1109: The mode `Again` inherits the setting `n` from the mode `Base`: write `with n = value;` to change its default.
+settings.w5logic(36,54): error W5L1109: The mode `Twice` sets the default of `n` twice.
+settings.w5logic(36,66): error W5L1109: The character setting `who` has no default: the lobby chooses a player.
+settings.w5logic(38,46): error W5L1109: The default of the `int` setting `n` is an integer, not `"x"`.
+settings.w5logic(39,42): error W5L1109: `with n` without a type changes the default: write `with n = value;`.
+settings.w5logic(44,6): error W5L1109: The mode `Diamond` inherits two defaults of the setting `n` (from the modes `Left` and `Right`): give it its own with `with n = value;`.
+settings.w5logic(54,6): error W5L1109: The mode `Both` inherits two settings `d`: from the modes `X1` and `X2`.

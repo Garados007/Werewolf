@@ -1,0 +1,29 @@
+// `setting(name)` with a wrong argument or a setting not every real mode has
+option A;
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+mode One {
+    character { C }
+    with bool shared = true;
+    with option{A} only = option A;
+}
+mode Two {
+    character { C }
+    with bool shared = false;
+}
+label L { target { character } }
+character C {
+    func view {
+        if setting(shared) && setting(only) == option A { character C } else { character C }
+    }
+    func create {
+        #if (mode One)
+        if setting(only) == option A { add($this, label L); }
+        #end
+        if setting(nothing) { add($this, label L); }
+        let $a = setting();
+        let $b = setting(shared, shared);
+        let $c = setting(name = shared);
+        let $d = setting("shared");
+        let $x = setting(shared) + 1;
+    }
+}

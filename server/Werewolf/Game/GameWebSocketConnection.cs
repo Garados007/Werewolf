@@ -453,6 +453,17 @@ public class GameWebSocketConnection : EventConnection
         if (!Game.FullConfiguration)
             return "some roles are missing or there are to much roles defined";
 
+        // the settings could have changed since they were set: a chosen player left
+        if (Game.Theme!.ValidateSettings(Game.ModeSettings, Game).FirstOrDefault() is { } settingError)
+            return $"invalid mode settings: {settingError}";
+        // the number of a role may depend on a setting changed after the roles were set
+        foreach (var (role, count) in Game.RoleConfiguration.ToArray())
+        {
+            var checkedCount = count;
+            if (!Game.Theme.CheckRoleUsage(role, ref checkedCount, 0, out var roleError))
+                return $"invalid number of roles: {roleError}";
+        }
+
         if (Program.MaintenanceMode)
             return "Server is in maintenance mode. You cannot create a new game. Try to create a new lobby.";
 

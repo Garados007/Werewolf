@@ -89,11 +89,11 @@ public sealed class Mode_Mode : GameMode
         switch (character)
         {
             case "User":
-                return global::Test.Logic.Basic.Filter.Mode.Character_User.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.Filter.Mode.Character_User.ValidUsage(Game!, ref count, oldCount, out error);
             case "User2":
-                return global::Test.Logic.Basic.Filter.Mode.Character_User2.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.Filter.Mode.Character_User2.ValidUsage(Game!, ref count, oldCount, out error);
             case "User3":
-                return global::Test.Logic.Basic.Filter.Mode.Character_User3.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.Filter.Mode.Character_User3.ValidUsage(Game!, ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -1139,7 +1139,7 @@ public sealed class Character_User : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -1170,7 +1170,7 @@ public sealed class Character_User2 : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -1201,7 +1201,7 @@ public sealed class Character_User3 : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;

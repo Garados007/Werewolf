@@ -22,6 +22,11 @@ Each group tests a specific part of the `w5logic` language and the core systems.
   `$game_running`, `$game_over`, `@winner`, `$win`), `assert` with the debug form of
   its arguments, and `#if` in an invariant.
 - `LabelVisibility`: Checks if the visibility settings of label works.
+- `ModeSettings`: Checks mode settings: a setting of every type with its
+  restriction and default, inherited settings and changed defaults, a setting of
+  only one real mode behind `#if`, `setting(name)` in a scene, a `view` and
+  `valid_usage`, the validation of the values and the reset when the mode
+  changes.
 - `RandomStuff`: Checks any rng related functions
 - `RealModes`: Two real modes in one group: a class set per mode with only the
   classes the mode uses, and `#if` on the facts of a mode (its base, characters
@@ -70,6 +75,7 @@ The following language functions are tested in ...
 | `remove_from_chat` | `ChatRooms` |
 | `role` (invariant only) | `Invariants` |
 | `seen_role` (invariant only) | `Invariants` |
+| `setting` | `ModeSettings` |
 | `set_faction` | `Factions` |
 | `set_invisible` | `LabelVisibility` |
 | `set_visible` | `LabelVisibility` |

@@ -45,6 +45,32 @@ public abstract class GameMode
         return true;
     }
 
+    /// <summary>The settings of the mode in the order of its w5logic, each with its default.</summary>
+    public virtual IReadOnlyList<ModeSetting> GetSettings() => [];
+
+    /// <summary>The value of every setting in a new lobby.</summary>
+    public Dictionary<string, object?> DefaultSettings()
+        => GetSettings().ToDictionary(x => x.Name, x => x.Default);
+
+    /// <summary>
+    /// The errors of <paramref name="values"/>: a setting without a value, a value that doesn't fit
+    /// its setting, a name the mode has no setting for. Empty if the values are valid.
+    /// </summary>
+    public IEnumerable<string> ValidateSettings(IReadOnlyDictionary<string, object?> values, GameRoom game)
+    {
+        var settings = GetSettings();
+        foreach (var setting in settings)
+        {
+            if (!values.TryGetValue(setting.Name, out var value))
+                yield return $"the setting {setting.Name} has no value";
+            else if (setting.Validate(value, game) is { } error)
+                yield return error;
+        }
+        foreach (var name in values.Keys)
+            if (!settings.Any(x => x.Name == name))
+                yield return $"unknown setting {name}";
+    }
+
     public virtual void PostInit(GameRoom game)
     {
 

@@ -1166,6 +1166,12 @@ internal sealed class BoundArgument : BoundNode, IBoundStatement
     public Type PreType { get; set; }
     public Type PostType { get; set; }
 
+    /// <summary>
+    /// What a function with its own argument handling resolved the argument to, for writing the
+    /// call (the setting of <c>setting(name)</c>).
+    /// </summary>
+    public object? Resolved { get; set; }
+
     public IEnumerable<ISourceNode> GetChildren()
     {
         if (Name is not null)

@@ -55,6 +55,41 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             Write(output, faction);
         if (program.Invariants.Count > 0)
             WriteInvariants(output);
+        WriteOptionSettings(output);
+    }
+
+    /// <summary>
+    /// The class <c>Settings</c>: one method per option setting of the real mode that gives the
+    /// option element of the chosen id (<c>setting(name)</c> calls it). Nothing without option
+    /// settings.
+    /// </summary>
+    private void WriteOptionSettings(Output output)
+    {
+        if (program.RealMode is not { } name || !program.Modes.TryGetValue(name, out var symbol))
+            return;
+        var settings = symbol.Resolved.EffectiveSettings
+            .Where(x => x.Declaration.Kind == SettingKind.Option)
+            .ToList();
+        if (settings.Count == 0)
+            return;
+        output.WriteLine("public static class Settings");
+        output.WriteBlockBegin();
+        foreach (var setting in settings)
+        {
+            var id = CSharp.String(setting.Name);
+            output.WriteLine($"public static Werewolf.Theme.VoteOption @{setting.Name}(GameRoom game)");
+            output.Push();
+            output.WriteLine($"=> Werewolf.Theme.Tools.SettingString(game, {id}) switch");
+            output.WriteBlockBegin();
+            foreach (var option in setting.Declaration.Options)
+                output.WriteLine($"{CSharp.String(option.Text)} => new Option_{option.Text}(),");
+            output.WriteLine($"var x => throw new System.InvalidOperationException($\"unknown option {{x}} of the setting {setting.Name}\"),");
+            output.Pop();
+            output.WriteLine("};");
+            output.Pop();
+        }
+        output.WriteBlockEnd();
+        output.WriteLine();
     }
 
     /// <summary>
@@ -227,6 +262,8 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
+        WriteSettings(output, mode);
+
         if (program.Factions.Count > 0)
         {
             // all wins come from the logic: the engine's own win for a single faction stays off
@@ -264,7 +301,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         {
             output.WriteLine($"case \"{character.Text}\":");
             output.Push();
-            output.WriteLine($"return {qualifier}Character_{character.Text}.ValidUsage(ref count, oldCount, out error);");
+            output.WriteLine($"return {qualifier}Character_{character.Text}.ValidUsage(Game!, ref count, oldCount, out error);");
             output.Pop();
         }
         output.WriteLine("default:");
@@ -285,6 +322,50 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         }
 
         output.WriteBlockEnd();
+        output.WriteLine();
+    }
+
+    /// <summary>The settings of a mode (<see cref="GameMode.GetSettings"/>); nothing without settings.</summary>
+    private static void WriteSettings(Output output, ModeSymbol mode)
+    {
+        if (mode.EffectiveSettings.Count == 0)
+            return;
+        static string Strings(IEnumerable<string> items) => $"[{string.Join(", ", items.Select(CSharp.String))}]";
+        output.Write("private static readonly ModeSetting[] settings = ");
+        output.WriteLine("[");
+        output.Push();
+        foreach (var setting in mode.EffectiveSettings)
+        {
+            var declaration = setting.Declaration;
+            var parts = new List<string>
+            {
+                $"Name = {CSharp.String(setting.Name)}",
+                $"Type = ModeSettingType.{declaration.Kind}",
+            };
+            var value = setting.Default?.Value switch
+            {
+                bool x => x ? "true" : "false",
+                long x => $"{x.ToString(System.Globalization.CultureInfo.InvariantCulture)}L",
+                string x => CSharp.String(x),
+                Identifier x => CSharp.String(x.Text),
+                _ => null,
+            };
+            if (value is not null)
+                parts.Add($"Default = {value}");
+            if (declaration.Min is { } min)
+                parts.Add($"Min = {min.ToString(System.Globalization.CultureInfo.InvariantCulture)}L");
+            if (declaration.Max is { } max)
+                parts.Add($"Max = {max.ToString(System.Globalization.CultureInfo.InvariantCulture)}L");
+            if (declaration.Patterns.Any())
+                parts.Add($"Patterns = {Strings(declaration.Patterns)}");
+            if (declaration.Options.Any())
+                parts.Add($"Options = {Strings(declaration.Options.Select(x => x.Text))}");
+            output.WriteLine($"new() {{ {string.Join(", ", parts)} }},");
+        }
+        output.Pop();
+        output.WriteLine("];");
+        output.WriteLine();
+        output.WriteLine("public override IReadOnlyList<ModeSetting> GetSettings() => settings;");
         output.WriteLine();
     }
 
@@ -579,12 +660,12 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
-        output.WriteLine("public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)");
+        output.WriteLine("public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)");
         output.WriteBlockBegin();
         func = character.Get("valid_usage");
         if (func is not null)
         {
-            output.WriteLine("var corrected = ValidUsage(count, oldCount);");
+            output.WriteLine("var corrected = ValidUsage(game, count, oldCount);");
             output.WriteLine("if (corrected is < 0 or > int.MaxValue)");
             output.WriteBlockBegin();
             output.WriteLine($"error = $\"invalid value {{corrected}} for corrected number [{character.Name.Text}]\";");
@@ -602,7 +683,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteBlockEnd();
             output.WriteLine();
 
-            output.WriteLine("private static long ValidUsage(long count, long old)");
+            output.WriteLine("private static long ValidUsage(GameRoom game, long count, long old)");
             output.WriteBlockBegin();
             output.EmitBody(func.Body);
         }

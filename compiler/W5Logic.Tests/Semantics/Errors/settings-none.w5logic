@@ -1,0 +1,10 @@
+// a mode group without real modes has no settings to read
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+abstract mode M {
+    with bool flag = true;
+}
+character C {
+    func view {
+        if setting(flag) { character C } else { character C }
+    }
+}

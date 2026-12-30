@@ -115,7 +115,7 @@ internal sealed class Binder
             if (documented.Contains(token.Position) || DocLines(token) is not [var (_, location), ..])
                 continue;
             diagnostics.Warning(DiagnosticCodes.DocComment, location,
-                "A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it.");
+                "A doc comment documents a declaration, func, step, with field, setting, template or invariant; there is none after it.");
         }
     }
 
@@ -266,9 +266,11 @@ internal sealed class Binder
         {
             case ModeSyntax node:
                 var mode = new ModeSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration);
-                mode.Characters.AddRange(node.Members.Where(x => x.Kind?.Text == "character").SelectMany(x => x.Names.Select(GetId)));
-                mode.Wins.AddRange(node.Members.Where(x => x.Kind?.Text == "win").SelectMany(x => x.Names.Select(GetId)));
-                mode.Flags.AddRange(node.Members.Where(x => x.Kind?.Text == "flag").SelectMany(x => x.Names.Select(GetId)));
+                var lists = node.Members.OfType<ModeMemberSyntax>().ToList();
+                mode.Characters.AddRange(lists.Where(x => x.Kind?.Text == "character").SelectMany(x => x.Names.Select(GetId)));
+                mode.Wins.AddRange(lists.Where(x => x.Kind?.Text == "win").SelectMany(x => x.Names.Select(GetId)));
+                mode.Flags.AddRange(lists.Where(x => x.Kind?.Text == "flag").SelectMany(x => x.Names.Select(GetId)));
+                mode.Settings.AddRange(node.Members.OfType<SettingSyntax>().Select(x => Setting(x, mode.Name)));
                 symbol = WithBases(mode, node.Bases);
                 break;
             case PhaseSyntax node:
@@ -463,6 +465,57 @@ internal sealed class Binder
 
     private BoundWith With(WithSyntax node)
         => new(GetId(node.Type, node, "type"), GetId(node.Name, node, "name"), Loc(node), node) { Doc = Doc(node) };
+
+    private SettingSymbol Setting(SettingSyntax node, Identifier mode)
+    {
+        var restriction = node.Type?.Restriction;
+        return new SettingSymbol(GetId(node.Name, node, "name"), Loc(node), node)
+        {
+            Doc = Doc(node),
+            Mode = mode,
+            KindName = node.Type is { } type ? GetId(type.Kind, type, "kind") : null,
+            Restriction = restriction is null ? null
+                : [.. new[] { restriction.First }.Concat(restriction.Items.Select(x => x.Value)).Select(x => x is null ? null : Constant(x))],
+            RestrictionLocation = restriction is null ? null : Loc(restriction),
+            Default = node.Value is { } value ? Constant(value) : null,
+        };
+    }
+
+    /// <summary>
+    /// A constant of a setting: a literal, a negative integer, <c>option Name</c> or a bare name;
+    /// anything else is reported and gives a constant without a value.
+    /// </summary>
+    private SettingConstant Constant(IExprSyntax node)
+    {
+        switch (node)
+        {
+            case IntegerLiteralSyntax literal:
+                return IntegerConstant(Integer(literal, literal, negative: false), node);
+            case UnarySyntax { Op.Text: "-", Operand: IntegerLiteralSyntax literal }:
+                return IntegerConstant(Integer(literal, node, negative: true), node);
+            case StringLiteralSyntax literal:
+                var text = SettingConstant.Unescape(Req(literal.Value, literal, "value").Text);
+                if (text is null)
+                    diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(node), "The string has an escape beyond U+10FFFF.");
+                return new(text, false, Loc(node));
+            case BoolLiteralSyntax literal:
+                return new(Req(literal.Value, literal, "value").Text == "true", false, Loc(node));
+            case TypeRefSyntax { Kind.Text: "option", Name: { } name }:
+                return new(GetId(name), true, Loc(node));
+            case NameRefSyntax { Arguments: null } name:
+                return new(GetId(name.Name, name, "name"), false, Loc(node));
+            default:
+                diagnostics.Error(DiagnosticCodes.Setting, Loc(node),
+                    "A setting value is a constant: `true`, `false`, an integer, a string or `option Name`.");
+                SkipDocs(node);
+                return new(null, false, Loc(node));
+        }
+    }
+
+    /// <summary>An integer constant; without a value if it is out of range (<see cref="Integer"/> reports that).</summary>
+    private SettingConstant IntegerConstant(BoundInteger integer, IExprSyntax node)
+        => new(long.TryParse(integer.Value.Text, System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null,
+            false, Loc(node));
 
     private BoundStep Step(StepSyntax node)
         => new(GetId(node.Name, node, "name"), node.Auto is not null, Block(Req(node.Body, node, "body")), Loc(node), node) { Doc = Doc(node) };

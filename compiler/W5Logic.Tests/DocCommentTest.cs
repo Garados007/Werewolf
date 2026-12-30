@@ -129,8 +129,8 @@ public class DocCommentTest
         AreEqual(string.Join("\n",
             $"a.w5logic({Line("[character Huntr]")},{Column("[character Huntr]")}): warning W5L1902: The link names character `Huntr`, which is not defined.",
             $"a.w5logic({Line("@see")},{Column("@see")}): warning W5L1902: The link names label `Nothing`, which is not defined.",
-            $"a.w5logic({Line("/// not here")},{Column("/// not here")}): warning W5L1902: A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it.",
-            $"a.w5logic({Line("/// nothing after it")},1): warning W5L1902: A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it."),
+            $"a.w5logic({Line("/// not here")},{Column("/// not here")}): warning W5L1902: A doc comment documents a declaration, func, step, with field, setting, template or invariant; there is none after it.",
+            $"a.w5logic({Line("/// nothing after it")},1): warning W5L1902: A doc comment documents a declaration, func, step, with field, setting, template or invariant; there is none after it."),
             Format(result));
         AreEqual(1, result.Code.Count);
     }
@@ -158,7 +158,7 @@ public class DocCommentTest
                 assert(true, "always");
             }
             """);
-        AreEqual("a.w5logic(9,5): warning W5L1902: A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it.",
+        AreEqual("a.w5logic(9,5): warning W5L1902: A doc comment documents a declaration, func, step, with field, setting, template or invariant; there is none after it.",
             Format(result));
     }
 
@@ -188,7 +188,7 @@ public class DocCommentTest
         AreEqual(string.Join("\n",
             $"a.w5logic({Line("@param $y")},{Column("@param $y")}): warning W5L1902: `@param` documents `$y`, which is no argument of `#inc`.",
             $"a.w5logic({Array.IndexOf(lines, "/// @param") + 1},5): warning W5L1902: `@param` needs the name of an argument of `#inc`.",
-            $"a.w5logic({Line("/// not here")},{Column("/// not here")}): warning W5L1902: A doc comment documents a declaration, func, step, with field, template or invariant; there is none after it."),
+            $"a.w5logic({Line("/// not here")},{Column("/// not here")}): warning W5L1902: A doc comment documents a declaration, func, step, with field, setting, template or invariant; there is none after it."),
             Format(result));
         var page = result.Docs.Single(x => x.HintName == "Elements.md").Text;
         StringAssert.Contains(page, "#### `template func value($v)`\n\nThe value of [character C](#character-c).\n\n- **Argument** $v the value\n");

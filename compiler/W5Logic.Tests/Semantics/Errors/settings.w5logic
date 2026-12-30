@@ -1,0 +1,55 @@
+// wrong declarations and defaults of mode settings
+option A;
+option B;
+phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
+character C {}
+
+mode Bad {
+    character { C }
+    with bool b1 = 3;
+    with bool b2;
+    with bool{1} b3 = true;
+    with int{1, 10} i1 = 11;
+    with int{5, 1} i2 = 3;
+    with int{1} i3 = 1;
+    with int{"a", } i4 = 1;
+    with string{"[", } s1 = "x";
+    with string{"^a"} s2 = "b";
+    with option{} o1 = option A;
+    with option{A, A, Nope} o2 = option A;
+    with option{A, B} o3 = A;
+    with option{A} o4 = option B;
+    with option o5 = option A;
+    with character c1 = true;
+    with character{} c2;
+    with bool b1 = false;
+    with nothing = 1;
+}
+
+abstract mode Base {
+    with int n = 1;
+    with character who;
+}
+// redeclares an inherited setting
+mode Again : Base { character { C } with int n = 2; }
+// changes a default twice and gives the character setting a default
+mode Twice : Base { character { C } with n = 3; with n = 4; with who = 1; }
+// a new default of the wrong type and one without a value
+mode Wrong : Base { character { C } with n = "x"; }
+mode Empty : Base { character { C } with n; }
+
+// a diamond: both sides change the default
+abstract mode Left : Base { with n = 5; }
+abstract mode Right : Base { with n = 6; }
+mode Diamond : Left, Right { character { C } }
+// its own default ends the conflict
+mode Settled : Left, Right { character { C } with n = 7; }
+// a diamond without a conflict
+abstract mode Up : Base {}
+mode Fine : Up, Base { character { C } }
+
+// two different settings of the same name
+abstract mode X1 { with bool d = true; }
+abstract mode X2 { with bool d = true; }
+mode Both : X1, X2 { character { C } }
+

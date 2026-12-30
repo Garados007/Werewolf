@@ -95,7 +95,47 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// </summary>
     public bool BackgroundTimers { get; set; } = true;
 
-    public GameMode? Theme { get; set; }
+    private GameMode? theme;
+
+    /// <summary>The game mode; setting it resets <see cref="ModeSettings"/> to its defaults.</summary>
+    public GameMode? Theme
+    {
+        get => theme;
+        set
+        {
+            theme = value;
+            lock (modeSettingsLock)
+                ModeSettings = value?.DefaultSettings() ?? [];
+        }
+    }
+
+    private readonly Lock modeSettingsLock = new();
+
+    /// <summary>
+    /// The values of the settings of <see cref="Theme"/> (see <see cref="ModeSetting"/>). The lobby
+    /// changes them before the start; the logic reads them with <c>setting(name)</c>. A change
+    /// replaces the whole snapshot, so a reader never sees a half-changed set.
+    /// </summary>
+    public IReadOnlyDictionary<string, object?> ModeSettings { get; private set; } = new Dictionary<string, object?>();
+
+    /// <summary>
+    /// Changes the values of some settings (name → value, as <see cref="ModeSetting"/> describes
+    /// them). The caller validates them (<see cref="GameMode.ValidateSettings"/>).
+    /// </summary>
+    public void SetModeSettings(IEnumerable<KeyValuePair<string, object?>> values)
+    {
+        lock (modeSettingsLock)
+        {
+            var next = new Dictionary<string, object?>(ModeSettings);
+            foreach (var (name, value) in values)
+                next[name] = value;
+            ModeSettings = next;
+        }
+    }
+
+    /// <summary>Changes the value of one setting (see <see cref="SetModeSettings"/>).</summary>
+    public void SetModeSetting(string name, object? value)
+        => SetModeSettings([new(name, value)]);
 
     /// <summary>
     /// The result of the last game that had a winner: the round it ended in, the users who won and

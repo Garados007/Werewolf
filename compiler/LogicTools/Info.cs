@@ -102,6 +102,29 @@ public sealed class ModeInfo
     /// characters of the mode whose default faction it is.
     /// </summary>
     public Dictionary<string, FactionInfo> Factions { get; set; } = [];
+
+    /// <summary>The settings of the mode (with those of its bases) in the order of the w5logic.</summary>
+    public List<SettingInfo> Settings { get; set; } = [];
+}
+
+/// <summary>A setting of a real mode: <c>with type{restriction} name = default;</c>.</summary>
+public sealed class SettingInfo
+{
+    public string Name { get; set; } = "";
+
+    /// <summary><c>bool</c>, <c>int</c>, <c>string</c>, <c>option</c> or <c>character</c>.</summary>
+    public string Type { get; set; } = "";
+
+    /// <summary>A bool, an integer, a string or the name of an option; <c>null</c> for a character setting.</summary>
+    public object? Default { get; set; }
+
+    public long? Min { get; set; }
+
+    public long? Max { get; set; }
+
+    public List<string> Patterns { get; set; } = [];
+
+    public List<string> Options { get; set; } = [];
 }
 
 public sealed class LabelInfo

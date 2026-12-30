@@ -1,0 +1,15 @@
+settings-read.w5logic(16,31): error W5L1201: The expected value type is not returned. Expected: OptionType. Returned: None (in the real mode `Two`)
+settings-read.w5logic(16,39): error W5L1109: The mode has no setting `only` (`with type only = default;` in the mode or a base). (in the real mode `Two`)
+settings-read.w5logic(22,12): error W5L1201: This element created a void value but a non void value was expected. Check the return type of this statement. (returned: Type { Flag = Void, CollectionDepth = 0 }, expected: Type { Flag = Bool, CollectionDepth = 0 })
+settings-read.w5logic(22,12): error W5L1201: type Void was returned but Bool was expected
+settings-read.w5logic(22,20): error W5L1109: The mode has no setting `nothing` (`with type nothing = default;` in the mode or a base).
+settings-read.w5logic(23,9): warning W5L1901: Variable $a is never used and this statement can be removed.
+settings-read.w5logic(23,18): error W5L1301: `setting` takes one argument: the name of a setting of the mode (`setting(rounds)`).
+settings-read.w5logic(24,9): warning W5L1901: Variable $b is never used and this statement can be removed.
+settings-read.w5logic(24,18): error W5L1301: `setting` takes one argument: the name of a setting of the mode (`setting(rounds)`).
+settings-read.w5logic(25,9): warning W5L1901: Variable $c is never used and this statement can be removed.
+settings-read.w5logic(25,18): error W5L1301: `setting` takes one argument: the name of a setting of the mode (`setting(rounds)`).
+settings-read.w5logic(26,9): warning W5L1901: Variable $d is never used and this statement can be removed.
+settings-read.w5logic(26,18): error W5L1301: `setting` takes one argument: the name of a setting of the mode (`setting(rounds)`).
+settings-read.w5logic(27,9): warning W5L1901: Variable $x is never used and this statement can be removed.
+settings-read.w5logic(27,18): error W5L1201: type Bool was returned but Int was expected

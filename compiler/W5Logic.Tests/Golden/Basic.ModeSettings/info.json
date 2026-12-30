@@ -1,0 +1,259 @@
+{
+  "Modes": [
+    "Changed",
+    "Plain"
+  ],
+  "PlayerNotification": [],
+  "Chats": [],
+  "Labels": {
+    "Chosen": {
+      "Target": "Character"
+    },
+    "Extra": {
+      "Target": "Character"
+    },
+    "Greeted": {
+      "Target": "Character"
+    },
+    "LongGame": {
+      "Target": "Character"
+    },
+    "Values": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Check"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "Limited",
+    "Player",
+    "Unknown"
+  ],
+  "Sequences": {},
+  "Votings": {},
+  "Options": [
+    "Long",
+    "Short"
+  ],
+  "Events": [],
+  "Wins": [],
+  "Factions": {},
+  "RealModes": {
+    "Changed": {
+      "PlayerNotification": [],
+      "Chats": [],
+      "Labels": {
+        "Chosen": {
+          "Target": "Character"
+        },
+        "Greeted": {
+          "Target": "Character"
+        },
+        "LongGame": {
+          "Target": "Character"
+        },
+        "Values": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Check"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "Limited",
+        "Player",
+        "Unknown"
+      ],
+      "Sequences": {},
+      "Votings": {},
+      "Options": [
+        "Long",
+        "Short"
+      ],
+      "Events": [],
+      "Wins": [],
+      "Factions": {},
+      "Settings": [
+        {
+          "Name": "greet",
+          "Type": "bool",
+          "Default": true,
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": []
+        },
+        {
+          "Name": "rounds",
+          "Type": "int",
+          "Default": 5,
+          "Min": 1,
+          "Max": 10,
+          "Patterns": [],
+          "Options": []
+        },
+        {
+          "Name": "offset",
+          "Type": "int",
+          "Default": -2,
+          "Min": null,
+          "Max": 5,
+          "Patterns": [],
+          "Options": []
+        },
+        {
+          "Name": "title",
+          "Type": "string",
+          "Default": "Abc",
+          "Min": null,
+          "Max": null,
+          "Patterns": [
+            "^[A-Z]",
+            "[a-z]$"
+          ],
+          "Options": []
+        },
+        {
+          "Name": "length",
+          "Type": "option",
+          "Default": "Long",
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": [
+            "Short",
+            "Long"
+          ]
+        },
+        {
+          "Name": "chosen",
+          "Type": "character",
+          "Default": null,
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": []
+        }
+      ]
+    },
+    "Plain": {
+      "PlayerNotification": [],
+      "Chats": [],
+      "Labels": {
+        "Chosen": {
+          "Target": "Character"
+        },
+        "Extra": {
+          "Target": "Character"
+        },
+        "Greeted": {
+          "Target": "Character"
+        },
+        "LongGame": {
+          "Target": "Character"
+        },
+        "Values": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Check"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "Limited",
+        "Player",
+        "Unknown"
+      ],
+      "Sequences": {},
+      "Votings": {},
+      "Options": [
+        "Long",
+        "Short"
+      ],
+      "Events": [],
+      "Wins": [],
+      "Factions": {},
+      "Settings": [
+        {
+          "Name": "greet",
+          "Type": "bool",
+          "Default": true,
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": []
+        },
+        {
+          "Name": "rounds",
+          "Type": "int",
+          "Default": 3,
+          "Min": 1,
+          "Max": 10,
+          "Patterns": [],
+          "Options": []
+        },
+        {
+          "Name": "offset",
+          "Type": "int",
+          "Default": -2,
+          "Min": null,
+          "Max": 5,
+          "Patterns": [],
+          "Options": []
+        },
+        {
+          "Name": "title",
+          "Type": "string",
+          "Default": "Abc",
+          "Min": null,
+          "Max": null,
+          "Patterns": [
+            "^[A-Z]",
+            "[a-z]$"
+          ],
+          "Options": []
+        },
+        {
+          "Name": "length",
+          "Type": "option",
+          "Default": "Short",
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": [
+            "Short",
+            "Long"
+          ]
+        },
+        {
+          "Name": "chosen",
+          "Type": "character",
+          "Default": null,
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": []
+        },
+        {
+          "Name": "extra",
+          "Type": "bool",
+          "Default": false,
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": []
+        }
+      ]
+    }
+  }
+}

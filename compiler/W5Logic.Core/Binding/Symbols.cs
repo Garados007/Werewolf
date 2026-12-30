@@ -143,6 +143,22 @@ internal sealed class ModeSymbol(Identifier name, bool isAbstract, Location loca
     /// <summary>The flags the mode sets (<c>flag { A, B }</c>); <c>#if</c> tests them.</summary>
     public List<Identifier> Flags { get; } = [];
 
+    /// <summary>The settings the mode declares and the defaults it changes, as written.</summary>
+    public List<SettingSymbol> Settings { get; } = [];
+
+    private List<EffectiveSetting>? effectiveSettings;
+
+    /// <summary>
+    /// The settings of the mode with those of its bases (<see cref="ResolveSettings"/>); set on
+    /// the resolved mode.
+    /// </summary>
+    public List<EffectiveSetting> EffectiveSettings
+        => effectiveSettings ?? throw new InvalidOperationException($"The settings of mode {Name.Text} are not resolved");
+
+    /// <summary>The settings of a mode without bases; a merged mode gets them in <see cref="Merge"/>.</summary>
+    internal List<EffectiveSetting> ResolveSettings(DiagnosticBag diagnostics)
+        => effectiveSettings ??= EffectiveSetting.Merge(this, [], diagnostics);
+
     public new ModeSymbol Resolved => (ModeSymbol)base.Resolved;
 
     internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
@@ -152,6 +168,10 @@ internal sealed class ModeSymbol(Identifier name, bool isAbstract, Location loca
         result.Characters.AddRange(Distinct(Characters.Concat(all.SelectMany(x => x.Characters))));
         result.Wins.AddRange(Distinct(Wins.Concat(all.SelectMany(x => x.Wins))));
         result.Flags.AddRange(Distinct(Flags.Concat(all.SelectMany(x => x.Flags))));
+        result.Settings.AddRange(Settings);
+        foreach (var @base in all)
+            _ = @base.ResolveSettings(diagnostics);
+        result.effectiveSettings = EffectiveSetting.Merge(this, all, diagnostics);
         return result;
     }
 }

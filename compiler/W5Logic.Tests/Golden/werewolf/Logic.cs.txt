@@ -167,37 +167,37 @@ public sealed class Mode_BasicWerewolf : GameMode
         switch (character)
         {
             case "Villager":
-                return global::Theme.werewolf.BasicWerewolf.Character_Villager.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Villager.ValidUsage(Game!, ref count, oldCount, out error);
             case "Werewolf":
-                return global::Theme.werewolf.BasicWerewolf.Character_Werewolf.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Werewolf.ValidUsage(Game!, ref count, oldCount, out error);
             case "Amor":
-                return global::Theme.werewolf.BasicWerewolf.Character_Amor.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Amor.ValidUsage(Game!, ref count, oldCount, out error);
             case "Angel":
-                return global::Theme.werewolf.BasicWerewolf.Character_Angel.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Angel.ValidUsage(Game!, ref count, oldCount, out error);
             case "Girl":
-                return global::Theme.werewolf.BasicWerewolf.Character_Girl.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Girl.ValidUsage(Game!, ref count, oldCount, out error);
             case "Healer":
-                return global::Theme.werewolf.BasicWerewolf.Character_Healer.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Healer.ValidUsage(Game!, ref count, oldCount, out error);
             case "Hunter":
-                return global::Theme.werewolf.BasicWerewolf.Character_Hunter.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Hunter.ValidUsage(Game!, ref count, oldCount, out error);
             case "Idiot":
-                return global::Theme.werewolf.BasicWerewolf.Character_Idiot.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Idiot.ValidUsage(Game!, ref count, oldCount, out error);
             case "OldMan":
-                return global::Theme.werewolf.BasicWerewolf.Character_OldMan.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_OldMan.ValidUsage(Game!, ref count, oldCount, out error);
             case "Oracle":
-                return global::Theme.werewolf.BasicWerewolf.Character_Oracle.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Oracle.ValidUsage(Game!, ref count, oldCount, out error);
             case "PureSoul":
-                return global::Theme.werewolf.BasicWerewolf.Character_PureSoul.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_PureSoul.ValidUsage(Game!, ref count, oldCount, out error);
             case "ScapeGoat":
-                return global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat.ValidUsage(Game!, ref count, oldCount, out error);
             case "ThreeBrothers":
-                return global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers.ValidUsage(Game!, ref count, oldCount, out error);
             case "TwoSisters":
-                return global::Theme.werewolf.BasicWerewolf.Character_TwoSisters.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_TwoSisters.ValidUsage(Game!, ref count, oldCount, out error);
             case "Witch":
-                return global::Theme.werewolf.BasicWerewolf.Character_Witch.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Witch.ValidUsage(Game!, ref count, oldCount, out error);
             case "Flutist":
-                return global::Theme.werewolf.BasicWerewolf.Character_Flutist.ValidUsage(ref count, oldCount, out error);
+                return global::Theme.werewolf.BasicWerewolf.Character_Flutist.ValidUsage(Game!, ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -2541,7 +2541,7 @@ public sealed class Character_Amor : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2578,7 +2578,7 @@ public sealed class Character_Angel : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2615,7 +2615,7 @@ public sealed class Character_Flutist : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2649,7 +2649,7 @@ public sealed class Character_Girl : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2683,7 +2683,7 @@ public sealed class Character_Healer : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2717,7 +2717,7 @@ public sealed class Character_Hunter : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2766,7 +2766,7 @@ public sealed class Character_Idiot : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2800,7 +2800,7 @@ public sealed class Character_OldMan : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2837,7 +2837,7 @@ public sealed class Character_Oracle : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2871,7 +2871,7 @@ public sealed class Character_PureSoul : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2905,7 +2905,7 @@ public sealed class Character_ScapeGoat : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -2954,9 +2954,9 @@ public sealed class Character_ThreeBrothers : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
-        var corrected = ValidUsage(count, oldCount);
+        var corrected = ValidUsage(game, count, oldCount);
         if (corrected is < 0 or > int.MaxValue)
         {
             error = $"invalid value {corrected} for corrected number [ThreeBrothers]";
@@ -2973,7 +2973,7 @@ public sealed class Character_ThreeBrothers : Character
         return true;
     }
 
-    private static long ValidUsage(long count, long old)
+    private static long ValidUsage(GameRoom game, long count, long old)
     {
         // pre:  Type { Flag = Int, CollectionDepth = 0 }
         // post: Type { Flag = Int, CollectionDepth = 0 }
@@ -3053,9 +3053,9 @@ public sealed class Character_TwoSisters : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
-        var corrected = ValidUsage(count, oldCount);
+        var corrected = ValidUsage(game, count, oldCount);
         if (corrected is < 0 or > int.MaxValue)
         {
             error = $"invalid value {corrected} for corrected number [TwoSisters]";
@@ -3072,7 +3072,7 @@ public sealed class Character_TwoSisters : Character
         return true;
     }
 
-    private static long ValidUsage(long count, long old)
+    private static long ValidUsage(GameRoom game, long count, long old)
     {
         // pre:  Type { Flag = Int, CollectionDepth = 0 }
         // post: Type { Flag = Int, CollectionDepth = 0 }
@@ -3134,7 +3134,7 @@ public sealed class Character_Unknown : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -3168,7 +3168,7 @@ public sealed class Character_Villager : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -3217,7 +3217,7 @@ public sealed class Character_Werewolf : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
@@ -3251,7 +3251,7 @@ public sealed class Character_Witch : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;

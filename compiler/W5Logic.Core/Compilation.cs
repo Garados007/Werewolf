@@ -238,7 +238,7 @@ public static class Compilation
             code.Add(new GeneratedFile(CodeFileName, text));
         var info = InfoBuilder.Union([.. runs.Select(x => x.Info)]);
         for (var i = 0; i < runs.Count; i++)
-            info.RealModes.Add(runs[i].Mode.Name.Text, InfoBuilder.Usage(usages[i], runs[i].Info));
+            info.RealModes.Add(runs[i].Mode.Name.Text, InfoBuilder.Usage(usages[i], runs[i].Info, runs[i].Mode));
         return info;
     }
 
@@ -266,6 +266,7 @@ public static class Compilation
         var program = new Binding.BoundProgram(symbols, diagnostics, templates, invariants)
         {
             SourceRoot = SourceRoot(trees.Select(x => x.file.Path)),
+            RealMode = facts.Name,
         };
         // the calls of the template functions are replaced by their bodies before the types are
         // checked; an error in a template or a call stops here like an error of the binder

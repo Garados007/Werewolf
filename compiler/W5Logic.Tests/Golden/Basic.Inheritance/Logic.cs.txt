@@ -79,7 +79,7 @@ public sealed class Mode_Mode : GameMode
         switch (character)
         {
             case "User":
-                return global::Test.Logic.Basic.Inheritance.Mode.Character_User.ValidUsage(ref count, oldCount, out error);
+                return global::Test.Logic.Basic.Inheritance.Mode.Character_User.ValidUsage(Game!, ref count, oldCount, out error);
             default:
                 error = null;
                 return true;
@@ -280,7 +280,7 @@ public sealed class Character_User : Character
         return true;
     }
 
-    public static bool ValidUsage(ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
     {
         error = null;
         return true;
