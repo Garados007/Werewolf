@@ -237,16 +237,28 @@ suite =
                             }
                         )
                         Fixtures.chatServiceMessagePhase
-            , test "GameEnd" <|
+            , test "GameEnd of a server without win and factions" <|
                 \() ->
                     case decode Fixtures.gameEnd of
-                        Ok (GameEnd (Just winner)) ->
-                            Expect.equal 6 (List.length winner)
+                        Ok (GameEnd { winner, win, factions }) ->
+                            Expect.equal ( Just 6, Nothing, Dict.empty ) ( Maybe.map List.length winner, win, factions )
 
                         other ->
                             Expect.fail <| "unexpected result: " ++ resultName other
+            , test "GameEnd with the win and the factions" <|
+                \() ->
+                    expectEvent
+                        (GameEnd
+                            { winner = Just [ "a", "b" ]
+                            , win = Just "OnlyVillager"
+                            , factions = Dict.fromList [ ( "a", "Village" ), ( "b", "Village" ), ( "c", "Wolves" ) ]
+                            }
+                        )
+                        Fixtures.gameEndWithFactions
             , test "GameEnd without winner" <|
-                \() -> expectEvent (GameEnd Nothing) """{"$type":"GameEnd","winner":null}"""
+                \() ->
+                    expectEvent (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty })
+                        """{"$type":"GameEnd","winner":null,"win":null,"factions":{}}"""
             , test "SendStats" <|
                 \() ->
                     case decode Fixtures.sendStats of

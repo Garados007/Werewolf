@@ -67,6 +67,17 @@ theme:
     healer: Heiler
     oracle: Seherin
     witch: Hexe
+  faction:
+    Flutist: Flötenspieler
+    Village: Dorf
+    Wolves: Werwölfe
+  win:
+    AngelWon: Der Engel ist früh gestorben und gewinnt allein.
+    Empty: Niemand hat überlebt. Das Spiel endet ohne Sieger.
+    FlutistWin: Der Flötenspieler hat alle Überlebenden verzaubert und gewinnt.
+    LoveWins: Die Liebe siegt. Nur noch das Liebespaar lebt.
+    OnlyVillager: Das Dorf hat alle Werwölfe besiegt.
+    OnlyWolves: Die Werwölfe haben das Dorf überrannt.
   character:
     Amor:
       info: >-

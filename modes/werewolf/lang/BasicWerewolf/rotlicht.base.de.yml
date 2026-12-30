@@ -40,6 +40,15 @@ theme:
     healer: Kondomverteiler
     oracle: Stalker
     witch: verrückter Apotheker
+  faction:
+    Flutist: Domina
+    Village: Freier
+    Wolves: Personen mit AIDS
+  win:
+    AngelWon: Die Vergewohltätigte ist früh gestorben und gewinnt allein.
+    FlutistWin: Die Domina hat alle Überlebenden verführt und gewinnt.
+    OnlyVillager: Die Freier haben alle Personen mit AIDS entlarvt.
+    OnlyWolves: Die Personen mit AIDS haben alle Freier angesteckt.
   character:
     Amor:
       info: >-

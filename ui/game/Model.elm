@@ -376,13 +376,15 @@ applyEventData event model =
             , []
             )
 
-        EventData.GameEnd winner ->
+        EventData.GameEnd result ->
             ( { model
                 | state =
                     editGame model <|
                         \game ->
                             { game
-                                | winner = winner
+                                | winner = result.winner
+                                , win = result.win
+                                , factions = result.factions
                                 , phase = Nothing
                             }
 
@@ -390,7 +392,8 @@ applyEventData event model =
                 , chatRoom = Nothing
               }
                 |> (\newModel ->
-                        case ( winner, model.state, model.modal ) of
+                        -- the winner screen shows the game with its result
+                        case ( result.winner, newModel.state, model.modal ) of
                             ( Just list, Just state, PlayerNotification _ ) ->
                                 -- the notifications stay open, the winner screen follows
                                 { newModel | pendingWinner = Just ( state.game, list ) }
@@ -436,11 +439,21 @@ applyEventData event model =
                                         newParticipant
                                         Dict.empty
                                 , winner = Nothing
+                                , win = Nothing
+                                , factions = Dict.empty
                                 , sequences = []
                                 , autoSkip = False
                             }
                 , pendingWinner = Nothing
                 , chatRoom = Nothing
+                , modal =
+                    -- the result of the last game is gone
+                    case model.modal of
+                        WinnerModal _ _ ->
+                            NoModal
+
+                        modal ->
+                            modal
               }
             , []
             )

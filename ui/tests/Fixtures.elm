@@ -8,6 +8,7 @@ module Fixtures exposing
     , enterMaintenance
     , errorMessage
     , gameEnd
+    , gameEndWithFactions
     , gameStart
     , getJoinToken
     , multiPlayerNotification
@@ -811,6 +812,20 @@ chatServiceMessagePhase =
                 "OracleView"
             ]
         }
+    }
+    """
+
+
+{-| A game end with the name of the win and the final factions.
+-}
+gameEndWithFactions : String
+gameEndWithFactions =
+    """
+    {
+        "$type": "GameEnd",
+        "winner": [ "a", "b" ],
+        "win": "OnlyVillager",
+        "factions": { "a": "Village", "b": "Village", "c": "Wolves" }
     }
     """
 

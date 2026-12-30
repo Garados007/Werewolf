@@ -174,6 +174,9 @@ public static class Program
             if (!file.Exists)
                 throw new AbortException(AbortCode.FileNotFound, $"Cannot read file {file.FullName}");
             var mode = await LangIndex.ReadMode(file);
+            mode.Factions = infos.TryGetValue(source.Group, out var info)
+                ? info.ForMode(source.Mode).Factions.ToDictionary(x => x.Key, x => x.Value.Characters)
+                : [];
             if (!LangIndex!.Modes.TryAdd(source.Id, mode))
                 throw new AbortException(AbortCode.CannotParseData, $"Mode {source.Id} is defined twice ({file.FullName})");
         }

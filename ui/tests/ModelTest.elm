@@ -65,6 +65,13 @@ running =
     apply (event Fixtures.sendGameDataRunning) empty
 
 
+{-| The end of a game with these winners and no win name or factions.
+-}
+gameEnd : Maybe (List String) -> EventData
+gameEnd winner =
+    GameEnd { winner = winner, win = Nothing, factions = Dict.empty }
+
+
 game : Model -> Maybe Data.Game
 game =
     .state >> Maybe.map .game
@@ -152,24 +159,36 @@ gameDataTests =
                     |> Maybe.andThen .phase
                     |> Maybe.map .langId
                     |> Expect.equal (Just "")
-        , test "GameEnd stores the winners, ends the phase and shows them" <|
+        , test "GameEnd stores the result, ends the phase and shows the winners" <|
             \() ->
                 running
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves" })
                     |> Expect.all
-                        [ game >> Maybe.map (\g -> ( g.winner, g.phase )) >> Expect.equal (Just ( Just [ alice ], Nothing ))
+                        [ game
+                            >> Maybe.map (\g -> ( g.winner, g.win, g.phase ))
+                            >> Expect.equal (Just ( Just [ alice ], Just "OnlyWolves", Nothing ))
+                        , game >> Maybe.map .factions >> Expect.equal (Just <| Dict.singleton alice "Wolves")
                         , \m ->
                             case m.modal of
-                                Model.WinnerModal _ winner ->
-                                    Expect.equal [ alice ] winner
+                                Model.WinnerModal shown winner ->
+                                    -- the winner screen shows the game with its result
+                                    Expect.equal ( [ alice ], Just "OnlyWolves" ) ( winner, shown.win )
 
                                 _ ->
                                     Expect.fail "no winner modal"
                         ]
+        , test "GameStart clears the result of the last game" <|
+            \() ->
+                running
+                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves" })
+                    |> apply (GameStart Dict.empty)
+                    |> game
+                    |> Maybe.map (\g -> ( g.winner, g.win, g.factions ))
+                    |> Expect.equal (Just ( Nothing, Nothing, Dict.empty ))
         , test "GameEnd without winners keeps the modal" <|
             \() ->
                 running
-                    |> apply (GameEnd Nothing)
+                    |> apply (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty })
                     |> .modal
                     |> Expect.equal Model.NoModal
         , test "NextPhase renames the phase and keeps the votings" <|
@@ -417,7 +436,7 @@ winnerTests =
         [ test "GameEnd, then MultiPlayerNotification: the notification first, then the winners" <|
             \() ->
                 running
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (gameEnd <| Just [ alice ])
                     |> apply killedAtNight
                     |> Expect.all
                         [ .modal >> Expect.equal (Model.PlayerNotification <| Dict.singleton "KilledAtNight" [ bob ])
@@ -427,7 +446,7 @@ winnerTests =
             \() ->
                 running
                     |> apply killedAtNight
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (gameEnd <| Just [ alice ])
                     |> Expect.all
                         [ .modal >> Expect.equal (Model.PlayerNotification <| Dict.singleton "KilledAtNight" [ bob ])
                         , Model.closeModal >> winnerShown >> Expect.equal (Just [ alice ])
@@ -435,7 +454,7 @@ winnerTests =
         , test "GameEnd, then PlayerNotification: the notification first, then the winners" <|
             \() ->
                 running
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (gameEnd <| Just [ alice ])
                     |> apply (PlayerNotification "offline-player-left" [ frank ])
                     |> Expect.all
                         [ .modal >> Expect.equal (Model.PlayerNotification <| Dict.singleton "offline-player-left" [ frank ])
@@ -444,7 +463,7 @@ winnerTests =
         , test "notifications after GameEnd are merged and closed at once" <|
             \() ->
                 running
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (gameEnd <| Just [ alice ])
                     |> apply killedAtNight
                     |> apply (PlayerNotification "HunterKill" [ frank ])
                     |> Expect.all
@@ -457,7 +476,7 @@ winnerTests =
             \() ->
                 running
                     |> apply killedAtNight
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (gameEnd <| Just [ alice ])
                     |> Model.closeModal
                     |> Model.closeModal
                     |> (\m -> ( m.modal, m.pendingWinner ))
@@ -473,15 +492,29 @@ winnerTests =
             \() ->
                 running
                     |> apply killedAtNight
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (gameEnd <| Just [ alice ])
                     |> apply (GameStart Dict.empty)
                     |> Model.closeModal
                     |> .modal
                     |> Expect.equal Model.NoModal
+        , test "GameStart closes an open winner screen" <|
+            \() ->
+                running
+                    |> apply (gameEnd <| Just [ alice ])
+                    |> apply (GameStart Dict.empty)
+                    |> .modal
+                    |> Expect.equal Model.NoModal
+        , test "GameStart keeps a modal that is no winner screen" <|
+            \() ->
+                running
+                    |> apply killedAtNight
+                    |> apply (GameStart Dict.empty)
+                    |> .modal
+                    |> Expect.notEqual Model.NoModal
         , test "SendGameData after GameEnd keeps the winner screen" <|
             \() ->
                 running
-                    |> apply (GameEnd <| Just [ alice ])
+                    |> apply (gameEnd <| Just [ alice ])
                     |> apply (event Fixtures.sendGameDataLobby)
                     |> winnerShown
                     |> Expect.equal (Just [ alice ])
@@ -550,7 +583,7 @@ chatTests =
                     |> Expect.equal [ Nothing ]
         , test "the chosen room is forgotten at the game end and start" <|
             \() ->
-                ( { running | chatRoom = Just (Just 3) } |> apply (GameEnd Nothing) |> .chatRoom
+                ( { running | chatRoom = Just (Just 3) } |> apply (gameEnd Nothing) |> .chatRoom
                 , { running | chatRoom = Just (Just 3) } |> apply (event Fixtures.gameStart) |> .chatRoom
                 )
                     |> Expect.equal ( Nothing, Nothing )

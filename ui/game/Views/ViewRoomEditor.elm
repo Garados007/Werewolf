@@ -13,7 +13,7 @@ import Html.Lazy
 import Json.Decode as JD
 import Language exposing (Language)
 import Language.Config as LangConfig exposing (LangConfig)
-import Language.Info exposing (ThemeRawKey)
+import Language.Info as LanguageInfo exposing (LanguageInfo, ThemeRawKey)
 import Model exposing (EditorPage(..))
 import Network exposing (EditGameConfig, editGameConfig)
 import Set exposing (Set)
@@ -94,17 +94,54 @@ showImg missingImg imgClass fallback paths =
         ]
 
 
-viewSingleRoleBox : Language -> Maybe ThemeRawKey -> Dict String Int -> Set String -> Bool -> String -> Html Msg
+{-| A role with its image, name and count. In a mode with factions the box is tinted with the color
+of the role's default faction, and the name of the faction follows the name of the role.
+-}
+viewSingleRoleBox : Language -> Maybe ThemeRawKey -> LanguageInfo -> Dict String Int -> Set String -> Bool -> String -> Html Msg
 viewSingleRoleBox =
-    Html.Lazy.lazy6 <|
-        \lang theme config missingImg editable id ->
+    Html.Lazy.lazy7 <|
+        \lang theme info config missingImg editable id ->
             let
                 current : Int
                 current =
                     Dict.get id config
                         |> Maybe.withDefault 0
+
+                faction : Maybe String
+                faction =
+                    theme
+                        |> Maybe.andThen (\( impl, _ ) -> LanguageInfo.defaultFaction info impl id)
+
+                -- the browser ignores CSS variables in the style attributes of Elm, so the
+                -- color goes into the properties themselves
+                color : Maybe String
+                color =
+                    case ( theme, faction ) of
+                        ( Just key, Just name ) ->
+                            LanguageInfo.factionColors info key
+                                |> List.filter (Tuple.first >> (==) name)
+                                |> List.head
+                                |> Maybe.map Tuple.second
+
+                        _ ->
+                            Nothing
+
+                tint : String -> String
+                tint value =
+                    "color-mix(in srgb, " ++ value ++ " 35%, transparent)"
             in
-            div [ class "editor-role-box" ]
+            div
+                (class "editor-role-box"
+                    :: (color
+                            |> Maybe.map
+                                (\value ->
+                                    HA.style "background-image"
+                                        ("linear-gradient(" ++ tint value ++ ", " ++ tint value ++ ")")
+                                )
+                            |> Maybe.map List.singleton
+                            |> Maybe.withDefault []
+                       )
+                )
                 [ div
                     [ class "editor-role-info"
                     , HE.onClick <| ShowRoleInfo id
@@ -122,11 +159,25 @@ viewSingleRoleBox =
                     ++ ".png"
                     |> List.singleton
                     |> showImg missingImg "editor-role-image" "/content/img/assasin.svg"
-                , Language.getTextOrPath lang
-                    [ "theme", "character", id, "name" ]
-                    |> text
-                    |> List.singleton
-                    |> div [ class "editor-role-name" ]
+                , div [ class "editor-role-name" ]
+                    [ Language.getTextOrPath lang [ "theme", "character", id, "name" ]
+                        |> text
+                    , case faction of
+                        Just name ->
+                            Language.getTextOrPath lang [ "theme", "faction", name ]
+                                |> text
+                                |> List.singleton
+                                |> div
+                                    (class "editor-role-faction"
+                                        :: (color
+                                                |> Maybe.map (HA.style "background-color" >> List.singleton)
+                                                |> Maybe.withDefault []
+                                           )
+                                    )
+
+                        Nothing ->
+                            text ""
+                    ]
                 , div
                     [ HA.classList
                         [ ( "editor-role-number", True )
@@ -382,7 +433,7 @@ view lang langConfig roles theme game editable page missingImg =
                             )
                         |> Maybe.withDefault []
                         |> List.map
-                            (viewSingleRoleBox lang theme game.config missingImg editable)
+                            (viewSingleRoleBox lang theme config.info game.config missingImg editable)
                         |> div [ class "editor-roles" ]
                     ]
 

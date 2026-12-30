@@ -237,3 +237,15 @@ img.editor-role-image {
   flex: 1 1 100%;
   overflow: auto;
 }
+/* the faction of a role: a label in the faction color (set in the view) */
+.editor-role-faction {
+  /* its own line below the role name, as wide as its text */
+  display: table;
+  margin: 0.2em auto 0;
+  padding: 0 0.5em;
+  border-radius: 0.8em;
+  background-color: var(--color-dark-transparent, rgba(0, 0, 0, 0.4));
+  color: #fff;
+  font-size: 0.85em;
+  font-weight: bold;
+}
