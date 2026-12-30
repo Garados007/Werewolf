@@ -1,8 +1,9 @@
 /// The first night of the game: every [character Amor] chooses two lovers ([voting AmorSelection]).
 ///
 /// The scene runs while a living Amor still has the [label AmorVoteRight] and the villagers have their
-/// powers. Each of these Amors talks with the game master in a chat room of their own `amor`, which
-/// ends with the scene; nobody writes in the chat of the scene.
+/// powers. Each of these Amors talks with the game master in a chat room of their own `amor` (with
+/// `sameRole` = `Together` one room for all), which ends with the scene; nobody writes in the chat
+/// of the scene.
 scene Amor {
     phase Night;
     before { Werewolf, Healer }
@@ -15,27 +16,32 @@ scene Amor {
     }
     func can_message { false }
     func start {
-        for let $player = @character | has_character(character Amor) | has(label AmorVoteRight) {
-            pin_chat_to_current_scene(spawn_chat("amor", $player));
+        if #same_role_together() {
+            pin_chat_to_current_scene(spawn_chat("amor", @character | has_character(character Amor) | has(label AmorVoteRight)));
+        } else {
+            for let $player = @character | has_character(character Amor) | has(label AmorVoteRight) {
+                pin_chat_to_current_scene(spawn_chat("amor", $player));
+            }
         }
         spawn voting AmorSelection;
     }
 }
-/// One voting per living [character Amor]: they choose exactly two players who fall in love.
+/// One voting per living [character Amor]: they choose exactly two players who fall in love. With
+/// `sameRole` = `Together` there is one voting for all Amors, who choose one pair together.
 ///
 /// The lovers get [label LovedOne] and [label LovedCrush]; the Amor may choose themselves. If the
 /// voting ends with fewer than two players, there are no lovers. Either way the Amor loses the
-/// [label AmorVoteRight]. Only the Amor sees the voting.
+/// [label AmorVoteRight] (with `sameRole` = `Together` every Amor). Only the Amor sees the voting.
 voting AmorSelection {
     target multi_each;
     func targets {
-        @character | has_character(character Amor)
+        #acting(@character | has_character(character Amor))
     }
     func voting_option {
         @character | filter($x,
             empty(labels($x) | filter($y,
                 if let $amor = get_with($y, label LovedOne, amor) {
-                    $amor == $target
+                    #acts_for($amor, $target, character Amor)
                 } else {
                     false
                 }
@@ -43,10 +49,10 @@ voting AmorSelection {
         )
     }
     func can_vote {
-        $target == $voter
+        #acts_for($voter, $target, character Amor)
     }
     func can_view {
-        $target == $viewer
+        #acts_for($viewer, $target, character Amor)
     }
     func can_finish {
         length($characters) == 2
@@ -64,10 +70,14 @@ voting AmorSelection {
                 add($second, label LovedCrush, amor=$target, partner=$first);
             }
         }
-        remove($target, label AmorVoteRight);
+        for let $amor = @character | filter($x, #acts_for($x, $target, character Amor)) {
+            remove($amor, label AmorVoteRight);
+        }
     }
     func empty {
         // no lovers in this game
-        remove($target, label AmorVoteRight);
+        for let $amor = @character | filter($x, #acts_for($x, $target, character Amor)) {
+            remove($amor, label AmorVoteRight);
+        }
     }
 }

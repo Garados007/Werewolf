@@ -1,7 +1,7 @@
 /// A villager who shoots another player when they die themselves ([sequence HunterKill]).
 ///
-/// When the villagers have lost their powers (the village killed the [character OldMan]), the Hunter
-/// dies without a shot. Nobody else sees the role.
+/// When the villagers have lost their powers ([label VillagerPowersLost]), the Hunter dies without a
+/// shot. Nobody else sees the role.
 character Hunter {
     faction Village;
     func view { character Unknown }
@@ -30,6 +30,7 @@ voting HunterKill {
     }
     func choice {
         if let $char = $character {
+            #old_man_power_loss_by_hunter_or_witch($char);
             add($char, label Killed);
             notify character HunterKill({$target});
         }

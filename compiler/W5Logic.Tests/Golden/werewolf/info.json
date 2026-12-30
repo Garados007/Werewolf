@@ -71,13 +71,13 @@
     "OldManAdditionalLive": {
       "Target": "Character"
     },
-    "OldManKilledByVillage": {
-      "Target": "Character"
-    },
     "ProtectedByHealer": {
       "Target": "Character"
     },
     "ScapeGoatWasKilledByVillage": {
+      "Target": "Character"
+    },
+    "VillagerPowersLost": {
       "Target": "Character"
     },
     "WerewolfSelectedTarget": {
@@ -157,6 +157,9 @@
     "FlutistSelection": {
       "UsedOptions": []
     },
+    "FlutistSelectionTwo": {
+      "UsedOptions": []
+    },
     "GirlSpy": {
       "UsedOptions": [
         "None",
@@ -207,8 +210,12 @@
   },
   "Options": [
     "Continue",
+    "Independent",
     "None",
-    "Spy"
+    "Official",
+    "OneForSmallGroups",
+    "Spy",
+    "Together"
   ],
   "Events": [],
   "Wins": [
@@ -320,13 +327,13 @@
         "OldManAdditionalLive": {
           "Target": "Character"
         },
-        "OldManKilledByVillage": {
-          "Target": "Character"
-        },
         "ProtectedByHealer": {
           "Target": "Character"
         },
         "ScapeGoatWasKilledByVillage": {
+          "Target": "Character"
+        },
+        "VillagerPowersLost": {
           "Target": "Character"
         },
         "WerewolfSelectedTarget": {
@@ -406,6 +413,9 @@
         "FlutistSelection": {
           "UsedOptions": []
         },
+        "FlutistSelectionTwo": {
+          "UsedOptions": []
+        },
         "GirlSpy": {
           "UsedOptions": [
             "None",
@@ -456,8 +466,12 @@
       },
       "Options": [
         "Continue",
+        "Independent",
         "None",
-        "Spy"
+        "Official",
+        "OneForSmallGroups",
+        "Spy",
+        "Together"
       ],
       "Events": [],
       "Wins": [
@@ -498,7 +512,41 @@
           ]
         }
       },
-      "Settings": []
+      "Settings": [
+        {
+          "Name": "flutistTargets",
+          "Type": "option",
+          "Default": "OneForSmallGroups",
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": [
+            "OneForSmallGroups",
+            "Official"
+          ]
+        },
+        {
+          "Name": "sameRole",
+          "Type": "option",
+          "Default": "Independent",
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": [
+            "Independent",
+            "Together"
+          ]
+        },
+        {
+          "Name": "oldManPowerLossByHunterOrWitch",
+          "Type": "bool",
+          "Default": false,
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": []
+        }
+      ]
     }
   }
 }

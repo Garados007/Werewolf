@@ -41,6 +41,11 @@ scene NightKills {
             @character
             | has(label WerewolfSelectedTarget, label WitchSelectedTarget)
         );
+        // a poisoned old man ends the villager powers before anybody dies this morning, so a
+        // hunter who dies now doesn't shoot, whatever the order of the players
+        for let $victim = @character | has(label WitchSelectedTarget) {
+            #old_man_power_loss_by_hunter_or_witch($victim);
+        }
         for let $victim = @character | has(label WerewolfSelectedTarget) {
             // just kill them
             remove($victim, label WerewolfSelectedTarget);
@@ -48,7 +53,6 @@ scene NightKills {
         }
         // check if we have any victims of the witch
         for let $victim = @character | has(label WitchSelectedTarget) {
-            // just kill them
             remove($victim, label WitchSelectedTarget);
             add($victim, label Killed);
         }

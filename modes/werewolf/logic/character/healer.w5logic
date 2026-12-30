@@ -1,25 +1,25 @@
 /// A villager who protects one player from the werewolves each night ([scene Healer]).
 ///
-/// The same player can't be protected two nights in a row. Nobody else sees the role, also not
-/// another Healer: several of them act independently.
+/// The same player can't be protected two nights in a row. Nobody else sees the role; several
+/// Healers act independently, or together with the setting `sameRole` = `Together`: then they see
+/// each other and protect one player for the group.
 character Healer {
     faction Village;
-    // Nobody else sees the role, also not another healer: several of them act independently.
-    func view { character Unknown }
+    func view { #same_role_view($viewer, character Healer) }
 }
 /// Marks the player a [character Healer] protects from the werewolves ([scene NightKills]).
 ///
-/// The protection lasts until the Healer chooses again, dies, or the village kills the
-/// [character OldMan].
+/// The protection lasts until the Healer chooses again, dies (Healers who act together: the last of
+/// them dies), or the villagers lose their powers.
 label ProtectedByHealer {
     target { character }
     /// The Healer who protects the player.
     with character healer;
-    /// Only the Healer sees the label.
+    /// Only the Healer sees the label (with `sameRole` = `Together` every Healer).
     func view {
         if let $target = $viewer {
             if let $healer = get_with($this, label ProtectedByHealer, healer) {
-                $healer == $target
+                #acts_for($target, $healer, character Healer)
             } else {
                 false
             }
@@ -32,8 +32,8 @@ label ProtectedByHealer {
 /// ([voting HealerProtection]).
 ///
 /// The scene is skipped when the villagers have lost their powers. Each Healer talks with the game
-/// master in a chat room of their own `healer`, which ends with the scene; nobody writes in the chat
-/// of the scene.
+/// master in a chat room of their own `healer` (with `sameRole` = `Together` one room for all),
+/// which ends with the scene; nobody writes in the chat of the scene.
 scene Healer {
     phase Night;
     before { OracleView, Werewolf }
@@ -46,26 +46,31 @@ scene Healer {
     }
     func can_message { false }
     func start {
-        for let $player = @character | has_character(character Healer) {
-            pin_chat_to_current_scene(spawn_chat("healer", $player));
+        if #same_role_together() {
+            pin_chat_to_current_scene(spawn_chat("healer", @character | has_character(character Healer)));
+        } else {
+            for let $player = @character | has_character(character Healer) {
+                pin_chat_to_current_scene(spawn_chat("healer", $player));
+            }
         }
         spawn voting HealerProtection;
     }
 }
-/// One voting per living [character Healer]: they choose the player to protect this night.
+/// One voting per living [character Healer]: they choose the player to protect this night. With
+/// `sameRole` = `Together` there is one voting for all Healers, who vote and see it together.
 ///
-/// The options are all living players except the one this Healer protected the night before; the
-/// Healer may choose themselves. Only the Healer sees the voting.
+/// The options are all living players except the one this Healer (or group) protected the night
+/// before; the Healer may choose themselves. Only the Healer sees the voting.
 voting HealerProtection {
     target each;
     func targets {
-        @character | has_character(character Healer)
+        #acting(@character | has_character(character Healer))
     }
     func voting_option {
         @character | filter($x,
             empty(labels($x) | filter($label,
                 if let $healer = get_with($label, label ProtectedByHealer, healer) {
-                    $healer == $target
+                    #acts_for($healer, $target, character Healer)
                 } else {
                     false
                 }
@@ -73,17 +78,17 @@ voting HealerProtection {
         )
     }
     func can_vote {
-        $target == $voter
+        #acts_for($voter, $target, character Healer)
     }
     func can_view {
-        $target == $viewer
+        #acts_for($viewer, $target, character Healer)
     }
     /// Ends the protection of the night before.
     func create {
         for let $char = @character {
             for let $label = labels($char) {
                 if let $healer = get_with($label, label ProtectedByHealer, healer) {
-                    if $healer == $target {
+                    if #acts_for($healer, $target, character Healer) {
                         remove($char, $label)
                     }
                 }

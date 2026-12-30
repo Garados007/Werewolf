@@ -28,7 +28,7 @@ steps:
     expect:
       scene: Werewolf
       alive: { otto: false }
-      labels: { otto: [Killed, OldManAdditionalLive, OldManKilledByVillage] }
+      labels: { otto: [Killed, OldManAdditionalLive, VillagerPowersLost] }
       notifications: { KilledByVillage: [otto] }
       votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
   # the hunter dies without a shot, and the game goes on with the morning

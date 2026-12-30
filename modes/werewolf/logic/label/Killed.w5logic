@@ -5,8 +5,8 @@
 /// powers, and [sequence ScapeGoatKill] for a [character ScapeGoat] who died for a tie. Then
 /// [sequence KillCharacter] disables the player. A dying [character Healer] ends their protection, the
 /// partner of a lover dies of grief ([label LovedCrush]) unless they are already dying or are a
-/// victim of the werewolves or a witch tonight, and if the village killed the [character OldMan], a
-/// revealed [character Idiot] dies too.
+/// victim of the werewolves or a witch tonight, and if the death of the [character OldMan] ended the
+/// villager powers ([label VillagerPowersLost]), a revealed [character Idiot] dies too.
 label Killed {
     target { character }
     func view { true }
@@ -27,8 +27,13 @@ label Killed {
         if has($target, label ScapeGoatWasKilledByVillage) {
             spawn sequence ScapeGoatKill($target);
         }
-        // a dead healer can't renew the protection: it ends with the healer
-        if $target == character Healer {
+        // a dead healer can't renew the protection: it ends with the healer. A group of healers
+        // who act together keeps it while one of them lives: their next voting ends it, and they
+        // can't protect the same player twice in a row
+        if $target == character Healer && (
+            (!#same_role_together())
+            || empty(@character | has_character(character Healer) | filter($x, $x != $target))
+        ) {
             for let $char = @all_character {
                 for let $lbl = labels($char) {
                     if let $healer = get_with($lbl, label ProtectedByHealer, healer) {
@@ -57,7 +62,7 @@ label Killed {
         }
         // a village that kills the old man revises its decision to spare the revealed idiot: they
         // die with the old man
-        if $target == character OldMan && has($target, label OldManKilledByVillage) {
+        if $target == character OldMan && has($target, label VillagerPowersLost) {
             let $idiots = @character
                 | has_character(character Idiot)
                 | has_not(label Killed)

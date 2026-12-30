@@ -1,7 +1,7 @@
 /// In the afternoon the player the village voted out ([label DailyVictim]) dies ([label Killed]).
 ///
 /// If that player is the [character OldMan], the villagers lose their powers
-/// ([label OldManKilledByVillage]) and every protection of a [character Healer] ends.
+/// ([label VillagerPowersLost]) and every protection of a [character Healer] ends.
 scene DayKills {
     phase Afternoon;
     func enable { true }
@@ -9,15 +9,7 @@ scene DayKills {
     func can_message { true }
     func start {
         for let $victim = @character | has(label DailyVictim) {
-            // if we have the old man
-            if $victim == character OldMan {
-                add($victim, label OldManKilledByVillage);
-                // the villagers lose their powers: the healer can't renew the protection, so
-                // it ends now
-                for let $char = @all_character {
-                    remove($char, label ProtectedByHealer);
-                }
-            }
+            #old_man_power_loss($victim);
             // just kill them
             remove($victim, label DailyVictim);
             add($victim, label Killed);

@@ -389,10 +389,14 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
         problems.Add($"not reached after {ContinueUntilAction.MaxSteps} continue steps; visited: {string.Join(" -> ", visited.Distinct())}");
     }
 
-    private Voting? FindVoting(string name, List<string> problems)
+    /// <param name="voter">with several open votings of the name, the one this player may vote in
+    /// (e.g. the voting of each Healer)</param>
+    private Voting? FindVoting(string name, List<string> problems, UserId? voter = null)
     {
         var open = OpenVotings();
         var matches = open.Where(x => x.LanguageId == name).ToList();
+        if (matches.Count > 1 && voter is { } id && game.TryGetRole(id) is { } role)
+            matches = [.. matches.Where(x => x.CanVote(game, role))];
         if (matches.Count == 1)
             return matches[0];
         var openNames = GameSnapshot.Join(open.Select(x => x.LanguageId));
@@ -404,12 +408,11 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
 
     private void Vote(VoteAction vote, List<string> problems)
     {
-        if (FindVoting(vote.Voting, problems) is not { } voting)
-            return;
+        Voting? previous = null;
         foreach (var voter in vote.By)
         {
             // a vote may finish the voting; the other players can't vote in it any more
-            if (voting.Finished)
+            if (previous is { Finished: true } && !OpenVotings().Any(x => x.LanguageId == vote.Voting))
             {
                 problems.Add($"the voting {vote.Voting} ended before {voter} voted");
                 return;
@@ -419,6 +422,9 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
                 problems.Add($"unknown player {voter}");
                 return;
             }
+            if (FindVoting(vote.Voting, problems, voterId) is not { } voting)
+                return;
+            previous = voting;
             var option = voting.Options
                 .Where(x => GameSnapshot.OptionName(game, x.option, playerNames) == vote.Target)
                 .Select(x => (int?)x.id)

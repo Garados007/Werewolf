@@ -1,15 +1,15 @@
 /// A villager who makes two players fall in love in the first night ([scene Amor]).
 ///
 /// If one lover dies, the other one dies of grief. The lovers win together with [win LoveWins].
-/// Nobody else sees the role, also not another Amor: several of them act independently.
+/// Nobody else sees the role; several Amors act independently, or together with the setting
+/// `sameRole` = `Together`: then they see each other and choose one pair of lovers for the group.
 character Amor {
     faction Village;
     /// Gives the Amor the right to choose the lovers once ([label AmorVoteRight]).
     func create {
         add($this, label AmorVoteRight);
     }
-    // Nobody else sees the role, also not another Amor: several of them act independently.
-    func view { character Unknown }
+    func view { #same_role_view($viewer, character Amor) }
 }
 /// An [character Amor] who still has to choose the lovers; the [scene Amor] runs while one has it.
 label AmorVoteRight {
@@ -20,11 +20,11 @@ label LovedOne {
     target { character }
     /// The Amor who chose this lover.
     with character amor;
-    /// Only the lover and their Amor see the label.
+    /// Only the lover and their Amor see the label (with `sameRole` = `Together` every Amor).
     func view {
         if let $target = $viewer {
             if let $amor = get_with($this, label LovedOne, amor) {
-                $target == $amor || $target == $current
+                #acts_for($target, $amor, character Amor) || $target == $current
             } else {
                 false // error
             }
@@ -50,7 +50,7 @@ label LovedCrush {
             if let $amor = get_with($this, label LovedCrush, amor) {
                 if let $partner = get_with($this, label LovedCrush, partner) {
                     // the current character is not allowed to see this label!
-                    $target == $amor || $target == $partner
+                    #acts_for($target, $amor, character Amor) || $target == $partner
                 } else {
                     false // error
                 }

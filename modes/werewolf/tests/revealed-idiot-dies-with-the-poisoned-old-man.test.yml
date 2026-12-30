@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With oldManPowerLossByHunterOrWitch the poisoned old man ends the powers and takes the revealed idiot with him
+mode: BasicWerewolf
+setup:
+  settings: { oldManPowerLossByHunterOrWitch: true }
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: ida, role: Idiot }
+    - { name: otto, role: OldMan }
+    - { name: wanda, role: Witch }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      labels: { otto: [OldManAdditionalLive], wanda: [HasDeathPotion, HasHealPotion] }
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Witch
+      votings: { Werewolf_SelectTarget: closed, Witch_DeathPotion: open }
+  - do: skip
+    expect:
+      scene: Major
+      notifications: { KilledAtNight: [] }
+      votings: { Witch_DeathPotion: closed, MajorSelection: open }
+  - do: skip
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed, DailyVoting: open }
+  # the village votes out the idiot: he is revealed and survives
+  - do: { vote: DailyVoting, by: [anna, ben, ida, otto, wanda, wolf], target: ida }
+    expect:
+      scene: Werewolf
+      labels: { ida: [IdiotShowToVillage] }
+      seen:
+        anna: { ida: Idiot }
+        ben: { ida: Idiot }
+        otto: { ida: Idiot }
+        wanda: { ida: Idiot }
+        wolf: { ida: Idiot }
+      votings: { DailyVoting: closed, Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Witch
+      votings: { Werewolf_SelectTarget: closed, Witch_DeathPotion: open }
+  # the witch poisons the old man: the villagers lose their powers and the revealed idiot dies too
+  - do: { vote: Witch_DeathPotion, by: wanda, target: otto }
+    expect:
+      scene: Major
+      alive: { ida: false, otto: false }
+      labels: { ida: [IdiotShowToVillage, Killed], otto: [Killed, OldManAdditionalLive, VillagerPowersLost], wanda: [HasHealPotion] }
+      notifications: { KilledAtNight: [otto], OldManAndIdiotKilled: [ida] }
+      votings: { Witch_DeathPotion: closed, MajorSelection: open }

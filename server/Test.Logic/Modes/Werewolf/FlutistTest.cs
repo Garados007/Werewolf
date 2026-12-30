@@ -228,15 +228,15 @@ public class FlutistTest
     }
 
     [TestMethod]
-    public async Task FlutistHasTwoVotesInLargeGroups()
+    public async Task FlutistEnchantsTwoPlayersWithTheOfficialRule()
     {
-        Inconclusive("This feature is currently disabled");
         // create runner and fill with data
         var runner = new Runner<Mode_BasicWerewolf>()
             .DefaultConfig()
             .InitChars<Character_Villager>(10)
             .InitChars<Character_Flutist>(1)
-            .InitChars<Character_Werewolf>(1);
+            .InitChars<Character_Werewolf>(1)
+            .Setting("flutistTargets", "Official");
         var room = runner.GameRoom;
         var vill1 = room.GetCharacter<Character_Villager>(0);
         var vill2 = room.GetCharacter<Character_Villager>(1);
@@ -249,23 +249,27 @@ public class FlutistTest
         room.Continue(true);
         IsInstanceOfType<Scene_Flutist>(room.Phase?.CurrentScene);
 
-        // flutist votes villager and wolf
+        // the flutist chooses two players: three can't be submitted
         {
-            var voting = room.ExpectVoting<Voting_FlutistSelection>();
+            room.ExpectNoVoting<Voting_FlutistSelection>();
+            var voting = room.ExpectVoting<Voting_FlutistSelectionTwo>();
             IsNull(voting.Vote(room, flutist, vill1));
             IsNull(voting.Vote(room, flutist, vill2));
-            IsNotNull(voting.Vote(room, flutist, wolf));
-            voting.FinishVoting(room);
+            IsNull(voting.Vote(room, flutist, wolf));
+            IsNotNull(voting.Vote(room, flutist, -1));
+            // a second vote for the wolf takes the choice back
+            IsNull(voting.Vote(room, flutist, wolf));
+            IsNull(voting.Vote(room, flutist, -1));
 
-            room.ExpectNoVoting<Voting_FlutistSelection>();
+            room.ExpectNoVoting<Voting_FlutistSelectionTwo>();
 
             room.Continue();
             IsInstanceOfType<Scene_Major>(room.Phase?.CurrentScene);
             vill1.ExpectLabel<ICharacterLabel, Label_EnchantedByFlutist>();
             vill2.ExpectLabel<ICharacterLabel, Label_EnchantedByFlutist>();
+            wolf.ExpectNoLabel<ICharacterLabel, Label_EnchantedByFlutist>();
         }
     }
-
 
     [TestMethod]
     public async Task DeadFlutistCanWinIfOnlyEnchanted()

@@ -1,0 +1,55 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With the official rule the flutist enchants two players each night, or the last one left
+mode: BasicWerewolf
+setup:
+  settings: { flutistTargets: Official }
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: flute, role: Flutist }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      faction: { anna: Village, ben: Village, carl: Village, flute: Flutist, wolf: Wolves }
+      votings: { Werewolf_SelectTarget: open }
+  - do: skip
+    expect:
+      scene: Flutist
+      votings: { Werewolf_SelectTarget: closed, FlutistSelectionTwo: { voters: [flute], options: [anna, ben, carl, wolf, stop-voting] } }
+  - do: { vote: FlutistSelectionTwo, by: flute, target: anna }
+  # one player is not enough while more are left
+  - do: { vote: FlutistSelectionTwo, by: flute, target: stop-voting, error: cannot stop voting right now }
+  - do: { vote: FlutistSelectionTwo, by: flute, target: ben }
+  - do: { vote: FlutistSelectionTwo, by: flute, target: stop-voting }
+    expect:
+      phase: Day
+      scene: Major
+      labels: { anna: [EnchantedByFlutist], ben: [EnchantedByFlutist] }
+      notifications: { KilledAtNight: [] }
+      votings: { FlutistSelectionTwo: closed, MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  - do: { vote: DailyVoting, by: [anna, ben, carl, flute], target: wolf }
+  - do: { continue-until: { voting: FlutistSelectionTwo } }
+    expect:
+      phase: Night
+      scene: Flutist
+      alive: { wolf: false }
+      labels: { wolf: [Killed] }
+      notifications: { KilledByVillage: [wolf] }
+      votings: { DailyVoting: closed, FlutistSelectionTwo: { voters: [flute], options: [carl, stop-voting] } }
+  # only carl is left to enchant: one is enough, and the flutist wins
+  - do: { vote: FlutistSelectionTwo, by: flute, target: carl }
+  - do: { vote: FlutistSelectionTwo, by: flute, target: stop-voting }
+    expect:
+      phase: none
+      scene: none
+      labels: { carl: [EnchantedByFlutist] }
+      votings: { FlutistSelectionTwo: closed }
+      winner: [flute]
+      win: FlutistWin

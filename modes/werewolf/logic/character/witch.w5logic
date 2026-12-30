@@ -1,8 +1,9 @@
 /// A villager with one heal potion and one death potion, each usable once ([scene Witch]).
 ///
 /// The heal potion saves a victim of the werewolves, the death potion kills a player who isn't
-/// their victim, also the Witch themselves. Nobody else sees the role, also not another Witch: several
-/// of them act independently.
+/// their victim, also the Witch themselves. Nobody else sees the role; several Witches act
+/// independently. With the setting `sameRole` = `Together` they see each other and share the night
+/// room, but every Witch keeps her own potions and decides alone.
 character Witch {
     faction Village;
     /// Gives the Witch both potions ([label HasHealPotion], [label HasDeathPotion]).
@@ -10,8 +11,7 @@ character Witch {
         add($this, label HasHealPotion);
         add($this, label HasDeathPotion);
     }
-    // Nobody else sees the role, also not another witch: several witches act independently.
-    func view { character Unknown }
+    func view { #same_role_view($viewer, character Witch) }
 }
 /// A potion that a [character Witch] still has; only the Witch who has it sees it.
 abstract label WitchPotion {

@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: By default the old man shot by the hunter doesn't end the powers of the villagers
+mode: BasicWerewolf
+setup:
+  settings: { oldManPowerLossByHunterOrWitch: false }
+  players:
+    - { name: anna, role: Villager }
+    - { name: hank, role: Hunter }
+    - { name: olga, role: Oracle }
+    - { name: otto, role: OldMan }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: OracleView
+      labels: { otto: [OldManAdditionalLive] }
+      votings: { OracleView: open }
+  - do: skip
+    expect:
+      scene: Werewolf
+      votings: { OracleView: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: hank }
+    expect:
+      scene: NightKills
+      labels: { hank: [Killed] }
+      notifications: { KilledAtNight: [hank] }
+      votings: { Werewolf_SelectTarget: closed }
+  - do: continue
+    expect:
+      votings: { HunterKill: { voters: [hank], options: [anna, olga, otto, wolf] } }
+  - do: { vote: HunterKill, by: hank, target: otto }
+    expect:
+      scene: Major
+      alive: { hank: false, otto: false }
+      labels: { otto: [Killed, OldManAdditionalLive] }
+      notifications: { HunterKill: [hank] }
+      votings: { HunterKill: closed, MajorSelection: open }
+  # the next night shows whether the oracle still has her power
+  - do: { continue-until: { phase: Night } }
+    expect:
+      scene: OracleView
+      votings: { MajorSelection: closed, OracleView: open }

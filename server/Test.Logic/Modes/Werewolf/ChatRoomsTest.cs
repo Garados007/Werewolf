@@ -160,4 +160,51 @@ public class ChatRoomsTest
         }
         CollectionAssert.AreEquivalent(expected.Keys.ToArray(), seen.ToArray());
     }
+
+    [TestMethod]
+    public async Task PlayersWithTheSameRoleShareOneRoomWhenTheyActTogether()
+    {
+        var runner = new Runner<Mode_BasicWerewolf>()
+            .DefaultConfig()
+            .InitChars<Character_Villager>(2)
+            .InitChars<Character_Amor>(2)
+            .InitChars<Character_Healer>(2)
+            .InitChars<Character_Oracle>(2)
+            .InitChars<Character_Witch>(2)
+            .InitChars<Character_Flutist>(2)
+            .InitChars<Character_Werewolf>(1)
+            .Setting("sameRole", "Together");
+        var room = runner.GameRoom;
+        Character[] Both<T>() where T : Character
+            => [room.GetCharacter<T>(0), room.GetCharacter<T>(1)];
+        var shared = new Dictionary<Type, (string name, Character[] members)>
+        {
+            [typeof(Scene_Amor)] = ("amor", Both<Character_Amor>()),
+            [typeof(Scene_Healer)] = ("healer", Both<Character_Healer>()),
+            [typeof(Scene_OracleView)] = ("oracle", Both<Character_Oracle>()),
+            [typeof(Scene_Witch)] = ("witch", Both<Character_Witch>()),
+        };
+
+        await room.StartGameAsync();
+        var seen = new HashSet<Type>();
+        while (room.Phase is Phase_Night night && night.CurrentScene is Scene scene)
+        {
+            _ = seen.Add(scene.GetType());
+            var rooms = room.ChatRooms.All.Where(x => x.Name != "dead").ToList();
+            if (shared.TryGetValue(scene.GetType(), out var entry))
+            {
+                AreEqual(1, rooms.Count, scene.GetType().Name);
+                AreEqual(entry.name, rooms[0].Name);
+                CollectionAssert.AreEquivalent(entry.members, rooms[0].Members.ToArray());
+            }
+            else if (scene is Scene_Flutist)
+            {
+                // the flutists always act alone
+                AreEqual(2, rooms.Count);
+                IsTrue(rooms.All(x => x.Name == "flutist" && x.Members.Count == 1));
+            }
+            room.Continue(true);
+        }
+        IsTrue(seen.IsSupersetOf([.. shared.Keys, typeof(Scene_Flutist)]));
+    }
 }

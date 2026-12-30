@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With sameRole Together two oracles see each other and both see the role they choose together
+mode: BasicWerewolf
+setup:
+  settings: { sameRole: Together }
+  players:
+    - { name: olga, role: Oracle }
+    - { name: otto, role: Oracle }
+    - { name: anna, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: OracleView
+      seen: { olga: { otto: Oracle }, otto: { olga: Oracle } }
+      votings: { OracleView: { voters: [olga, otto], options: [olga, otto, anna, wolf] } }
+  - do: { vote: OracleView, by: [olga, otto], target: wolf }
+    expect:
+      scene: Werewolf
+      seen: { olga: { wolf: Werewolf }, otto: { wolf: Werewolf } }
+      votings: { OracleView: closed, Werewolf_SelectTarget: open }

@@ -32,7 +32,8 @@ label EnchantedByFlutist {
     }
 }
 /// Each night after the [scene Witch]: every living [character Flutist] enchants one player
-/// ([voting FlutistSelection]).
+/// ([voting FlutistSelection]), or two with the setting `flutistTargets` = `Official`
+/// ([voting FlutistSelectionTwo]).
 ///
 /// Each Flutist talks with the game master in a chat room of their own `flutist`, which ends with the
 /// scene; nobody writes in the chat of the scene.
@@ -51,7 +52,11 @@ scene Flutist {
         for let $player = @character | has_character(character Flutist) {
             pin_chat_to_current_scene(spawn_chat("flutist", $player));
         }
-        spawn voting FlutistSelection;
+        if setting(flutistTargets) == option Official {
+            spawn voting FlutistSelectionTwo;
+        } else {
+            spawn voting FlutistSelection;
+        }
     }
 }
 /// One voting per living [character Flutist]: they choose a player to enchant
@@ -65,20 +70,7 @@ voting FlutistSelection {
         @character | has_character(character Flutist)
     }
     func voting_option {
-        @character | filter($x,
-            // character should not be the flutist itself
-            $x != $target &&
-            // character should not have the label already
-            empty(
-                labels($x) | filter($y,
-                    if let $flutist = get_with($y, label EnchantedByFlutist, flutist) {
-                        $flutist == $target
-                    } else {
-                        false
-                    }
-                )
-            )
-        )
+        #flutist_options($target)
     }
     func can_vote {
         $target == $voter
@@ -94,6 +86,57 @@ voting FlutistSelection {
     // nobody gets enchanted this night
     func empty { }
 }
+/// One voting per living [character Flutist] with the setting `flutistTargets` = `Official`: they
+/// choose two players to enchant ([label EnchantedByFlutist]), or the last one if only one is left.
+///
+/// The options are those of [voting FlutistSelection]. If the voting ends with more players chosen
+/// (a timeout), nobody gets enchanted this night. Only the Flutist sees the voting.
+voting FlutistSelectionTwo {
+    target multi_each;
+    func targets {
+        @character | has_character(character Flutist)
+    }
+    func voting_option {
+        #flutist_options($target)
+    }
+    func can_vote {
+        $target == $voter
+    }
+    func can_view {
+        $target == $viewer
+    }
+    func can_finish {
+        length($characters) == 2 ||
+        (length($characters) == 1 && length(#flutist_options($target)) == 1)
+    }
+    func choice {
+        let $valid = length($characters) <= 2;
+        for let $char = $characters | filter($x, $valid) {
+            add($char, label EnchantedByFlutist, flutist=$target);
+        }
+    }
+    // nobody gets enchanted this night
+    func empty { }
+}
+
+/// The players a [character Flutist] can enchant: the living players other than the Flutist who
+/// aren't enchanted by them yet.
+/// @param $flutist the Flutist
+template func flutist_options($flutist) {
+    @character | filter($x,
+        $x != $flutist &&
+        empty(
+            labels($x) | filter($y,
+                if let $other = get_with($y, label EnchantedByFlutist, flutist) {
+                    $other == $flutist
+                } else {
+                    false
+                }
+            )
+        )
+    )
+}
+
 /// A [character Flutist] wins alone when every other living player is enchanted by them.
 win FlutistWin {
     func has_one {

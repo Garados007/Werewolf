@@ -160,7 +160,7 @@ public class OldManTest
             room.Continue();
             IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
             IsFalse(oldman.Enabled);
-            oldman.ExpectLabel<ICharacterLabel, Label_OldManKilledByVillage>();
+            oldman.ExpectLabel<ICharacterLabel, Label_VillagerPowersLost>();
         }
 
         room.Continue(true);
@@ -228,7 +228,7 @@ public class OldManTest
             IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
             IsFalse(oldman.Enabled);
             IsFalse(idiot.Enabled);
-            oldman.ExpectLabel<ICharacterLabel, Label_OldManKilledByVillage>();
+            oldman.ExpectLabel<ICharacterLabel, Label_VillagerPowersLost>();
         }
     }
 
