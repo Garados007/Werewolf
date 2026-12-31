@@ -209,13 +209,15 @@
     }
   },
   "Options": [
+    "Chance",
     "Continue",
     "Independent",
     "None",
     "Official",
     "OneForSmallGroups",
     "Spy",
-    "Together"
+    "Together",
+    "Watch"
   ],
   "Events": [],
   "Wins": [
@@ -465,13 +467,15 @@
         }
       },
       "Options": [
+        "Chance",
         "Continue",
         "Independent",
         "None",
         "Official",
         "OneForSmallGroups",
         "Spy",
-        "Together"
+        "Together",
+        "Watch"
       ],
       "Events": [],
       "Wins": [
@@ -545,6 +549,18 @@
           "Max": null,
           "Patterns": [],
           "Options": []
+        },
+        {
+          "Name": "girlSpying",
+          "Type": "option",
+          "Default": "Chance",
+          "Min": null,
+          "Max": null,
+          "Patterns": [],
+          "Options": [
+            "Chance",
+            "Watch"
+          ]
         }
       ]
     }

@@ -260,6 +260,15 @@ theme:
         OneForSmallGroups: "einer (Hausregel für kleine Runden)"
         Official: "zwei (offizielle Regel)"
       title: "Opfer des Flötenspielers pro Nacht"
+    girlSpying:
+      description: |-
+        Wie das Kleine Mädchen nachts die Werwölfe beobachtet. Keine der beiden Varianten ist eine offizielle Regel.
+        - **Zufall:** sie entscheidet, ob sie hinsieht; dann erkennt sie vielleicht einige von ihnen, kann aber auch selbst erwischt werden.
+        - **Zuschauen:** sie sieht alle von ihnen und ihre Abstimmung, kann aber nicht mitstimmen, und die Werwölfe sehen sie nie. Gut für Einsteigerrunden.
+      options:
+        Chance: "Zufall"
+        Watch: "Zuschauen"
+      title: "Beobachten der Werwölfe"
   voting:
     AmorSelection:
       options:

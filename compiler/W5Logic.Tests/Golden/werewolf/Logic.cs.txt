@@ -137,6 +137,7 @@ public sealed class Mode_BasicWerewolf : GameMode
         new() { Name = "flutistTargets", Type = ModeSettingType.Option, Default = "OneForSmallGroups", Options = ["OneForSmallGroups", "Official"] },
         new() { Name = "sameRole", Type = ModeSettingType.Option, Default = "Independent", Options = ["Independent", "Together"] },
         new() { Name = "oldManPowerLossByHunterOrWitch", Type = ModeSettingType.Bool, Default = false },
+        new() { Name = "girlSpying", Type = ModeSettingType.Option, Default = "Chance", Options = ["Chance", "Watch"] },
     ];
 
     public override IReadOnlyList<ModeSetting> GetSettings() => settings;
@@ -1251,13 +1252,50 @@ public sealed class Scene_Werewolf : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         game.AddVoting(new Voting_Werewolf_SelectTarget(game));
-        foreach (var _target in Voting_GirlSpy.GetTargets(game))
+        if (Settings.@girlSpying(game) is Option_Watch)
         {
-            game.AddVoting(new Voting_GirlSpy(game, _target));
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            if (!(game.AllCharacters
+                .Where(_x => _x is Character_OldMan)
+                .Where(_x => _x.Labels.Contains<Label_VillagerPowersLost>())
+            ).Any())
+            {
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                foreach (var @girl in game.EnabledCharacters
+                    .Where(_x => _x is Character_Girl)
+                )
+                {
+                    // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    foreach (var @wolf in game.EnabledCharacters
+                        .Where(_x => Werewolf.Theme.Tools.HasFaction(_x, Faction_Wolves.Instance))
+                    )
+                    {
+                        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.MakeVisible(game, @wolf, @girl);
+                    }
+                    ;
+                }
+                ;
+            }
+            ;
         }
+        else
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            foreach (var _target in Voting_GirlSpy.GetTargets(game))
+            {
+                game.AddVoting(new Voting_GirlSpy(game, _target));
+            }
+        }
+        ;
     }
 
     public override void Exit(GameRoom game)
@@ -6398,7 +6436,10 @@ public sealed class Voting_Werewolf_SelectTarget : Voting
             return this.viewer.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return (Werewolf.Theme.Tools.FactionOf(@viewer) == Faction_Wolves.Instance);
+        return ((Werewolf.Theme.Tools.FactionOf(@viewer) == Faction_Wolves.Instance) || ((Settings.@girlSpying(game) is Option_Watch && !(game.AllCharacters
+            .Where(_x => _x is Character_OldMan)
+            .Where(_x => _x.Labels.Contains<Label_VillagerPowersLost>())
+        ).Any()) && @viewer is Character_Girl));
     }
 
     protected override bool CanVoteBase(GameRoom game, Character voter)
@@ -6886,6 +6927,20 @@ public sealed class Option_Independent : VoteOption
 public sealed class Option_Together : VoteOption
 {
     public Option_Together() : base("Together")
+    {
+    }
+}
+
+public sealed class Option_Chance : VoteOption
+{
+    public Option_Chance() : base("Chance")
+    {
+    }
+}
+
+public sealed class Option_Watch : VoteOption
+{
+    public Option_Watch() : base("Watch")
     {
     }
 }
@@ -7594,6 +7649,13 @@ public static class Settings
             "Independent" => new Option_Independent(),
             "Together" => new Option_Together(),
             var x => throw new System.InvalidOperationException($"unknown option {x} of the setting sameRole"),
+        };
+    public static Werewolf.Theme.VoteOption @girlSpying(GameRoom game)
+        => Werewolf.Theme.Tools.SettingString(game, "girlSpying") switch
+        {
+            "Chance" => new Option_Chance(),
+            "Watch" => new Option_Watch(),
+            var x => throw new System.InvalidOperationException($"unknown option {x} of the setting girlSpying"),
         };
 }
 
