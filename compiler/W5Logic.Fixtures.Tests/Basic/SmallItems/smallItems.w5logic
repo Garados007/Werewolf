@@ -1,0 +1,111 @@
+mode Mode {
+    character { User, Boss }
+}
+phase Day {
+    func start { true }
+    func next { phase Night }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+phase Night {
+    func start { false }
+    func next { phase Day }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+scene Vote {
+    phase Day;
+    func start {
+        remove(@game, label Counted);
+        add(@game, label Counted, days = phase_count(phase Day), nights = phase_count(phase Night));
+        // the role of a disabled player with the label Secret stays hidden
+        for let $c = @all_character {
+            if has($c, label Secret) && !role_hidden($c) {
+                hide_role($c);
+            }
+            if (!has($c, label Secret)) && role_hidden($c) {
+                show_role($c);
+            }
+        }
+        spawn voting Pick;
+        if any(@all_character | filter($x, !enabled($x))) {
+            spawn voting Ghosts;
+        }
+    }
+}
+scene Sleep {
+    phase Night;
+    func start {
+        remove(@game, label Counted);
+        add(@game, label Counted, days = phase_count(phase Day), nights = phase_count(phase Night));
+        if any(@all_character | filter($x, !enabled($x))) {
+            spawn voting AllGhosts;
+        }
+        spawn voting Everybody;
+    }
+}
+// the others see the role Masked, unless the room option shows the roles of disabled players
+character User {
+    func view { character Masked }
+}
+character Boss {
+    func view { character Masked }
+}
+character Masked {}
+
+option Skip;
+label Counted { target { mode } with int days; with int nights; }
+label Picked { target { character } }
+label Secret { target { character } }
+label Muted { target { character } }
+label GhostsVoted { target { mode } }
+
+// the boss counts twice, a muted player not at all
+voting Pick {
+    func voting_option { @character }
+    func weight {
+        if has(@voter, label Muted) { 0 } else { if @voter == character Boss { 2 } else { 1 } }
+    }
+    func choice {
+        if let $char = @chosen_character {
+            add($char, label Picked);
+            hide_role($char);
+        }
+    }
+    func empty { }
+}
+
+// only the disabled players vote
+voting Ghosts {
+    voters disabled;
+    func voting_option { { option Skip } }
+    func choice { add(@game, label GhostsVoted); }
+    func empty { }
+}
+
+// inherits `voters disabled;`
+voting AllGhosts : Ghosts {
+}
+
+// everybody votes
+voting Everybody {
+    voters all;
+    func voting_option { { option Skip } }
+    func choice { }
+    func empty { }
+}
+
+// a disabled player votes only where the voting lets them
+invariant VoterScope {
+    for let $v = @voting {
+        for let $c = @all_character {
+            if let $vote = choice($v, $c) {
+                assert(in_voter_scope($v, $c), "only a player in the voter scope votes", voting = $v, voter = $c, choice = $vote);
+            }
+        }
+    }
+}
+
+win Never {
+    func check { false }
+}

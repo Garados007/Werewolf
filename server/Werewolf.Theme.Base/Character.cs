@@ -32,6 +32,26 @@ public abstract class Character : ILabelHost<ICharacterLabel>
         }
     }
 
+    private bool roleHidden;
+
+    /// <summary>
+    /// Whether the role stays hidden when the character is disabled: the room option
+    /// <see cref="GameRoom.AllCanSeeRoleOfDead"/> skips it. The player, disabled players who may
+    /// see all roles, the game master who doesn't play and the views of the logic still see it,
+    /// and everyone at the game end.
+    /// </summary>
+    public bool RoleHidden
+    {
+        get => roleHidden;
+        set
+        {
+            if (roleHidden == value)
+                return;
+            roleHidden = value;
+            SendRoleInfoChanged();
+        }
+    }
+
     /// <summary>
     /// Get a list of special tags that are defined for this role.
     /// </summary>
@@ -131,8 +151,8 @@ public abstract class Character : ILabelHost<ICharacterLabel>
                 targetId == user.Id ||
                 // the game is over
                 round == game.ExecutionRound ||
-                // target is disabled and it is allowed to see details
-                (game.AllCanSeeRoleOfDead && !target.Enabled) ||
+                // target is disabled and it is allowed to see details, unless the logic hides it
+                (game.AllCanSeeRoleOfDead && !target.Enabled && !target.RoleHidden) ||
                 // viewer is disabled and is allowed to see details
                 (ownRole != null && game.DeadCanSeeAllRoles && !ownRole.Enabled) ||
                 // viewer was explicitely whitelisted to see this character

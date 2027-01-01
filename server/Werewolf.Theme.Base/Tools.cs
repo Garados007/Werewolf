@@ -374,6 +374,15 @@ public static class Tools
     public static List<Character> GetChatMembers(GameRoom game, IEnumerable<Chats.ChatId> rooms)
         => [.. game.ChatRooms.Members(rooms)];
 
+    /// <summary>How many times the game entered the phase (<see cref="GameRoom.PhaseCount"/>).</summary>
+    public static long PhaseCount(GameRoom game, Type phase) => game.PhaseCount(phase);
+
+    /// <summary>Hides the role of the character when it is disabled (<see cref="Character.RoleHidden"/>).</summary>
+    public static void HideRole(Character character) => character.RoleHidden = true;
+
+    /// <summary>Shows the role of a disabled character again, if the room option allows it.</summary>
+    public static void ShowRole(Character character) => character.RoleHidden = false;
+
     /// <summary>
     /// The nearest enabled character on the left of <paramref name="character"/> (the next lower
     /// seat, after seat 1 comes the last seat), or none if no other enabled character exists or

@@ -1,55 +1,15 @@
-using W5Logic.Binding;
-
 namespace W5Logic.Functions.AllFunctions;
 
 /// <summary>
 /// <c>left_of</c>, <c>right_of</c> and <c>neighbours</c>: the nearest enabled characters next to a
 /// character in the seating order of the game.
 /// </summary>
-internal abstract class SeatFunction : ICallFunction
+internal abstract class SeatFunction : CharacterFunction
 {
-    public abstract string Name { get; }
-
     /// <summary>The method of <c>Werewolf.Theme.Tools</c> that computes the result.</summary>
     protected abstract string Method { get; }
 
-    protected abstract Binding.Type Result { get; }
-
-    protected abstract string Doc { get; }
-
-    public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
-    {
-        foreach (var arg in Args)
-            if (arg.Name is not null)
-                context.Diagnostics.Error(DiagnosticCodes.Call, arg.Name, $"Argument is not allowed to have a name");
-        if (Args.Count != 1)
-            context.Diagnostics.Error(DiagnosticCodes.Call, name, "Expected one argument: the character");
-        return Result;
-    }
-
-    public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
-    {
-        if (Args.Count == 1)
-            Args[0].SetPostType(context, Binding.ValueType.Character);
-    }
-
-    public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
-    {
-        output.Write($"Werewolf.Theme.Tools.{Method}(game, ");
-        output.Emit(Args[0]);
-        output.Write(")");
-    }
-
-    public void WriteCallDoc(Output output)
-    {
-        Registry.WriteCallDoc(
-            output,
-            $"{Name}(<character>)",
-            [("<character>", Binding.ValueType.Character)],
-            Result,
-            Doc
-        );
-    }
+    protected override string Code => $"Werewolf.Theme.Tools.{Method}(game, {{0}})";
 }
 
 internal sealed class LeftOf : SeatFunction

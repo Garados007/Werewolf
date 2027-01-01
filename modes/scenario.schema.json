@@ -183,6 +183,10 @@
                         "$ref": "#/definitions/name"
                     }
                 },
+                "role_hidden": {
+                    "description": "The players whose role is hidden (hide_role); [] or none if no role is hidden.",
+                    "$ref": "#/definitions/names"
+                },
                 "seat": {
                     "type": "object",
                     "description": "Player -> the seat number (1…n) in the running game. Only checked when listed.",

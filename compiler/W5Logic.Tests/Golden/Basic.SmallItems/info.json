@@ -1,0 +1,130 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Chats": [],
+  "Labels": {
+    "Counted": {
+      "Target": "Mode"
+    },
+    "GhostsVoted": {
+      "Target": "Mode"
+    },
+    "Muted": {
+      "Target": "Character"
+    },
+    "Picked": {
+      "Target": "Character"
+    },
+    "Secret": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Sleep",
+    "Vote"
+  ],
+  "Phases": [
+    "Day",
+    "Night"
+  ],
+  "Characters": [
+    "Boss",
+    "Masked",
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {
+    "AllGhosts": {
+      "UsedOptions": [
+        "Skip"
+      ]
+    },
+    "Everybody": {
+      "UsedOptions": [
+        "Skip"
+      ]
+    },
+    "Ghosts": {
+      "UsedOptions": [
+        "Skip"
+      ]
+    },
+    "Pick": {
+      "UsedOptions": []
+    }
+  },
+  "Options": [
+    "Skip"
+  ],
+  "Events": [],
+  "Wins": [
+    "Never"
+  ],
+  "Factions": {},
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Chats": [],
+      "Labels": {
+        "Counted": {
+          "Target": "Mode"
+        },
+        "GhostsVoted": {
+          "Target": "Mode"
+        },
+        "Muted": {
+          "Target": "Character"
+        },
+        "Picked": {
+          "Target": "Character"
+        },
+        "Secret": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Sleep",
+        "Vote"
+      ],
+      "Phases": [
+        "Day",
+        "Night"
+      ],
+      "Characters": [
+        "Boss",
+        "Masked",
+        "User"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "AllGhosts": {
+          "UsedOptions": [
+            "Skip"
+          ]
+        },
+        "Everybody": {
+          "UsedOptions": [
+            "Skip"
+          ]
+        },
+        "Ghosts": {
+          "UsedOptions": [
+            "Skip"
+          ]
+        },
+        "Pick": {
+          "UsedOptions": []
+        }
+      },
+      "Options": [
+        "Skip"
+      ],
+      "Events": [],
+      "Wins": [],
+      "Factions": {},
+      "Settings": []
+    }
+  }
+}
