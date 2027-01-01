@@ -71,6 +71,7 @@ public sealed class Mode_Mode : GameMode
 
     public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
+        yield return ("Empty", global::Test.Logic.Basic.Factions.Mode.Win_Empty.Check);
         yield return ("WolvesWin", global::Test.Logic.Basic.Factions.Mode.Win_WolvesWin.Check);
         yield return ("VillageWins", global::Test.Logic.Basic.Factions.Mode.Win_VillageWins.Check);
     }
@@ -677,6 +678,32 @@ public sealed class Character_Hermit : Character
         base.Init(game);
     }
 
+}
+
+public static class Win_Empty
+{
+    public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Character>? winner)
+    {
+        if (!CheckCondition(game))
+        {
+            winner = null;
+            return false;
+        }
+        winner = GetWinner(game).ToArray();
+        return true;
+    }
+
+    private static bool CheckCondition(GameRoom game)
+    {
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return !(game.EnabledCharacters).Any();
+    }
+
+    private static IEnumerable<Character> GetWinner(GameRoom game)
+    {
+        return Enumerable.Empty<Character>();
+    }
 }
 
 public static class Win_VillageWins

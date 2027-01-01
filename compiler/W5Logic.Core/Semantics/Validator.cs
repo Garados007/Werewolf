@@ -986,10 +986,33 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 data.Diagnostics.Error(DiagnosticCodes.Faction, win.Get(func.Name.Text) is not null ? func.Name : win.Name,
                     $"The win shorthand `faction {win.Merged().Faction!.Text};` decides when win {win.Name.Text} ends the game: `func {func.Name.Text}` is not allowed. Only `func winner` may change the winners.");
             }
+        CheckGameEnd();
         // without an own faction line the first base with one decides: bases with different
         // factions are likely a mistake
         CheckBaseFactions(data.Characters, x => x.Faction, "character");
         CheckBaseFactions(data.Wins, x => x.Faction, "win");
+    }
+
+    /// <summary>
+    /// With factions the engine doesn't end a game in which nobody is alive, and a win shorthand
+    /// needs a living player. So a real mode whose wins are all shorthands may never end, e.g. when
+    /// the last players die together. Whether every game of a mode ends can't be decided in general
+    /// (it is the halting problem), so this only warns when no win of the mode has a check of its
+    /// own (a mode without wins included); the mode author makes sure that the wins cover every end.
+    /// </summary>
+    private void CheckGameEnd()
+    {
+        foreach (var mode in data.Modes.Values.Where(x => !x.IsAbstract))
+        {
+            var wins = mode.Merged().Wins
+                .Select(x => data.Wins.TryGetValue(x.Text, out var win) ? win.Merged() : null)
+                .OfType<WinSymbol>()
+                .ToList();
+            if (wins.Any(x => x.Faction is null && x.Funcs.Any(y => y.Name.Text is "check" or "has_one")))
+                continue;
+            data.Diagnostics.Warning(DiagnosticCodes.Faction, mode.Name,
+                $"No win of mode {mode.Name.Text} has a check of its own, and a faction shorthand needs a living player: a game in which the last players die together never ends. Add a win with a check of its own, e.g. `win Empty {{ func check {{ empty(@character) }} }}`. The compiler can't tell in general whether every game ends; make sure that the wins cover every end.");
+        }
     }
 
     private void CheckBaseFactions<T>(Dictionary<string, T> symbols, Func<T, Identifier?> faction, string kind)

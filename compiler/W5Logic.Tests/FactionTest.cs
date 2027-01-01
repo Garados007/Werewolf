@@ -151,6 +151,35 @@ public class FactionTest
             """));
 
     [TestMethod]
+    public void AModeWithOnlyShorthandWinsIsAWarning()
+    {
+        var result = Compile("""
+            faction F;
+            mode M { character { A } win { W } }
+            character A { faction F; }
+            win W { faction F; }
+            """);
+        var warning = result.Diagnostics.Single();
+        AreEqual(DiagnosticCodes.Faction, warning.Code);
+        IsFalse(warning.IsError);
+        AreEqual("M", (Phase + """
+            faction F;
+            mode M { character { A } win { W } }
+            """).Substring(warning.Span.Start, warning.Span.Length));
+        StringAssert.Contains(warning.Message, "No win of mode M has a check of its own");
+    }
+
+    [TestMethod]
+    public void AModeWithAWinOfItsOwnCheckIsNoWarning()
+        => AreEqual(0, Compile("""
+            faction F;
+            mode M { character { A } win { W, Empty } }
+            character A { faction F; }
+            win W { faction F; }
+            win Empty { func check { empty(@character) } }
+            """).Diagnostics.Count);
+
+    [TestMethod]
     public void BasesWithDifferentFactionsAreAWarning()
     {
         var result = Compile("""
@@ -162,7 +191,8 @@ public class FactionTest
             character A : BF, BG { }
             character B : BF, BG { faction G; }
             """);
-        var warning = result.Diagnostics.Single();
+        // the mode has no wins: that is another warning
+        var warning = result.Diagnostics.Single(x => !x.Message.StartsWith("No win of mode"));
         AreEqual(DiagnosticCodes.Faction, warning.Code);
         IsFalse(warning.IsError);
         var source = Phase + """
@@ -199,10 +229,11 @@ public class FactionTest
     {
         var result = Compile("""
             faction Wolves;
-            mode M { character { A } win { W } }
+            mode M { character { A } win { W, E } }
             character A { faction Wolves; }
             template func t($c) { let $winner = $c; let $members = $winner; $members }
             win W { faction Wolves; func winner { #t(@members) } }
+            win E { func check { empty(@character) } }
             """);
         AreEqual("", string.Join("\n", result.Diagnostics));
         CSharpCheck.Compiles(result.Code.Single().Text);
@@ -226,7 +257,7 @@ public class FactionTest
         var result = Compile("""
             faction Village;
             faction Wolves;
-            mode M { character { A, B } win { V, W } }
+            mode M { character { A, B } win { V, W, E } }
             character A { faction Village; }
             character B {
                 faction Wolves;
@@ -243,6 +274,7 @@ public class FactionTest
             }
             label Side { target { character } with faction side; }
             win V { faction Village; }
+            win E { func check { empty(@character) } }
             win W { faction Wolves; func winner { @members | filter($x, has_faction($x, faction Wolves)) } }
             invariant OneSide {
                 for let $c = @all_character {
