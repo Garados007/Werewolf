@@ -1,4 +1,4 @@
-module Views.ViewThemeEditor exposing (Event(..), Model, Msg(..), getChanges, init, update, view)
+module Views.ViewThemeEditor exposing (Event(..), Model, Msg(..), Page, getChanges, init, update, view)
 
 import Color
 import Color.Convert as CC
@@ -15,12 +15,23 @@ import Network exposing (EditUserConfig, editUserConfig)
 type alias Model =
     { config : Data.UserConfig
     , picker : ColorPicker.State
+    , page : Page
     }
+
+
+{-| The tabs of the settings window: the own appearance, or the options of the current room.
+-}
+type Page
+    = PageLook
+    | PageRoom
 
 
 type Msg
     = UpdateBgUrl String
     | SetPicker ColorPicker.Msg
+    | SetPage Page
+      -- a message of the read-only room options
+    | Ignore
     | DoEvent Event
 
 
@@ -34,11 +45,45 @@ init : Data.UserConfig -> Model
 init config =
     { config = config
     , picker = ColorPicker.empty
+    , page = PageLook
     }
 
 
-view : Language -> Dict String String -> Model -> String -> Html Msg
-view lang flags model selLang =
+{-| The settings window. With a room the window has a second tab that shows the room options
+(`room`, read-only).
+-}
+view : Language -> Dict String String -> Model -> String -> Maybe (Html ()) -> Html Msg
+view lang flags model selLang room =
+    case room of
+        Nothing ->
+            viewLook lang flags model selLang
+
+        Just roomView ->
+            div [ class "settings-window" ]
+                [ [ ( PageLook, "look" ), ( PageRoom, "room" ) ]
+                    |> List.map
+                        (\( page, key ) ->
+                            Html.button
+                                [ HA.disabled <| model.page == page
+                                , HE.onClick <| SetPage page
+                                ]
+                                [ Language.getTextOrPath lang
+                                    [ "modals", "theme-editor", "page", key ]
+                                    |> Html.text
+                                ]
+                        )
+                    |> div [ class "editor-page-selector" ]
+                , case model.page of
+                    PageLook ->
+                        viewLook lang flags model selLang
+
+                    PageRoom ->
+                        Html.map (always Ignore) roomView
+                ]
+
+
+viewLook : Language -> Dict String String -> Model -> String -> Html Msg
+viewLook lang flags model selLang =
     div [ class "theme-editor" ]
         [ div [ class "pane", class "return" ]
             [ Html.button
@@ -140,6 +185,12 @@ update msg model =
                     }
             in
             ( newModel, getChanges model newModel )
+
+        SetPage page ->
+            ( { model | page = page }, [] )
+
+        Ignore ->
+            ( model, [] )
 
         DoEvent event ->
             ( model, [ event ] )
