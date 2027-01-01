@@ -7,8 +7,16 @@
 /// partner of a lover dies of grief ([label LovedCrush]) unless they are already dying or are a
 /// victim of the werewolves or a witch tonight, and if the death of the [character OldMan] ended the
 /// villager powers ([label VillagerPowersLost]), a revealed [character Idiot] dies too.
+///
+/// `order` is the order of the deaths in this game: 1 for the first player killed. It follows
+/// the start of a death (this label), not the moment the player is disabled. Deaths announced
+/// together still get different numbers, in the order the logic kills them: the victims of the
+/// werewolves before the victims of the witch, and a death that another death causes (a lover
+/// dying of grief, the idiot with the old man) right after it. Add it only with [template kill]:
+/// a second [label Killed] with another number would start the death a second time.
 label Killed {
     target { character }
+    with int order;
     func view { true }
     func attach_character {
         // This is the only place where a killed character is disabled. Sequences run last in,
@@ -55,7 +63,7 @@ label Killed {
                     && has_not($partner, label WitchSelectedTarget)
                 {
                     // add kill label and potentially trigger a chain reaction
-                    add($partner, label Killed);
+                    #kill($partner);
                     notify character KilledByLove({$partner});
                 }
             }
@@ -68,7 +76,7 @@ label Killed {
                 | has_not(label Killed)
                 | has(label IdiotShowToVillage);
             for let $idiot = $idiots {
-                add($idiot, label Killed);
+                #kill($idiot);
             }
             if any($idiots) {
                 notify character OldManAndIdiotKilled($idiots);
@@ -88,4 +96,30 @@ sequence KillCharacter {
             add_to_chat("dead", @target);
         }
     }
+}
+
+/// Kills `$c`: adds [label Killed] with the next number of the kill order, unless `$c` is
+/// already dying.
+template func kill($c) {
+    if has_not($c, label Killed) {
+        add($c, label Killed, order = length(@all_character | has(label Killed)) + 1);
+    }
+}
+
+/// The number of `$c` in the kill order (1 = the first player killed in this game); empty if `$c`
+/// wasn't killed.
+template func kill_order($c) {
+    if let $killed = labels($c) | filter($x, $x == label Killed) | get(0) {
+        get_with($killed, label Killed, order)
+    }
+}
+
+/// The player who was killed as the `$n`-th; empty if `$n` is below 1 or fewer players were
+/// killed. The first one is `#killed_as(1)`, the last one
+/// `#killed_as(length(@all_character | has(label Killed)))`.
+template func killed_as($n) {
+    @all_character
+        | has(label Killed)
+        | filter($x, if let $order = #kill_order($x) { $order == $n } else { false })
+        | get(0)
 }

@@ -31,7 +31,7 @@ voting HunterKill {
     func choice {
         if let $char = @chosen_character {
             #old_man_power_loss_by_hunter_or_witch($char);
-            add($char, label Killed);
+            #kill($char);
             notify character HunterKill({@target});
         }
     }

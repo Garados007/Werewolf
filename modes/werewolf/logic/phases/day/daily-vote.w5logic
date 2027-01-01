@@ -88,7 +88,7 @@ voting DailyVoting {
         if let $scapegoat = $scapegoats | get(rand(length($scapegoats))) {
             #end_vote_restriction();
             add($scapegoat, label ScapeGoatWasKilledByVillage);
-            add($scapegoat, label Killed);
+            #kill($scapegoat);
             notify character KilledScapegoat({$scapegoat});
         } else {
             // the major decides the tie if they may vote today: on the day after the scapegoat's
