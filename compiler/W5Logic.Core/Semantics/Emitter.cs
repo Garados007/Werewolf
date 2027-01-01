@@ -780,7 +780,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteBlockBegin();
             output.WriteLine("if (id == -1)");
             output.WriteBlockBegin();
-            output.WriteLine("var opts = options.Values.Where(x => x.Users.Count > 0).ToList();");
+            output.WriteLine("var opts = options.Values.Where(x => WeightOf(game, x) > 0).ToList();");
             output.WriteLine("var chars = opts.Where(x => x is CharacterOption).Cast<CharacterOption>().Select(x => x.Character).ToList();");
             output.WriteLine("if (!CanFinish(game, opts, chars))");
             output.Push();
@@ -864,6 +864,22 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
         output.WriteLine();
+
+        if (voting.Voters is VotingVoters scope and not VotingVoters.Enabled)
+        {
+            output.WriteLine($"public override VoterScope Voters => VoterScope.{scope};");
+            output.WriteLine();
+        }
+
+        func = voting.Get("weight");
+        if (func is not null)
+        {
+            output.WriteLine("protected override long Weight(GameRoom game, Character voter)");
+            output.WriteBlockBegin();
+            output.EmitBody(func.Body);
+            output.WriteBlockEnd();
+            output.WriteLine();
+        }
 
         output.WriteLine("protected override bool CanVoteBase(GameRoom game, Character voter)");
         output.WriteBlockBegin();
@@ -956,7 +972,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.Push();
         output.WriteLine(".Where(x => x >= 0)");
         output.WriteLine(".Select(x => this.options[x])");
-        output.WriteLine(".Where(x => x.Users.Count > 0)");
+        output.WriteLine(".Where(x => WeightOf(game, x) > 0)");
         output.WriteLine(".ToList();");
         output.Pop();
         output.WriteLine("if (options.Count == 0)");

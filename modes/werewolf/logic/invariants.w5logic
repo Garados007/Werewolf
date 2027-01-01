@@ -18,15 +18,17 @@ invariant OneMajor {
     assert(length($majors) <= 1, "at most one major", majors = $majors);
 }
 
-/// A disabled player has no vote in an open voting, also none cast before the player was
-/// disabled (the engine only lets enabled players vote). A dying player stays enabled
-/// until the death sequences ran, so the hunter can still shoot and the major can still pass on
-/// the title.
-invariant EnabledVoters {
+/// A player has a vote in an open voting only if the voting lets them vote at all
+/// (`in_voter_scope`): a disabled player only with `voters disabled;` or `voters all;`, an
+/// enabled one not with `voters disabled;`. This also holds for a vote cast before the player
+/// was disabled. `can_vote` isn't checked: it may change after the vote.
+/// A dying player stays enabled until the death sequences ran, so the hunter can still shoot and
+/// the major can still pass on the title.
+invariant VoterScope {
     for let $v = @voting {
         for let $c = @all_character {
             if let $vote = choice($v, $c) {
-                assert(enabled($c), "a disabled player doesn't vote", voting = $v, voter = $c, choice = $vote);
+                assert(in_voter_scope($v, $c), "only a player in the voter scope votes", voting = $v, voter = $c, choice = $vote);
             }
         }
     }

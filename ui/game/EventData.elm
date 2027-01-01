@@ -29,7 +29,7 @@ type EventData
     | SetGameConfig EventGameConfig
     | SetUserConfig UserConfig
     | SetVotingTimeout String (Maybe Posix)
-    | SetVotingVote String String String -- voting option voter
+    | SetVotingVote String String String (Dict String Int) -- voting option voter, the weight if it isn't 1
     | RemoveVotingVote String String String -- voting option voter
     | SubmitRoles RoleTemplates
     | Success
@@ -117,6 +117,7 @@ decodeEventData =
                                     |> required "lang-id" JD.string
                                     |> required "vars" (JD.dict JD.string)
                                     |> required "user" (JD.list JD.string)
+                                    |> optional "weights" (JD.dict JD.int) Dict.empty
                                     |> JD.dict
                                 )
                             |> JD.map AddVoting
@@ -222,6 +223,7 @@ decodeEventData =
                             |> required "voting" JD.string
                             |> required "option" JD.string
                             |> required "voter" JD.string
+                            |> optional "weights" (JD.dict JD.int) Dict.empty
 
                     "RemoveVotingVote" ->
                         JD.succeed RemoveVotingVote

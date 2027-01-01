@@ -292,6 +292,13 @@ public static class InvariantTools
         => voting.GetVoter(game).ToList();
 
     /// <summary>
+    /// <c>in_voter_scope($v, $c)</c>: whether the player belongs to the players who may vote in the
+    /// voting at all (<c>voters</c>), without <c>can_vote</c>.
+    /// </summary>
+    public static bool InVoterScope(GameRoom game, Voting voting, Character character)
+        => voting.InVoterScope(character);
+
+    /// <summary>
     /// <c>choice($v, $c)</c>: the option the player of the character voted for; none if they
     /// didn't vote. With several options (<c>target multi_each</c>) the first one.
     /// </summary>

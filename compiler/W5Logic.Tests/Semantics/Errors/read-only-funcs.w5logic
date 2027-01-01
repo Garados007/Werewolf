@@ -1,4 +1,4 @@
-// the funcs the invariants run (`view`, `can_vote`, `can_view`) only read the game
+// the funcs the invariants run (`view`, `can_vote`, `can_view`) and the weight of a vote only read the game
 mode M { character { C } win { W } }
 label L {
     target { character }
@@ -23,6 +23,7 @@ voting V {
     func voting_option { @character }
     func can_vote { remove(@voter, label L); true }
     func can_view { rand(2) == 1 }
+    func weight { add(@voter, label L); 2 }
     func choice { }
     func empty { }
 }

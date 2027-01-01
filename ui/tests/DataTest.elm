@@ -68,6 +68,22 @@ suite =
                         |> Result.toMaybe
                         |> Expect.equal Nothing
             ]
+        , describe "voting weights"
+            [ test "an option without weights: every vote weighs 1" <|
+                \() ->
+                    JD.decodeString Data.decodeGameGlobalState Fixtures.sendGameDataRunning
+                        |> Result.map (optionWeights "1")
+                        |> Expect.equal (Ok (Just ( Dict.empty, 1 )))
+            , test "an option with weights" <|
+                \() ->
+                    Fixtures.sendGameDataRunning
+                        |> String.replace
+                            "\"user\": [\n                                    \"6b11f889db3fbf6d47961e8f\"\n                                ]"
+                            "\"user\": [ \"6b11f889db3fbf6d47961e8f\" ], \"weights\": { \"6b11f889db3fbf6d47961e8f\": 3 }"
+                        |> JD.decodeString Data.decodeGameGlobalState
+                        |> Result.map (optionWeights "1")
+                        |> Expect.equal (Ok (Just ( Dict.singleton "6b11f889db3fbf6d47961e8f" 3, 3 )))
+            ]
         , describe "decodeTextVariable"
             [ test "Plain" <|
                 \() ->
@@ -221,3 +237,11 @@ suite =
                         |> Expect.equal (Ok <| Just -62135596800000)
             ]
         ]
+
+
+optionWeights : String -> Data.GameGlobalState -> Maybe ( Dict.Dict String Int, Int )
+optionWeights key state =
+    state.game.phase
+        |> Maybe.andThen (.voting >> List.head)
+        |> Maybe.andThen (.options >> Dict.get key)
+        |> Maybe.map (\option -> ( option.weights, Data.optionWeight option ))

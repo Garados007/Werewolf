@@ -1384,7 +1384,7 @@ public sealed partial class Parser : ParserBase
         Expect((int)SyntaxKind.OpenBraceToken, -1, recovery | Set26);
         while (true)
         {
-            if (Set27.Contains(Current) || AtContextual((int)SyntaxKind.Name, "target"))
+            if (Set27.Contains(Current) || AtContextual((int)SyntaxKind.Name, "target") || AtContextual((int)SyntaxKind.Name, "voters"))
             {
                 var start = Position;
                 ParseVotingMember(2, recovery | Set26);
@@ -1407,13 +1407,17 @@ public sealed partial class Parser : ParserBase
 
     private void ParseVotingMemberCore(int field, TokenSet recovery)
     {
-        if (!(AtContextual((int)SyntaxKind.Name, "target") || RecoverTo(Set27, recovery, "VotingMember")))
+        if (!(AtContextual((int)SyntaxKind.Name, "target") || AtContextual((int)SyntaxKind.Name, "voters") || RecoverTo(Set27, recovery, "VotingMember")))
         {
             return;
         }
         if (AtContextual((int)SyntaxKind.Name, "target"))
         {
             ParseVotingTarget(field, recovery | Set1);
+        }
+        else if (AtContextual((int)SyntaxKind.Name, "voters"))
+        {
+            ParseVotingVoters(field, recovery | Set1);
         }
         else
         {
@@ -1454,6 +1458,28 @@ public sealed partial class Parser : ParserBase
         }
         Builder.StartNode((int)SyntaxKind.VotingTarget, field);
         ExpectContextual((int)SyntaxKind.Name, "target", -1, recovery | Set6);
+        Expect((int)SyntaxKind.Name, 0, recovery | Set9);
+        Expect((int)SyntaxKind.SemicolonToken, -1, recovery | Set1);
+        Builder.FinishNode();
+    }
+
+    private void ParseVotingVoters(int field, TokenSet recovery)
+    {
+        if (!Enter(recovery)) return;
+        try { ParseVotingVotersCore(field, recovery); }
+        finally { Exit(); }
+    }
+
+    private void ParseVotingVotersCore(int field, TokenSet recovery)
+    {
+        if (!(AtContextual((int)SyntaxKind.Name, "voters") || RecoverTo(Set1, recovery, "VotingVoters")))
+        {
+            Builder.StartNode((int)SyntaxKind.VotingVoters, field);
+            Builder.FinishNode();
+            return;
+        }
+        Builder.StartNode((int)SyntaxKind.VotingVoters, field);
+        ExpectContextual((int)SyntaxKind.Name, "voters", -1, recovery | Set6);
         Expect((int)SyntaxKind.Name, 0, recovery | Set9);
         Expect((int)SyntaxKind.SemicolonToken, -1, recovery | Set1);
         Builder.FinishNode();

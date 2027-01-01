@@ -179,6 +179,7 @@ suite =
                                                 { langId = "character"
                                                 , vars = Dict.singleton "name" "Heidi"
                                                 , user = []
+                                                , weights = Dict.empty
                                                 }
                                             )
                                 ]
@@ -188,8 +189,13 @@ suite =
                             Expect.fail <| "unexpected result: " ++ resultName other
             , test "SetVotingVote" <|
                 \() ->
-                    expectEvent (SetVotingVote "10" "1" "6b11f6bbba3ba947edfb226c")
+                    expectEvent (SetVotingVote "10" "1" "6b11f6bbba3ba947edfb226c" Dict.empty)
                         Fixtures.setVotingVote
+            , test "SetVotingVote with a weight" <|
+                \() ->
+                    Fixtures.setVotingVote
+                        |> String.replace "\"voter\": \"6b11f6bbba3ba947edfb226c\"" "\"voter\": \"6b11f6bbba3ba947edfb226c\", \"weights\": { \"6b11f6bbba3ba947edfb226c\": 2 }"
+                        |> expectEvent (SetVotingVote "10" "1" "6b11f6bbba3ba947edfb226c" (Dict.singleton "6b11f6bbba3ba947edfb226c" 2))
             , test "SetVotingTimeout" <|
                 \() ->
                     expectEvent (SetVotingTimeout "10" <| Just <| posix 1796339668293)

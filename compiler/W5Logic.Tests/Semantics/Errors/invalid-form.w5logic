@@ -10,6 +10,13 @@ voting V1 {
 voting V2 {
     target some;
 }
+voting V3 {
+    voters enabled;
+    voters all;
+}
+voting V4 {
+    voters dead;
+}
 character C {
     func enable { labels(1 = 2) }
     func create { spawn voting V2 with eligable(@character) with viewer(@character) with eligable(@character); }

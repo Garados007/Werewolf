@@ -34,8 +34,10 @@ module Data exposing
     , decodeRoleTemplates
     , decodeSequenceInfo
     , decodeTextVariable
+    , optionWeight
     , readableChats
     , selectChatTarget
+    , voteWeight
     , writableChats
     )
 
@@ -175,7 +177,24 @@ type alias GameVotingOption =
     { langId : String
     , vars : Dict String String
     , user : List String
+
+    -- voter -> the weight of the vote, only for votes that don't weigh 1
+    , weights : Dict String Int
     }
+
+
+{-| The weight of the vote of a user for an option (1 unless the server sent another one).
+-}
+voteWeight : GameVotingOption -> String -> Int
+voteWeight option voter =
+    Dict.get voter option.weights |> Maybe.withDefault 1
+
+
+{-| The sum of the weights of the votes for an option.
+-}
+optionWeight : GameVotingOption -> Int
+optionWeight option =
+    List.map (voteWeight option) option.user |> List.sum
 
 
 type alias GameParticipant =
@@ -238,6 +257,7 @@ decodeGameGlobalState =
                                         |> required "lang-id" JD.string
                                         |> required "vars" (JD.dict JD.string)
                                         |> required "user" (JD.list JD.string)
+                                        |> optional "weights" (JD.dict JD.int) Dict.empty
                                         |> JD.dict
                                     )
                                 |> JD.list
