@@ -1,0 +1,59 @@
+mode Mode {
+    character { User }
+}
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+// looks at the neighbours of every character again each time the phase starts
+scene Look {
+    phase Phase;
+    func start {
+        for let $c = @all_character {
+            remove($c, label Left);
+            remove($c, label Right);
+            remove($c, label Near);
+            if let $left = left_of($c) {
+                add($c, label Left, who = $left);
+            }
+            if let $right = right_of($c) {
+                add($c, label Right, who = $right);
+            }
+            add($c, label Near, count = length(neighbours($c)));
+        }
+        // keeps the scene open when the rounds finish by themselves
+        spawn voting Wait;
+    }
+}
+option Skip;
+voting Wait {
+    func voting_option { { option Skip } }
+    func can_vote { true }
+    func choice { }
+    func empty { }
+}
+// never true in the tests (the characters have no label Lonely): uses the neighbours in a check
+win Lonely {
+    func check {
+        any(@character | filter($c, has($c, label Lonely) && empty(neighbours($c))))
+    }
+}
+label Lonely { target { character } }
+invariant NeighboursAreEnabled {
+    for let $c = @all_character {
+        for let $n = neighbours($c) {
+            assert(enabled($n) && $n != $c, "a neighbour is another enabled character", character = $c, neighbour = $n);
+        }
+    }
+}
+character User {
+    // read-only: the neighbours may be used in a view
+    func view {
+        if @viewer in neighbours(@this) { character User } else { character User }
+    }
+}
+label Left { target { character } with character who; }
+label Right { target { character } with character who; }
+label Near { target { character } with int count; }

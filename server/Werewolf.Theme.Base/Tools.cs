@@ -373,4 +373,51 @@ public static class Tools
     /// <summary><c>get_chat_members(rooms)</c>: each character once.</summary>
     public static List<Character> GetChatMembers(GameRoom game, IEnumerable<Chats.ChatId> rooms)
         => [.. game.ChatRooms.Members(rooms)];
+
+    /// <summary>
+    /// The nearest enabled character on the left of <paramref name="character"/> (the next lower
+    /// seat, after seat 1 comes the last seat), or none if no other enabled character exists or
+    /// <paramref name="character"/> has no seat in the game (<see cref="GameRoom.GameSeats"/>).
+    /// <paramref name="character"/> itself may be disabled.
+    /// </summary>
+    public static OneOf<Character, None> LeftOf(GameRoom game, Character character)
+        => Neighbour(game, character, -1);
+
+    /// <summary>
+    /// The nearest enabled character on the right of <paramref name="character"/> (the next
+    /// higher seat), or none (see <see cref="LeftOf"/>).
+    /// </summary>
+    public static OneOf<Character, None> RightOf(GameRoom game, Character character)
+        => Neighbour(game, character, 1);
+
+    /// <summary>
+    /// The nearest enabled characters on both sides of <paramref name="character"/>: two, one if
+    /// both sides are the same character, none if no other enabled character exists.
+    /// </summary>
+    public static List<Character> Neighbours(GameRoom game, Character character)
+    {
+        var result = new List<Character>(2);
+        if (LeftOf(game, character).TryPickT0(out var left, out _))
+            result.Add(left);
+        if (RightOf(game, character).TryPickT0(out var right, out _) && right != left)
+            result.Add(right);
+        return result;
+    }
+
+    private static OneOf<Character, None> Neighbour(GameRoom game, Character character, int step)
+    {
+        var seated = game.GameSeats
+            .Select(id => game.TryGetRole(id))
+            .ToList();
+        var index = seated.IndexOf(character);
+        if (index < 0)
+            return new None();
+        for (var i = 1; i < seated.Count; i++)
+        {
+            var other = seated[((index + step * i) % seated.Count + seated.Count) % seated.Count];
+            if (other is not null && other != character && other.Enabled)
+                return other;
+        }
+        return new None();
+    }
 }
