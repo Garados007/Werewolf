@@ -251,14 +251,16 @@ img.editor-role-image {
 }
 
 /* new definitions */
-.editor .editor-page-selector {
+.editor .editor-page-selector,
+.settings-window .editor-page-selector {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
   overflow-x: auto;
   flex-shrink: 0;
 }
-.editor .editor-page-selector button {
+.editor .editor-page-selector button,
+.settings-window .editor-page-selector button {
   flex: 1 0;
   background-color: var(--color-medium);
   border: none;
@@ -269,10 +271,13 @@ img.editor-role-image {
   display: block;
 }
 .editor .editor-page-selector button:hover,
-.editor .editor-page-selector button:disabled {
+.editor .editor-page-selector button:disabled,
+.settings-window .editor-page-selector button:hover,
+.settings-window .editor-page-selector button:disabled {
   background-color: var(--color-light);
 }
-.editor .editor-page-selector button:disabled {
+.editor .editor-page-selector button:disabled,
+.settings-window .editor-page-selector button:disabled {
   color: var(--text-color-light);
 }
 .editor .editor-content-theme,
@@ -292,4 +297,15 @@ img.editor-role-image {
   color: #fff;
   font-size: 0.85em;
   font-weight: bold;
+}
+/* the settings window: the tabs stay on top while the page below them scrolls in the window */
+.settings-window .editor-page-selector {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 0.5em;
+}
+/* the room options in the settings window: space to the border of the window */
+.settings-window .editor-content-options {
+  padding: 0 0.8em 0.8em;
 }

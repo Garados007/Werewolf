@@ -2,6 +2,7 @@ module Views.ViewRoomEditor exposing
     ( Msg(..)
     , handleNewRoleCount
     , view
+    , viewOptions
     )
 
 import Data
@@ -290,28 +291,6 @@ view lang langConfig roles theme game editable page missingImg settingDrafts =
                     |> div [ class "editor-bar-desc" ]
                 ]
 
-        viewCheckbox : String -> Bool -> Bool -> (Bool -> Msg) -> Html Msg
-        viewCheckbox title enabled checked onChange =
-            Html.label
-                [ HA.classList
-                    [ ( "disabled", not enabled )
-                    ]
-                ]
-                [ Html.input
-                    [ HA.type_ "checkbox"
-                    , HA.checked checked
-                    , HE.onCheck <|
-                        if editable then
-                            onChange
-
-                        else
-                            always Noop
-                    , HA.disabled <| not <| editable && enabled
-                    ]
-                    []
-                , Html.span [] [ text title ]
-                ]
-
         viewThemeSelector2 : Bool -> Html Msg
         viewThemeSelector2 enabled =
             Dict.toList config.info.modes
@@ -443,104 +422,7 @@ view lang langConfig roles theme game editable page missingImg settingDrafts =
                     ]
 
             PageOptions ->
-                div [ class "editor-content-options" ]
-                    [ div [ class "editor-checks" ]
-                        [ viewCheckbox
-                            (Language.getTextOrPath lang
-                                [ "settings", "game-room", "leader-is-player" ]
-                            )
-                            True
-                            game.leaderIsPlayer
-                          <|
-                            \new ->
-                                SendConf
-                                    { editGameConfig
-                                        | leaderIsPlayer = Just new
-                                    }
-                        , viewCheckbox
-                            (Language.getTextOrPath lang
-                                [ "settings", "game-room", "dead-can-see-all-roles" ]
-                            )
-                            True
-                            game.deadCanSeeAllRoles
-                          <|
-                            \new ->
-                                SendConf
-                                    { editGameConfig
-                                        | newDeadCanSeeAllRoles = Just new
-                                    }
-                        , viewCheckbox
-                            (Language.getTextOrPath lang
-                                [ "settings", "game-room", "all-can-see-role-of-dead" ]
-                            )
-                            True
-                            game.allCanSeeRoleOfDead
-                          <|
-                            \new ->
-                                SendConf
-                                    { editGameConfig
-                                        | newAllCanSeeRoleOfDead = Just new
-                                    }
-                        , viewCheckbox
-                            (Language.getTextOrPath lang
-                                [ "settings", "game-room", "auto-start-votings" ]
-                            )
-                            (not game.leaderIsPlayer)
-                            game.autostartVotings
-                          <|
-                            \new ->
-                                SendConf
-                                    { editGameConfig
-                                        | autostartVotings = Just new
-                                    }
-                        , viewCheckbox
-                            (Language.getTextOrPath lang
-                                [ "settings", "game-room", "auto-finish-votings" ]
-                            )
-                            (not game.votingTimeout && not game.leaderIsPlayer)
-                            game.autofinishVotings
-                          <|
-                            \new ->
-                                SendConf
-                                    { editGameConfig
-                                        | autofinishVotings = Just new
-                                    }
-                        , viewCheckbox
-                            (Language.getTextOrPath lang
-                                [ "settings", "game-room", "votings-timeout" ]
-                            )
-                            (not game.autofinishVotings && not game.leaderIsPlayer)
-                            game.votingTimeout
-                          <|
-                            \new ->
-                                SendConf
-                                    { editGameConfig
-                                        | votingTimeout = Just new
-                                    }
-                        , viewCheckbox
-                            (Language.getTextOrPath lang
-                                [ "settings", "game-room", "auto-finish-rounds" ]
-                            )
-                            (not game.leaderIsPlayer)
-                            game.autofinishRound
-                          <|
-                            \new ->
-                                SendConf
-                                    { editGameConfig
-                                        | autofinishRound = Just new
-                                    }
-                        ]
-                    , Views.ViewModeSettings.viewEditor lang
-                        (theme
-                            |> Maybe.map (Views.ViewModeSettings.settingsOf config.info)
-                            |> Maybe.withDefault []
-                        )
-                        game
-                        settingDrafts
-                        editable
-                        SetModeSetting
-                        Noop
-                    ]
+                viewOptions lang config.info theme game editable settingDrafts
         , if editable then
             div
                 [ HA.classList
@@ -563,4 +445,139 @@ view lang langConfig roles theme game editable page missingImg settingDrafts =
 
           else
             text ""
+        ]
+
+
+{-| The options page of the room: the room options and the mode settings. Editable only for the
+leader in the lobby; everybody else sees it read-only, also in the settings window during a game.
+-}
+viewOptions :
+    Language
+    -> LanguageInfo
+    -> Maybe ThemeRawKey
+    -> Data.Game
+    -> Bool
+    -> Dict String String
+    -> Html Msg
+viewOptions lang info theme game editable settingDrafts =
+    div [ class "editor-content-options" ]
+        [ div [ class "editor-checks" ]
+            [ viewCheckbox editable
+                (Language.getTextOrPath lang
+                    [ "settings", "game-room", "leader-is-player" ]
+                )
+                True
+                game.leaderIsPlayer
+              <|
+                \new ->
+                    SendConf
+                        { editGameConfig
+                            | leaderIsPlayer = Just new
+                        }
+            , viewCheckbox editable
+                (Language.getTextOrPath lang
+                    [ "settings", "game-room", "dead-can-see-all-roles" ]
+                )
+                True
+                game.deadCanSeeAllRoles
+              <|
+                \new ->
+                    SendConf
+                        { editGameConfig
+                            | newDeadCanSeeAllRoles = Just new
+                        }
+            , viewCheckbox editable
+                (Language.getTextOrPath lang
+                    [ "settings", "game-room", "all-can-see-role-of-dead" ]
+                )
+                True
+                game.allCanSeeRoleOfDead
+              <|
+                \new ->
+                    SendConf
+                        { editGameConfig
+                            | newAllCanSeeRoleOfDead = Just new
+                        }
+            , viewCheckbox editable
+                (Language.getTextOrPath lang
+                    [ "settings", "game-room", "auto-start-votings" ]
+                )
+                (not game.leaderIsPlayer)
+                game.autostartVotings
+              <|
+                \new ->
+                    SendConf
+                        { editGameConfig
+                            | autostartVotings = Just new
+                        }
+            , viewCheckbox editable
+                (Language.getTextOrPath lang
+                    [ "settings", "game-room", "auto-finish-votings" ]
+                )
+                (not game.votingTimeout && not game.leaderIsPlayer)
+                game.autofinishVotings
+              <|
+                \new ->
+                    SendConf
+                        { editGameConfig
+                            | autofinishVotings = Just new
+                        }
+            , viewCheckbox editable
+                (Language.getTextOrPath lang
+                    [ "settings", "game-room", "votings-timeout" ]
+                )
+                (not game.autofinishVotings && not game.leaderIsPlayer)
+                game.votingTimeout
+              <|
+                \new ->
+                    SendConf
+                        { editGameConfig
+                            | votingTimeout = Just new
+                        }
+            , viewCheckbox editable
+                (Language.getTextOrPath lang
+                    [ "settings", "game-room", "auto-finish-rounds" ]
+                )
+                (not game.leaderIsPlayer)
+                game.autofinishRound
+              <|
+                \new ->
+                    SendConf
+                        { editGameConfig
+                            | autofinishRound = Just new
+                        }
+            ]
+        , Views.ViewModeSettings.viewEditor lang
+            (theme
+                |> Maybe.map (Views.ViewModeSettings.settingsOf info)
+                |> Maybe.withDefault []
+            )
+            game
+            settingDrafts
+            editable
+            SetModeSetting
+            Noop
+        ]
+
+
+viewCheckbox : Bool -> String -> Bool -> Bool -> (Bool -> Msg) -> Html Msg
+viewCheckbox editable title enabled checked onChange =
+    Html.label
+        [ HA.classList
+            [ ( "disabled", not enabled )
+            ]
+        ]
+        [ Html.input
+            [ HA.type_ "checkbox"
+            , HA.checked checked
+            , HE.onCheck <|
+                if editable then
+                    onChange
+
+                else
+                    always Noop
+            , HA.disabled <| not <| editable && enabled
+            ]
+            []
+        , Html.span [] [ text title ]
         ]

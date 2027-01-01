@@ -114,7 +114,10 @@ modals:
   theme-editor:
     background-url: Hintergrundbild (URL)
     go-back: Zurück zur Lobbyauswahl
-    title: Theme Einstellungen
+    page:
+      look: Darstellung
+      room: Spielraum
+    title: Einstellungen
   winner:
     title: Sieger
 settings:

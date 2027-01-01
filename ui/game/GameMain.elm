@@ -289,6 +289,19 @@ view_internal model lang =
                 (LangConfig.unwrap model.lang).info.icons
                 conf
                 (LangConfig.unwrap model.lang).lang
+                (model.state
+                    |> Maybe.map
+                        (\state ->
+                            Views.ViewRoomEditor.viewOptions
+                                lang
+                                (LangConfig.unwrap model.lang).info
+                                (Just state.game.theme)
+                                state.game
+                                False
+                                Dict.empty
+                                |> Html.map (always ())
+                        )
+                )
                 |> List.singleton
                 |> Views.ViewModal.viewExtracted CloseModal
                     WrapThemeEditor
