@@ -1,4 +1,4 @@
-module Views.ViewUserList exposing (Msg(..), view)
+module Views.ViewUserList exposing (Msg(..), seatOrder, view)
 
 import Avatar
 import Data
@@ -84,12 +84,93 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                                     )
                                 |> String.join " "
 
+        -- a game runs: the seats are frozen and show their numbers
+        inGame : Bool
+        inGame =
+            game.phase /= Nothing
+
+        seatIndex : String -> Maybe Int
+        seatIndex id =
+            List.indexedMap Tuple.pair game.seats
+                |> List.filter (Tuple.second >> (==) id)
+                |> List.head
+                |> Maybe.map Tuple.first
+
+        seatAt : Int -> Maybe String
+        seatAt index =
+            List.drop index game.seats |> List.head
+
+        viewSeat : String -> Html Msg
+        viewSeat id =
+            case ( inGame, seatIndex id ) of
+                ( True, Just index ) ->
+                    Html.span [ class "seat-number" ] [ text <| String.fromInt (index + 1) ]
+
+                _ ->
+                    text ""
+
+        canMoveSeat : String -> Bool
+        canMoveSeat id =
+            not inGame
+                && (myId == game.leader || myId == id)
+                && seatIndex id
+                /= Nothing
+
+        viewSeatMove : String -> Html Msg
+        viewSeatMove id =
+            case ( canMoveSeat id, seatIndex id ) of
+                ( True, Just index ) ->
+                    div [ class "seat-move" ]
+                        [ viewMoveButton "up"
+                            (if index > 0 then
+                                seatAt (index - 1) |> Maybe.map (\before -> MoveSeat id (Just before))
+
+                             else
+                                Nothing
+                            )
+                        , viewMoveButton "down"
+                            (if index < List.length game.seats - 1 then
+                                Just <| MoveSeat id (seatAt (index + 2))
+
+                             else
+                                Nothing
+                            )
+                        ]
+
+                _ ->
+                    text ""
+
+        viewMoveButton : String -> Maybe SocketRequest -> Html Msg
+        viewMoveButton direction request =
+            Html.button
+                (HA.classList [ ( direction, True ), ( "disabled", request == Nothing ) ]
+                    :: HA.disabled (request == Nothing)
+                    :: (Language.getTextOrPath lang [ "user-stats", "seat-" ++ direction ]
+                            |> HA.title
+                       )
+                    :: (case request of
+                            Just req ->
+                                [ HE.onClick <| Send <| SockReq req ]
+
+                            Nothing ->
+                                []
+                       )
+                )
+                [ text <|
+                    if direction == "up" then
+                        "▲"
+
+                    else
+                        "▼"
+                ]
+
         viewGameUser : String -> Data.GameUser -> Html Msg
         viewGameUser id user =
             div
                 [ HA.classList
                     [ ( "user-frame", True )
                     , ( "me", myId == id )
+                    , ( "movable", canMoveSeat id )
                     , ( "dead"
                       , case Dict.get id game.user |> Maybe.map .role of
                             Just (Just player) ->
@@ -116,7 +197,8 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                     |> div [ class "user-image-box" ]
                 , div [ class "user-info-box" ]
                     [ div [ class "user-name" ]
-                        [ Html.span [] [ text user.name ]
+                        [ viewSeat id
+                        , Html.span [] [ text user.name ]
                         , if
                             Dict.get id game.user
                                 |> Maybe.map (.online >> .isOnline)
@@ -134,6 +216,7 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                     , div [ class "user-role" ]
                         [ text <| getUserRole id ]
                     ]
+                , viewSeatMove id
                 , div [ class "user-info-stats" ]
                     [ div
                         [ Language.getTextOrPath lang
@@ -348,22 +431,7 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                             |> div [ class "time" ]
                 ]
     in
-    Dict.toList game.user
-        |> List.sortBy
-            (\( id, _ ) ->
-                ( case Dict.get id game.user |> Maybe.andThen .role of
-                    Just { enabled } ->
-                        if enabled then
-                            0
-
-                        else
-                            1
-
-                    _ ->
-                        2
-                , id
-                )
-            )
+    seatOrder game
         |> List.map
             (\( id, user ) -> viewGameUser id user.user)
         |> (\list ->
@@ -374,6 +442,24 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                     list
            )
         |> div [ class "user-container" ]
+
+
+{-| The users in the order of their seats; the users without a seat (the leader who doesn't
+play, users who joined during a game) follow, ordered by id.
+-}
+seatOrder : Data.Game -> List ( String, Data.GameUserEntry )
+seatOrder game =
+    let
+        seated : List ( String, Data.GameUserEntry )
+        seated =
+            List.filterMap
+                (\id -> Dict.get id game.user |> Maybe.map (Tuple.pair id))
+                game.seats
+    in
+    seated
+        ++ (Dict.toList game.user
+                |> List.filter (\( id, _ ) -> not <| List.member id game.seats)
+           )
 
 
 svgWinner : Html msg

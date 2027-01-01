@@ -147,4 +147,6 @@ user-stats:
   offline: (offline)
   played-games: gespielte Spiele
   player-kick: Spieler kicken
+  seat-down: einen Platz nach rechts rücken
+  seat-up: einen Platz nach links rücken
   won-games: gewonnene Spiele
