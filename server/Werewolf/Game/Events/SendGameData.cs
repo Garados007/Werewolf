@@ -19,6 +19,7 @@ public class SendGameData(GameRoom gameRoom, UserInfo user, UserFactory userFact
         writer.WriteStartObject("game");
 
         writer.WriteString("leader", GameRoom.Leader.ToString());
+        Werewolf.Theme.Events.SeatsChanged.WriteSeats(writer, GameRoom);
 
         WritePhaseInfo(writer, ownRole);
         WriteGameUserEntries(writer, ownRole, winner);
