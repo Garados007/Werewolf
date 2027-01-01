@@ -145,6 +145,12 @@ encodeSocketRequest request =
                 , ( "user", JE.string user )
                 ]
 
+            MoveSeat user before ->
+                [ ( "$type", JE.string "MoveSeat" )
+                , ( "user", JE.string user )
+                , ( "before", Maybe.map JE.string before |> Maybe.withDefault JE.null )
+                ]
+
             Message phase room content ->
                 List.filterMap identity
                     [ Just ( "$type", JE.string "Message" )
@@ -195,6 +201,7 @@ type SocketRequest
     | VotingWait String
     | VotingFinish String
     | KickUser String
+    | MoveSeat String (Maybe String) -- user, the user whose seat is taken (Nothing = at the end)
     | Message (Maybe String) (Maybe Int) String -- phase, chat room, text
     | RefetchJoinToken
 

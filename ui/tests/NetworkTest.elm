@@ -67,6 +67,13 @@ encodeTests =
                         ]
         , test "KickUser" <|
             \() -> encode (KickUser "u1") |> Expect.equal """{"$type":"KickUser","user":"u1"}"""
+        , test "MoveSeat before another user and at the end" <|
+            \() ->
+                ( encode (MoveSeat "u1" (Just "u2")), encode (MoveSeat "u1" Nothing) )
+                    |> Expect.equal
+                        ( """{"$type":"MoveSeat","user":"u1","before":"u2"}"""
+                        , """{"$type":"MoveSeat","user":"u1","before":null}"""
+                        )
         , test "Message with and without phase" <|
             \() ->
                 ( encode (Message (Just "Werewolf") Nothing "hi"), encode (Message Nothing Nothing "hi") )

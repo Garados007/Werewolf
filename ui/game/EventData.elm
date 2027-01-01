@@ -24,6 +24,7 @@ type EventData
     | PlayerNotification String (List String)
     | RemoveParticipant String
     | RemoveVoting String
+    | SeatsChanged (List String)
     | SendStage GameStage
     | SetGameConfig EventGameConfig
     | SetUserConfig UserConfig
@@ -170,6 +171,10 @@ decodeEventData =
                     "RemoveParticipant" ->
                         JD.succeed RemoveParticipant
                             |> required "id" JD.string
+
+                    "SeatsChanged" ->
+                        JD.succeed SeatsChanged
+                            |> required "seats" (JD.list JD.string)
 
                     "RemoveVoting" ->
                         JD.succeed RemoveVoting
