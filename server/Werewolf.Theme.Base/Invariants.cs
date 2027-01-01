@@ -232,28 +232,28 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
 }
 
 /// <summary>
-/// The values the built-ins of the w5logic invariants read (<c>$phase</c>, <c>seen_role</c>,
+/// The values the built-ins of the w5logic invariants read (<c>@phase</c>, <c>seen_role</c>,
 /// <c>voters</c>, ...). They only read the game.
 /// </summary>
 public static class InvariantTools
 {
-    /// <summary><c>$phase</c>: the current phase; none before the start and after the end.</summary>
+    /// <summary><c>@phase</c>: the current phase; none before the start and after the end.</summary>
     public static OneOf<Phase, None> CurrentPhase(GameRoom game)
         => game.Phase is { } phase ? phase : new None();
 
-    /// <summary><c>$scene</c>: the current scene; none without a phase or between two scenes.</summary>
+    /// <summary><c>@scene</c>: the current scene; none without a phase or between two scenes.</summary>
     public static OneOf<Scene, None> CurrentScene(GameRoom game)
         => game.Phase?.CurrentScene is { } scene ? scene : new None();
 
     /// <summary>
-    /// <c>$game_running</c>: a game runs. It has a phase; false before the first start and after
+    /// <c>@game_running</c>: a game runs. It has a phase; false before the first start and after
     /// the end.
     /// </summary>
     public static bool IsGameRunning(GameRoom game)
         => game.Phase is not null;
 
     /// <summary>
-    /// <c>$game_over</c>: the results of a finished game are available. A game was started
+    /// <c>@game_over</c>: the results of a finished game are available. A game was started
     /// (every start and stop counts the <see cref="GameRoom.ExecutionRound"/> up) and doesn't run
     /// any more; false before the first start and while a game runs.
     /// </summary>
@@ -267,14 +267,14 @@ public static class InvariantTools
             : [];
 
     /// <summary>
-    /// <c>$win</c>: the name of the win condition that ended the game; null while the game runs
+    /// <c>@win</c>: the name of the win condition that ended the game; null while the game runs
     /// and after a game without one. The generated code maps it to the type of the win.
     /// </summary>
     public static string? Win(GameRoom game)
         => game.Winner?.win;
 
     /// <summary>
-    /// <c>seen_role($viewer, $target)</c>: the role the player of <paramref name="viewer"/> sees
+    /// <c>seen_role(@viewer, @target)</c>: the role the player of <paramref name="viewer"/> sees
     /// for <paramref name="target"/>, like the server shows it (the game rules, then the
     /// <c>view</c> func of the target).
     /// </summary>
