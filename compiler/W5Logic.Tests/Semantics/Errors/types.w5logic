@@ -12,28 +12,28 @@ character C {
     func view { character C }
     func create {
         if let $x = 1 { }
-        add($this, label OnlyPhase);
+        add(@this, label OnlyPhase);
         let $all = @character;
         let $first = $all | get(0);
         enabled($first, true);
         let $nested = split(2, @character);
         enabled($nested, true);
         set_visible(label WithMember, @character);
-        remove($this, label WithMember);
+        remove(@this, label WithMember);
         let $void = if true { };
         notify character N({ $void });
     }
 }
 win W {
     func check { 1 }
-    func winner { { { $game } } }
+    func winner { { { @game } } }
 }
 voting V {
     target each;
     func choice { }
     func empty { }
     func create {
-        let $mixed = labels(if true { $this } else if false { $game } else { $target });
+        let $mixed = labels(if true { @this } else if false { @game } else { @target });
         notify character N({ $mixed });
     }
 }

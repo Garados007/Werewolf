@@ -8,7 +8,7 @@ character OldMan {
     func view { character Unknown }
     /// Gives the old man the extra life against the werewolves.
     func create {
-        add($this, label OldManAdditionalLive);
+        add(@this, label OldManAdditionalLive);
     }
 }
 /// The extra life of the [character OldMan]: they survive the first attack of the werewolves.

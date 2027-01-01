@@ -7,7 +7,7 @@ character Idiot {
     faction Village;
     /// The role is hidden until the village reveals the Idiot; then everybody sees it.
     func view {
-        if has($this, label IdiotShowToVillage) {
+        if has(@this, label IdiotShowToVillage) {
             character Idiot
         } else {
             character Unknown

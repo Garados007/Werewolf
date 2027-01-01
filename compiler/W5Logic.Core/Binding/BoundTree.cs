@@ -572,7 +572,7 @@ internal sealed class BoundLet : BoundStatement, IVariableDeclaration
         // the types of a func of a base are computed for each element that inherits it
         Redefinition = false;
         Target = null;
-        if (Name.Text is "$game" || Name.Text.StartsWith("$_"))
+        if (Name.Text.StartsWith("$_"))
         {
             context.Diagnostics.Error(DiagnosticCodes.Variable, Name, $"Cannot use reserved variable `{CompilerNames.Display(Name.Text)}`");
             return ValueType.Void;
@@ -1035,13 +1035,32 @@ internal sealed class BoundVariable : BoundExpression
             context.Diagnostics.Error(DiagnosticCodes.Variable, Name, CompilerNames.IsGenerated(Name.Text)
                 ? $"Variable {name} not defined (the template declares `{name}`, so every `{name}` in it is its own)"
                 : !context.IsInvariant && Validator.InvariantVariables.Any(x => x.Name == Name.Text)
-                ? $"Variable {name} not defined: it only exists inside an invariant"
+                ? $"The built-in variable `{name}` only exists inside an invariant"
+                : Validator.BuiltinVariables.ContainsKey(Name.Text)
+                ? $"The built-in variable `{name}` doesn't exist here"
+                : BuiltinHint(context) is { } hint
+                ? $"Variable {name} not defined. Built-in variables start with `@`: {hint}"
                 : $"Variable {name} not defined");
             return ValueType.Void;
         }
         info.Use.Add(this);
         Declaration = info.Definition as IVariableDeclaration;
         return info.Type;
+    }
+
+    /// <summary>
+    /// For <c>$x</c> that names a built-in variable: the built-in names that the func or step has,
+    /// or all of them if it has none; <c>null</c> if <c>$x</c> names no built-in.
+    /// </summary>
+    private string? BuiltinHint(Context context)
+    {
+        var candidates = Validator.RenamedBuiltinVariables.TryGetValue(Name.Text, out var renamed) ? renamed
+            : Validator.BuiltinVariables.ContainsKey("@" + Name.Text[1..]) ? ["@" + Name.Text[1..]]
+            : null;
+        if (candidates is null)
+            return null;
+        var here = candidates.Where(x => context.Get(x) is not null).ToArray();
+        return string.Join(" or ", (here.Length > 0 ? here : candidates).Select(x => $"`{x}`"));
     }
 
     public override IEnumerable<ISourceNode> GetChildren()

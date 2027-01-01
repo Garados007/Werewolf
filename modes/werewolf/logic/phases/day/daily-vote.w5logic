@@ -1,7 +1,7 @@
 /// Ends the restriction of the scapegoat: everybody may vote again, also the voters the scapegoat
 /// chose lose their mark.
 template func end_vote_restriction() {
-    remove($game, label HasRestrictedVoteRights);
+    remove(@game, label HasRestrictedVoteRights);
     for let $char = @all_character {
         remove($char, label IsAllowedToVote);
     }
@@ -13,7 +13,7 @@ template func reveal_idiot($idiot) {
     add($idiot, label IdiotShowToVillage);
     if has($idiot, label Major) {
         remove($idiot, label Major);
-        add($game, label MajorLost);
+        add(@game, label MajorLost);
     }
 }
 
@@ -29,7 +29,7 @@ scene DailyVote {
     func start {
         // The scape goat may have allowed nobody to vote. Then this day has no daily vote; the
         // restriction only lasts one day. (A voting without voters is skipped by the engine.)
-        let $restricted = has($game, label HasRestrictedVoteRights);
+        let $restricted = has(@game, label HasRestrictedVoteRights);
         let $voters = @character
             | has(label IsAllowedToVote)
             | has_not(label IdiotShowToVillage);
@@ -64,15 +64,15 @@ voting DailyVoting {
         }
     }
     func can_vote {
-        if has($game, label HasRestrictedVoteRights) {
-            has($voter, label IsAllowedToVote) && has_not($voter, label IdiotShowToVillage)
+        if has(@game, label HasRestrictedVoteRights) {
+            has(@voter, label IsAllowedToVote) && has_not(@voter, label IdiotShowToVillage)
         } else {
-            has_not($voter, label IdiotShowToVillage)
+            has_not(@voter, label IdiotShowToVillage)
         }
     }
     func choice {
         #end_vote_restriction();
-        if let $char = $character {
+        if let $char = @chosen_character {
             if $char == character Idiot
                 && empty(@all_character | has_character(character OldMan) | has(label Killed))
             {
@@ -96,17 +96,17 @@ voting DailyVoting {
             let $majors = @all_character
                 | has(label Major)
                 | filter($m,
-                    has_not($game, label HasRestrictedVoteRights) || has($m, label IsAllowedToVote)
+                    has_not(@game, label HasRestrictedVoteRights) || has($m, label IsAllowedToVote)
                 );
             if any($majors) {
                 #end_vote_restriction();
-                spawn voting DailyVotingByMajor with choices($choices);
+                spawn voting DailyVotingByMajor with choices(@choices);
             } else {
                 // no major who may vote: the vote is repeated on the same day, the voters chosen
                 // by the scapegoat stay the only voters.
                 // Known rule gap: if these voters stay tied, the vote repeats as long as they do.
                 // The rules don't cover this case; the game leader has to resolve it.
-                spawn voting DailyVoting with choices($choices);
+                spawn voting DailyVoting with choices(@choices);
             }
         }
     }
@@ -121,13 +121,13 @@ voting DailyVoting {
 /// unrevealed [character Idiot] (see [voting DailyVoting]); without a choice nobody dies today.
 voting DailyVotingByMajor {
     func can_vote {
-        has($voter, label Major)
+        has(@voter, label Major)
     }
     func can_view {
         true
     }
     func choice {
-        if let $char = $character {
+        if let $char = @chosen_character {
             if $char == character Idiot
                 && empty(@all_character | has_character(character OldMan) | has(label Killed))
             {

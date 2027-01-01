@@ -5,7 +5,7 @@
 /// each other and protect one player for the group.
 character Healer {
     faction Village;
-    func view { #same_role_view($viewer, character Healer) }
+    func view { #same_role_view(@viewer, character Healer) }
 }
 /// Marks the player a [character Healer] protects from the werewolves ([scene NightKills]).
 ///
@@ -17,8 +17,8 @@ label ProtectedByHealer {
     with character healer;
     /// Only the Healer sees the label (with `sameRole` = `Together` every Healer).
     func view {
-        if let $target = $viewer {
-            if let $healer = get_with($this, label ProtectedByHealer, healer) {
+        if let $target = @viewer {
+            if let $healer = get_with(@this, label ProtectedByHealer, healer) {
                 #acts_for($target, $healer, character Healer)
             } else {
                 false
@@ -70,7 +70,7 @@ voting HealerProtection {
         @character | filter($x,
             empty(labels($x) | filter($label,
                 if let $healer = get_with($label, label ProtectedByHealer, healer) {
-                    #acts_for($healer, $target, character Healer)
+                    #acts_for($healer, @target, character Healer)
                 } else {
                     false
                 }
@@ -78,17 +78,17 @@ voting HealerProtection {
         )
     }
     func can_vote {
-        #acts_for($voter, $target, character Healer)
+        #acts_for(@voter, @target, character Healer)
     }
     func can_view {
-        #acts_for($viewer, $target, character Healer)
+        #acts_for(@viewer, @target, character Healer)
     }
     /// Ends the protection of the night before.
     func create {
         for let $char = @character {
             for let $label = labels($char) {
                 if let $healer = get_with($label, label ProtectedByHealer, healer) {
-                    if #acts_for($healer, $target, character Healer) {
+                    if #acts_for($healer, @target, character Healer) {
                         remove($char, $label)
                     }
                 }
@@ -96,9 +96,9 @@ voting HealerProtection {
         }
     }
     func choice {
-        if let $char = $character {
+        if let $char = @chosen_character {
             // add new protected one
-            add($char, label ProtectedByHealer, healer=$target)
+            add($char, label ProtectedByHealer, healer=@target)
         }
     }
     // nobody is protected this night

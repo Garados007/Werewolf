@@ -98,7 +98,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
     /// only the tests call it.
     /// </summary>
     /// <summary>
-    /// <c>$win</c> of an invariant: the server keeps the name of the win that ended the game, the
+    /// <c>@win</c> of an invariant: the server keeps the name of the win that ended the game, the
     /// logic compares the type of the win (<c>win Name</c>). A name that is no win of the group,
     /// e.g. the engine's own win, has no value.
     /// </summary>
@@ -134,15 +134,15 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             var used = new HashSet<string>(invariant.Body
                 .GetAll(x => x is BoundVariable { Declaration: null })
                 .Select(x => ((BoundVariable)x).Name.Text));
-            if (used.Contains("$phase"))
+            if (used.Contains("@phase"))
                 output.WriteLine("var @phase = Werewolf.Theme.InvariantTools.CurrentPhase(game);");
-            if (used.Contains("$scene"))
+            if (used.Contains("@scene"))
                 output.WriteLine("var @scene = Werewolf.Theme.InvariantTools.CurrentScene(game);");
-            if (used.Contains("$game_running"))
+            if (used.Contains("@game_running"))
                 output.WriteLine("var @game_running = Werewolf.Theme.InvariantTools.IsGameRunning(game);");
-            if (used.Contains("$game_over"))
+            if (used.Contains("@game_over"))
                 output.WriteLine("var @game_over = Werewolf.Theme.InvariantTools.IsGameOver(game);");
-            if (used.Contains("$win"))
+            if (used.Contains("@win"))
                 WriteWinVariable(output);
             output.Invariant = (name, program.SourceRoot);
             output.EmitBody(invariant.Body);

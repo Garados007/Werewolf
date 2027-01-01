@@ -13,14 +13,14 @@ abstract scene Base {
     phase Phase;
     func start {
         let $x = 1;
-        add($game, label FromBase, value = $x);
+        add(@game, label FromBase, value = $x);
     }
 }
 scene Check : Base {
     func start {
         let $x = 2;
-        if has($game, label FromBase) {
-            add($game, label AfterBase, value = $x);
+        if has(@game, label FromBase) {
+            add(@game, label AfterBase, value = $x);
         }
     }
 }

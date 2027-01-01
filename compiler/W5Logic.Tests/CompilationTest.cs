@@ -73,9 +73,9 @@ public partial class CompilationTest
 
     [TestMethod]
     [DataRow("@character | get(index = 0)", "@character | get(0)")]
-    [DataRow("@character | filter(variable = $x, condition = $x == $this) | get(index = 0)", "@character | filter($x, $x == $this) | get(0)")]
-    [DataRow("@character | filter(condition = $x == $this, variable = $x) | get(0)", "@character | filter($x, $x == $this) | get(0)")]
-    [DataRow("@character | filter($x, condition = $x == $this,) | get(0,)", "@character | filter($x, $x == $this) | get(0)")]
+    [DataRow("@character | filter(variable = $x, condition = $x == @this) | get(index = 0)", "@character | filter($x, $x == @this) | get(0)")]
+    [DataRow("@character | filter(condition = $x == @this, variable = $x) | get(0)", "@character | filter($x, $x == @this) | get(0)")]
+    [DataRow("@character | filter($x, condition = $x == @this,) | get(0,)", "@character | filter($x, $x == @this) | get(0)")]
     public void NamedArgumentsInPipeCalls(string named, string positional)
     {
         string Code(string value) => Compile(("a.w5logic", Phase() + $$"""
@@ -91,7 +91,7 @@ public partial class CompilationTest
     [TestMethod]
     [DataRow("get(i = 0)", "i =", "W5L1301: `get` has no argument `i`. Arguments: `index`")]
     [DataRow("has(x = label L) | get(0)", "x =", "W5L1301: `has` takes no named arguments.")]
-    [DataRow("filter(variable = $x, $x == $this) | get(0)", "$x ==", "W5L1301: A positional argument can't follow a named argument.")]
+    [DataRow("filter(variable = $x, $x == @this) | get(0)", "$x ==", "W5L1301: A positional argument can't follow a named argument.")]
     [DataRow("filter($x, variable = $y) | get(0)", "variable = $y", "W5L1301: The argument `variable` is given twice.")]
     [DataRow("filter(condition = true) | get(0)", "true", "W5L1301: The argument `variable` is missing before `condition`.")]
     [DataRow("get(1 = 0)", "1", "W5L1002: The name of an argument must be a plain name.")]
@@ -161,12 +161,12 @@ public partial class CompilationTest
                 target { character }
                 func attach_character {
                     let $handled = false;
-                    if has($target, label Major) {
+                    if has(@target, label Major) {
                         let $handled = true;
-                        spawn sequence MajorInheritance($target);
+                        spawn sequence MajorInheritance(@target);
                     }
                     if !$handled {
-                        enabled($target, false);
+                        enabled(@target, false);
                     }
                 }
             }
@@ -266,7 +266,7 @@ public partial class CompilationTest
     {
         var result = Compile(("a.w5logic", Phase() + """
             character C { }
-            character D { func view { if $this in @character && $viewer in @character { character C } else { character D } } }
+            character D { func view { if @this in @character && @viewer in @character { character C } else { character D } } }
             """));
         AreEqual("", Format(result));
         CSharpCheck.Compiles(result.Code[0].Text);
@@ -278,12 +278,12 @@ public partial class CompilationTest
     {
         var result = Compile(("a.w5logic", Phase() + """
             option O;
-            character C { func view { if $viewer != character C && $this == character C { character C } else { character C } } }
+            character C { func view { if @viewer != character C && @this == character C { character C } else { character C } } }
             voting V {
                 func voting_option { @character }
                 func choice {
-                    if $choice != option O { notify NotO; }
-                    if option O == $choice { notify O; }
+                    if @choice != option O { notify NotO; }
+                    if option O == @choice { notify O; }
                 }
                 func empty { }
             }
@@ -305,12 +305,12 @@ public partial class CompilationTest
             voting V {
                 func voting_option { @character }
                 func choice {
-                    if let $c = $character {
-                        if $choice == $c { notify Same; }
-                        if $c != $choice { notify Other; }
+                    if let $c = @chosen_character {
+                        if @choice == $c { notify Same; }
+                        if $c != @choice { notify Other; }
                     }
-                    if $choice == option O { notify O; }
-                    if $choice != option O { notify NotO; }
+                    if @choice == option O { notify O; }
+                    if @choice != option O { notify NotO; }
                 }
                 func empty { }
             }
@@ -329,7 +329,7 @@ public partial class CompilationTest
     {
         var result = Compile(("a.w5logic", Phase() + """
             label L { target { character } }
-            character C { func create { flatten(1); add($this, label L); } }
+            character C { func create { flatten(1); add(@this, label L); } }
             """));
         StringAssert.Contains(Format(result), "a.w5logic(8,29): error W5L1201: `flatten` needs a collection of collections");
     }
@@ -356,7 +356,7 @@ public partial class CompilationTest
         // a name argument (the member of get_with) can't be a literal
         var result = Compile(("a.w5logic", Phase() + """
             label L { target { character } with bool true_; }
-            character C { func view { if let $v = get_with($this, label L, true) { character C } else { character C } } }
+            character C { func view { if let $v = get_with(@this, label L, true) { character C } else { character C } } }
             """));
         StringAssert.Contains(Format(result), "error W5L1301: This kind of expression is not allowed. You are only allowed to specify a name.");
         StringAssert.Contains(Format(Compile(("a.w5logic", "character true { }"))), "error W5L0002");
@@ -373,18 +373,18 @@ public partial class CompilationTest
             mode M : N { character { C, D } win { W } }
             abstract mode N { }
             label L { target { character } with int x; }
-            character C : B { func create { add($this, label L, x = 1); } }
+            character C : B { func create { add(@this, label L, x = 1); } }
             abstract character B { }
-            character D { func view { if let $c = {$this, $this} | get(0) { if $c == $this { character C } else { character D } } else { character D } } }
+            character D { func view { if let $c = {@this, @this} | get(0) { if $c == @this { character C } else { character D } } else { character D } } }
             win W { func check { length({1, 2}) == 2 } }
             """;
         const string Commas = """
             mode M : N, { character { C, D, } win { W, } }
             abstract mode N { }
             label L { target { character, } with int x; }
-            character C : B, { func create { add($this, label L, x = 1,); } }
+            character C : B, { func create { add(@this, label L, x = 1,); } }
             abstract character B { }
-            character D { func view { if let $c = {$this, $this,} | get(0,) { if $c == $this { character C } else { character D } } else { character D } } }
+            character D { func view { if let $c = {@this, @this,} | get(0,) { if $c == @this { character C } else { character D } } else { character D } } }
             win W { func check { length({1, /* 3, */ 2,},) == /* * / */ 2 } }
             """;
         var plain = Compile(("a.w5logic", Phase() + Plain));
@@ -413,9 +413,9 @@ public partial class CompilationTest
             character auto : before { }
             character with {
                 func create {
-                    add($this, label string, string = "a", int = 1, bool = true, with = $this, class = 2);
-                    spawn voting with with eligable({ $this });
-                    spawn sequence step($this);
+                    add(@this, label string, string = "a", int = 1, bool = true, with = @this, class = 2);
+                    spawn voting with with eligable({ @this });
+                    spawn sequence step(@this);
                     notify after;
                     notify sequence step step;
                 }
@@ -431,7 +431,7 @@ public partial class CompilationTest
             option int;
             voting with {
                 func voting_option { { option int } }
-                func choice { if let $c = $character { for let $l = labels($c) { if let $string = get_with($l, label string, string) { notify $string; } } } }
+                func choice { if let $c = @chosen_character { for let $l = labels($c) { if let $string = get_with($l, label string, string) { notify $string; } } } }
                 func empty { }
             }
             sequence step {
@@ -461,13 +461,13 @@ public partial class CompilationTest
     {
         var result = Compile(("a.w5logic", Phase() + """
             label L { target { character, mode } }
-            character C { func create { add($this, label L); add($game, label L); } }
+            character C { func create { add(@this, label L); add(@game, label L); } }
             """));
         AreEqual("", Format(result));
         CSharpCheck.Compiles(result.Code[0].Text);
         StringAssert.Contains(Format(Compile(("a.w5logic", Phase() + """
             label L { target { character, mode } }
-            scene S { phase P; func start { add($this, label L); } }
+            scene S { phase P; func start { add(@this, label L); } }
             """))), "error W5L1201: Label `L` cannot be used for {TargetScene} but can only used for {TargetCharacter, TargetMode}");
     }
 
@@ -660,21 +660,65 @@ public partial class CompilationTest
 
     /// <summary>
     /// A func of a base is checked again in the context of every element that inherits it: a
-    /// voting without target has no <c>$target</c>.
+    /// voting without target has no <c>@target</c>.
     /// </summary>
     [TestMethod]
     public void InheritedFuncsAreCheckedInTheContextOfTheElement()
     {
         var source = Phase() + """
-            abstract voting Base { target each; func can_vote { $target == $voter } func can_view { true } }
+            abstract voting Base { target each; func can_vote { @target == @voter } func can_view { true } }
             voting W : Base { target all; func voting_option { @character } func choice { } func empty { } }
             """;
         var result = Compile(("a.w5logic", source));
         AreEqual(string.Join("\n",
+            "a.w5logic(7,53): error W5L1202: The built-in variable `@target` doesn't exist here",
             "a.w5logic(7,53): error W5L1201: The expected value type is not returned. Expected: Character. Returned: None",
-            "a.w5logic(7,53): error W5L1202: Variable $target not defined",
             "a.w5logic(8,8): error W5L1102: `func can_vote` of voting Base doesn't fit voting W; see the errors there."),
             Format(result));
+    }
+
+    /// <summary>
+    /// A built-in variable is written with <c>@</c>; <c>$x</c> for a built-in points to the
+    /// built-in that the func has, also for the names that changed.
+    /// </summary>
+    [TestMethod]
+    public void ABuiltinWithDollarPointsToTheBuiltinOfTheFunc()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            character C { }
+            scene S { phase P; func can_message { $character == character C } func start { notify n; } }
+            voting V {
+                func can_vote { $voter == @voter }
+                func voting_option { @character }
+                func choice { if let $c = $character { notify character N({ $c }); } }
+                func empty { }
+            }
+            """));
+        var text = Format(result);
+        StringAssert.Contains(text, "Variable $character not defined. Built-in variables start with `@`: `@participant`");
+        StringAssert.Contains(text, "Variable $character not defined. Built-in variables start with `@`: `@chosen_character`");
+        StringAssert.Contains(text, "Variable $voter not defined. Built-in variables start with `@`: `@voter`");
+    }
+
+    [TestMethod]
+    public void AVariableOfTheCodeWithTheNameOfABuiltinGetsAnotherCSharpName()
+    {
+        var result = Compile(("a.w5logic", Phase() + """
+            label L { target { character } }
+            voting V {
+                target each;
+                func voting_option { @character }
+                func choice {
+                    for let $target = @character { add($target, label L); }
+                    add(@target, label L);
+                }
+                func empty { }
+            }
+            """));
+        AreEqual("", Format(result));
+        var code = result.Code.Single().Text;
+        StringAssert.Contains(code, "@target1");
+        CSharpCheck.Compiles(code);
     }
 
     [TestMethod]
@@ -682,7 +726,7 @@ public partial class CompilationTest
     {
         var result = Compile(("a.w5logic", Phase() + """
             abstract voting A { target each; }
-            abstract voting Base : A { func can_vote { $target == $voter } func choice { } func empty { } }
+            abstract voting Base : A { func can_vote { @target == @voter } func choice { } func empty { } }
             voting V : Base { }
             abstract voting B { func can_view { true } }
             voting X : B { target each; func choice { } func empty { } }
@@ -702,7 +746,7 @@ public partial class CompilationTest
             scene Seer : Night { after { Wolves } }
             abstract voting Each { target each; func empty { } }
             voting Kill : Each {
-                func choice { if let $c = $character { if $c == $target { notify k; } } }
+                func choice { if let $c = @chosen_character { if $c == @target { notify k; } } }
             }
             abstract label WithBy { target { character } with character by; }
             label Killed : WithBy { }
@@ -710,9 +754,9 @@ public partial class CompilationTest
             sequence Death : Base { step b { notify b; } }
             character C {
                 func create {
-                    add($this, label Killed, by = $this);
-                    spawn voting Kill with targets({ $this });
-                    spawn sequence Death($this);
+                    add(@this, label Killed, by = @this);
+                    spawn voting Kill with targets({ @this });
+                    spawn sequence Death(@this);
                 }
             }
             mode M { character { C } }
@@ -822,8 +866,8 @@ public partial class CompilationTest
             label M { target { character } }
             character C {
                 func create {
-                    if has($this, label M) { add($this, label M); 1 } else { 2 };
-                    add($this, label M);
+                    if has(@this, label M) { add(@this, label M); 1 } else { 2 };
+                    add(@this, label M);
                 }
             }
             """));
@@ -838,10 +882,10 @@ public partial class CompilationTest
 
     [TestMethod]
     [DataRow("let $a = length({});", "{}")]
-    [DataRow("let $a = if has($this, label M) { {} } else { {} };", "{}")]
+    [DataRow("let $a = if has(@this, label M) { {} } else { {} };", "{}")]
     public void AnEmptyCollectionWithoutAKnownTypeIsAnError(string statement, string part)
     {
-        var line = $"    func create {{ {statement} add($this, label L, n = length($a)); }}";
+        var line = $"    func create {{ {statement} add(@this, label L, n = length($a)); }}";
         var result = Compile(("a.w5logic", Phase() + $$"""
             label L { target { character } with int n; }
             label M { target { character } }

@@ -17,15 +17,15 @@ label Third { target { character } }
 label Fourth { target { character } }
 // normal and auto steps mixed, ends with an auto step
 sequence Mixed {
-    step first { add($target, label First); }
-    auto step second { add($target, label Second); }
-    step third { add($target, label Third); }
-    auto step fourth { add($target, label Fourth); }
+    step first { add(@target, label First); }
+    auto step second { add(@target, label Second); }
+    step third { add(@target, label Third); }
+    auto step fourth { add(@target, label Fourth); }
 }
 // only auto steps: hidden from the players
 sequence OnlyAuto {
-    auto step first { add($target, label First); }
-    auto step second { add($target, label Second); }
+    auto step first { add(@target, label First); }
+    auto step second { add(@target, label Second); }
 }
 // never enabled: it makes the mode use the sequences, which the tests start themselves
 scene Disabled {

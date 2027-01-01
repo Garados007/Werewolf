@@ -8,10 +8,10 @@ win W { func check { false } }
 character C {
     func create {
         assert(true, "outside");
-        let $role = role($this);
-        let $seen = seen_role($this, $this);
-        let $winner = @winner; let $w = $win;
-        if let $p = $phase { notify $role; }
+        let $role = role(@this);
+        let $seen = seen_role(@this, @this);
+        let $winner = @winner; let $w = @win;
+        if let $p = @phase { notify $role; }
     }
 }
 template func mark($c) { add($c, label L) }
@@ -42,16 +42,13 @@ invariant Arguments {
     assert(role(1) == character C, "role of a number", options($n));
 }
 invariant Names {
-    // the variables of the funcs and steps: a template could mean them
+    // the variables of the code may have the names of the built-ins
     let $this = 1;
-    for let $viewer = @character { }
-    if let $target = @character | get(0) { }
-    // the variables of the invariant itself
-    let $scene = 2;
-    let $game_running = false;
-    let $game_over = true;
-    let $win = "";
-    let $n = $this;
+    let $win = $this + 1;
+    assert($win == 2, "free names");
+    // a built-in of the funcs doesn't exist here, and a built-in needs its `@`
+    let $t = @target;
+    let $o = $game_over;
 }
 invariant Choices {
     for let $v = @voting {
@@ -75,5 +72,5 @@ invariant TemplateValue {
 }
 // a misspelled win is an error, not a check that is never true
 invariant WinName {
-    if let $w = $win { assert($w != win Missing, "a misspelled win"); }
+    if let $w = @win { assert($w != win Missing, "a misspelled win"); }
 }

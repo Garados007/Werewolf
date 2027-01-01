@@ -43,7 +43,7 @@ character Unknown {}
 /// At most `rounds` of them.
 character Limited {
     func valid_usage {
-        if $count > setting(rounds) { $old } else { $count }
+        if @count > setting(rounds) { @old } else { @count }
     }
 }
 

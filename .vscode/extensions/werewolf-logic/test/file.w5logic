@@ -41,7 +41,7 @@ scene WerewolfKill : BaseScene {
 }
 
 abstract label BaseLabel {
-    template func owner() { $target }
+    template func owner() { @target }
 }
 
 label Killed : BaseLabel {
@@ -52,8 +52,8 @@ label Killed : BaseLabel {
     with bool visible;
     func view { true }
     func on_attach_character {
-        spawn sequence KillCharacter($target);
-        notify character Killed({$target});
+        spawn sequence KillCharacter(@target);
+        notify character Killed({@target});
     }
 }
 
@@ -74,9 +74,9 @@ abstract win BaseWin { }
 
 voting WerewolfSelect : BaseVoting {
     target each;
-    func can_vote { $voter | has_character(character Werewolf) | length() > 0 }
+    func can_vote { @voter | has_character(character Werewolf) | length() > 0 }
     func choices { #alive() }
-    func execute { add($choice, label Killed) }
+    func execute { add(@choice, label Killed) }
 }
 
 abstract voting BaseVoting {
@@ -88,7 +88,7 @@ sequence KillCharacter : BaseSequence {
         notify sequence KillCharacter Inform;
         notify sequence KillCharacter "Inform";
     }
-    auto step remove { remove($target, label Alive) }
+    auto step remove { remove(@target, label Alive) }
     template func last() { 1 }
 }
 
@@ -141,7 +141,7 @@ phase Statements {
         let $count = $count + 1;
         // spawn
         spawn voting WerewolfSelect with targets(@character) with choices({1, 2});
-        spawn sequence KillCharacter($target);
+        spawn sequence KillCharacter(@target);
         spawn event *;
         // notify
         notify Started;

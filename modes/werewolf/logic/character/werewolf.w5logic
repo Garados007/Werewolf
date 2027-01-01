@@ -5,7 +5,7 @@
 character Werewolf {
     faction Wolves;
     func view {
-        if faction_of($viewer) == faction Wolves {
+        if faction_of(@viewer) == faction Wolves {
             character Werewolf
         } else {
             character Unknown

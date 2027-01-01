@@ -49,15 +49,15 @@ voting Witch_HealPotion {
         })
     }
     func can_vote {
-        $target == $voter
+        @target == @voter
     }
     func can_view {
-        $target == $viewer
+        @target == @viewer
     }
     func choice {
-        if let $char = $character {
-            remove($target, label HasHealPotion);
-            add($char, label HealPotionTarget, witch=$target);
+        if let $char = @chosen_character {
+            remove(@target, label HasHealPotion);
+            add($char, label HealPotionTarget, witch=@target);
         }
     }
     // the potion is not used
@@ -79,15 +79,15 @@ voting Witch_DeathPotion {
         })
     }
     func can_vote {
-        $target == $voter
+        @target == @voter
     }
     func can_view {
-        $target == $viewer
+        @target == @viewer
     }
     func choice {
-        if let $char = $character {
-            remove($target, label HasDeathPotion);
-            add($char, label WitchSelectedTarget, witch=$target);
+        if let $char = @chosen_character {
+            remove(@target, label HasDeathPotion);
+            add($char, label WitchSelectedTarget, witch=@target);
         }
     }
     // the potion is not used
@@ -100,8 +100,8 @@ label WitchSelectedTarget {
     with character witch;
     /// Only the Witch who used the potion sees the label.
     func view {
-        if let $view = $viewer {
-            if let $witch = get_with($this, label WitchSelectedTarget, witch) {
+        if let $view = @viewer {
+            if let $witch = get_with(@this, label WitchSelectedTarget, witch) {
                 $witch == $view
             } else {
                 false

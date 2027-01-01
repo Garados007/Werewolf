@@ -41,14 +41,14 @@ public class TemplateTest
             abstract character A { template func v() { 1 } }
             abstract character B { template func v() { 2 } }
             abstract character AA : A { }
-            character FirstListed : A, B { func create { add($this, label L, n = #v()); } }
-            character Order : B, A { func create { add($this, label L, n = #v()); } }
-            character Closest : AA, B { func create { add($this, label L, n = #v()); } }
-            character Root { func create { add($this, label L, n = #v()); } }
-            character Own : A { template func v() { 5 } func create { add($this, label L, n = #v()); } }
+            character FirstListed : A, B { func create { add(@this, label L, n = #v()); } }
+            character Order : B, A { func create { add(@this, label L, n = #v()); } }
+            character Closest : AA, B { func create { add(@this, label L, n = #v()); } }
+            character Root { func create { add(@this, label L, n = #v()); } }
+            character Own : A { template func v() { 5 } func create { add(@this, label L, n = #v()); } }
             """), ("b.w5logic", """
             // a base in another file
-            character OtherFile : AA { func create { add($this, label L, n = #v()); } }
+            character OtherFile : AA { func create { add(@this, label L, n = #v()); } }
             """));
         AreEqual("", Format(result));
         var code = result.Code.Single().Text;
@@ -70,7 +70,7 @@ public class TemplateTest
             template func tell($id) { notify $id; }
             /// a filter and `if let` with their own variables
             template func first_marked($c) {
-                if let $x = get(0, $c | filter($y, has($y, label M))) { $x } else { $this }
+                if let $x = get(0, $c | filter($y, has($y, label M))) { $x } else { @this }
             }
             template func twice($x) { $x + $x }
             template func each($c) { for let $x = $c { add($x, label M); } }
@@ -80,7 +80,7 @@ public class TemplateTest
                     #tell(#id("a"));
                     { "d" } | #tell();
                     let $x = #twice(#twice(length(@character)));
-                    add($this, label L, n = #twice($x) + #twice(#count()));
+                    add(@this, label L, n = #twice($x) + #twice(#count()));
                     #each(@character);
                     add(#first_marked(@character), label M);
                     for let $c = @character {
@@ -94,10 +94,10 @@ public class TemplateTest
                 }
             }
             template func id($x) { $x }
-            template func pick($i, $c) { if let $x = get($i, $c) { $x } else { $this } }
+            template func pick($i, $c) { if let $x = get($i, $c) { $x } else { @this } }
             sequence S {
                 template func mark($c) { add($c, label M); }
-                step a { #mark($target); #tell("b"); }
+                step a { #mark(@target); #tell("b"); }
             }
             event E {
                 template func ok() { true }
@@ -130,7 +130,7 @@ public class TemplateTest
             template func marked($c) { add($c, label L, n = 1); length({ $c }) }
             character C {
                 func create {
-                    if #marked($this) == 1 { add($this, label L, n = 2); }
+                    if #marked(@this) == 1 { add(@this, label L, n = 2); }
                 }
             }
             """));
@@ -149,8 +149,8 @@ public class TemplateTest
             template func spawned($c) { spawn sequence S($c); 1 }
             character C {
                 func create {
-                    add($this, label L, n = #told($this) + #spawned($this));
-                    if 1 != #told($this) { notify B; }
+                    add(@this, label L, n = #told(@this) + #spawned(@this));
+                    if 1 != #told(@this) { notify B; }
                 }
             }
             """));
@@ -186,12 +186,12 @@ public class TemplateTest
             character C {
                 func create {
                     // a value: the collection of the values
-                    add($this, label L, n = length(@character | #marked() | filter($b, $b)));
-                    add($this, label L, n = length({ 1, 2 } | #plus(length(@character)) | #plus(1)));
+                    add(@this, label L, n = length(@character | #marked() | filter($b, $b)));
+                    add(@this, label L, n = length({ 1, 2 } | #plus(length(@character)) | #plus(1)));
                     // built-in pipes before and after
-                    add($this, label L, n = length(@character | has(label M) | #marked() | filter($b, !$b)));
+                    add(@this, label L, n = length(@character | has(label M) | #marked() | filter($b, !$b)));
                     // a single value is a call
-                    add($this, label L, n = if #marked($this) { 1 } else { 0 });
+                    add(@this, label L, n = if #marked(@this) { 1 } else { 0 });
                     // a statement: the loop of the statements
                     @character | #mark(label M);
                     for let $item = @character { { $item } | #mark(label M); }
@@ -208,7 +208,7 @@ public class TemplateTest
 
     [TestMethod]
     [DataRow("1 | #mark();", "1 | #mark()")]
-    [DataRow("$this | #mark();", "$this | #mark()")]
+    [DataRow("@this | #mark();", "@this | #mark()")]
     public void APipeIntoATemplateNeedsACollection(string statement, string part)
     {
         var line = $"    func create {{ {statement} }}";
@@ -233,8 +233,8 @@ public class TemplateTest
             template func mark($c) { add($c, label M); 1 }
             character C {
                 func create {
-                    #mark($this);
-                    add($this, label L, n = #mark($this));
+                    #mark(@this);
+                    add(@this, label L, n = #mark(@this));
                 }
             }
             """));
@@ -266,7 +266,7 @@ public class TemplateTest
             label L { target { character } with int n; }
             abstract character Base {
                 template func value() { 1 }
-                func create { add($this, label L, n = #value()); }
+                func create { add(@this, label L, n = #value()); }
             }
             character C : Base {
                 template func value() { 2 }
@@ -285,7 +285,7 @@ public class TemplateTest
     [TestMethod]
     public void AnEmptyCollectionAsTheArgumentOfATemplateNeedsAKnownType()
     {
-        const string line = "    func create { let $a = #wrap({}); add($this, label L, n = length($a)); }";
+        const string line = "    func create { let $a = #wrap({}); add(@this, label L, n = length($a)); }";
         var result = Compile(("a.w5logic", Phase + $$"""
             label L { target { character } with int n; }
             template func wrap($x) { $x }
@@ -316,27 +316,38 @@ public class TemplateTest
     }
 
     [TestMethod]
-    public void TemplatesCantDeclareTheVariablesOfTheFunc()
+    public void TemplatesMayDeclareTheNamesOfTheBuiltins()
     {
         var result = Compile(("a.w5logic", Phase + """
-            template func t() { let $this = 1; $this }
+            template func t() { let $this = 1; let $target = $this; $target }
+            label L { target { character } with int n; }
+            character C { func create { add(@this, label L, n = #t()); } }
             """));
-        AreEqual("a.w5logic(7,25): error W5L1202: Cannot redefine variable $this", Format(result));
+        AreEqual("", Format(result));
+        CSharpCheck.Compiles(result.Code.Single().Text);
     }
 
     [TestMethod]
-    public void EveryVariableOfAFuncIsAnImplicitVariable()
+    public void EveryVariableOfAFuncIsABuiltinVariable()
     {
         var result = Compilation.Compile([("a.w5logic", Phase)], new CompileOptions { WriteDocs = true });
-        var methods = result.Docs.Single(x => x.HintName == "Node-Methods.md").Text;
-        var names = methods.Split('\n')
-            .Where(x => x.StartsWith("- `$", StringComparison.Ordinal))
+        var names = result.Docs
+            .SelectMany(x => x.Text.Split('\n'))
+            .Where(x => x.StartsWith("- `@", StringComparison.Ordinal) && x.IndexOf('`', 3) > 3)
             .Select(x => x[3..x.IndexOf('`', 3)])
-            // only an invariant has its variables, and only there they are reserved
-            .Where(x => !Validator.InvariantVariables.Any(v => v.Name == x))
+            .Where(x => !W5Logic.Functions.Registry.Globals.ContainsKey(x))
             .Distinct()
-            .Order(StringComparer.Ordinal);
-        AreEqual(string.Join(" ", names), string.Join(" ", names.Where(x => Validator.ImplicitVariables.Contains(x) || Validator.ContextVariables.Contains(x))));
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        AreEqual(
+            string.Join(" ", Validator.BuiltinVariables.Keys.Order(StringComparer.Ordinal)),
+            string.Join(" ", names));
+    }
+
+    [TestMethod]
+    public void TheBuiltinVariablesAndCollectionsHaveDifferentNames()
+    {
+        AreEqual("", string.Join(" ", Validator.BuiltinVariables.Keys.Where(W5Logic.Functions.Registry.Globals.ContainsKey)));
     }
 
     [TestMethod]

@@ -121,7 +121,7 @@ invariant sees the choices of open votings only.
 Characters show their player name, role, `enabled`/`disabled` and labels; a collection of
 characters is sorted by that text. An invariant that throws fails with `threw <exception>` and
 the first line of the stack trace, and the other invariants still run; arguments of an
-`assert` that throw are reported in place of the arguments. `$game_running` is true while a game
-runs (false before the first start and after the end); `$game_over` is true when the results of a
+`assert` that throw are reported in place of the arguments. `@game_running` is true while a game
+runs (false before the first start and after the end); `@game_over` is true when the results of a
 finished game are available (false before the first start and while a game runs). The engine
 checks (the rules of `Werewolf.Theme.Base` itself) stay C# tests in `Engine`.

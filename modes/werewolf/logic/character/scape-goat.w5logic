@@ -29,7 +29,7 @@ label IsAllowedToVote {
 sequence ScapeGoatKill {
     step vote {
         if #villager_powers_active() {
-            spawn voting ScapeGoat with targets({$target});
+            spawn voting ScapeGoat with targets({@target});
         }
     }
 }
@@ -41,24 +41,24 @@ sequence ScapeGoatKill {
 voting ScapeGoat {
     target multi_each;
     func voting_option {
-        @character | filter($x, $x != $target) | has_not(label Killed)
+        @character | filter($x, $x != @target) | has_not(label Killed)
     }
     func can_vote {
-        $target == $voter
+        @target == @voter
     }
     func can_view {
         true
     }
     func choice {
-        for let $char = $characters {
+        for let $char = @chosen_characters {
             add($char, label IsAllowedToVote);
         }
-        add($game, label HasRestrictedVoteRights);
-        notify character ScapegoatVoted($characters);
+        add(@game, label HasRestrictedVoteRights);
+        notify character ScapegoatVoted(@chosen_characters);
     }
     func empty {
         // nobody may vote at the next day
-        add($game, label HasRestrictedVoteRights);
+        add(@game, label HasRestrictedVoteRights);
         // nobody: an empty list (`{}` has no element type here)
         notify character ScapegoatVoted(@character | filter($x, false));
     }

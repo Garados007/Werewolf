@@ -445,11 +445,11 @@ public sealed class Label_VisibleToSpecific : Werewolf.Theme.Labels.ILabel, Were
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
                 return (new Func<bool>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.GetField<Label_VisibleToSpecific, Werewolf.Theme.Character>(this, _x => _x.Member_target_character)).TryPickT0(out var @target, out _))
+                    if ((Werewolf.Theme.Tools.GetField<Label_VisibleToSpecific, Werewolf.Theme.Character>(this, _x => _x.Member_target_character)).TryPickT0(out var @target1, out _))
                     {
                         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                         // post: Type { Flag = Bool, CollectionDepth = 0 }
-                        return (@single == @target);
+                        return (@single == @target1);
                     }
                     else
                     {

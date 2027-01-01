@@ -35,76 +35,76 @@ scene Check {
     func start {
         // filter...
         if length(@character | filter($x, has($x, label A))) == 2 {
-            add($game, label Check_Filter_Has);
+            add(@game, label Check_Filter_Has);
         }
         if length(@character | filter($x, has($x, label A, label B))) == 3 {
-            add($game, label Check_Filter_Has2);
+            add(@game, label Check_Filter_Has2);
         }
         if length(@character | filter($x, has_not($x, label A))) == 3 {
-            add($game, label Check_Filter_HasNot);
+            add(@game, label Check_Filter_HasNot);
         }
         // none of the labels: only the characters without a label
         if length(@character | filter($x, has_not($x, label A, label B))) == 2 {
-            add($game, label Check_Filter_HasNot2);
+            add(@game, label Check_Filter_HasNot2);
         }
         if length(@character | filter($x, has_character($x, character User))) == 3 {
-            add($game, label Check_Filter_Char1);
+            add(@game, label Check_Filter_Char1);
         }
         if length(@character | filter($x, has_character($x, character User2))) == 1 {
-            add($game, label Check_Filter_Char2);
+            add(@game, label Check_Filter_Char2);
         }
         if length(@character | filter($x, has_character($x, character User3))) == 1 {
-            add($game, label Check_Filter_Char3);
+            add(@game, label Check_Filter_Char3);
         }
         if length(@character | filter($x, has_not_character($x, character User))) == 2 {
-            add($game, label Check_Filter_NotChar1);
+            add(@game, label Check_Filter_NotChar1);
         }
         if length(@character | filter($x, has_not_character($x, character User2))) == 4 {
-            add($game, label Check_Filter_NotChar2);
+            add(@game, label Check_Filter_NotChar2);
         }
         if length(@character | filter($x, has_not_character($x, character User3))) == 4 {
-            add($game, label Check_Filter_NotChar3);
+            add(@game, label Check_Filter_NotChar3);
         }
         // none of the types
         if length(@character | filter($x, has_not_character($x, character User, character User2))) == 1 {
-            add($game, label Check_Filter_NotChar12);
+            add(@game, label Check_Filter_NotChar12);
         }
         // pipe...
         if length(@character | has(label A)) == 2 {
-            add($game, label Check_Piped_Has);
+            add(@game, label Check_Piped_Has);
         }
         if length(@character | has(label A, label B)) == 3 {
-            add($game, label Check_Piped_Has2);
+            add(@game, label Check_Piped_Has2);
         }
         if length(@character | has_not(label A)) == 3 {
-            add($game, label Check_Piped_HasNot);
+            add(@game, label Check_Piped_HasNot);
         }
         if length(@character | has_not(label A, label B)) == 2 {
-            add($game, label Check_Piped_HasNot2);
+            add(@game, label Check_Piped_HasNot2);
         }
         if length(@character | has_character(character User)) == 3 {
-            add($game, label Check_Piped_Char1);
+            add(@game, label Check_Piped_Char1);
         }
         if length(@character | has_character(character User2)) == 1 {
-            add($game, label Check_Piped_Char2);
+            add(@game, label Check_Piped_Char2);
         }
         if length(@character | has_character(character User3)) == 1 {
-            add($game, label Check_Piped_Char3);
+            add(@game, label Check_Piped_Char3);
         }
         if length(@character | has_not_character(character User)) == 2 {
-            add($game, label Check_Piped_NotChar1);
+            add(@game, label Check_Piped_NotChar1);
         }
         if length(@character | has_not_character(character User2)) == 4 {
-            add($game, label Check_Piped_NotChar2);
+            add(@game, label Check_Piped_NotChar2);
         }
         if length(@character | has_not_character(character User3)) == 4 {
-            add($game, label Check_Piped_NotChar3);
+            add(@game, label Check_Piped_NotChar3);
         }
         if length(@character | has_not_character(character User, character User2)) == 1 {
-            add($game, label Check_Piped_NotChar12);
+            add(@game, label Check_Piped_NotChar12);
         }
         if empty(@character | filter($x, false)) {
-            add($game, label Check_Empty);
+            add(@game, label Check_Empty);
         }
     }
 }

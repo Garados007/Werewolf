@@ -13,8 +13,8 @@ label EnchantedByFlutist {
     with character flutist;
     /// Only the Flutist and the players enchanted by the same Flutist see the label.
     func view {
-        if let $view = $viewer {
-            if let $flutist = get_with($this, label EnchantedByFlutist, flutist) {
+        if let $view = @viewer {
+            if let $flutist = get_with(@this, label EnchantedByFlutist, flutist) {
                 let $same_flutist = any(labels($view) | filter($y,
                     if let $other = get_with($y, label EnchantedByFlutist, flutist) {
                         $other == $flutist
@@ -70,17 +70,17 @@ voting FlutistSelection {
         @character | has_character(character Flutist)
     }
     func voting_option {
-        #flutist_options($target)
+        #flutist_options(@target)
     }
     func can_vote {
-        $target == $voter
+        @target == @voter
     }
     func can_view {
-        $target == $viewer
+        @target == @viewer
     }
     func choice {
-        if let $char = $character {
-            add($char, label EnchantedByFlutist, flutist=$target)
+        if let $char = @chosen_character {
+            add($char, label EnchantedByFlutist, flutist=@target)
         }
     }
     // nobody gets enchanted this night
@@ -97,22 +97,22 @@ voting FlutistSelectionTwo {
         @character | has_character(character Flutist)
     }
     func voting_option {
-        #flutist_options($target)
+        #flutist_options(@target)
     }
     func can_vote {
-        $target == $voter
+        @target == @voter
     }
     func can_view {
-        $target == $viewer
+        @target == @viewer
     }
     func can_finish {
-        length($characters) == 2 ||
-        (length($characters) == 1 && length(#flutist_options($target)) == 1)
+        length(@chosen_characters) == 2 ||
+        (length(@chosen_characters) == 1 && length(#flutist_options(@target)) == 1)
     }
     func choice {
-        let $valid = length($characters) <= 2;
-        for let $char = $characters | filter($x, $valid) {
-            add($char, label EnchantedByFlutist, flutist=$target);
+        let $valid = length(@chosen_characters) <= 2;
+        for let $char = @chosen_characters | filter($x, $valid) {
+            add($char, label EnchantedByFlutist, flutist=@target);
         }
     }
     // nobody gets enchanted this night

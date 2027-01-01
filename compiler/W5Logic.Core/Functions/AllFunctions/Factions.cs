@@ -77,7 +77,7 @@ internal sealed class FactionOf : ICallFunction
             `set_faction` changes it.
 
             ```
-            if faction_of($viewer) == faction Wolves { character Werewolf } else { character Unknown }
+            if faction_of(@viewer) == faction Wolves { character Werewolf } else { character Unknown }
             ```
 
             Only in a mode group that declares factions.

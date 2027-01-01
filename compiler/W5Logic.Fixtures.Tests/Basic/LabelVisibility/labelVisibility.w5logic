@@ -48,8 +48,8 @@ label VisibleToNoone {
 label VisibleToSelf {
     target { character }
     func view {
-        if let $single = $viewer {
-            $current == $single
+        if let $single = @viewer {
+            @current == $single
         } else {
             false
         }
@@ -59,8 +59,8 @@ label VisibleToSpecific {
     target { character }
     with character target_character;
     func view {
-        if let $single = $viewer {
-            if let $target = get_with($this, label VisibleToSpecific, target_character) {
+        if let $single = @viewer {
+            if let $target = get_with(@this, label VisibleToSpecific, target_character) {
                 $single == $target
             } else {
                 false

@@ -8,7 +8,7 @@ phase P {
 character C {
     func create {
         let $a = #outer(1);
-        add($this, label L, count = $a);
+        add(@this, label L, count = $a);
     }
 }
 label L {

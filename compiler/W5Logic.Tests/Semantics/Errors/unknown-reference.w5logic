@@ -8,7 +8,7 @@ abstract win AbstractWin { }
 character C {
     func create {
         spawn voting MissingVoting;
-        spawn sequence MissingSequence($this);
+        spawn sequence MissingSequence(@this);
         notify sequence MissingSequence x;
         let $a = missing_name;
         let $b = character MissingCharacter;

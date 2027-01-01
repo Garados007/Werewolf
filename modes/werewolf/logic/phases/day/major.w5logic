@@ -6,7 +6,7 @@ scene Major {
     phase Day;
     func enable { true }
     func run_on {
-        empty(@character | has(label Major)) && has_not($game, label MajorLost)
+        empty(@character | has(label Major)) && has_not(@game, label MajorLost)
     }
     func can_message { true }
     func start {
@@ -40,10 +40,10 @@ voting MajorSelection {
     }
     // a revealed idiot has lost their vote
     func can_vote {
-        has_not($voter, label IdiotShowToVillage)
+        has_not(@voter, label IdiotShowToVillage)
     }
     func choice {
-        if let $char = $character {
+        if let $char = @chosen_character {
             add($char, label Major);
             notify character NewMajorVoted({$char});
         }
@@ -67,7 +67,7 @@ sequence MajorInheritance {
         }
     }
     auto step die {
-        remove($target, label Major);
+        remove(@target, label Major);
     }
 }
 /// The dying major chooses who inherits the [label Major] title.
@@ -80,11 +80,11 @@ voting InheritMajor {
         @character | has_not(label Major) | has_not(label Killed) | has_not(label IdiotShowToVillage)
     }
     func can_vote {
-        has($voter, label Major)
+        has(@voter, label Major)
     }
     func can_view { true }
     func choice {
-        if let $char = $character {
+        if let $char = @chosen_character {
             add($char, label Major);
             notify character NewMajorInherited({$char});
         }

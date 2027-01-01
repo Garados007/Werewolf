@@ -698,6 +698,14 @@ internal sealed class Binder
                     Location = Loc(node),
                     Name = GetId(node.Name, node, "name"),
                 };
+            case GlobalRefSyntax node when Validator.BuiltinVariables.ContainsKey(Req(node.Name, node, "name").Text):
+                // a built-in variable: the func or step decides if it has it
+                return new BoundVariable
+                {
+                    Syntax = node.UnderlyingNode,
+                    Location = Loc(node),
+                    Name = GetId(node.Name, node, "name"),
+                };
             case GlobalRefSyntax node:
                 return new BoundGlobal
                 {

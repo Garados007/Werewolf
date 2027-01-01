@@ -1,8 +1,8 @@
-// errors with variables: unknown, reserved, redefined
+// errors with variables: unknown, reserved, redefined, built-ins
 character C {
     func create {
         notify $missing;
-        let $game = 1;
+        let $g = $game;
         let $_x = 1;
         notify $_y;
         let $a = 1;
@@ -11,12 +11,14 @@ character C {
         }
         let $o = @character | get(0);
         if let $o2 = $o {
-            let $o2 = $this;
+            let $o2 = @this;
             notify character N({ $o2 });
         }
+        // the names of the built-ins are free for the variables of the code
         for let $this = @character {
             enabled($this, true);
         }
+        let $t = @target;
         notify character N2({ $a });
     }
 }

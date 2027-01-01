@@ -68,7 +68,7 @@ public class FactionTest
     public void AFactionReferenceInAGroupWithoutFactionsIsAnError()
         => AreEqual((DiagnosticCodes.Faction, "F"), Error("""
             mode M { character { A } }
-            character A { func create { let $f = faction F; notify character N({ $this }); } }
+            character A { func create { let $f = faction F; notify character N({ @this }); } }
             """));
 
     [TestMethod]
@@ -76,7 +76,7 @@ public class FactionTest
     {
         const string text = """
             mode M { character { A } }
-            character A { func create { if has_not_faction($this, faction_of($this)) { notify X; } } }
+            character A { func create { if has_not_faction(@this, faction_of(@this)) { notify X; } } }
             """;
         var result = Compile(text);
         var errors = result.Diagnostics.Where(x => x.IsError).ToList();
@@ -147,7 +147,7 @@ public class FactionTest
         => AreEqual((DiagnosticCodes.UnknownReference, "G"), Error("""
             faction F;
             mode M { character { A } }
-            character A { faction F; func create { set_faction($this, faction G); } }
+            character A { faction F; func create { set_faction(@this, faction G); } }
             """));
 
     [TestMethod]
@@ -182,11 +182,11 @@ public class FactionTest
     {
         var result = Compile("""
             mode M { character { A } win { W } }
-            character A { func create { let $winner = 1; if $winner == 2 { enabled($this, false); } } }
+            character A { func create { let $winner = 1; if $winner == 2 { enabled(@this, false); } } }
             win W { func check { false } func winner { let $winner = @character; $winner } }
             invariant I {
                 let $winner = @winner;
-                if let $w = $win {
+                if let $w = @win {
                     assert(empty($winner) || $w == win W, "the win W", winner = $winner);
                 }
             }
@@ -195,12 +195,29 @@ public class FactionTest
     }
 
     [TestMethod]
-    public void ATemplateCantDeclareWinner()
+    public void ATemplateInlinedIntoAShorthandMayDeclareAnyName()
     {
         var result = Compile("""
-            template func t($c) { let $winner = $c; $winner }
+            faction Wolves;
+            mode M { character { A } win { W } }
+            character A { faction Wolves; }
+            template func t($c) { let $winner = $c; let $members = $winner; $members }
+            win W { faction Wolves; func winner { #t(@members) } }
             """);
-        StringAssert.Contains(string.Join("\n", result.Diagnostics), "Cannot redefine variable $winner");
+        AreEqual("", string.Join("\n", result.Diagnostics));
+        CSharpCheck.Compiles(result.Code.Single().Text);
+    }
+
+    [TestMethod]
+    public void TheOldNameOfTheMembersPointsToTheBuiltin()
+    {
+        var result = Compile("""
+            faction Wolves;
+            mode M { character { A } win { W } }
+            character A { faction Wolves; }
+            win W { faction Wolves; func winner { $winner } }
+            """);
+        StringAssert.Contains(string.Join("\n", result.Diagnostics), "Variable $winner not defined. Built-in variables start with `@`: `@members`");
     }
 
     [TestMethod]
@@ -213,7 +230,7 @@ public class FactionTest
             character A { faction Village; }
             character B {
                 faction Wolves;
-                func view { if faction_of($viewer) == faction Wolves { character B } else { character A } }
+                func view { if faction_of(@viewer) == faction Wolves { character B } else { character A } }
             }
             scene S {
                 phase P;
@@ -226,12 +243,12 @@ public class FactionTest
             }
             label Side { target { character } with faction side; }
             win V { faction Village; }
-            win W { faction Wolves; func winner { $winner | filter($x, has_faction($x, faction Wolves)) } }
+            win W { faction Wolves; func winner { @members | filter($x, has_faction($x, faction Wolves)) } }
             invariant OneSide {
                 for let $c = @all_character {
                     assert(faction_of($c) in { faction Village, faction Wolves }, "known faction", character = $c);
                 }
-                if let $w = $win {
+                if let $w = @win {
                     assert($w != win V || empty(@winner | has_not_faction(faction Village)), "the village wins alone");
                 }
             }

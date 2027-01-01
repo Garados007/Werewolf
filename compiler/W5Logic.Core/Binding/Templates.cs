@@ -44,7 +44,7 @@ internal static class CompilerNames
 /// <see cref="HasEffect"/>) assigns that variable. The variables that the body declares get
 /// names that only the compiler can create (<see cref="CompilerNames"/>), so they never assign
 /// or hide a variable of the caller; the other variables of the body are the ones of the place
-/// of the call (<c>$this</c>, <c>$target</c>, ...).</item>
+/// of the call (<c>@this</c>, <c>@target</c>, ...).</item>
 /// <item>A body of one expression without temporary variables replaces the call; otherwise the
 /// call becomes a <see cref="BoundBlockExpression"/>. A call can be an expression whenever the
 /// last statement of the body has a value, also if the body has a <c>spawn</c> or <c>notify</c>
@@ -98,9 +98,6 @@ internal sealed class TemplateExpander
 
         /// <summary>The names that the body declares (<c>let</c>, <c>if let</c>, <c>for let</c>, <c>filter</c>).</summary>
         public HashSet<string> Declared { get; } = [];
-
-        /// <summary>The names of the declarations, in the order of the body.</summary>
-        public List<Identifier> Declarations { get; } = [];
 
         /// <summary>The calls in the body.</summary>
         public List<BoundTemplateCall> Calls { get; } = [];
@@ -202,7 +199,7 @@ internal sealed class TemplateExpander
         var reserved = new HashSet<string>();
         foreach (var parameter in template.Parameters)
         {
-            if (parameter.Text == "$game" || parameter.Text.StartsWith("$_", StringComparison.Ordinal))
+            if (parameter.Text.StartsWith("$_", StringComparison.Ordinal))
             {
                 Diagnostics.Error(DiagnosticCodes.Variable, parameter, $"Cannot use reserved variable `{parameter.Text}` as an argument.");
                 info.HasErrors = true;
@@ -217,12 +214,6 @@ internal sealed class TemplateExpander
         }
         foreach (var statement in template.Body.Statements)
             Walk(statement, info);
-        // the variables of the func or step can't be declared again, as in a func
-        foreach (var name in info.Declarations.Where(x => Validator.ImplicitVariables.Contains(x.Text) || Validator.ContextVariables.Contains(x.Text)))
-        {
-            Diagnostics.Error(DiagnosticCodes.Variable, name, $"Cannot redefine variable {name.Text}");
-            info.HasErrors = true;
-        }
         foreach (var parameter in template.Parameters)
         {
             if (reserved.Contains(parameter.Text))
@@ -283,11 +274,10 @@ internal sealed class TemplateExpander
 
     private static void Declare(Identifier name, Info info)
     {
-        // `$_` is the discard; a `let $game` is reported with its name
-        if (name.Text is "$_" or "$game")
+        // `$_` is the discard
+        if (name.Text is "$_")
             return;
         _ = info.Declared.Add(name.Text);
-        info.Declarations.Add(name);
     }
 
     /// <summary>The children of a node.</summary>

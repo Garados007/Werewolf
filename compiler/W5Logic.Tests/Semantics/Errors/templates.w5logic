@@ -3,7 +3,7 @@ template func end($a) { $a }
 template func twice($a, $a) { $a }
 template func inc($x) { $x + 1 }
 template func inc($y) { $y + 2 }
-template func reserved($_x, $game) { $_x }
+template func reserved($_x) { $_x }
 template func unused($a, $b) { $a }
 template func declared($a) { let $a = 1; $a }
 template func filtered($a) { @character | filter($a, true) }
@@ -12,7 +12,6 @@ template func loop2($a) { #loop1($a) }
 template func self($a) { #self($a) + 1 }
 template func unknown($a) { #missing($a) }
 template func arguments($a) { #inc($a, 2) + #inc(y = $a) + #inc() + #inc(x = $a, x = 1) + #inc(x = $a, 1) }
-template func implicit() { let $this = 1; for let $target = {1} { $target } }
 character C {
     template func c($a) { $a }
     template func c($b) { $b }

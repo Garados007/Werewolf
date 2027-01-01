@@ -8,16 +8,16 @@ character Witch {
     faction Village;
     /// Gives the Witch both potions ([label HasHealPotion], [label HasDeathPotion]).
     func create {
-        add($this, label HasHealPotion);
-        add($this, label HasDeathPotion);
+        add(@this, label HasHealPotion);
+        add(@this, label HasDeathPotion);
     }
-    func view { #same_role_view($viewer, character Witch) }
+    func view { #same_role_view(@viewer, character Witch) }
 }
 /// A potion that a [character Witch] still has; only the Witch who has it sees it.
 abstract label WitchPotion {
     func view {
-        if let $target = $viewer {
-            $target == $current
+        if let $target = @viewer {
+            $target == @current
         } else {
             false
         }
@@ -34,8 +34,8 @@ label HealPotionTarget {
     with character witch;
     /// Only the Witch who used the potion sees the label.
     func view {
-        if let $view = $viewer {
-            if let $witch = get_with($this, label HealPotionTarget, witch) {
+        if let $view = @viewer {
+            if let $witch = get_with(@this, label HealPotionTarget, witch) {
                 $witch == $view
             } else {
                 false

@@ -7,9 +7,9 @@ character Amor {
     faction Village;
     /// Gives the Amor the right to choose the lovers once ([label AmorVoteRight]).
     func create {
-        add($this, label AmorVoteRight);
+        add(@this, label AmorVoteRight);
     }
-    func view { #same_role_view($viewer, character Amor) }
+    func view { #same_role_view(@viewer, character Amor) }
 }
 /// An [character Amor] who still has to choose the lovers; the [scene Amor] runs while one has it.
 label AmorVoteRight {
@@ -22,9 +22,9 @@ label LovedOne {
     with character amor;
     /// Only the lover and their Amor see the label (with `sameRole` = `Together` every Amor).
     func view {
-        if let $target = $viewer {
-            if let $amor = get_with($this, label LovedOne, amor) {
-                #acts_for($target, $amor, character Amor) || $target == $current
+        if let $target = @viewer {
+            if let $amor = get_with(@this, label LovedOne, amor) {
+                #acts_for($target, $amor, character Amor) || $target == @current
             } else {
                 false // error
             }
@@ -46,9 +46,9 @@ label LovedCrush {
     /// Only the partner and the Amor see the label, not the lover who carries it: so each lover sees
     /// who their partner is.
     func view {
-        if let $target = $viewer {
-            if let $amor = get_with($this, label LovedCrush, amor) {
-                if let $partner = get_with($this, label LovedCrush, partner) {
+        if let $target = @viewer {
+            if let $amor = get_with(@this, label LovedCrush, amor) {
+                if let $partner = get_with(@this, label LovedCrush, partner) {
                     // the current character is not allowed to see this label!
                     #acts_for($target, $amor, character Amor) || $target == $partner
                 } else {
