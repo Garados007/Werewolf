@@ -7,7 +7,7 @@ faction Loner;
 
 mode Mode {
     character { Villager, Turncoat, Wolf, Hermit }
-    win { WolvesWin, VillageWins }
+    win { Empty, WolvesWin, VillageWins }
 }
 
 abstract character VillageRole { faction Village; }
@@ -76,6 +76,11 @@ label InWorks { target { character } }
 label Side {
     target { character }
     with faction side;
+}
+
+/// Nobody is left alive: the game ends without a winner.
+win Empty {
+    func check { empty(@character) }
 }
 
 /// The village wins when only villagers are alive.

@@ -111,9 +111,12 @@ public class FactionsTest
         game.GetCharacter<Character_Turncoat>().Enabled = false;
         game.GetCharacter<Character_Wolf>().Enabled = false;
         AreEqual(false, Check(game).Found);
-        // nobody alive: no win of the mode matches either
+        // nobody alive: only the mode's own win for that ends the game, without a winner
         game.GetCharacter<Character_Hermit>().Enabled = false;
-        AreEqual(false, Check(game).Found);
+        var (found, id, winner) = Check(game);
+        IsTrue(found);
+        AreEqual("Empty", id);
+        AreEqual(0, winner.Length);
     }
 
     [TestMethod]

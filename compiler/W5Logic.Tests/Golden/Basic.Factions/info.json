@@ -43,6 +43,7 @@
   "Options": [],
   "Events": [],
   "Wins": [
+    "Empty",
     "VillageWins",
     "WolvesWin"
   ],
@@ -106,6 +107,7 @@
       "Options": [],
       "Events": [],
       "Wins": [
+        "Empty",
         "VillageWins",
         "WolvesWin"
       ],
