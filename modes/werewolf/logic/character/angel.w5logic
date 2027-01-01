@@ -6,7 +6,7 @@ character Angel {
     faction Village;
     /// Gives the Angel the [label AngelRight] to win by an early death.
     func create {
-        add($this, label AngelRight);
+        add(@this, label AngelRight);
     }
     func view { character Unknown }
 }

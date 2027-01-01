@@ -10,7 +10,9 @@ namespace W5Logic;
 /// may not have the name of a local of a block around it (CS0128, CS0136), which w5logic allows
 /// (two <c>if let $x</c> one after the other, a <c>let $x</c> inside a loop and after it). Such a
 /// variable gets a number (<c>@x1</c>), unique in the body. Inside a lambda (the value of an
-/// <c>if</c> or <c>for</c>, a <c>filter</c>) names may repeat the ones outside it.
+/// <c>if</c> or <c>for</c>, a <c>filter</c>) names may repeat the ones outside it. The C# names of the
+/// built-in variables (<see cref="Validator.BuiltinVariables"/>, the parameters of the method) are
+/// never used for a variable of the code: <c>$target</c> becomes <c>@target1</c>.
 /// </summary>
 internal sealed class VariableNames
 {
@@ -35,7 +37,9 @@ internal sealed class VariableNames
 
     private readonly List<(IVariableDeclaration Node, string Name, Scope Scope)> declarations = [];
 
-    private readonly HashSet<string> names = [];
+    private static readonly HashSet<string> BuiltinNames = [.. Validator.BuiltinVariables.Values];
+
+    private readonly HashSet<string> names = [.. BuiltinNames];
 
     private VariableNames()
     {
@@ -55,7 +59,7 @@ internal sealed class VariableNames
     {
         var assigned = new List<(string Name, Scope Scope)>();
         bool Conflicts(string name, Scope scope)
-            => assigned.Any(x => x.Name == name && x.Scope.Function == scope.Function
+            => BuiltinNames.Contains(name) || assigned.Any(x => x.Name == name && x.Scope.Function == scope.Function
                 && (x.Scope.Contains(scope) || scope.Contains(x.Scope)));
         foreach (var (node, name, scope) in declarations)
         {

@@ -203,7 +203,7 @@ internal static class CodeEmitter
     /// <summary>The C# name of a variable.</summary>
     private static string Variable(BoundVariable variable)
         => variable.Declaration is { } declaration ? Name(declaration, variable.Name.Text)
-            : variable.Name.Text == "$this" ? "this"
+            : Validator.BuiltinVariables.TryGetValue(variable.Name.Text, out var builtin) ? (builtin == "this" ? "this" : "@" + builtin)
             : CompilerNames.IsGenerated(variable.Name.Text) ? CompilerNames.CSharpUnique(variable.Name.Text)
             : $"@{variable.Name.Text[1..]}";
 

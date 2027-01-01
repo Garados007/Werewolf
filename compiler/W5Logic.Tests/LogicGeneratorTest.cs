@@ -225,7 +225,7 @@ public partial class LogicGeneratorTest
             character C {
                 func create {
                     if #twice(1) == 4 {
-                        #mark($this);
+                        #mark(@this);
                     }
                 }
             }

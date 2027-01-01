@@ -1464,7 +1464,7 @@ public sealed class Label_LovedOne : Werewolf.Theme.Labels.ILabel, Werewolf.Them
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
-            if ((@viewer).TryPickT0(out var @target, out _))
+            if ((@viewer).TryPickT0(out var @target1, out _))
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
@@ -1474,7 +1474,7 @@ public sealed class Label_LovedOne : Werewolf.Theme.Labels.ILabel, Werewolf.Them
                     {
                         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                         // post: Type { Flag = Bool, CollectionDepth = 0 }
-                        return (((@target == @amor) || ((Settings.@sameRole(game) is Option_Together && @target is Character_Amor) && @amor is Character_Amor)) || (@target == @current));
+                        return (((@target1 == @amor) || ((Settings.@sameRole(game) is Option_Together && @target1 is Character_Amor) && @amor is Character_Amor)) || (@target1 == @current));
                     }
                     else
                     {
@@ -1549,7 +1549,7 @@ public sealed class Label_LovedCrush : Werewolf.Theme.Labels.ILabel, Werewolf.Th
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
-            if ((@viewer).TryPickT0(out var @target, out _))
+            if ((@viewer).TryPickT0(out var @target1, out _))
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
@@ -1565,7 +1565,7 @@ public sealed class Label_LovedCrush : Werewolf.Theme.Labels.ILabel, Werewolf.Th
                             {
                                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                                return (((@target == @amor) || ((Settings.@sameRole(game) is Option_Together && @target is Character_Amor) && @amor is Character_Amor)) || (@target == @partner));
+                                return (((@target1 == @amor) || ((Settings.@sameRole(game) is Option_Together && @target1 is Character_Amor) && @amor is Character_Amor)) || (@target1 == @partner));
                             }
                             else
                             {
@@ -1788,7 +1788,7 @@ public sealed class Label_ProtectedByHealer : Werewolf.Theme.Labels.ILabel, Were
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
-            if ((@viewer).TryPickT0(out var @target, out _))
+            if ((@viewer).TryPickT0(out var @target1, out _))
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
@@ -1798,7 +1798,7 @@ public sealed class Label_ProtectedByHealer : Werewolf.Theme.Labels.ILabel, Were
                     {
                         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                         // post: Type { Flag = Bool, CollectionDepth = 0 }
-                        return ((@target == @healer) || ((Settings.@sameRole(game) is Option_Together && @target is Character_Healer) && @healer is Character_Healer));
+                        return ((@target1 == @healer) || ((Settings.@sameRole(game) is Option_Together && @target1 is Character_Healer) && @healer is Character_Healer));
                     }
                     else
                     {
@@ -2090,11 +2090,11 @@ public sealed class Label_HasHealPotion : Werewolf.Theme.Labels.ILabel, Werewolf
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
-            if ((@viewer).TryPickT0(out var @target, out _))
+            if ((@viewer).TryPickT0(out var @target1, out _))
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return (@target == @current);
+                return (@target1 == @current);
             }
             else
             {
@@ -2147,11 +2147,11 @@ public sealed class Label_HasDeathPotion : Werewolf.Theme.Labels.ILabel, Werewol
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (new Func<bool>(() =>
         {
-            if ((@viewer).TryPickT0(out var @target, out _))
+            if ((@viewer).TryPickT0(out var @target1, out _))
             {
                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                 // post: Type { Flag = Bool, CollectionDepth = 0 }
-                return (@target == @current);
+                return (@target1 == @current);
             }
             else
             {
@@ -4276,11 +4276,11 @@ public sealed class Voting_HealerProtection : Voting
         {
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            foreach (var @label in (@char).Labels)
+            foreach (var @label1 in (@char).Labels)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                if ((Werewolf.Theme.Tools.GetField<Label_ProtectedByHealer, Werewolf.Theme.Character>(@label, _x => _x.Member_healer)).TryPickT0(out var @healer, out _))
+                if ((Werewolf.Theme.Tools.GetField<Label_ProtectedByHealer, Werewolf.Theme.Character>(@label1, _x => _x.Member_healer)).TryPickT0(out var @healer, out _))
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -4288,7 +4288,7 @@ public sealed class Voting_HealerProtection : Voting
                     {
                         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                        Werewolf.Theme.Tools.Remove(game, @char, @label);
+                        Werewolf.Theme.Tools.Remove(game, @char, @label1);
                     }
                     ;
                 }
@@ -7072,11 +7072,11 @@ public static class Win_LoveWins
                             {
                                 return (new Func<bool>(() =>
                                 {
-                                    if ((Werewolf.Theme.Tools.GetField<Label_LovedCrush, Werewolf.Theme.Character>(@lbl, _x => _x.Member_partner)).TryPickT0(out var @target, out _))
+                                    if ((Werewolf.Theme.Tools.GetField<Label_LovedCrush, Werewolf.Theme.Character>(@lbl, _x => _x.Member_partner)).TryPickT0(out var @target1, out _))
                                     {
                                         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                         // post: Type { Flag = Bool, CollectionDepth = 0 }
-                                        return (@target == @x);
+                                        return (@target1 == @x);
                                     }
                                     else
                                     {

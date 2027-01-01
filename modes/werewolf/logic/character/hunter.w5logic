@@ -10,7 +10,7 @@ character Hunter {
 /// the villagers have their powers.
 sequence HunterKill {
     step vote {
-        spawn voting HunterKill with targets({$target});
+        spawn voting HunterKill with targets({@target});
     }
 }
 /// The dying [character Hunter] chooses a player who dies with them ([label Killed]).
@@ -20,19 +20,19 @@ sequence HunterKill {
 voting HunterKill {
     target each;
     func voting_option {
-        @character | filter($x, $x != $target) | has_not(label Killed)
+        @character | filter($x, $x != @target) | has_not(label Killed)
     }
     func can_vote {
-        $target == $voter
+        @target == @voter
     }
     func can_view {
         true
     }
     func choice {
-        if let $char = $character {
+        if let $char = @chosen_character {
             #old_man_power_loss_by_hunter_or_witch($char);
             add($char, label Killed);
-            notify character HunterKill({$target});
+            notify character HunterKill({@target});
         }
     }
     // the hunter doesn't shoot

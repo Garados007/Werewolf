@@ -11,20 +11,20 @@ public class FunctionArgumentsTest
     [
         "",
         "1",
-        "$this",
+        "@this",
         "x = 1",
         "label L",
         "1, 2",
-        "$this, label L",
-        "$this, label L, x",
-        "$this, label L, x = 1",
-        "$this, character C",
+        "@this, label L",
+        "@this, label L, x",
+        "@this, label L, x = 1",
+        "@this, character C",
         "$x, true",
         "1, 2, 3",
         "{1}, {2}",
         "1, label L",
         "label L, label L",
-        "$this, 1",
+        "@this, 1",
         "\"a\", character C",
     ];
 
@@ -38,7 +38,7 @@ public class FunctionArgumentsTest
     {
         var result = Compilation.Compile([("a.w5logic", $$"""
             label L { target { character } with int x; }
-            character C { func create { let $y = {{call}}; notify character N({ $this }); } }
+            character C { func create { let $y = {{call}}; notify character N({ @this }); } }
             """)], new CompileOptions { Namespace = "Test" });
         var internalErrors = result.Diagnostics.Where(x => x.Code == DiagnosticCodes.Internal).ToList();
         AreEqual(0, internalErrors.Count, string.Join("\n", result.Diagnostics));
@@ -82,7 +82,7 @@ public class FunctionArgumentsTest
             }
             phase P { func next { phase P } func background { "" } func theme { "#000000" } func start { true } }
             label L { target { character } with int x; }
-            character C { func create { let $y = {{call}}; notify character N({ $this }); } }
+            character C { func create { let $y = {{call}}; notify character N({ @this }); } }
             """)], new CompileOptions { Namespace = "Test" });
         var internalErrors = result.Diagnostics.Where(x => x.Code == DiagnosticCodes.Internal).ToList();
         AreEqual(0, internalErrors.Count, string.Join("\n", result.Diagnostics));
@@ -94,12 +94,12 @@ public class FunctionArgumentsTest
     private static readonly string[] FactionArguments =
     [
         "faction F",
-        "$this, faction F",
-        "$this, faction F, faction F",
-        "faction F, $this",
-        "$this, faction_of($this)",
+        "@this, faction F",
+        "@this, faction F, faction F",
+        "faction F, @this",
+        "@this, faction_of(@this)",
         "{ faction F }",
-        "$this, { faction F }",
+        "@this, { faction F }",
     ];
 
     public static IEnumerable<object[]> FactionCalls
@@ -114,7 +114,7 @@ public class FunctionArgumentsTest
         var result = Compilation.Compile([("a.w5logic", $$"""
             faction F;
             label L { target { character } with int x; with faction side; }
-            character C { faction F; func create { let $y = {{call}}; notify character N({ $this }); } }
+            character C { faction F; func create { let $y = {{call}}; notify character N({ @this }); } }
             """)], new CompileOptions { Namespace = "Test" });
         var internalErrors = result.Diagnostics.Where(x => x.Code == DiagnosticCodes.Internal).ToList();
         AreEqual(0, internalErrors.Count, string.Join("\n", result.Diagnostics));
@@ -133,7 +133,7 @@ public class FunctionArgumentsTest
         var result = Compilation.Compile([("a.w5logic", $$"""
             label L { target { character } with int x; }
             character C { }
-            invariant I { for let $c = @all_character { let $y = {{call.Replace("$this", "$c")}}; } }
+            invariant I { for let $c = @all_character { let $y = {{call.Replace("@this", "$c")}}; } }
             """)], new CompileOptions { Namespace = "Test" });
         var internalErrors = result.Diagnostics.Where(x => x.Code == DiagnosticCodes.Internal).ToList();
         AreEqual(0, internalErrors.Count, string.Join("\n", result.Diagnostics));

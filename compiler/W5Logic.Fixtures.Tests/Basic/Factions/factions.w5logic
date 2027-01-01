@@ -14,8 +14,8 @@ abstract character VillageRole { faction Village; }
 character Villager : VillageRole {
     // the default faction is set before `func create`
     func create {
-        if faction_of($this) == faction Village {
-            add($this, label FactionBeforeCreate);
+        if faction_of(@this) == faction Village {
+            add(@this, label FactionBeforeCreate);
         }
     }
 }
@@ -85,6 +85,6 @@ win VillageWins { faction Village; }
 win WolvesWin {
     faction Wolves;
     func winner {
-        flatten({ $winner, @all_character | has_character(character Hermit) })
+        flatten({ @members, @all_character | has_character(character Hermit) })
     }
 }

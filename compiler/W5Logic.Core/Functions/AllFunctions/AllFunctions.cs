@@ -661,7 +661,7 @@ internal sealed class Filter : IPipedFunction, ICustomArgumentHandler
             """
             Filters the input for all elements for that `<condition>` returns true. `<variable>`
             is the variable that is only available inside `<condition>`. The arguments can be
-            named: `filter(variable = $x, condition = $x != $this)`.
+            named: `filter(variable = $x, condition = $x != @this)`.
 
             ```
             let $active = $labels | filter($lbl,
@@ -844,7 +844,7 @@ internal sealed class Add : ICallFunction, IEffectFunction
                 // ...
             }
             // ...
-            let $newLabel = add($target, label MyLabel, num=1, name="name");
+            let $newLabel = add(@target, label MyLabel, num=1, name="name");
             ```
             """
         );

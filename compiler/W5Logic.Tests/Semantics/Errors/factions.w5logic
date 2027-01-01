@@ -33,13 +33,13 @@ win W2 {
     faction Wolves;
     func has_one { @character }
 }
-// `$winner` only exists in a shorthand
+// `@members` only exists in a shorthand
 win W3 {
     func check { false }
-    func winner { $winner }
+    func winner { @members }
 }
 label L {
     target { character }
     with faction side;
-    func view { faction_of($current) == faction Village }
+    func view { faction_of(@current) == faction Village }
 }

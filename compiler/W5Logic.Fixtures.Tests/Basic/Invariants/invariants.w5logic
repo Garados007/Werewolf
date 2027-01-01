@@ -16,7 +16,7 @@ character Villager { }
 character Elder { }
 character Wolf {
     func view {
-        if $viewer == character Wolf { character Wolf } else { character Hidden }
+        if @viewer == character Wolf { character Wolf } else { character Hidden }
     }
 }
 // the role a wolf shows to the others
@@ -62,7 +62,7 @@ scene Choose {
 // the elder chooses a wolf
 voting Choose {
     func voting_option { @character | has_character(character Wolf) }
-    func can_vote { $voter == character Elder }
+    func can_vote { @voter == character Elder }
     func choice { }
     func empty { }
 }
@@ -70,7 +70,7 @@ voting Choose {
 // the villagers wait
 voting Wait {
     func voting_option { { option Skip } }
-    func can_vote { $voter == character Villager }
+    func can_vote { @voter == character Villager }
     func choice { }
     func empty { }
 }
@@ -116,13 +116,13 @@ invariant EnabledVoters {
 
 /// A running game has a phase and no winner; a game without a phase doesn't run.
 invariant GameState {
-    if let $p = $phase {
-        assert($game_running && (!$game_over) && empty(@winner), "a running game has no winner", phase = $p, winner = @winner);
-        if let $w = $win {
+    if let $p = @phase {
+        assert(@game_running && (!@game_over) && empty(@winner), "a running game has no winner", phase = $p, winner = @winner);
+        if let $w = @win {
             assert(false, "a running game has no win", phase = $p, win = $w);
         }
     } else {
-        assert((!$game_running) && ($game_over || empty(@winner)), "a game without a phase is over or not started", winner = @winner);
+        assert((!@game_running) && (@game_over || empty(@winner)), "a game without a phase is over or not started", winner = @winner);
     }
 }
 
@@ -147,8 +147,8 @@ invariant Show {
             }
         }
         let $shown = $shown + 1;
-        assert(false, "values", labels = labels($c), phase = $phase, scene = $scene, running = $game_running,
-            over = $game_over, winner = @winner, win = $win, number = -42, text = "a \"quoted\" text", flag = true, $shown, {1, 2});
+        assert(false, "values", labels = labels($c), phase = @phase, scene = @scene, running = @game_running,
+            over = @game_over, winner = @winner, win = @win, number = -42, text = "a \"quoted\" text", flag = true, $shown, {1, 2});
     }
 }
 

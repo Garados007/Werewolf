@@ -126,7 +126,7 @@ public class InvariantTest
                     let $scene = 2;
                     let $game_over = #t();
                     let $game_running = 3;
-                    add($this, label L, n = $scene + $game_over + $game_running);
+                    add(@this, label L, n = $scene + $game_over + $game_running);
                 }
             }
             """));
@@ -141,7 +141,7 @@ public class InvariantTest
             character C { }
             invariant I {
                 for let $c = @all_character {
-                    assert(enabled($c), "enabled", character = $c, phase = $phase);
+                    assert(enabled($c), "enabled", character = $c, phase = @phase);
                 }
             }
             """));

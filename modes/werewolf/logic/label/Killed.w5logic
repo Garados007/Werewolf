@@ -14,30 +14,30 @@ label Killed {
         // This is the only place where a killed character is disabled. Sequences run last in,
         // first out: everything spawned after this runs first, while the character is still
         // enabled and can vote.
-        spawn sequence KillCharacter($target);
+        spawn sequence KillCharacter(@target);
         // inherit Major
-        if has($target, label Major) {
-            spawn sequence MajorInheritance($target);
+        if has(@target, label Major) {
+            spawn sequence MajorInheritance(@target);
         }
         // the hunter shoots once more, unless the village has lost its special powers: then they
         // die without a shot
-        if $target == character Hunter && #villager_powers_active() {
-            spawn sequence HunterKill($target);
+        if @target == character Hunter && #villager_powers_active() {
+            spawn sequence HunterKill(@target);
         }
-        if has($target, label ScapeGoatWasKilledByVillage) {
-            spawn sequence ScapeGoatKill($target);
+        if has(@target, label ScapeGoatWasKilledByVillage) {
+            spawn sequence ScapeGoatKill(@target);
         }
         // a dead healer can't renew the protection: it ends with the healer. A group of healers
         // who act together keeps it while one of them lives: their next voting ends it, and they
         // can't protect the same player twice in a row
-        if $target == character Healer && (
+        if @target == character Healer && (
             (!#same_role_together())
-            || empty(@character | has_character(character Healer) | filter($x, $x != $target))
+            || empty(@character | has_character(character Healer) | filter($x, $x != @target))
         ) {
             for let $char = @all_character {
                 for let $lbl = labels($char) {
                     if let $healer = get_with($lbl, label ProtectedByHealer, healer) {
-                        if $healer == $target {
+                        if $healer == @target {
                             remove($char, $lbl)
                         }
                     }
@@ -45,7 +45,7 @@ label Killed {
             }
         }
         // let the lover also die
-        for let $crush = labels($target) | filter($x, $x == label LovedCrush) {
+        for let $crush = labels(@target) | filter($x, $x == label LovedCrush) {
             if let $partner = get_with($crush, LovedCrush, partner) {
                 // a partner who is already dead (e.g. whose death killed this lover) doesn't die
                 // of grief, nor does a partner whom the werewolves or the witch kill in the same
@@ -62,7 +62,7 @@ label Killed {
         }
         // a village that kills the old man revises its decision to spare the revealed idiot: they
         // die with the old man
-        if $target == character OldMan && has($target, label VillagerPowersLost) {
+        if @target == character OldMan && has(@target, label VillagerPowersLost) {
             let $idiots = @character
                 | has_character(character Idiot)
                 | has_not(label Killed)
@@ -81,11 +81,11 @@ label Killed {
 /// The dead talk in their own chat room `dead`: the first death opens it, later deaths join it.
 sequence KillCharacter {
     auto step kill {
-        enabled($target, false);
+        enabled(@target, false);
         if empty(get_chats("dead")) {
-            spawn_chat("dead", $target);
+            spawn_chat("dead", @target);
         } else {
-            add_to_chat("dead", $target);
+            add_to_chat("dead", @target);
         }
     }
 }

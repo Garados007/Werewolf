@@ -4,9 +4,9 @@
 character TwoSisters {
     faction Village;
     /// The lobby only allows 0 or 2 sisters.
-    func valid_usage { #group_valid_usage($count, $old, 2) }
+    func valid_usage { #group_valid_usage(@count, @old, 2) }
     func view {
-        if $viewer == character TwoSisters {
+        if @viewer == character TwoSisters {
             character TwoSisters
         } else {
             character Unknown
@@ -29,7 +29,7 @@ scene TwoSisters {
         #villager_powers_active()
     }
     func can_message {
-        $character == character TwoSisters
+        @participant == character TwoSisters
     }
     func start {
         spawn voting TwoSisters;
@@ -42,10 +42,10 @@ voting TwoSisters {
         { option Continue }
     }
     func can_vote {
-        $voter == character TwoSisters
+        @voter == character TwoSisters
     }
     func can_view {
-        $viewer == character TwoSisters
+        @viewer == character TwoSisters
     }
     // only a discussion, the voting has no result
     func choice { }

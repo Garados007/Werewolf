@@ -17,9 +17,9 @@ character C {
     }
     func create {
         #if (mode One)
-        if setting(only) == option A { add($this, label L); }
+        if setting(only) == option A { add(@this, label L); }
         #end
-        if setting(nothing) { add($this, label L); }
+        if setting(nothing) { add(@this, label L); }
         let $a = setting();
         let $b = setting(shared, shared);
         let $c = setting(name = shared);

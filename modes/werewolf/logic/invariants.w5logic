@@ -66,7 +66,7 @@ invariant FactionOfRole {
 
 /// The winners of a faction win are exactly the members of the faction, the dead ones too.
 invariant FactionWinners {
-    if let $w = $win {
+    if let $w = @win {
         // no winner outside the faction, and as many winners as members: the same set
         if $w == win OnlyVillager {
             let $members = @all_character | has_faction(faction Village);

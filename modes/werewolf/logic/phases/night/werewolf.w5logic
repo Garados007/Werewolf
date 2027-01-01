@@ -14,7 +14,7 @@ scene Werewolf {
         any(@character | has_faction(faction Wolves))
     }
     func can_message {
-        faction_of($character) == faction Wolves
+        faction_of(@participant) == faction Wolves
     }
     func start {
         spawn voting Werewolf_SelectTarget;
@@ -41,13 +41,13 @@ voting Werewolf_SelectTarget {
         @character | has_not_faction(faction Wolves)
     }
     func can_vote {
-        faction_of($voter) == faction Wolves
+        faction_of(@voter) == faction Wolves
     }
     func can_view {
-        faction_of($viewer) == faction Wolves || #girl_watches($viewer)
+        faction_of(@viewer) == faction Wolves || #girl_watches(@viewer)
     }
     func choice {
-        if let $ch = $character {
+        if let $ch = @chosen_character {
             add($ch, label WerewolfSelectedTarget);
         }
         // Stop all existing girl votings. At this point its already to late.
@@ -67,7 +67,7 @@ label WerewolfSelectedTarget {
     target { character }
     /// Only werewolves and witches see the label.
     func view {
-        if let $ch = $viewer {
+        if let $ch = @viewer {
             faction_of($ch) == faction Wolves || $ch == character Witch
         } else {
             false

@@ -5,8 +5,8 @@ namespace Test.Logic.Basic.Invariants;
 
 /// <summary>
 /// The invariants of a mode: the built-ins that only an invariant may use (<c>role</c>,
-/// <c>seen_role</c>, <c>voters</c>, <c>choice</c>, <c>options</c>, <c>$phase</c>, <c>$scene</c>,
-/// <c>$game_running</c>, <c>$game_over</c>, <c>@winner</c>, <c>$win</c>), the debug form of the
+/// <c>seen_role</c>, <c>voters</c>, <c>choice</c>, <c>options</c>, <c>@phase</c>, <c>@scene</c>,
+/// <c>@game_running</c>, <c>@game_over</c>, <c>@winner</c>, <c>@win</c>), the debug form of the
 /// arguments of a failed <c>assert</c>, and an invariant that <c>#if</c> limits to a real mode.
 /// </summary>
 [TestClass]

@@ -25,7 +25,7 @@ voting BasicVoting {
     target all;
     func voting_option { @character }
     func choice {
-        if let $char = $character {
+        if let $char = @chosen_character {
             add($char, label TestLabel);
         }
     }

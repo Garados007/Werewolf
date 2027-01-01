@@ -41,7 +41,7 @@ voting AmorSelection {
         @character | filter($x,
             empty(labels($x) | filter($y,
                 if let $amor = get_with($y, label LovedOne, amor) {
-                    #acts_for($amor, $target, character Amor)
+                    #acts_for($amor, @target, character Amor)
                 } else {
                     false
                 }
@@ -49,34 +49,34 @@ voting AmorSelection {
         )
     }
     func can_vote {
-        #acts_for($voter, $target, character Amor)
+        #acts_for(@voter, @target, character Amor)
     }
     func can_view {
-        #acts_for($viewer, $target, character Amor)
+        #acts_for(@viewer, @target, character Amor)
     }
     func can_finish {
-        length($characters) == 2
+        length(@chosen_characters) == 2
     }
     func choice {
         // a timeout can end the voting with only one selected character: no lovers then
-        let $complete = length($characters) == 2;
-        for let $first = $characters | filter($x, $complete) {
-            for let $second = $characters | filter($x, $x != $first) {
+        let $complete = length(@chosen_characters) == 2;
+        for let $first = @chosen_characters | filter($x, $complete) {
+            for let $second = @chosen_characters | filter($x, $x != $first) {
                 // add lovers
-                add($first, label LovedOne, amor=$target);
-                add($second, label LovedOne, amor=$target);
+                add($first, label LovedOne, amor=@target);
+                add($second, label LovedOne, amor=@target);
                 // add crush
-                add($first, label LovedCrush, amor=$target, partner=$second);
-                add($second, label LovedCrush, amor=$target, partner=$first);
+                add($first, label LovedCrush, amor=@target, partner=$second);
+                add($second, label LovedCrush, amor=@target, partner=$first);
             }
         }
-        for let $amor = @character | filter($x, #acts_for($x, $target, character Amor)) {
+        for let $amor = @character | filter($x, #acts_for($x, @target, character Amor)) {
             remove($amor, label AmorVoteRight);
         }
     }
     func empty {
         // no lovers in this game
-        for let $amor = @character | filter($x, #acts_for($x, $target, character Amor)) {
+        for let $amor = @character | filter($x, #acts_for($x, @target, character Amor)) {
             remove($amor, label AmorVoteRight);
         }
     }

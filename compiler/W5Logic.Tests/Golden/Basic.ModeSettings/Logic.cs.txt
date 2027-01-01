@@ -277,7 +277,7 @@ public sealed class Scene_Check : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        foreach (var @character in game.EnabledCharacters)
+        foreach (var @character1 in game.EnabledCharacters)
         {
             // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -285,10 +285,10 @@ public sealed class Scene_Check : Scene
             {
                 // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @character, new Label_Greeted());
+                Werewolf.Theme.Tools.Add(game, @character1, new Label_Greeted());
             }
             ;
-            Werewolf.Theme.Tools.Add(game, @character, new Label_Values(
+            Werewolf.Theme.Tools.Add(game, @character1, new Label_Values(
                 rounds: Werewolf.Theme.Tools.SettingInt(game, "rounds"),
                 offset: Werewolf.Theme.Tools.SettingInt(game, "offset"),
                 title: Werewolf.Theme.Tools.SettingString(game, "title")
@@ -297,7 +297,7 @@ public sealed class Scene_Check : Scene
             {
                 // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @character, new Label_LongGame());
+                Werewolf.Theme.Tools.Add(game, @character1, new Label_LongGame());
             }
             ;
         }
@@ -745,7 +745,7 @@ public sealed class Scene_Check : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        foreach (var @character in game.EnabledCharacters)
+        foreach (var @character1 in game.EnabledCharacters)
         {
             // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -753,10 +753,10 @@ public sealed class Scene_Check : Scene
             {
                 // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @character, new Label_Greeted());
+                Werewolf.Theme.Tools.Add(game, @character1, new Label_Greeted());
             }
             ;
-            Werewolf.Theme.Tools.Add(game, @character, new Label_Values(
+            Werewolf.Theme.Tools.Add(game, @character1, new Label_Values(
                 rounds: Werewolf.Theme.Tools.SettingInt(game, "rounds"),
                 offset: Werewolf.Theme.Tools.SettingInt(game, "offset"),
                 title: Werewolf.Theme.Tools.SettingString(game, "title")
@@ -765,14 +765,14 @@ public sealed class Scene_Check : Scene
             {
                 // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @character, new Label_LongGame());
+                Werewolf.Theme.Tools.Add(game, @character1, new Label_LongGame());
             }
             ;
             if (Werewolf.Theme.Tools.SettingBool(game, "extra"))
             {
                 // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @character, new Label_Extra());
+                Werewolf.Theme.Tools.Add(game, @character1, new Label_Extra());
             }
             ;
         }

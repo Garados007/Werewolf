@@ -26,13 +26,13 @@ voting GirlSpy {
         { option None, option Spy }
     }
     func can_vote {
-        $target == $voter
+        @target == @voter
     }
     func can_view {
-        $target == $viewer
+        @target == @viewer
     }
     func choice {
-        if $choice == option Spy {
+        if @choice == option Spy {
             // spying is a two edged sword - the girl can see the identity of a wolf with a chance
             // that they will be revealed themselves. The chance that a girl can see a specific wolf is
             // `number of wolves / number of player`. It is expected, that after a single round they
@@ -53,11 +53,11 @@ voting GirlSpy {
             for let $wolf = $wolves {
                 // make wolf visible to the girl
                 if rand($aliveCount) < $wolfCount {
-                    set_visible($wolf, $target)
+                    set_visible($wolf, @target)
                 }
                 // make the girl visible to the wolf
                 if rand($aliveCount) == 0 {
-                    set_visible($target, $wolf)
+                    set_visible(@target, $wolf)
                 }
             }
         }

@@ -63,7 +63,7 @@ template func ord($a, $b) { ($b * 10) + $a }
 /// Doesn't use `$x` if `$c` is true.
 template func choose($c, $x) { if $c { 0 } else { $x } }
 /// A statement.
-template func add_int($name, $value) { add($game, label Int, name = $name, value = $value); }
+template func add_int($name, $value) { add(@game, label Int, name = $name, value = $value); }
 /// A body with `notify` that has a value: it can be called in an expression.
 template func notify_inc($x) {
     notify TemplateNotified;
