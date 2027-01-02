@@ -101,7 +101,7 @@ public static class ScenarioNames
                                     Check(expect.Line, "player", name, players);
                             }
                         break;
-                    case "alive" or "role" or "faction" or "labels":
+                    case "alive" or "role" or "faction" or "labels" or "seat":
                         Check(expect.Line, "player", parts[1], players);
                         break;
                     case "seen":

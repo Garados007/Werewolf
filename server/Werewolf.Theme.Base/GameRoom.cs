@@ -47,6 +47,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         set
         {
             SendEvent(new Events.OnLeaderChanged(leader = value));
+            // the leader who doesn't play has no seat
+            SendEvent(new Events.SeatsChanged());
             // the game master who doesn't play reads every chat: a new leader changes the chats
             SendEvent(new Events.SendChatRooms());
         }
@@ -72,7 +74,89 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             if (!value && Users.TryGetValue(Leader, out GameUserEntry? leader))
                 leader.Character = null;
             leaderIsPlayer = value;
+            SendEvent(new Events.SeatsChanged());
         }
+    }
+
+    private readonly Lock seatsLock = new();
+    private readonly List<UserId> seats = [];
+    private List<UserId> frozenSeats = [];
+    private bool seatsFrozen;
+
+    /// <summary>
+    /// The seating order of the players, a circle: the left neighbour of a player is the entry
+    /// before them, the left neighbour of the first is the last. In the lobby it is the order of
+    /// all users who play (the leader who doesn't play has no seat); while a game runs it is the
+    /// order frozen at its start (seat number = index + 1), which also keeps the players who
+    /// left. A guest who joined while the game runs has no seat in it; they get one at the end
+    /// of the lobby order. A snapshot, safe to enumerate from any thread.
+    /// </summary>
+    public IReadOnlyList<UserId> Seats
+    {
+        get
+        {
+            lock (seatsLock)
+                return seatsFrozen ? [.. frozenSeats] : [.. seats.Where(HasSeat)];
+        }
+    }
+
+    /// <summary>
+    /// The user ids of the players of the last started game in the order of their seats (seat
+    /// number = index + 1). They don't change until the next game starts.
+    /// </summary>
+    public IReadOnlyList<UserId> GameSeats
+    {
+        get
+        {
+            lock (seatsLock)
+                return [.. frozenSeats];
+        }
+    }
+
+    /// <summary>
+    /// The seat number (1…n) of the user in the last started game, or <c>null</c> if the user
+    /// didn't play it: the leader who doesn't play, or a guest who joined while it ran.
+    /// </summary>
+    public int? SeatOf(UserId user)
+    {
+        lock (seatsLock)
+        {
+            var index = frozenSeats.IndexOf(user);
+            return index < 0 ? null : index + 1;
+        }
+    }
+
+    private bool HasSeat(UserId user)
+        => Users.ContainsKey(user) && (user != Leader || LeaderIsPlayer);
+
+    /// <summary>
+    /// Moves <paramref name="user"/> in front of <paramref name="before"/> (<c>null</c> = to the
+    /// end), the others move up or down. Only in the lobby. The leader may move every player,
+    /// a player only themself.
+    /// </summary>
+    public MoveSeatResult MoveSeat(UserId actor, UserId user, UserId? before)
+    {
+        if (actor != Leader && actor != user)
+            return MoveSeatResult.NotYourSeat;
+        lock (seatsLock)
+        {
+            if (seatsFrozen || Phase is not null)
+                return MoveSeatResult.NotInLobby;
+            var shown = seats.Where(HasSeat).ToList();
+            if (!shown.Contains(user))
+                return MoveSeatResult.NoSeat;
+            if (before is UserId target && !shown.Contains(target))
+                return MoveSeatResult.TargetHasNoSeat;
+            if (before == user)
+                return MoveSeatResult.Moved;
+            _ = seats.Remove(user);
+            if (before is UserId next)
+                seats.Insert(seats.IndexOf(next), user);
+            else
+                seats.Add(user);
+        }
+        SendEvent(new Events.SeatsChanged());
+        return MoveSeatResult.Moved;
     }
 
     public bool DeadCanSeeAllRoles { get; set; }
@@ -203,6 +287,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         {
             [leader.Id] = new GameUserEntry(leader),
         };
+        seats.Add(leader.Id);
         RoleConfiguration = new ConcurrentDictionary<string, int>();
         ChatRooms = new Chats.ChatRooms(this);
     }
@@ -212,8 +297,14 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         if (Leader == user.Id || Users.ContainsKey(user.Id))
             return false;
 
-        _ = Users.TryAdd(user.Id, new GameUserEntry(user));
+        lock (seatsLock)
+        {
+            if (!Users.TryAdd(user.Id, new GameUserEntry(user)))
+                return false;
+            seats.Add(user.Id);
+        }
         SendEvent(new Events.AddParticipant(user));
+        SendEvent(new Events.SeatsChanged());
         return true;
     }
 
@@ -221,9 +312,14 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     {
         if (Users.Count > 1 && user.Id == Leader)
             return false;
-        _ = Users.Remove(user.Id, out _);
+        lock (seatsLock)
+        {
+            _ = Users.Remove(user.Id, out _);
+            _ = seats.Remove(user.Id);
+        }
         _ = ClearInvalidCharacterSettings();
         SendEvent(new Events.RemoveParticipant(user.Id));
+        SendEvent(new Events.SeatsChanged());
         return true;
     }
 
@@ -388,7 +484,14 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         lock (sequencesLock)
             sequences.Clear();
         ChatRooms.Clear();
+        // the players keep their seats for the whole game
+        lock (seatsLock)
+        {
+            frozenSeats = [.. seats.Where(x => Users.TryGetValue(x, out var entry) && entry.Character is not null)];
+            seatsFrozen = true;
+        }
         SendEvent(new Events.GameStart());
+        SendEvent(new Events.SeatsChanged());
         // initialize all Character
         foreach (var character in EnabledCharacters)
             character.Init(this);
@@ -435,8 +538,11 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
                 .ToDictionary(x => x.Key, x => x.Value.Character!.Faction!.Name);
         }
         Phase = null;
+        lock (seatsLock)
+            seatsFrozen = false;
         ChatRooms.Clear();
         SendEvent(new Events.GameEnd());
+        SendEvent(new Events.SeatsChanged());
         SendEvent(new Events.SendChatRooms());
         if (winner != null)
             SendEvent(new Events.SendStats());

@@ -223,6 +223,13 @@ public class GameWebSocketConnection : EventConnection
                             false
                         );
                         break;
+                    case Events.MoveSeat moveSeat:
+                        SendResult(
+                            moveSeat,
+                            MoveSeatError(Game.MoveSeat(UserEntry.User.Id, moveSeat.User, moveSeat.Before)),
+                            false
+                        );
+                        break;
                     case Events.Message message:
                         SendResult(
                             message,
@@ -247,6 +254,16 @@ public class GameWebSocketConnection : EventConnection
         });
         return Task.CompletedTask;
     }
+
+    private static string? MoveSeatError(MoveSeatResult result) => result switch
+    {
+        MoveSeatResult.Moved => null,
+        MoveSeatResult.NotYourSeat => "you can only move your own seat",
+        MoveSeatResult.NotInLobby => "seats can only be changed in the lobby",
+        MoveSeatResult.NoSeat => "user has no seat",
+        MoveSeatResult.TargetHasNoSeat => "the target user has no seat",
+        _ => "unknown seat error",
+    };
 
     private void SendResult(Events.TaggedEvent? @event, string? error,
         bool sendSuccess = true

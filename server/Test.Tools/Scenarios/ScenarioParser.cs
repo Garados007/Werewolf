@@ -251,7 +251,7 @@ public static class ScenarioParser
 
         private void ReadExpect(YamlMappingNode map, List<Expectation> result)
         {
-            OnlyKeys(map, "expect", "phase", "scene", "votings", "alive", "role", "faction", "labels", "seen", "winner", "win", "notifications");
+            OnlyKeys(map, "expect", "phase", "scene", "votings", "alive", "role", "faction", "labels", "seat", "seen", "winner", "win", "notifications");
             foreach (var entry in map.Children)
             {
                 var key = Key(entry);
@@ -294,6 +294,10 @@ public static class ScenarioParser
                     case "faction":
                         foreach (var player in Map(value, key).Children)
                             result.Add(new($"{key}.{Key(player)}", Scalar(player.Value, Key(player)), Line(player.Value)));
+                        break;
+                    case "seat":
+                        foreach (var player in Map(value, key).Children)
+                            result.Add(new($"seat.{Key(player)}", Scalar(player.Value, Key(player)), Line(player.Value)));
                         break;
                     case "labels":
                         foreach (var player in Map(value, key).Children)

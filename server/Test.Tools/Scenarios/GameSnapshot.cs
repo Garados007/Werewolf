@@ -17,6 +17,8 @@ namespace Test.Tools.Scenarios;
 /// <item><c>alive.&lt;player&gt;</c> = <c>true</c>/<c>false</c>, <c>role.&lt;player&gt;</c>,
 /// <c>faction.&lt;player&gt;</c> (in a mode with factions)</item>
 /// <item><c>labels.&lt;player&gt;</c>: the labels of the character (missing if none)</item>
+/// <item><c>seat.&lt;player&gt;</c>: the seat number (1…n) in the running game; the order of
+/// <c>setup.players</c> is the seating order</item>
 /// <item><c>seen.&lt;viewer&gt;.&lt;target&gt;</c>: the role a living player sees for another
 /// player (dead players see what the room options allow, that is engine behavior)</item>
 /// <item>who voted for what is not part of the state; a vote step checks that the vote is
@@ -41,11 +43,12 @@ public sealed class GameSnapshot
     public string? this[string path] => values.TryGetValue(path, out var value) ? value : null;
 
     /// <summary>
-    /// Detail paths (voters and options of a voting) are only checked when a test lists them;
-    /// they are not part of the strict diff.
+    /// Detail paths (voters and options of a voting, the seats) are only checked when a test
+    /// lists them; they are not part of the strict diff.
     /// </summary>
     public static bool IsDetail(string path)
-        => path.StartsWith("votings.", StringComparison.Ordinal) && path.Count(x => x == '.') >= 2;
+        => (path.StartsWith("votings.", StringComparison.Ordinal) && path.Count(x => x == '.') >= 2)
+            || path.StartsWith("seat.", StringComparison.Ordinal);
 
     public static string Join(IEnumerable<string> values)
         => string.Join(", ", values.Order(StringComparer.Ordinal));
@@ -91,6 +94,8 @@ public sealed class GameSnapshot
             values[$"role.{name}"] = CharacterName(game, character.GetType());
             if (character.Faction is { } faction)
                 values[$"faction.{name}"] = faction.Name;
+            if (game.Phase is not null && game.SeatOf(players.First(x => x.Value == name).Key) is int seat)
+                values[$"seat.{name}"] = seat.ToString(System.Globalization.CultureInfo.InvariantCulture);
             var labels = character.Labels.GetEffects<Werewolf.Theme.Labels.ICharacterLabel>()
                 .Select(x => TypeName(x.GetType()))
                 .ToList();

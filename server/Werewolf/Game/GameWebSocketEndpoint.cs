@@ -31,6 +31,7 @@ public class GameWebSocketEndpoint : WebSocketEndpoint<GameWebSocketConnection>
         factory.Add<Events.VotingWait>();
         factory.Add<Events.VotingFinish>();
         factory.Add<Events.KickUser>();
+        factory.Add<Events.MoveSeat>();
         factory.Add<Events.Message>();
         factory.Add<Events.RefetchJoinToken>();
     }

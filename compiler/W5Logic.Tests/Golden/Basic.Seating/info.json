@@ -1,0 +1,87 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Chats": [],
+  "Labels": {
+    "Left": {
+      "Target": "Character"
+    },
+    "Lonely": {
+      "Target": "Character"
+    },
+    "Near": {
+      "Target": "Character"
+    },
+    "Right": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Look"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {
+    "Wait": {
+      "UsedOptions": [
+        "Skip"
+      ]
+    }
+  },
+  "Options": [
+    "Skip"
+  ],
+  "Events": [],
+  "Wins": [
+    "Lonely"
+  ],
+  "Factions": {},
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Chats": [],
+      "Labels": {
+        "Left": {
+          "Target": "Character"
+        },
+        "Near": {
+          "Target": "Character"
+        },
+        "Right": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Look"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "User"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "Wait": {
+          "UsedOptions": [
+            "Skip"
+          ]
+        }
+      },
+      "Options": [
+        "Skip"
+      ],
+      "Events": [],
+      "Wins": [],
+      "Factions": {},
+      "Settings": []
+    }
+  }
+}

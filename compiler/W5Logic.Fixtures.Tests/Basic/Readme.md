@@ -28,6 +28,9 @@ Each group tests a specific part of the `w5logic` language and the core systems.
   `valid_usage`, the validation of the values and the reset when the mode
   changes.
 - `RandomStuff`: Checks any rng related functions
+- `Seating`: Checks `left_of`, `right_of` and `neighbours`: the circle of seats,
+  disabled players skipped on both sides, a disabled character's own neighbours,
+  two and one living players, and the seating order of a scenario (`seat:`).
 - `RealModes`: Two real modes in one group: a class set per mode with only the
   classes the mode uses, and `#if` on the facts of a mode (its base, characters
   and flags), resolved at compile time.
@@ -67,12 +70,15 @@ The following language functions are tested in ...
 | `has_not_character` | `Filter` |
 | `has_not_faction` | `Factions` |
 | `labels` | `LabelVisibility` |
+| `left_of` | `Seating` |
 | `length` | `Filter`, `RandomStuff` |
+| `neighbours` | `Seating` |
 | `options` (invariant only) | `Invariants` |
 | `pin_chat_to_current_scene` | `ChatRooms` |
 | `rand` | `RandomStuff` |
 | `remove_chat` | `ChatRooms` |
 | `remove_from_chat` | `ChatRooms` |
+| `right_of` | `Seating` |
 | `role` (invariant only) | `Invariants` |
 | `seen_role` (invariant only) | `Invariants` |
 | `setting` | `ModeSettings` |
