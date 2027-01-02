@@ -569,6 +569,8 @@ public class GameWebSocketConnection : EventConnection
 
     private string? Handle(Events.Vote vote)
     {
+        if (Game.Phase is null)
+            return "no game is running";
         var voting = Game.Votings
             .Where(x => x.Id == vote.VotingId)
             .FirstOrDefault();

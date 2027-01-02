@@ -692,6 +692,9 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     public async Task StopGameAsync(ReadOnlyMemory<Player>? winner, string? win = null)
     {
         ExecutionRound++;
+        // a game can end while a scene has open votings: nobody may vote in them, also not while
+        // the stats are saved below
+        ClearVotings();
 
         if (winner != null)
         {
