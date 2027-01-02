@@ -192,6 +192,10 @@ internal sealed class BoundSpawnVoting : BoundStatement
     /// <summary>One voting for each target (<c>target each</c> or <c>target multi_each</c>).</summary>
     public bool OutputEach { get; private set; }
 
+    /// <summary>The choices are role values (<c>character X</c>), not options or players.</summary>
+    public static bool IsRoles(Type type)
+        => type.HasFlag(ValueType.CharacterType) && !type.HasFlag(ValueType.Character) && !type.HasFlag(ValueType.Option);
+
     protected override void CalcPostType(Context context, Type type)
     {
         OutputEach = context.Program.Votings.TryGetValue(Name.Text, out var voting)
@@ -201,7 +205,10 @@ internal sealed class BoundSpawnVoting : BoundStatement
             switch (name)
             {
                 case "choices":
-                    exp.SetPostType(context, ValueType.Option | ValueType.Collection);
+                    // options and players, or roles (e.g. spare cards)
+                    exp.SetPostType(context, IsRoles(exp.PreType)
+                        ? ValueType.CharacterType | ValueType.Collection
+                        : ValueType.Option | ValueType.Collection);
                     break;
                 case "eligable":
                 case "viewer":

@@ -87,6 +87,7 @@
       ]
     }
   },
+  "Spares": {},
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
@@ -174,6 +175,7 @@
           ]
         }
       },
+      "Spares": {},
       "Settings": []
     }
   }

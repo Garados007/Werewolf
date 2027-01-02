@@ -340,6 +340,14 @@ public static class Tools
     public static bool HasFaction(Player character, params Faction[] factions)
         => character.Faction is { } faction && factions.Contains(faction);
 
+    /// <summary><c>has_faction(character X, ...)</c>: the default faction of the role is one of the factions.</summary>
+    public static bool HasFaction(GameRoom game, Type role, params Faction[] factions)
+        => game.Theme?.GetDefaultFaction(role) is { } faction && factions.Contains(faction);
+
+    /// <summary><c>spares($c)</c>: the spare cards of the player's current role instance.</summary>
+    public static IEnumerable<Type> Spares(Player player)
+        => player.HasCharacter ? player.Character.Spares : [];
+
     public static void Cancel(GameRoom game, Voting voting)
     {
         voting.Abort();

@@ -50,6 +50,7 @@
     "Never"
   ],
   "Factions": {},
+  "Spares": {},
   "RealModes": {
     "Main": {
       "PlayerNotification": [],
@@ -99,6 +100,7 @@
         "Never"
       ],
       "Factions": {},
+      "Spares": {},
       "Settings": []
     },
     "Lite": {
@@ -149,6 +151,7 @@
         "Never"
       ],
       "Factions": {},
+      "Spares": {},
       "Settings": []
     }
   }

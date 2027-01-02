@@ -104,7 +104,7 @@ public class W5LogicGrammarCheckTest
     /// <c>phase</c>, ...) the name of the type ref is taken greedily, like any other name.
     /// </summary>
     private static readonly string[] contextualNames =
-        ["after", "auto", "before", "bool", "flag", "int", "role_bound", "step", "string", "target", "voters", "with"];
+        ["after", "auto", "before", "bool", "flag", "int", "role_bound", "spare", "step", "string", "target", "voters", "with"];
 
     /// <summary>
     /// The places where a contextual keyword is a keyword and a name: after <c>with</c> in a mode,

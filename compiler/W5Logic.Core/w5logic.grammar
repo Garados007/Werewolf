@@ -44,7 +44,7 @@ keyword
     true false;
 
 // keywords only where a rule expects them; elsewhere ordinary names
-contextual target step auto with after before string int bool flag voters role_bound;
+contextual target step auto with after before string int bool flag voters role_bound spare;
 
 // ============================================================================ declarations
 
@@ -87,11 +87,14 @@ Phase = 'phase' name:Name bases:BaseList? '{' members:CodeMember* '}';
 CodeMember^ = Func | Template;
 
 Character = 'character' name:Name bases:BaseList? '{' members:CharacterMember* '}';
-CharacterMember^ = FactionMember | Func | Template;
+CharacterMember^ = FactionMember | SpareMember | Func | Template;
 Win = 'win' name:Name bases:BaseList? '{' members:WinMember* '}';
 WinMember^ = FactionMember | Func | Template;
 /// `faction Village;`: the default faction of a character, or the faction of a win shorthand
 FactionMember = 'faction' name:Name ';';
+/// `spare 2;`: the role brings that many spare cards (1 to 100) to the deck; a dealt player of the
+/// role gets them (`spares($c)`). A derived character may change the number, not remove it.
+SpareMember = 'spare' count:Integer ';';
 
 Scene = 'scene' name:Name bases:BaseList? '{' members:SceneMember* '}';
 SceneMember^ = ScenePhase | Cycle | Func | Template;

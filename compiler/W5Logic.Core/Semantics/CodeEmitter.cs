@@ -272,7 +272,13 @@ internal static class CodeEmitter
             output.Write(", choices: ");
             output.EmitReceiver(exp);
             // (an empty collection is written with the type of the options)
-            if (!exp.PreType.Flag.HasFlag(ValueType.Option) && exp is not BoundCollection { Values.Count: 0 })
+            if (BoundSpawnVoting.IsRoles(exp.PreType))
+            {
+                output.Push();
+                output.WriteLine(".Select(_x => (Werewolf.Theme.VoteOption)new Werewolf.Theme.RoleOption(game, _x))");
+                output.Pop();
+            }
+            else if (!exp.PreType.Flag.HasFlag(ValueType.Option) && exp is not BoundCollection { Values.Count: 0 })
             {
                 output.Push();
                 output.WriteLine(".Select(_x => (Werewolf.Theme.VoteOption)new Werewolf.Theme.CharacterOption(game, _x))");

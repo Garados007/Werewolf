@@ -63,6 +63,7 @@
     "Never"
   ],
   "Factions": {},
+  "Spares": {},
   "RealModes": {
     "Mode": {
       "PlayerNotification": [],
@@ -124,6 +125,7 @@
       "Events": [],
       "Wins": [],
       "Factions": {},
+      "Spares": {},
       "Settings": []
     }
   }

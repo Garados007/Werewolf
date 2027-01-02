@@ -258,6 +258,7 @@
       ]
     }
   },
+  "Spares": {},
   "RealModes": {
     "BasicWerewolf": {
       "PlayerNotification": [
@@ -516,6 +517,7 @@
           ]
         }
       },
+      "Spares": {},
       "Settings": [
         {
           "Name": "flutistTargets",

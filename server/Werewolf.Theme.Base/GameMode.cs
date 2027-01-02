@@ -106,6 +106,12 @@ public abstract class GameMode
     /// </summary>
     public virtual int GetSpareCount(string character) => 0;
 
+    /// <summary>
+    /// The default faction of the role <paramref name="role"/> (its <c>faction X;</c>), e.g. of a
+    /// spare card; <c>null</c> without one.
+    /// </summary>
+    public virtual Faction? GetDefaultFaction(Type role) => null;
+
     public abstract string? GetCharacterName(Type type);
 
     public abstract ReadOnlySpan<Type> GetEvents();

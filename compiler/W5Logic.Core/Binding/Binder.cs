@@ -286,6 +286,7 @@ internal sealed class Binder
                 symbol = WithFuncs(new CharacterSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
                 {
                     Faction = MemberFaction(node.Members.OfType<FactionMemberSyntax>(), "character"),
+                    Spare = Spare(node.Members.OfType<SpareMemberSyntax>()),
                 }, node.Bases, node.Members);
                 break;
             case VotingSyntax node:
@@ -372,6 +373,28 @@ internal sealed class Binder
         foreach (var extra in list.Skip(1))
             diagnostics.Error(DiagnosticCodes.Faction, Loc(extra), $"A {kind} has at most one faction.");
         return list.Count == 0 ? null : GetId(list[0].Name, list[0], "name");
+    }
+
+    /// <summary>The most spare cards a role may bring (<c>spare N;</c>).</summary>
+    private const int MaxSpare = 100;
+
+    /// <summary>The number of spare cards of the <c>spare N;</c> line of a character; at most one, 1 ≤ N ≤ 100.</summary>
+    private int? Spare(IEnumerable<SpareMemberSyntax> members)
+    {
+        var list = members.ToList();
+        foreach (var extra in list.Skip(1))
+            diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(extra), "A character has at most one `spare`.");
+        if (list.Count == 0)
+            return null;
+        if (list[0].Count is not { } token)
+            return null;
+        if (!int.TryParse(token.Text, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count)
+            || count < 1 || count > MaxSpare)
+        {
+            diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(list[0]), $"`spare` needs a number from 1 to {MaxSpare}.");
+            return null;
+        }
+        return count;
     }
 
     private SceneSymbol Scene(SceneSyntax node, Location location, ITypedSyntax declaration, bool isAbstract)

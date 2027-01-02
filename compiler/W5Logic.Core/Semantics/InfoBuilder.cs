@@ -108,6 +108,13 @@ internal static class InfoBuilder
                     },
                 }))
             },
+            Spares =
+            {
+                Concrete(program.Characters)
+                    .Where(x => x.Value.Merged().Spare is > 0)
+                    .OrderBy(x => x.Key, StringComparer.Ordinal)
+                    .Select(x => (x.Key, x.Value.Merged().Spare!.Value))
+            },
         };
     }
 
@@ -166,6 +173,7 @@ internal static class InfoBuilder
             {
                 Characters = Names(a.Characters.Concat(b.Characters)),
             }),
+            Spares = Table(infos.SelectMany(x => x.Spares), (a, _) => a),
         };
     }
 
@@ -201,6 +209,7 @@ internal static class InfoBuilder
             {
                 Characters = [.. x.Value.Characters.Where(y => usage.Uses(SymbolKind.Character, y))],
             }, StringComparer.Ordinal),
+            Spares = Filter(info.Spares, x => usage.Uses(SymbolKind.Character, x)),
         };
 
     private static Dictionary<string, T> Filter<T>(Dictionary<string, T> dict, Func<string, bool> keep)

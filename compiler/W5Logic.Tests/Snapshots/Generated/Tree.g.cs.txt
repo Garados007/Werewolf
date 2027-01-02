@@ -286,6 +286,19 @@ public sealed partial class FactionMemberSyntax : ITypedSyntax, ICharacterMember
     public override string ToString() => UnderlyingNode.ToString();
 }
 
+/// <summary>Node <c>SpareMember</c> (rule <c>SpareMember</c>).</summary>
+public sealed partial class SpareMemberSyntax : ITypedSyntax, ICharacterMemberSyntax
+{
+    internal SpareMemberSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>count</c>.</summary>
+    public SyntaxToken? Count => UnderlyingNode.Token(0);
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
 /// <summary>Node <c>Scene</c> (rule <c>Scene</c>).</summary>
 public sealed partial class SceneSyntax : ITypedSyntax, IDeclarationSyntax, IElementSyntax, IBodyElementSyntax
 {
@@ -1085,6 +1098,7 @@ public static class SyntaxNodes
         (int)SyntaxKind.Character => new CharacterSyntax(node),
         (int)SyntaxKind.Win => new WinSyntax(node),
         (int)SyntaxKind.FactionMember => new FactionMemberSyntax(node),
+        (int)SyntaxKind.SpareMember => new SpareMemberSyntax(node),
         (int)SyntaxKind.Scene => new SceneSyntax(node),
         (int)SyntaxKind.ScenePhase => new ScenePhaseSyntax(node),
         (int)SyntaxKind.Cycle => new CycleSyntax(node),
@@ -1158,6 +1172,7 @@ public abstract class SyntaxVisitor<T>
         (int)SyntaxKind.Character => VisitCharacter(new CharacterSyntax(node)),
         (int)SyntaxKind.Win => VisitWin(new WinSyntax(node)),
         (int)SyntaxKind.FactionMember => VisitFactionMember(new FactionMemberSyntax(node)),
+        (int)SyntaxKind.SpareMember => VisitSpareMember(new SpareMemberSyntax(node)),
         (int)SyntaxKind.Scene => VisitScene(new SceneSyntax(node)),
         (int)SyntaxKind.ScenePhase => VisitScenePhase(new ScenePhaseSyntax(node)),
         (int)SyntaxKind.Cycle => VisitCycle(new CycleSyntax(node)),
@@ -1241,6 +1256,8 @@ public abstract class SyntaxVisitor<T>
     public virtual T VisitWin(WinSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitFactionMember(FactionMemberSyntax node) => DefaultVisit(node.UnderlyingNode);
+
+    public virtual T VisitSpareMember(SpareMemberSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitScene(SceneSyntax node) => DefaultVisit(node.UnderlyingNode);
 
@@ -1363,6 +1380,7 @@ public abstract class SyntaxWalker
             case (int)SyntaxKind.Character: VisitCharacter(new CharacterSyntax(node)); break;
             case (int)SyntaxKind.Win: VisitWin(new WinSyntax(node)); break;
             case (int)SyntaxKind.FactionMember: VisitFactionMember(new FactionMemberSyntax(node)); break;
+            case (int)SyntaxKind.SpareMember: VisitSpareMember(new SpareMemberSyntax(node)); break;
             case (int)SyntaxKind.Scene: VisitScene(new SceneSyntax(node)); break;
             case (int)SyntaxKind.ScenePhase: VisitScenePhase(new ScenePhaseSyntax(node)); break;
             case (int)SyntaxKind.Cycle: VisitCycle(new CycleSyntax(node)); break;
@@ -1451,6 +1469,8 @@ public abstract class SyntaxWalker
     public virtual void VisitWin(WinSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitFactionMember(FactionMemberSyntax node) => VisitChildren(node.UnderlyingNode);
+
+    public virtual void VisitSpareMember(SpareMemberSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitScene(SceneSyntax node) => VisitChildren(node.UnderlyingNode);
 

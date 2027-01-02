@@ -69,6 +69,19 @@ public sealed class Mode_Mode : GameMode
         return null;
     }
 
+    public override Werewolf.Theme.Faction? GetDefaultFaction(Type role)
+    {
+        if (role == typeof(global::Test.Logic.Basic.Factions.Mode.Character_Villager))
+            return global::Test.Logic.Basic.Factions.Mode.Faction_Village.Instance;
+        if (role == typeof(global::Test.Logic.Basic.Factions.Mode.Character_Turncoat))
+            return global::Test.Logic.Basic.Factions.Mode.Faction_Village.Instance;
+        if (role == typeof(global::Test.Logic.Basic.Factions.Mode.Character_Wolf))
+            return global::Test.Logic.Basic.Factions.Mode.Faction_Wolves.Instance;
+        if (role == typeof(global::Test.Logic.Basic.Factions.Mode.Character_Hermit))
+            return global::Test.Logic.Basic.Factions.Mode.Faction_Loner.Instance;
+        return null;
+    }
+
     public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
         yield return ("Empty", global::Test.Logic.Basic.Factions.Mode.Win_Empty.Check);

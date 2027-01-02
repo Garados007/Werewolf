@@ -164,29 +164,37 @@ internal abstract class FactionFilter : ICallFunction, IPipedFunction
         _ = FactionArgs.Require(name, context);
         if (Args.Count == 0)
             context.Diagnostics.Error(DiagnosticCodes.Call, name, "At least one argument expected: a faction");
-        return Binding.ValueType.Character | Binding.ValueType.Collection;
+        return Elements(consumedType) | Binding.ValueType.Collection;
     }
+
+    /// <summary>Characters, or role values (<c>character X</c>) if the value is one.</summary>
+    private static Binding.ValueType Elements(Binding.Type type)
+        => type.HasFlag(Binding.ValueType.CharacterType) && !type.HasFlag(Binding.ValueType.Character)
+            ? Binding.ValueType.CharacterType : Binding.ValueType.Character;
 
     public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
     {
         if (Args.Count < 2)
             return;
-        Args[0].SetPostType(context, Binding.ValueType.Character);
+        Args[0].SetPostType(context, Elements(Args[0].PreType));
         for (var i = 1; i < Args.Count; i++)
             Args[i].SetPostType(context, Binding.ValueType.Faction);
     }
 
     public Binding.Type SetPostType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
-        TypeHelper.Check(context.Diagnostics, name, consumedType, Binding.ValueType.Character | Binding.ValueType.Collection);
+        var elements = Elements(consumedType) | Binding.ValueType.Collection;
+        TypeHelper.Check(context.Diagnostics, name, consumedType, elements);
         foreach (var arg in Args)
             arg.SetPostType(context, Binding.ValueType.Faction);
-        return Binding.ValueType.Character | Binding.ValueType.Collection;
+        return elements;
     }
 
     public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
     {
         output.Write(Negate ? "!Werewolf.Theme.Tools.HasFaction(" : "Werewolf.Theme.Tools.HasFaction(");
+        if (Elements(Args[0].PreType) == Binding.ValueType.CharacterType)
+            output.Write("game, ");
         output.Emit(Args[0]);
         FactionArgs.WriteFactions(output, Args.Skip(1));
         output.Write(")");
@@ -194,7 +202,8 @@ internal abstract class FactionFilter : ICallFunction, IPipedFunction
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
-        output.Write(Negate ? ".Where(_x => !Werewolf.Theme.Tools.HasFaction(_x" : ".Where(_x => Werewolf.Theme.Tools.HasFaction(_x");
+        var game = Elements(consumedType) == Binding.ValueType.CharacterType ? "game, " : "";
+        output.Write(Negate ? $".Where(_x => !Werewolf.Theme.Tools.HasFaction({game}_x" : $".Where(_x => Werewolf.Theme.Tools.HasFaction({game}_x");
         FactionArgs.WriteFactions(output, Args);
         output.Write("))");
     }
@@ -239,14 +248,16 @@ internal sealed class HasFaction : FactionFilter
     protected override string CallDoc =>
         """
         Returns true if `<character>` is in at least one of the listed factions (its current
-        faction, see `faction_of`). Only in a mode group that declares factions.
+        faction, see `faction_of`). For a role value (`character X`, a spare card) it tests the
+        default faction of the role. Only in a mode group that declares factions.
         """;
 
     protected override string PipeDoc =>
         """
         Filters the input collection for the characters that are in at least one of the listed
-        factions, e.g. `@character | has_faction(faction Wolves)`. Only in a mode group that
-        declares factions.
+        factions, e.g. `@character | has_faction(faction Wolves)`; a collection of role values
+        (e.g. `@pool`) by the default faction of the roles. Only in a mode group that declares
+        factions.
         """;
 }
 

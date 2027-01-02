@@ -166,6 +166,8 @@ public enum SyntaxKind
     Win,
     /// <summary>node FactionMember</summary>
     FactionMember,
+    /// <summary>node SpareMember</summary>
+    SpareMember,
     /// <summary>node Scene</summary>
     Scene,
     /// <summary>node ScenePhase</summary>
