@@ -24,6 +24,7 @@ module Fixtures exposing
     , removeParticipant
     , removeVoting
     , removeVotingVote
+    , seatsChanged
     , sendChatRooms
     , sendGameDataLobby
     , sendGameDataRunning
@@ -59,6 +60,7 @@ sendGameDataLobby =
         "_tag": null,
         "game": {
             "leader": "6b11f72dba3ba947edfb2271",
+            "seats": [ "6b11f72dba3ba947edfb2271", "6b11f72dba3ba947edfb2272" ],
             "phase": null,
             "users": {
                 "6b11f72dba3ba947edfb2272": {
@@ -147,6 +149,10 @@ sendGameDataRunning =
         "_tag": null,
         "game": {
             "leader": "6b11f889db3fbf6d47961e8e",
+            "seats": [
+                "6b11f889db3fbf6d47961e8e", "6b11f889db3fbf6d47961e8f", "6b11f889db3fbf6d47961e90", "6b11f889db3fbf6d47961e91",
+                "6b11f889db3fbf6d47961e92", "6b11f889db3fbf6d47961e93", "6b11f889db3fbf6d47961e94", "6b11f889db3fbf6d47961e95"
+            ],
             "phase": {
                 "lang-id": "DailyVote",
                 "stage": {
@@ -1055,6 +1061,18 @@ onLeaderChanged =
     {
         "$type": "OnLeaderChanged",
         "leader": "6b11f72dba3ba947edfb2272"
+    }
+    """
+
+
+{-| Not recorded; shape from `server/Werewolf.Theme.Base/Events/SeatsChanged.cs`.
+-}
+seatsChanged : String
+seatsChanged =
+    """
+    {
+        "$type": "SeatsChanged",
+        "seats": [ "6b11f72dba3ba947edfb2272", "6b11f72dba3ba947edfb2271" ]
     }
     """
 

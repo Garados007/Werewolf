@@ -41,6 +41,7 @@ suite =
                                 [ \s -> Expect.equal "6b11f72dba3ba947edfb2271" s.user
                                 , \s -> Expect.equal Nothing s.game.phase
                                 , \s -> Expect.equal "6b11f72dba3ba947edfb2271" s.game.leader
+                                , \s -> Expect.equal [ "6b11f72dba3ba947edfb2271", "6b11f72dba3ba947edfb2272" ] s.game.seats
                                 , \s -> Expect.equal 2 (Dict.size s.game.user)
                                 ]
                                 state
@@ -370,6 +371,8 @@ suite =
         , describe "events from the server classes"
             [ test "RemoveParticipant" <|
                 \() -> expectEvent (RemoveParticipant "6b11f72eba3ba947edfb2273") Fixtures.removeParticipant
+            , test "SeatsChanged" <|
+                \() -> expectEvent (SeatsChanged [ "6b11f72dba3ba947edfb2272", "6b11f72dba3ba947edfb2271" ]) Fixtures.seatsChanged
             , test "SetUserConfig" <|
                 \() ->
                     expectEvent

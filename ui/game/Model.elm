@@ -554,6 +554,15 @@ applyEventData event model =
             , []
             )
 
+        EventData.SeatsChanged seats ->
+            ( { model
+                | state =
+                    editGame model <|
+                        \game -> { game | seats = seats }
+              }
+            , []
+            )
+
         EventData.RemoveParticipant id ->
             ( { model
                 | state =

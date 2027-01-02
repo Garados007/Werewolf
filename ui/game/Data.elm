@@ -78,6 +78,10 @@ type alias GameGlobalState =
 
 type alias Game =
     { leader : String
+
+    -- the user ids in the seating order (a circle: the first sits right of the last); in a
+    -- running game the order frozen at its start, seat number = position + 1
+    , seats : List String
     , phase : Maybe GamePhase
     , user : Dict String GameUserEntry
     , winner : Maybe (List String)
@@ -210,6 +214,7 @@ decodeGameGlobalState =
         |> required "game"
             (JD.succeed Game
                 |> required "leader" JD.string
+                |> required "seats" (JD.list JD.string)
                 |> required "phase"
                     (JD.succeed GamePhase
                         |> required "lang-id" JD.string
