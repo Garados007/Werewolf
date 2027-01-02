@@ -124,10 +124,11 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
             bool flag => flag ? "true" : "false",
             long number => number.ToString(CultureInfo.InvariantCulture),
             int number => number.ToString(CultureInfo.InvariantCulture),
+            Player player => FormatCharacter(game, player.Character),
             Character character => FormatCharacter(game, character),
             ILabel label => FormatLabel(game, label),
             Voting voting => FormatVoting(game, voting),
-            CharacterOption option => FormatCharacter(game, option.Character),
+            CharacterOption option => FormatCharacter(game, option.Player.Character),
             VoteOption option => $"option {OptionName(option)}",
             Type type => TypeName(type),
             GameRoom => "game",
@@ -144,7 +145,7 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
     private string FormatCollection(GameRoom game, List<object?> items)
     {
         var formatted = items.Select(x => Format(game, x));
-        if (items.Count > 0 && items.All(x => x is Character or CharacterOption))
+        if (items.Count > 0 && items.All(x => x is Player or Character or CharacterOption))
             formatted = formatted.Order(StringComparer.Ordinal);
         return $"[{string.Join(", ", formatted)}]";
     }
@@ -176,8 +177,9 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
     private string FormatShort(GameRoom game, object? value)
         => value switch
         {
+            Player player => Name(game, player.Character),
             Character character => Name(game, character),
-            CharacterOption option => Name(game, option.Character),
+            CharacterOption option => Name(game, option.Player.Character),
             VoteOption option => OptionName(option),
             _ => Format(game, value),
         };
@@ -185,7 +187,7 @@ public sealed class InvariantReport(Func<GameRoom, Character, string>? playerNam
     /// <summary>The voters and the votes sorted by name: they are sets.</summary>
     private string FormatVoting(GameRoom game, Voting voting)
     {
-        var voters = voting.GetVoter(game).Select(x => Name(game, x)).ToList();
+        var voters = voting.GetVoter(game).Select(x => Name(game, x.Character)).ToList();
         var votes = new List<string>();
         foreach (var (_, option) in voting.Options)
             foreach (var user in option.Users)
@@ -261,9 +263,9 @@ public static class InvariantTools
         => game.ExecutionRound > 0 && !IsGameRunning(game);
 
     /// <summary><c>@winner</c>: the characters of the winners; empty while the game runs.</summary>
-    public static IEnumerable<Character> Winners(GameRoom game)
+    public static IEnumerable<Player> Winners(GameRoom game)
         => game.Winner is { } winner
-            ? winner.winner.ToArray().Select(game.TryGetRole).OfType<Character>().ToList()
+            ? winner.winner.ToArray().Select(game.TryGetPlayer).OfType<Player>().ToList()
             : [];
 
     /// <summary>
@@ -278,31 +280,31 @@ public static class InvariantTools
     /// for <paramref name="target"/>, like the server shows it (the game rules, then the
     /// <c>view</c> func of the target).
     /// </summary>
-    public static Type SeenRole(GameRoom game, Character viewer, Character target)
+    public static Type SeenRole(GameRoom game, Player viewer, Player target)
     {
         if (game.TryGetId(viewer) is { } viewerId && game.Users.TryGetValue(viewerId, out var entry)
             && game.TryGetId(target) is { } targetId
-            && Character.GetSeenRole(game, game.Winner?.round, entry.User, targetId, target) is { } seen)
+            && Character.GetSeenRole(game, game.Winner?.round, entry.User, targetId, target.Character) is { } seen)
             return seen;
-        return viewer == target ? target.GetType() : target.ViewRole(game, viewer);
+        return viewer == target ? target.Character.GetType() : target.Character.ViewRole(game, viewer);
     }
 
     /// <summary><c>voters($v)</c>: the characters that may vote in the voting.</summary>
-    public static IEnumerable<Character> Voters(GameRoom game, Voting voting)
+    public static IEnumerable<Player> Voters(GameRoom game, Voting voting)
         => voting.GetVoter(game).ToList();
 
     /// <summary>
     /// <c>in_voter_scope($v, $c)</c>: whether the player belongs to the players who may vote in the
     /// voting at all (<c>voters</c>), without <c>can_vote</c>.
     /// </summary>
-    public static bool InVoterScope(GameRoom game, Voting voting, Character character)
-        => voting.InVoterScope(character);
+    public static bool InVoterScope(GameRoom game, Voting voting, Player character)
+        => voting.InVoterScope(character.Character);
 
     /// <summary>
     /// <c>choice($v, $c)</c>: the option the player of the character voted for; none if they
     /// didn't vote. With several options (<c>target multi_each</c>) the first one.
     /// </summary>
-    public static OneOf<VoteOption, None> Choice(GameRoom game, Voting voting, Character character)
+    public static OneOf<VoteOption, None> Choice(GameRoom game, Voting voting, Player character)
     {
         if (game.TryGetId(character) is not { } id)
             return new None();

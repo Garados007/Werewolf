@@ -359,18 +359,34 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     public IEnumerable<Character> EnabledCharacters
         => AllCharacters.Where(x => x.Enabled);
 
+    /// <summary>The players with a role, enabled or not.</summary>
+    public IEnumerable<Player> AllPlayers
+        => Users.Values
+            .Where(x => x.Character is not null)
+            .Select(x => x.Player);
+
+    /// <summary>The players with a role who are enabled.</summary>
+    public IEnumerable<Player> EnabledPlayers
+        => AllPlayers.Where(x => x.Enabled);
+
     public Character? TryGetRole(UserId id)
     {
         return Users.TryGetValue(id, out GameUserEntry? entry) ? entry.Character : null;
     }
 
+    /// <summary>The player of a user; <c>null</c> for a user without a role.</summary>
+    public Player? TryGetPlayer(UserId id)
+        => Users.TryGetValue(id, out GameUserEntry? entry) && entry.Character is not null ? entry.Player : null;
+
+    /// <summary>The user of a role instance, while the instance is the role of its player.</summary>
     public UserId? TryGetId(Character role)
-    {
-        foreach (var (id, entry) in Users)
-            if (entry.Character == role)
-                return id;
-        return null;
-    }
+        => role.Player is { } player && Users.TryGetValue(player.Id, out var entry) && entry.Character == role
+            ? player.Id
+            : null;
+
+    /// <summary>The user of a player, while the player is in this room.</summary>
+    public UserId? TryGetId(Player player)
+        => Users.TryGetValue(player.Id, out var entry) && entry.Player == player ? player.Id : null;
 
     /// <summary>
     /// Whether the user is the game master who doesn't play: they read and write every chat. A
@@ -540,7 +556,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// Ends the game. <paramref name="winner"/> are the winners (<c>null</c> if nobody won), and
     /// <paramref name="win"/> is the name of the win condition that ended the game.
     /// </summary>
-    public async Task StopGameAsync(ReadOnlyMemory<Character>? winner, string? win = null)
+    public async Task StopGameAsync(ReadOnlyMemory<Player>? winner, string? win = null)
     {
         ExecutionRound++;
 
@@ -573,11 +589,11 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         SendEvent(new Events.SendChatRooms());
         if (winner != null)
             SendEvent(new Events.SendStats());
-        foreach (var entry in AllCharacters)
-            SendEvent(new Events.OnRoleInfoChanged(entry, ExecutionRound));
+        foreach (var player in AllPlayers)
+            SendEvent(new Events.OnRoleInfoChanged(player, ExecutionRound));
     }
 
-    private Task UpdateScoreboard(UserId id, GameUserEntry entry, ReadOnlyMemory<Character> winnerSpan, List<UserId> winIds, double xpMultiplier)
+    private Task UpdateScoreboard(UserId id, GameUserEntry entry, ReadOnlyMemory<Player> winnerSpan, List<UserId> winIds, double xpMultiplier)
     {
         uint dLeader = 0, dKilled = 0, dWinGames = 0, dLooseGames = 0;
         ulong dXP = 0;
@@ -599,7 +615,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
 
             bool won = false;
             foreach (var other in winnerSpan.Span)
-                if (other == entry.Character)
+                if (other == entry.Player)
                 {
                     won = true;
                     break;
@@ -724,7 +740,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     {
         if (Sequences.Count > 0)
             return false;
-        if (!new WinCondition().Check(this, out ReadOnlyMemory<Character>? winner, out var win))
+        if (!new WinCondition().Check(this, out ReadOnlyMemory<Player>? winner, out var win))
             return false;
         _ = StopGameAsync(winner, win);
         return true;

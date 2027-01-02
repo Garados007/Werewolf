@@ -124,7 +124,7 @@ public class SmallItemsTest
         users[0].Enabled = false;
         IsTrue(ghosts.CanVote(game, users[0]));
         IsFalse(ghosts.CanVote(game, boss));
-        CollectionAssert.AreEqual(new[] { users[0] }, ghosts.GetVoter(game).ToArray());
+        CollectionAssert.AreEqual(new[] { users[0] }, ghosts.GetVoter(game).Select(x => x.Character).ToArray());
         // the default: only enabled players
         IsFalse(game.ExpectVoting<Voting_Pick>().CanVote(game, users[0]));
         // inherited from the base, and everybody

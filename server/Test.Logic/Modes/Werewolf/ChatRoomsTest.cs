@@ -47,7 +47,7 @@ public class ChatRoomsTest
         room.Continue();
         IsFalse(vill1.Enabled);
         var dead = Single(room, "dead");
-        CollectionAssert.AreEquivalent(new Character[] { vill1 }, dead.Members.ToArray());
+        CollectionAssert.AreEquivalent(new Character[] { vill1 }, dead.Members.Select(x => x.Character).ToArray());
         IsTrue(room.CanWriteChat(Id(room, vill1), dead.Id));
         IsFalse(room.CanReadChat(Id(room, vill2), dead.Id));
 
@@ -63,7 +63,7 @@ public class ChatRoomsTest
         room.Continue();
         IsFalse(wolf1.Enabled);
         dead = Single(room, "dead");
-        CollectionAssert.AreEquivalent(new Character[] { vill1, wolf1 }, dead.Members.ToArray());
+        CollectionAssert.AreEquivalent(new Character[] { vill1, wolf1 }, dead.Members.Select(x => x.Character).ToArray());
         IsTrue(room.CanWriteChat(Id(room, wolf1), dead.Id));
         IsFalse(room.CanReadChat(Id(room, wolf2), dead.Id));
     }
@@ -149,7 +149,7 @@ public class ChatRoomsTest
                 _ = seen.Add(scene.GetType());
                 AreEqual(1, rooms.Count, scene.GetType().Name);
                 AreEqual(entry.name, rooms[0].Name);
-                CollectionAssert.AreEquivalent(new Character[] { entry.member }, rooms[0].Members.ToArray());
+                CollectionAssert.AreEquivalent(new Character[] { entry.member }, rooms[0].Members.Select(x => x.Character).ToArray());
                 IsFalse(scene.CanWrite(room, entry.member));
             }
             else
@@ -195,7 +195,7 @@ public class ChatRoomsTest
             {
                 AreEqual(1, rooms.Count, scene.GetType().Name);
                 AreEqual(entry.name, rooms[0].Name);
-                CollectionAssert.AreEquivalent(entry.members, rooms[0].Members.ToArray());
+                CollectionAssert.AreEquivalent(entry.members, rooms[0].Members.Select(x => x.Character).ToArray());
             }
             else if (scene is Scene_Flutist)
             {

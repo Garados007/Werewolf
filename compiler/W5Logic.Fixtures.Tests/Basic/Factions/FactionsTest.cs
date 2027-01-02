@@ -22,7 +22,7 @@ public class FactionsTest
     private static (bool Found, string? Id, Character[] Winner) Check(GameRoom game)
     {
         var found = new WinCondition().Check(game, out var winner, out var id);
-        return (found, id, winner?.ToArray() ?? []);
+        return (found, id, winner?.ToArray().Select(x => x.Character).ToArray() ?? []);
     }
 
     [TestMethod]

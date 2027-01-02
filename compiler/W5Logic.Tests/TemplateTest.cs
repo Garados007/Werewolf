@@ -115,7 +115,7 @@ public class TemplateTest
         StringAssert.Contains(code, "var @x = ");
         StringAssert.Contains(code, "var @_t_x = ");
         // the collection argument is computed once before the body
-        StringAssert.Contains(code, "var @_t_c = (game.EnabledCharacters).AsList();");
+        StringAssert.Contains(code, "var @_t_c = (game.EnabledPlayers).AsList();");
         StringAssert.Contains(code, "foreach (var @_t_x in @_t_c)");
         StringAssert.Contains(code, ".Where(_t_y_");
         // the id of a notify is a variable
@@ -312,7 +312,7 @@ public class TemplateTest
         AreEqual("", Format(result));
         var code = result.Code.Single().Text;
         CSharpCheck.Compiles(code);
-        StringAssert.Contains(code, "new List<Werewolf.Theme.Character>()\n");
+        StringAssert.Contains(code, "new List<Werewolf.Theme.Player>()\n");
     }
 
     [TestMethod]

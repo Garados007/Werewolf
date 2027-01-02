@@ -13,7 +13,7 @@ internal sealed class EnabledCharacter : IGlobal
 
     public void Write(Output output)
     {
-        output.Write("game.EnabledCharacters");
+        output.Write("game.EnabledPlayers");
     }
 
     public void WriteGlobalDoc(Output output)
@@ -40,7 +40,7 @@ internal sealed class AllCharacter : IGlobal
 
     public void Write(Output output)
     {
-        output.Write("game.AllCharacters");
+        output.Write("game.AllPlayers");
     }
 
     public void WriteGlobalDoc(Output output)

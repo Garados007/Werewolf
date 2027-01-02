@@ -299,7 +299,7 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
                 output.Write(" || ");
             output.Write("(");
             output.Emit(Args[0]);
-            output.Write(") is ");
+            output.Write(").Character is ");
             output.Emit(Args[i]);
         }
         if (Args.Count > 2)
@@ -308,7 +308,7 @@ internal sealed class HasCharacter : ICallFunction, IPipedFunction
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
-        output.Write($".Where(_x => _x is ");
+        output.Write($".Where(_x => _x.Character is ");
         bool first = true;
         foreach (var arg in Args)
         {
@@ -403,13 +403,13 @@ internal sealed class HasNotCharacter : ICallFunction, IPipedFunction
     {
         output.Write("(");
         output.Emit(Args[0]);
-        output.Write(") is not ");
+        output.Write(").Character is not ");
         WriteTypes(output, Args.Skip(1));
     }
 
     public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
     {
-        output.Write(Args.Count <= 1 ? ".Where(_x => _x is  not " : ".Where(_x => _x is not ");
+        output.Write(Args.Count <= 1 ? ".Where(_x => _x.Character is  not " : ".Where(_x => _x.Character is not ");
         WriteTypes(output, Args);
         output.Write(")");
     }

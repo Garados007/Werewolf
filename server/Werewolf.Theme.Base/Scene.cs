@@ -23,7 +23,7 @@ public abstract class Scene : ILabelHost<ISceneLabel>
     /// The chat rule of the mode: whether this character takes part in the chat of this scene. Use
     /// <see cref="CanWrite"/> and <see cref="CanRead"/>, which add the rules for dead characters.
     /// </summary>
-    public abstract bool CanMessage(GameRoom game, Character role);
+    public abstract bool CanMessage(GameRoom game, Player role);
 
     /// <summary>
     /// Whether the character can write into the chat of this scene. Dead characters can't.

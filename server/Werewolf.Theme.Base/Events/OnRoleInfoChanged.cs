@@ -3,9 +3,14 @@ using System.Text.Json;
 
 namespace Werewolf.Theme.Events;
 
-public class OnRoleInfoChanged(Character role, uint? executionRound = null, UserId? target = null) : GameEvent
+/// <summary>
+/// What a user sees of a player: the role, the state and the labels. The role is read when the
+/// event is written; a player who has no role any more by then is sent without
+/// role and labels, and a user who left has no id.
+/// </summary>
+public class OnRoleInfoChanged(Player player, uint? executionRound = null, UserId? target = null) : GameEvent
 {
-    public Character Role { get; } = role;
+    public Player Player { get; } = player;
 
     public uint? ExecutionRound { get; } = executionRound;
 
@@ -17,14 +22,22 @@ public class OnRoleInfoChanged(Character role, uint? executionRound = null, User
 
     public override void WriteContent(Utf8JsonWriter writer, GameRoom game, UserInfo user)
     {
-        var id = game.TryGetId(Role);
-        var ownRole = game.TryGetRole(user.Id);
-        var seenRole = id is not null ?
-            Character.GetSeenRole(game, ExecutionRound, user, id.Value, Role) : null;
+        var id = game.TryGetId(Player);
         writer.WriteString("id", id);
-        writer.WriteBoolean("enabled", Role.Enabled);
+        if (id is not UserId userId || !Player.HasCharacter)
+        {
+            writer.WriteBoolean("enabled", false);
+            writer.WriteStartArray("tags");
+            writer.WriteEndArray();
+            writer.WriteNull("role");
+            return;
+        }
+        var role = Player.Character;
+        var ownRole = game.TryGetRole(user.Id);
+        var seenRole = Character.GetSeenRole(game, ExecutionRound, user, userId, role);
+        writer.WriteBoolean("enabled", role.Enabled);
         writer.WriteStartArray("tags");
-        foreach (var tag in Character.GetSeenTags(game, user, ownRole, Role))
+        foreach (var tag in Character.GetSeenTags(game, user, ownRole, role))
             writer.WriteStringValue(tag);
         writer.WriteEndArray();
         writer.WriteString("role", seenRole is null ? null : game.Theme?.GetCharacterName(seenRole));

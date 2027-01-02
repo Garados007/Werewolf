@@ -167,9 +167,9 @@ public class ChatRoomTest
         rooms.AddMembers([dead], [game.Member, game.Member]);
         rooms.AddMembers([dead], [game.Member]);
         rooms.RemoveMembers([dead], [game.Other]);
-        CollectionAssert.AreEquivalent(new[] { game.Member }, rooms.Members([dead]).ToArray());
+        CollectionAssert.AreEquivalent(new[] { game.Member }, rooms.Members([dead]).Select(x => x.Character).ToArray());
         // the members of several rooms, each once
-        CollectionAssert.AreEquivalent(new[] { game.Member, game.Other }, rooms.Members([first, second, dead]).ToArray());
+        CollectionAssert.AreEquivalent(new[] { game.Member, game.Other }, rooms.Members([first, second, dead]).Select(x => x.Character).ToArray());
 
         rooms.RemoveMembers([first, dead], [game.Member]);
         AreEqual(0, rooms.Members([first, dead]).Count);

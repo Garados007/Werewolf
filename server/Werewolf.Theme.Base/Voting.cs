@@ -38,7 +38,7 @@ public abstract class Voting : ILabelHost<IVotingLabel>
 
     public abstract IEnumerable<(int id, VoteOption option)> Options { get; }
 
-    public abstract bool CanView(GameRoom game, Character viewer);
+    public abstract bool CanView(GameRoom game, Player viewer);
 
     /// <summary>Which players may vote at all (<c>voters</c> in the logic).</summary>
     public virtual VoterScope Voters => VoterScope.Enabled;
@@ -64,7 +64,7 @@ public abstract class Voting : ILabelHost<IVotingLabel>
     /// so it must only read the game. A vote with the weight 0 is still cast: it counts for
     /// finishing the voting, not for the result.
     /// </summary>
-    protected virtual long Weight(GameRoom game, Character voter) => 1;
+    protected virtual long Weight(GameRoom game, Player voter) => 1;
 
     /// <summary>
     /// The weight of the vote of a user, at least 0 (0 = the vote doesn't count). A user without
@@ -77,7 +77,7 @@ public abstract class Voting : ILabelHost<IVotingLabel>
     public long WeightOf(GameRoom game, VoteOption option)
         => option.Users.Sum(x => WeightOf(game, x));
 
-    protected abstract bool CanVoteBase(GameRoom game, Character voter);
+    protected abstract bool CanVoteBase(GameRoom game, Player voter);
 
     protected virtual int GetMissingVotes(GameRoom game)
     {
@@ -152,9 +152,9 @@ public abstract class Voting : ILabelHost<IVotingLabel>
 
     }
 
-    public IEnumerable<Character> GetVoter(GameRoom game)
+    public IEnumerable<Player> GetVoter(GameRoom game)
     {
-        return game.AllCharacters.Where(x => CanVote(game, x));
+        return game.AllPlayers.Where(x => CanVote(game, x.Character));
     }
 
     /// <summary>The options with the highest sum of weights; none if no vote counts.</summary>

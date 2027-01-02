@@ -60,12 +60,12 @@ public class ViewerInfoTest
         var secondId = room.TryGetId(second)!.Value;
         var secondUser = room.Users[secondId].User;
         // everyone gets the new info of the second player
-        AreEqual(1, events.Count(x => x.Role == second && x.Target is null));
+        AreEqual(1, events.Count(x => x.Player == second && x.Target is null));
         // only the second player gets the info of the first one, the view of the others is the
         // same as before
         var targeted = events.Where(x => x.Target is not null).ToArray();
         AreEqual(1, targeted.Length);
-        AreEqual(first, targeted[0].Role);
+        AreEqual(first.Player, targeted[0].Player);
         AreEqual(secondId, targeted[0].Target);
         IsTrue(targeted[0].CanSendTo(room, secondUser));
         IsFalse(targeted[0].CanSendTo(room, room.Users[room.TryGetId(first)!.Value].User));

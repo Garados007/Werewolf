@@ -115,9 +115,9 @@ public class BaseTest
         {
             room.ExpectNoVoting<Voting_DailyVoting>();
             var voting = room.ExpectVoting<Voting_DailyVotingByMajor>();
-            IsFalse(voting.Options.Any(x => x.option is CharacterOption opt && opt.Character == vill2));
-            IsTrue(voting.Options.Any(x => x.option is CharacterOption opt && opt.Character == vill3));
-            IsTrue(voting.Options.Any(x => x.option is CharacterOption opt && opt.Character == vill4));
+            IsFalse(voting.Options.Any(x => x.option is CharacterOption opt && opt.Player == vill2));
+            IsTrue(voting.Options.Any(x => x.option is CharacterOption opt && opt.Player == vill3));
+            IsTrue(voting.Options.Any(x => x.option is CharacterOption opt && opt.Player == vill4));
             IsNull(voting.Vote(room, vill1, vill3));
             voting.FinishVoting(room);
             room.Continue();

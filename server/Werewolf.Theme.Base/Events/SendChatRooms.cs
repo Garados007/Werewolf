@@ -32,7 +32,7 @@ public sealed class SendChatRooms : GameEvent
             writer.WriteStartArray("members");
             foreach (var (id, entry) in game.Users)
                 if (game.IsGameMasterWithoutCharacter(id)
-                    || (entry.Character is Character character && room.Members.Contains(character)))
+                    || (entry.Character is not null && room.Members.Contains(entry.Player)))
                     writer.WriteStringValue(id.ToString());
             writer.WriteEndArray(); // members
             writer.WriteEndObject();

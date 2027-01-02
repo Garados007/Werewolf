@@ -25,10 +25,10 @@ public class SeatingTest
     }
 
     private static Character? Left(Character character)
-        => character.Labels.GetEffects<Label_Left>().SingleOrDefault()?.Member_who;
+        => character.Labels.GetEffects<Label_Left>().SingleOrDefault()?.Member_who.Character;
 
     private static Character? Right(Character character)
-        => character.Labels.GetEffects<Label_Right>().SingleOrDefault()?.Member_who;
+        => character.Labels.GetEffects<Label_Right>().SingleOrDefault()?.Member_who.Character;
 
     private static long Near(Character character)
         => character.Labels.GetEffects<Label_Near>().Single().Member_count;

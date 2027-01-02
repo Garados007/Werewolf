@@ -270,7 +270,7 @@ public partial class CompilationTest
             """));
         AreEqual("", Format(result));
         CSharpCheck.Compiles(result.Code[0].Text);
-        StringAssert.Contains(result.Code[0].Text, "System.Linq.Enumerable.Contains(game.EnabledCharacters");
+        StringAssert.Contains(result.Code[0].Text, "System.Linq.Enumerable.Contains(game.EnabledPlayers");
     }
 
     [TestMethod]
@@ -291,7 +291,8 @@ public partial class CompilationTest
         AreEqual("", Format(result));
         var code = result.Code[0].Text;
         CSharpCheck.Compiles(code);
-        StringAssert.Contains(code, "@viewer is not Character_C");
+        StringAssert.Contains(code, "(@viewer).Character is not Character_C");
+        StringAssert.Contains(code, "((this.Player!)).Character is Character_C");
         StringAssert.Contains(code, "@choice is not Option_O");
         StringAssert.Contains(code, "@choice is Option_O");
     }
@@ -451,7 +452,7 @@ public partial class CompilationTest
             """));
         AreEqual("", Format(result));
         var code = result.Code[0].Text;
-        StringAssert.Contains(code, "public Label_string(string @string, long @int, bool @bool, Werewolf.Theme.Character with, long @class)");
+        StringAssert.Contains(code, "public Label_string(string @string, long @int, bool @bool, Werewolf.Theme.Player with, long @class)");
         StringAssert.Contains(code, "@string: \"a\",");
         CSharpCheck.Compiles(code);
     }
@@ -915,9 +916,9 @@ public partial class CompilationTest
         AreEqual("", Format(result));
         var code = result.Code.Single().Text;
         CSharpCheck.Compiles(code);
-        StringAssert.Contains(code, "new List<Werewolf.Theme.Character>()\n");
+        StringAssert.Contains(code, "new List<Werewolf.Theme.Player>()\n");
         StringAssert.Contains(code, "choices: new List<Werewolf.Theme.VoteOption>(), eligable: []");
-        StringAssert.Contains(code, "foreach (var _target in new List<Werewolf.Theme.Character>())");
+        StringAssert.Contains(code, "foreach (var _target in new List<Werewolf.Theme.Player>())");
     }
 
     [TestMethod]

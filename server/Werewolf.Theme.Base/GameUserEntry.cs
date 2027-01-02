@@ -4,7 +4,22 @@ namespace Werewolf.Theme;
 
 public class GameUserEntry
 {
-    public Character? Character { get; set; }
+    private Character? character;
+
+    /// <summary>The current role of the user; <c>null</c> without a game or as a guest.</summary>
+    public Character? Character
+    {
+        get => character;
+        set
+        {
+            if (value is not null)
+                value.Player = Player;
+            character = value;
+        }
+    }
+
+    /// <summary>The handle of this user as a player: it stays the same when the role changes.</summary>
+    public Player Player { get; }
 
     public UserInfo User { get; set; }
 
@@ -25,6 +40,7 @@ public class GameUserEntry
     public GameUserEntry(UserInfo user)
     {
         User = user;
+        Player = new Player(this);
     }
 
     public void AddConnection()
