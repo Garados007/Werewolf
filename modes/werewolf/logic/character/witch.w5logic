@@ -13,8 +13,10 @@ character Witch {
     }
     func view { #same_role_view(@viewer, character Witch) }
 }
-/// A potion that a [character Witch] still has; only the Witch who has it sees it.
+/// A potion that a [character Witch] still has; only the Witch who has it sees it. It belongs to the
+/// role: a player who stops being the Witch leaves it behind.
 abstract label WitchPotion {
+    role_bound;
     func view {
         if let $target = @viewer {
             $target == @current

@@ -287,6 +287,15 @@ public static class Compilation
         _ = new Validator(program, methods).Validate();
         if (methods is not null)
             docs!.Add(new GeneratedFile("Node-Methods.md", methods.ToString()));
+        // the engine creates a new role by the mode's list of roles
+        if (!diagnostics.HasErrors && facts.Name is { } realMode && program.Modes.TryGetValue(realMode, out var modeSymbol))
+        {
+            var roles = new HashSet<string>(Binding.SymbolExtensions.Merged(modeSymbol).Characters.Select(x => x.Text), StringComparer.Ordinal);
+            foreach (var (_, role, name) in ModeUsage.Of(program, modeSymbol).RoleChanges)
+                if (!roles.Contains(name))
+                    diagnostics.Error(DiagnosticCodes.Call, role,
+                        $"`change_role` gives the role `{name}`, which the mode doesn't list (`character {{ ... }}`): the game can't create it.");
+        }
         // after the checks: they resolve the inheritance
         if (writeDocs)
             docs!.Add(new GeneratedFile(DocWriter.FileName, DocWriter.Write(program)));

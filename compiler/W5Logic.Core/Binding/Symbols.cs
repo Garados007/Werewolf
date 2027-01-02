@@ -222,6 +222,9 @@ internal sealed class LabelSymbol(Identifier name, bool isAbstract, Location loc
 {
     public LogicTools.LabelTarget Target { get; set; }
 
+    /// <summary>The label stays with the role when the player changes it (<c>role_bound;</c>).</summary>
+    public bool RoleBound { get; set; }
+
     public List<BoundWith> Withs { get; } = [];
 
     public BoundWith? GetWith(string name) => Withs.FirstOrDefault(x => x.Name.Text == name);
@@ -234,6 +237,7 @@ internal sealed class LabelSymbol(Identifier name, bool isAbstract, Location loc
         var result = new LabelSymbol(Name, IsAbstract, Location!, Declaration)
         {
             Target = all.Aggregate(Target, (target, x) => target | x.Target),
+            RoleBound = RoleBound || all.Any(x => x.RoleBound),
         };
         MergeFuncs(result, bases);
         result.Withs.AddRange(BoundWith.Combine(Withs.Concat(all.SelectMany(x => x.Withs)), diagnostics));

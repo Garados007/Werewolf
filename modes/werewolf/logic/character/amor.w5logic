@@ -12,8 +12,10 @@ character Amor {
     func view { #same_role_view(@viewer, character Amor) }
 }
 /// An [character Amor] who still has to choose the lovers; the [scene Amor] runs while one has it.
+/// It belongs to the role.
 label AmorVoteRight {
     target { character }
+    role_bound;
 }
 /// Marks a lover chosen by an [character Amor].
 label LovedOne {

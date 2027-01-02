@@ -18,10 +18,28 @@ public sealed class Player : ILabelHost<ICharacterLabel>, IEquatable<Player>
 {
     private readonly GameUserEntry entry;
 
+    /// <summary>
+    /// The role instance this handle reads while a role change prepares it (its <c>func
+    /// create</c> runs before the player gets it); <c>null</c> for the current role.
+    /// </summary>
+    private Character? prepared;
+
     internal Player(GameUserEntry entry)
     {
         this.entry = entry;
     }
+
+    /// <summary>Whether a role change prepares a new role of this player right now.</summary>
+    internal bool IsPreparing => prepared is not null;
+
+    /// <summary>
+    /// Until <see cref="Release"/> the handle reads <paramref name="role"/>: everything that
+    /// reaches the player while the new role is prepared sees the new role.
+    /// </summary>
+    internal void Prepare(Character role) => prepared = role;
+
+    /// <summary>The handle reads the role of the player again.</summary>
+    internal void Release() => prepared = null;
 
     /// <summary>The user of this player.</summary>
     public UserId Id => entry.User.Id;
@@ -29,10 +47,10 @@ public sealed class Player : ILabelHost<ICharacterLabel>, IEquatable<Player>
     /// <summary>The current role instance of the player.</summary>
     /// <exception cref="InvalidOperationException">The player has no role (e.g. in the lobby).</exception>
     public Character Character
-        => entry.Character ?? throw new InvalidOperationException($"The player {Id} has no role.");
+        => prepared ?? entry.Character ?? throw new InvalidOperationException($"The player {Id} has no role.");
 
     /// <summary>Whether the player has a role right now.</summary>
-    public bool HasCharacter => entry.Character is not null;
+    public bool HasCharacter => (prepared ?? entry.Character) is not null;
 
     public LabelCollection<ICharacterLabel> Labels => Character.Labels;
 

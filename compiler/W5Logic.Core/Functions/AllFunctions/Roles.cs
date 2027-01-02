@@ -150,3 +150,65 @@ internal sealed class PhaseCount : ICallFunction
         );
     }
 }
+
+internal sealed class ChangeRole : ICallFunction, IEffectFunction
+{
+    public bool HasEffect(int argumentCount) => true;
+
+    public string Name => "change_role";
+
+    public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
+    {
+        foreach (var arg in Args)
+            if (arg.Name is not null)
+                context.Diagnostics.Error(DiagnosticCodes.Call, arg.Name, $"Argument is not allowed to have a name");
+        if (Args.Count != 2)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "Expected two arguments: the character and the new role (`character Name`)");
+        return Binding.ValueType.Void | Binding.ValueType.Mutable;
+    }
+
+    public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
+    {
+        if (Args.Count != 2)
+            return;
+        Args[0].SetPostType(context, Binding.ValueType.Character);
+        Args[1].SetPostType(context, Binding.ValueType.CharacterType);
+    }
+
+    public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
+    {
+        output.Write("game.ChangeRole(");
+        output.Emit(Args[0]);
+        output.Write(", ");
+        output.Emit(Args[1]);
+        output.Write(")");
+    }
+
+    public void WriteCallDoc(Output output)
+    {
+        Registry.WriteCallDoc(
+            output,
+            $"{Name}(<character>, <role>)",
+            [("<character>", Binding.ValueType.Character), ("<role>", Binding.ValueType.CharacterType)],
+            Binding.ValueType.Void | Binding.ValueType.Mutable,
+            """
+            Gives the player of `<character>` the role `<role>` (e.g. `character Witch`) for the
+            rest of the game; `<role>` must be a role of the mode (its `character` list), another
+            one is an error when the game runs. Every label moves to the new role, except the
+            `role_bound` ones: they hold the state of the old role and stay with it. The player
+            keeps being enabled or disabled, and a hidden role stays hidden. Then the new role
+            starts with its default faction and runs its `func create` (a Witch gets both
+            potions): there the player already has the new role, through `@this` and every other
+            way, and may not change the role again. Whoever was shown the old role (`set_visible`)
+            doesn't see the new one: the `view` of the new role decides. Every stored reference to
+            the player (labels, chat rooms, votings, sequences) reaches the new role, and votes
+            already cast stay. The same role again changes nothing. The logic tells the player
+            with `notify`.
+
+            ```
+            change_role(@target, character Werewolf);
+            ```
+            """
+        );
+    }
+}

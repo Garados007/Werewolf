@@ -29,6 +29,9 @@ Each group tests a specific part of the `w5logic` language and the core systems.
   `valid_usage`, the validation of the values and the reset when the mode
   changes.
 - `RandomStuff`: Checks any rng related functions
+- `RoleChange`: Checks `change_role`: labels move to the new role unless they
+  are `role_bound`, the faction, views, chat rooms, votings and sequences follow
+  the player, and a role change inside `create` is refused.
 - `Seating`: Checks `left_of`, `right_of` and `neighbours`: the circle of seats,
   disabled players skipped on both sides, a disabled character's own neighbours,
   two and one living players, and the seating order of a scenario (`seat:`).
@@ -55,6 +58,7 @@ The following language functions are tested in ...
 | `... \| has_not_faction` | `Factions` |
 | `add` | `BasicRoles`, `Filter`, `LabelVisibility`, `RandomStuff` |
 | `add_to_chat` | `ChatRooms` |
+| `change_role` | `RoleChange` |
 | `assert` (invariant only) | `Invariants` |
 | `choice` (invariant only) | `Invariants` |
 | `empty` | `Filter` |

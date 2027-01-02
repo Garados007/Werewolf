@@ -59,6 +59,15 @@ internal sealed class Validator(BoundProgram data, Output? docs)
     private static readonly HashSet<string> ReadOnlyFuncs = ["view", "can_vote", "can_view", "weight"];
 
     /// <summary>
+    /// The funcs that can't change a role (<c>change_role</c>): the checks the engine asks while
+    /// it decides what comes next, and the label hooks, which also run while a role change
+    /// prepares the new role. The <c>func create</c> of a character is checked apart: the
+    /// <c>create</c> of a voting may change roles.
+    /// </summary>
+    private static readonly HashSet<string> NoRoleChangeFuncs =
+        ["check", "has_one", "winner", "enable", "run_on", "can_message", "voting_option", "targets", "valid_usage"];
+
+    /// <summary>
     /// The variables of an invariant besides <c>@game</c>, with their types. Only an invariant
     /// has them, so only an invariant can't declare them again; other code may use the names.
     /// <c>@phase</c> and <c>@scene</c> are optional: the game has none before the start and
@@ -534,6 +543,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
 
         HandleModes(data.Modes);
         CheckFactions();
+        CheckRoleBound();
         CheckSteps(data.Sequences);
         CheckSteps(data.Events);
         CheckInvariants();
@@ -572,6 +582,10 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 if (ReadOnlyFuncs.Contains(func.Name.Text))
                     CheckReadOnly(func.Body, $"A `{func.Name.Text}` func",
                         $"`func {func.Name.Text}` of {item.KindName} `{item.Name.Text}`", data.Diagnostics);
+                else if (NoRoleChangeFuncs.Contains(func.Name.Text) || func.Name.Text.StartsWith("attach", StringComparison.Ordinal)
+                    || func.Name.Text.StartsWith("detach", StringComparison.Ordinal)
+                    || (func.Name.Text == "create" && item is Binding.CharacterSymbol))
+                    CheckNoRoleChange(func.Body, $"`func {func.Name.Text}` of {item.KindName} `{item.Name.Text}`", data.Diagnostics);
             }
         }
         foreach (var (_, item) in dict)
@@ -777,6 +791,19 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         }
     }
 
+    /// <summary>Code that may change the game but not a role: no <c>change_role</c>.</summary>
+    /// <param name="body">the code</param>
+    /// <param name="where">the code by its name: <c>`func check` of win `X`</c></param>
+    /// <param name="diagnostics">the diagnostics</param>
+    private static void CheckNoRoleChange(BoundBlock body, string where, DiagnosticBag diagnostics)
+    {
+        foreach (var node in body.GetAll(_ => true))
+        {
+            if (node is BoundCall { Function: Functions.AllFunctions.ChangeRole } call)
+                diagnostics.Error(DiagnosticCodes.Call, call.Name, $"`change_role` is not allowed in {where}.");
+        }
+    }
+
     private static void HandleCodeBlock(ISourceNode source, BoundBlock code, Context context, Binding.Type expected)
     {
         var ctx = new Context(context);
@@ -957,6 +984,19 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             case SettingKind.Option when value.Value is Identifier x && setting.Options.Any() && !setting.Options.Any(y => y.Text == x.Text):
                 Error($"The default `option {x.Text}` of `{name}` is none of its options ({string.Join(", ", setting.Options.Select(y => y.Text))}).");
                 break;
+        }
+    }
+
+    /// <summary><c>role_bound;</c> only makes sense for a label on characters.</summary>
+    private void CheckRoleBound()
+    {
+        foreach (var label in data.Labels.Values)
+        {
+            if (label.IsAbstract || label.Merged() is not Binding.LabelSymbol merged || !merged.RoleBound
+                || merged.Target.HasFlag(LogicTools.LabelTarget.Character))
+                continue;
+            data.Diagnostics.Error(DiagnosticCodes.InvalidForm, label.Name,
+                "`role_bound` is only for a label on characters (`target { character }`).");
         }
     }
 

@@ -11,7 +11,11 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     public Character(GameMode mode)
     {
         Mode = mode;
-        Labels.Changing += () => viewBeforeChange = GetView();
+        Labels.Changing += () =>
+        {
+            if (!Preparing)
+                viewBeforeChange = GetView();
+        };
         Labels.Added += _ => OnOwnStateChanged();
         Labels.Removed += _ => OnOwnStateChanged();
     }
@@ -21,12 +25,45 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     /// <summary>The player this role instance was given to; <c>null</c> before.</summary>
     public Player? Player { get; internal set; }
 
+    /// <summary>
+    /// Whether a role change prepares this instance: it sends no events until the player has it.
+    /// </summary>
+    internal bool Preparing { get; private set; }
+
+    /// <summary>
+    /// Prepares this new instance to replace <paramref name="old"/>: the state that belongs to the
+    /// player (<see cref="Enabled"/>, <see cref="RoleHidden"/>) and the labels that aren't role
+    /// bound come along, without their attach hooks. The old instance keeps everything.
+    /// </summary>
+    internal void PrepareFrom(Character old, Player prepared)
+    {
+        Preparing = true;
+        Player = prepared;
+        enabled = old.enabled;
+        roleHidden = old.roleHidden;
+        foreach (var label in old.Labels)
+            if (label is not IRoleBoundLabel)
+                _ = Labels.Add(label);
+    }
+
+    /// <summary>The player has this instance now.</summary>
+    internal void EndPrepare()
+    {
+        Preparing = false;
+        viewBeforeChange = null;
+    }
+
     private bool enabled = true;
     public bool Enabled
     {
         get => enabled;
         set
         {
+            if (Preparing)
+            {
+                enabled = value;
+                return;
+            }
             viewBeforeChange = GetView();
             enabled = value;
             OnOwnStateChanged();
@@ -51,7 +88,8 @@ public abstract class Character : ILabelHost<ICharacterLabel>
             if (roleHidden == value)
                 return;
             roleHidden = value;
-            SendRoleInfoChanged();
+            if (!Preparing)
+                SendRoleInfoChanged();
         }
     }
 
@@ -88,6 +126,8 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     /// </summary>
     private void OnOwnStateChanged()
     {
+        if (Preparing)
+            return;
         SendRoleInfoChanged();
         var before = viewBeforeChange;
         var after = GetView();

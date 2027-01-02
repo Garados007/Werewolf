@@ -336,7 +336,17 @@ applyEventData event model =
                                                                 phase.voting ++ [ voting ]
 
                                                             else
+                                                                -- sent again (e.g. after a role
+                                                                -- change): the new one replaces it
                                                                 phase.voting
+                                                                    |> List.map
+                                                                        (\v ->
+                                                                            if v.id == voting.id then
+                                                                                voting
+
+                                                                            else
+                                                                                v
+                                                                        )
                                                     }
                                            )
                             }
@@ -389,6 +399,7 @@ applyEventData event model =
                                 | winner = result.winner
                                 , win = result.win
                                 , factions = result.factions
+                                , rolePaths = result.rolePaths
                                 , phase = Nothing
                             }
 
@@ -445,6 +456,7 @@ applyEventData event model =
                                 , winner = Nothing
                                 , win = Nothing
                                 , factions = Dict.empty
+                                , rolePaths = Dict.empty
                                 , sequences = []
                                 , autoSkip = False
                             }

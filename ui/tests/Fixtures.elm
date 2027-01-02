@@ -831,7 +831,8 @@ gameEndWithFactions =
         "$type": "GameEnd",
         "winner": [ "a", "b" ],
         "win": "OnlyVillager",
-        "factions": { "a": "Village", "b": "Village", "c": "Wolves" }
+        "factions": { "a": "Village", "b": "Village", "c": "Wolves" },
+        "role-paths": { "c": [ "Thief", "Werewolf" ] }
     }
     """
 

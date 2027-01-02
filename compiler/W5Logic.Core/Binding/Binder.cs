@@ -408,9 +408,13 @@ internal sealed class Binder
                 };
             }
         }
+        var roleBound = node.Members.OfType<RoleBoundSyntax>().ToList();
+        foreach (var extra in roleBound.Skip(1))
+            diagnostics.Error(DiagnosticCodes.InvalidForm, Loc(extra), "Only up to one role_bound specification was expected but multiple was found.");
         var label = new LabelSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
         {
             Target = target,
+            RoleBound = roleBound.Count > 0,
         };
         label.Withs.AddRange(node.Members.OfType<WithSyntax>().Select(With));
         return WithFuncs(label, node.Bases, node.Members);

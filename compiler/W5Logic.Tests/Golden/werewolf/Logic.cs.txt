@@ -1414,7 +1414,7 @@ public sealed class Scene_Witch : Scene
     public override string LanguageId => "Witch";
 }
 
-public sealed class Label_AmorVoteRight : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+public sealed class Label_AmorVoteRight : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
 {
     public override bool Equals(object? obj)
     {
@@ -1635,7 +1635,7 @@ public sealed class Label_LovedCrush : Werewolf.Theme.Labels.ILabel, Werewolf.Th
 
 }
 
-public sealed class Label_AngelRight : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+public sealed class Label_AngelRight : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
 {
     public override bool Equals(object? obj)
     {
@@ -1859,7 +1859,7 @@ public sealed class Label_ProtectedByHealer : Werewolf.Theme.Labels.ILabel, Were
 
 }
 
-public sealed class Label_IdiotShowToVillage : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+public sealed class Label_IdiotShowToVillage : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
 {
     public override bool Equals(object? obj)
     {
@@ -1899,7 +1899,7 @@ public sealed class Label_IdiotShowToVillage : Werewolf.Theme.Labels.ILabel, Wer
 
 }
 
-public sealed class Label_OldManAdditionalLive : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+public sealed class Label_OldManAdditionalLive : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
 {
     public override bool Equals(object? obj)
     {
@@ -2089,7 +2089,7 @@ public sealed class Label_IsAllowedToVote : Werewolf.Theme.Labels.ILabel, Werewo
 
 }
 
-public sealed class Label_HasHealPotion : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+public sealed class Label_HasHealPotion : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
 {
     public override bool Equals(object? obj)
     {
@@ -2146,7 +2146,7 @@ public sealed class Label_HasHealPotion : Werewolf.Theme.Labels.ILabel, Werewolf
 
 }
 
-public sealed class Label_HasDeathPotion : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
+public sealed class Label_HasDeathPotion : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
 {
     public override bool Equals(object? obj)
     {

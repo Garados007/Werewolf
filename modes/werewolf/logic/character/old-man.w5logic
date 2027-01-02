@@ -14,8 +14,10 @@ character OldMan {
 /// The extra life of the [character OldMan]: they survive the first attack of the werewolves.
 ///
 /// It is only used up if neither a [character Healer] nor a heal potion saved them ([scene NightKills]).
+/// It belongs to the role.
 label OldManAdditionalLive {
     target { character }
+    role_bound;
 }
 /// Marks an [character OldMan] whose death ended the powers of the villagers: the village killed
 /// him, or with the setting `oldManPowerLossByHunterOrWitch` the [character Hunter] or the

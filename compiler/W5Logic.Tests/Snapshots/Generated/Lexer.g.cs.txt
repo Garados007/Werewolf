@@ -103,6 +103,7 @@ public static partial class Lexer
         ["bool"] = SyntaxKind.Name,
         ["flag"] = SyntaxKind.Name,
         ["int"] = SyntaxKind.Name,
+        ["role_bound"] = SyntaxKind.Name,
         ["step"] = SyntaxKind.Name,
         ["string"] = SyntaxKind.Name,
         ["target"] = SyntaxKind.Name,

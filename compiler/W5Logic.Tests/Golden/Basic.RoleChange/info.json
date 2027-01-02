@@ -1,0 +1,180 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Chats": [
+    "den"
+  ],
+  "Labels": {
+    "Born": {
+      "Target": "Character"
+    },
+    "Carried": {
+      "Target": "Character"
+    },
+    "Fangs": {
+      "Target": "Character"
+    },
+    "Follows": {
+      "Target": "Character"
+    },
+    "Pack": {
+      "Target": "Character"
+    },
+    "PickedBy": {
+      "Target": "Character"
+    },
+    "Tool": {
+      "Target": "Character"
+    },
+    "WatchedWolf": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Prepare",
+    "Steal"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "Broken",
+    "Masked",
+    "Thief",
+    "User",
+    "Wolf"
+  ],
+  "Sequences": {
+    "Watch": {
+      "Steps": [
+        "check",
+        "first"
+      ]
+    }
+  },
+  "Votings": {
+    "Pick": {
+      "UsedOptions": []
+    },
+    "Rechange": {
+      "UsedOptions": []
+    },
+    "ThiefTalk": {
+      "UsedOptions": []
+    },
+    "WolfTalk": {
+      "UsedOptions": []
+    }
+  },
+  "Options": [],
+  "Events": [],
+  "Wins": [
+    "Empty"
+  ],
+  "Factions": {
+    "Village": {
+      "Characters": [
+        "Broken",
+        "Thief",
+        "User"
+      ]
+    },
+    "Wolves": {
+      "Characters": [
+        "Wolf"
+      ]
+    }
+  },
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Chats": [
+        "den"
+      ],
+      "Labels": {
+        "Born": {
+          "Target": "Character"
+        },
+        "Carried": {
+          "Target": "Character"
+        },
+        "Fangs": {
+          "Target": "Character"
+        },
+        "Follows": {
+          "Target": "Character"
+        },
+        "Pack": {
+          "Target": "Character"
+        },
+        "PickedBy": {
+          "Target": "Character"
+        },
+        "Tool": {
+          "Target": "Character"
+        },
+        "WatchedWolf": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Prepare",
+        "Steal"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "Broken",
+        "Masked",
+        "Thief",
+        "User",
+        "Wolf"
+      ],
+      "Sequences": {
+        "Watch": {
+          "Steps": [
+            "check",
+            "first"
+          ]
+        }
+      },
+      "Votings": {
+        "Pick": {
+          "UsedOptions": []
+        },
+        "Rechange": {
+          "UsedOptions": []
+        },
+        "ThiefTalk": {
+          "UsedOptions": []
+        },
+        "WolfTalk": {
+          "UsedOptions": []
+        }
+      },
+      "Options": [],
+      "Events": [],
+      "Wins": [
+        "Empty"
+      ],
+      "Factions": {
+        "Village": {
+          "Characters": [
+            "Broken",
+            "Thief",
+            "User"
+          ]
+        },
+        "Wolves": {
+          "Characters": [
+            "Wolf"
+          ]
+        }
+      },
+      "Settings": []
+    }
+  }
+}

@@ -493,7 +493,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         var label = symbol.Resolved;
         output.Write($"public sealed class Label_{label.Name.Text} : Werewolf.Theme.Labels.ILabel");
         if (label.Target.HasFlag(LabelTarget.Character))
-            output.Write(", Werewolf.Theme.Labels.ICharacterLabel");
+            output.Write(label.RoleBound ? ", Werewolf.Theme.Labels.IRoleBoundLabel" : ", Werewolf.Theme.Labels.ICharacterLabel");
         if (label.Target.HasFlag(LabelTarget.Scene))
             output.Write(", Werewolf.Theme.Labels.ISceneLabel");
         if (label.Target.HasFlag(LabelTarget.Voting))
