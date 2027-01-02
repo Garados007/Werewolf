@@ -396,6 +396,605 @@ public sealed class Scene_Check : Scene
                 @b,
             }).Count()
         ));
+        var @some = ((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+        {
+            if ((@a < @b))
+            {
+                // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                return OneOf.OneOf<long, OneOf.Types.None>.FromT0(@c);
+            }
+            else
+            {
+                return new OneOf.Types.None();
+            }
+        }
+        ))());
+        var @none = ((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+        {
+            if ((@a > @b))
+            {
+                // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                return OneOf.OneOf<long, OneOf.Types.None>.FromT0(@c);
+            }
+            else
+            {
+                return new OneOf.Types.None();
+            }
+        }
+        ))());
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "if without else: true",
+            value: ((new Func<long>(() =>
+            {
+                if ((@some).TryPickT0(out var @_t_value, out _))
+                {
+                    // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, CollectionDepth = 0 }
+                    return @_t_value;
+                }
+                else
+                {
+                    // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, CollectionDepth = 0 }
+                    return 0L;
+                }
+            }
+            ))() == @c)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "if without else: false",
+            value: (new Func<bool>(() =>
+            {
+                if ((@none).TryPickT0(out _, out _))
+                {
+                    // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                    // post: Type { Flag = Bool, CollectionDepth = 0 }
+                    return false;
+                }
+                else
+                {
+                    // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                    // post: Type { Flag = Bool, CollectionDepth = 0 }
+                    return true;
+                }
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "if let without else: some",
+            value: ((new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_n = ((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                {
+                    // pre:  Type { Flag = Int, Mutable, Optional, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                    var @_t_numbers = (new List<long>()
+                    {
+                        3L,
+                        4L,
+                        6L,
+                    }).AsList();
+                    return (new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                    {
+                        if ((@_t_numbers
+                            .Where(_t_x_4 =>
+                            {
+                                return ((_t_x_4 % 2L) == 0L);
+                            })
+                            .Get(0L)
+                        ).TryPickT0(out var @_t_n, out _))
+                        {
+                            // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                            // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            return OneOf.OneOf<long, OneOf.Types.None>.FromT0(@_t_n);
+                        }
+                        else
+                        {
+                            return new OneOf.Types.None();
+                        }
+                    }
+                    ))();
+                }
+                ))());
+                return (new Func<long>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out var @_t_value, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_value;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))();
+            }
+            ))() == 4L)
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "if let without else: none",
+            value: (new Func<bool>(() =>
+            {
+                // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Bool, CollectionDepth = 0 }
+                var @_t_n = ((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                {
+                    // pre:  Type { Flag = Int, Mutable, Optional, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                    var @_t_numbers = (new List<long>()
+                    {
+                        1L,
+                        3L,
+                    }).AsList();
+                    return (new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                    {
+                        if ((@_t_numbers
+                            .Where(_t_x_9 =>
+                            {
+                                return ((_t_x_9 % 2L) == 0L);
+                            })
+                            .Get(0L)
+                        ).TryPickT0(out var @_t_n, out _))
+                        {
+                            // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                            // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            return OneOf.OneOf<long, OneOf.Types.None>.FromT0(@_t_n);
+                        }
+                        else
+                        {
+                            return new OneOf.Types.None();
+                        }
+                    }
+                    ))();
+                }
+                ))());
+                return (new Func<bool>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out _, out _))
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return false;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return true;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "nested if let: some",
+            value: (new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_n = ((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                {
+                    // pre:  Type { Flag = Int, Mutable, Optional, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                    var @_t_lists = (new List<List<long>>()
+                    {
+                        new List<long>()
+                        {
+                            5L,
+                            8L,
+                        }
+                            .AsList(),
+                        new List<long>()
+                        {
+                            6L,
+                        }
+                            .AsList(),
+                    }).AsList();
+                    return (new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                    {
+                        if ((@_t_lists
+                            .Get(0L)
+                        ).TryPickT0(out var @_t_first, out _))
+                        {
+                            // pre:  Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            return @_t_first
+                                .Get(1L)
+                            ;
+                        }
+                        else
+                        {
+                            return new OneOf.Types.None();
+                        }
+                    }
+                    ))();
+                }
+                ))());
+                return (new Func<long>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out var @_t_value, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_value;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "nested if let: none",
+            value: (new Func<bool>(() =>
+            {
+                // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Bool, CollectionDepth = 0 }
+                var @_t_n = ((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                {
+                    // pre:  Type { Flag = Int, Mutable, Optional, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                    var @_t_lists = (new List<List<long>>()
+                    {
+                        new List<long>()
+                        {
+                            5L,
+                        }
+                            .AsList(),
+                        new List<long>()
+                        {
+                            6L,
+                            7L,
+                        }
+                            .AsList(),
+                    }).AsList();
+                    return (new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                    {
+                        if ((@_t_lists
+                            .Get(0L)
+                        ).TryPickT0(out var @_t_first, out _))
+                        {
+                            // pre:  Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            return @_t_first
+                                .Get(1L)
+                            ;
+                        }
+                        else
+                        {
+                            return new OneOf.Types.None();
+                        }
+                    }
+                    ))();
+                }
+                ))());
+                return (new Func<bool>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out _, out _))
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return false;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return true;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        var @users = ((new Func<OneOf.OneOf<IEnumerable<Werewolf.Theme.Character>, OneOf.Types.None>>(() =>
+        {
+            if ((@a < @b))
+            {
+                // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
+                // post: Type { Flag = Collection, Character, Optional, CollectionDepth = 1 }
+                return OneOf.OneOf<IEnumerable<Werewolf.Theme.Character>, OneOf.Types.None>.FromT0(game.EnabledCharacters);
+            }
+            else
+            {
+                return new OneOf.Types.None();
+            }
+        }
+        ))());
+        var @no_users = ((new Func<OneOf.OneOf<IEnumerable<Werewolf.Theme.Character>, OneOf.Types.None>>(() =>
+        {
+            if ((@a > @b))
+            {
+                // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
+                // post: Type { Flag = Collection, Character, Optional, CollectionDepth = 1 }
+                return OneOf.OneOf<IEnumerable<Werewolf.Theme.Character>, OneOf.Types.None>.FromT0(game.EnabledCharacters
+                    .Where(@x =>
+                    {
+                        return true;
+                    })
+                );
+            }
+            else
+            {
+                return new OneOf.Types.None();
+            }
+        }
+        ))());
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "if without else: collection",
+            value: (new Func<long>(() =>
+            {
+                if ((@users).TryPickT0(out var @u, out _))
+                {
+                    // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, CollectionDepth = 0 }
+                    return (@u).Count();
+                }
+                else
+                {
+                    // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, CollectionDepth = 0 }
+                    return -1L;
+                }
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "if without else: no collection",
+            value: (new Func<bool>(() =>
+            {
+                if ((@no_users).TryPickT0(out _, out _))
+                {
+                    // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                    // post: Type { Flag = Bool, CollectionDepth = 0 }
+                    return false;
+                }
+                else
+                {
+                    // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                    // post: Type { Flag = Bool, CollectionDepth = 0 }
+                    return true;
+                }
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "if without else: numbers",
+            value: (new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_n = ((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                {
+                    if (((new Func<OneOf.OneOf<IEnumerable<long>, OneOf.Types.None>>(() =>
+                    {
+                        if ((@a < @b))
+                        {
+                            // pre:  Type { Flag = Int, Collection, CollectionDepth = 1 }
+                            // post: Type { Flag = Int, Collection, Optional, CollectionDepth = 1 }
+                            return OneOf.OneOf<IEnumerable<long>, OneOf.Types.None>.FromT0(new List<long>()
+                            {
+                                @a,
+                                @b,
+                            });
+                        }
+                        else
+                        {
+                            return new OneOf.Types.None();
+                        }
+                    }
+                    ))()).TryPickT0(out var @n, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                        return OneOf.OneOf<long, OneOf.Types.None>.FromT0((@n).Count());
+                    }
+                    else
+                    {
+                        return new OneOf.Types.None();
+                    }
+                }
+                ))());
+                return (new Func<long>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out var @_t_value, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_value;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "max({a,c,b})",
+            value: (new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_n = (Werewolf.Theme.Tools.MaxOrNone(new List<long>()
+                {
+                    @a,
+                    @c,
+                    @b,
+                }));
+                return (new Func<long>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out var @_t_value, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_value;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "{a,c,b}|min()",
+            value: (new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_n = (new List<long>()
+                {
+                    @a,
+                    @c,
+                    @b,
+                }
+                    .MinOrNone()
+                );
+                return (new Func<long>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out var @_t_value, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_value;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "-a|max()",
+            value: (new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_n = (new List<long>()
+                {
+                    -(@a),
+                    -(@c),
+                }
+                    .MaxOrNone()
+                );
+                return (new Func<long>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out var @_t_value, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_value;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Bool(
+            name: "max({})",
+            value: (new Func<bool>(() =>
+            {
+                // pre:  Type { Flag = Bool, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Bool, CollectionDepth = 0 }
+                var @_t_n = (Werewolf.Theme.Tools.MaxOrNone(new List<long>()
+                {
+                    @a,
+                }
+                    .Where(@x =>
+                    {
+                        return (@x > @c);
+                    })
+                ));
+                return (new Func<bool>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out _, out _))
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return false;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+                        // post: Type { Flag = Bool, CollectionDepth = 0 }
+                        return true;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
+        Werewolf.Theme.Tools.Add(@game, new Label_Int(
+            name: "filter|max()",
+            value: (new Func<long>(() =>
+            {
+                // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
+                // post: Type { Flag = Int, CollectionDepth = 0 }
+                var @_t_n = (new List<long>()
+                {
+                    @a,
+                    @b,
+                    @c,
+                }
+                    .Where(@x =>
+                    {
+                        return (@x < @c);
+                    })
+                    .MaxOrNone()
+                );
+                return (new Func<long>(() =>
+                {
+                    if ((@_t_n).TryPickT0(out var @_t_value, out _))
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return @_t_value;
+                    }
+                    else
+                    {
+                        // pre:  Type { Flag = Int, CollectionDepth = 0 }
+                        // post: Type { Flag = Int, CollectionDepth = 0 }
+                        return 0L;
+                    }
+                }
+                ))();
+            }
+            ))()
+        ));
     }
 
     public override void Exit(GameRoom game)

@@ -82,3 +82,21 @@ invariant FactionWinners {
         }
     }
 }
+
+/// The kill order has no gaps: the k killed players carry [label Killed] once each, with the
+/// numbers 1 to k.
+invariant KillOrder {
+    let $killed = @all_character | has(label Killed);
+    for let $c = $killed {
+        let $labels = labels($c) | filter($x, $x == label Killed);
+        assert(length($labels) == 1, "a player is killed once", killed = $c, count = length($labels));
+        if let $n = #kill_order($c) {
+            assert($n >= 1 && $n <= length($killed), "the kill order counts the killed players", killed = $c, order = $n);
+            for let $other = $killed | filter($x, $x != $c) {
+                if let $o = #kill_order($other) {
+                    assert($o != $n, "two players don't share a number of the kill order", killed = $c, other = $other, order = $n);
+                }
+            }
+        }
+    }
+}

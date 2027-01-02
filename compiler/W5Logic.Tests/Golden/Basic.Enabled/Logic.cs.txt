@@ -166,7 +166,7 @@ public sealed class Scene_Scene1 : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Bool, Mutable, Void, CollectionDepth = 0 }
+        // pre:  Type { Flag = Bool, Mutable, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((game.EnabledCharacters
             .Get(0L)

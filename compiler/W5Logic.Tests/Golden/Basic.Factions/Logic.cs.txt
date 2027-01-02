@@ -191,7 +191,7 @@ public sealed class Scene_Check : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
             .Where(_x => _x is Character_Villager)
@@ -571,7 +571,7 @@ public sealed class Character_Villager : Character
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((Werewolf.Theme.Tools.FactionOf(this) == Faction_Village.Instance))
         {

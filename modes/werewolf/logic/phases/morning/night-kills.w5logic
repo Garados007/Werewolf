@@ -49,12 +49,12 @@ scene NightKills {
         for let $victim = @character | has(label WerewolfSelectedTarget) {
             // just kill them
             remove($victim, label WerewolfSelectedTarget);
-            add($victim, label Killed);
+            #kill($victim);
         }
         // check if we have any victims of the witch
         for let $victim = @character | has(label WitchSelectedTarget) {
             remove($victim, label WitchSelectedTarget);
-            add($victim, label Killed);
+            #kill($victim);
         }
         // continue with next scene ...
     }

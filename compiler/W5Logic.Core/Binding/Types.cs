@@ -242,8 +242,11 @@ internal static class TypeHelper
         {
             diagnostics.Error(DiagnosticCodes.Type, source, $"This element created a void value but a non void value was expected. Check the return type of this statement. (returned: {preType}, expected: {expected})");
         }
-        // check optional state
-        if (!expected.HasFlag(ValueType.Optional) && preType.HasFlag(ValueType.Optional))
+        // check optional state; a statement drops its value, also an optional one (e.g. an `if`
+        // without `else`); an `if` without `else` reports a missing `else` itself
+        if (!expected.HasFlag(ValueType.Optional) && preType.HasFlag(ValueType.Optional)
+            && !expected.HasFlag(ValueType.Void)
+            && source is not (BoundIf { Fail: null } or BoundIfLet { Fail: null }))
         {
             diagnostics.Error(DiagnosticCodes.Type, source, $"Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: {preType}, expected: {expected})");
         }

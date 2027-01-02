@@ -410,8 +410,8 @@ internal sealed class BoundIfLet : BoundExpression, IVariableDeclaration
             successContext.Add(this);
         Success?.SetPostType(successContext, type);
         Fail?.SetPostType(context, type);
-        if (Fail is null && !type.HasFlag(ValueType.Void))
-            context.Diagnostics.Error(DiagnosticCodes.Type, this, "An else branch is expected that returns a value");
+        if (Fail is null)
+            BoundIf.CheckWithoutElse(context, this, type);
     }
 
     protected override Type CalcPreType(Context context)
@@ -424,8 +424,9 @@ internal sealed class BoundIfLet : BoundExpression, IVariableDeclaration
             successContext.Add(this);
         var success = Success?.GetPreType(successContext) ?? ValueType.Void;
         successContext.Check();
-        var fail = Fail?.GetPreType(context) ?? ValueType.Void;
-        return success | fail;
+        if (Fail is null)
+            return BoundIf.WithoutElse(success);
+        return success | Fail.GetPreType(context);
     }
 
     public override IEnumerable<ISourceNode> GetChildren()
@@ -454,8 +455,8 @@ internal sealed class BoundIf : BoundExpression
         Expression?.SetPostType(context, ValueType.Bool);
         Success?.SetPostType(context, type);
         Fail?.SetPostType(context, type);
-        if (Fail is null && !type.HasFlag(ValueType.Void))
-            context.Diagnostics.Error(DiagnosticCodes.Type, this, "An else branch is expected that returns a value");
+        if (Fail is null)
+            CheckWithoutElse(context, this, type);
         if (type.HasFlag(ValueType.OptionType))
         {
             PreType = new Type(PreType.Flag & ~ValueType.Character, PreType.CollectionDepth);
@@ -466,8 +467,27 @@ internal sealed class BoundIf : BoundExpression
     {
         _ = Expression?.GetPreType(context);
         var success = Success?.GetPreType(context) ?? ValueType.Void;
-        var fail = Fail?.GetPreType(context) ?? ValueType.Void;
-        return success | fail;
+        if (Fail is null)
+            return WithoutElse(success);
+        return success | Fail.GetPreType(context);
+    }
+
+    /// <summary>
+    /// The type of an <c>if</c> or <c>if let</c> without <c>else</c>: a branch without a value
+    /// keeps it a statement; a branch with a value makes it that value, optional (empty when the
+    /// condition fails). An optional value stays one optional.
+    /// </summary>
+    internal static Type WithoutElse(Type success)
+        => success.HasFlag(ValueType.Void) ? success : success.MakeOptional();
+
+    /// <summary>
+    /// An <c>if</c> or <c>if let</c> without <c>else</c> gives a value only as an optional.
+    /// </summary>
+    internal static void CheckWithoutElse(Context context, ISourceNode node, Type expected)
+    {
+        if (!expected.HasFlag(ValueType.Void) && !expected.HasFlag(ValueType.Optional))
+            context.Diagnostics.Error(DiagnosticCodes.Type, node,
+                "An else branch is expected that returns a value: without `else` the value is optional");
     }
 
     public override IEnumerable<ISourceNode> GetChildren()

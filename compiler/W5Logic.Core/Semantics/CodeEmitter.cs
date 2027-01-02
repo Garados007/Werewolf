@@ -15,7 +15,9 @@ internal static class CodeEmitter
     /// Writes the statements of a block; with <paramref name="hasReturn"/> the last one is
     /// returned. Nothing for <c>null</c>.
     /// </summary>
-    public static void EmitBlock(this Output output, BoundBlock? block, bool hasReturn)
+    /// <param name="optional">the value is returned as this optional type (see
+    /// <see cref="EmitBlock(Output, BoundBlock, bool, bool, Binding.Type?)"/>)</param>
+    public static void EmitBlock(this Output output, BoundBlock? block, bool hasReturn, Binding.Type? optional = null)
     {
         if (block is null)
             return;
@@ -28,16 +30,24 @@ internal static class CodeEmitter
                 var part = block.Parts[i];
                 var last = i + 1 == block.Parts.Count;
                 output.WriteBlockBegin();
-                output.EmitBlock(part, hasReturn && last, discard: !last && !part.PostType.HasFlag(ValueType.Void));
+                output.EmitBlock(part, hasReturn && last, !last && !part.PostType.HasFlag(ValueType.Void), last ? optional : null);
                 output.WriteBlockEnd();
             }
             return;
         }
-        output.EmitBlock(block, hasReturn, discard: false);
+        output.EmitBlock(block, hasReturn, false, optional);
     }
 
     /// <param name="discard">the value of the last statement is not used: <c>_ = value;</c></param>
     private static void EmitBlock(this Output output, BoundBlock block, bool hasReturn, bool discard)
+        => output.EmitBlock(block, hasReturn, discard, null);
+
+    /// <summary>
+    /// Writes the statements of a block. With <paramref name="optional"/> the returned value is
+    /// made this optional type, unless it is already optional: C# has no implicit conversion from
+    /// an interface (a collection) to a OneOf, and a collection literal needs its own type.
+    /// </summary>
+    private static void EmitBlock(this Output output, BoundBlock block, bool hasReturn, bool discard, Binding.Type? optional)
     {
         output.WriteLine($"// pre:  {block.PreType}");
         output.WriteLine($"// post: {block.PostType}");
@@ -46,8 +56,17 @@ internal static class CodeEmitter
         {
             output.BeginStatement(statements[i]);
             var unused = false;
+            var wrap = false;
             if (hasReturn && i + 1 == statements.Count)
+            {
                 output.Write("return ");
+                if (optional is { } type && !statements[i].PreType.HasFlag(ValueType.Optional))
+                {
+                    wrap = true;
+                    output.WriteType(type);
+                    output.Write(".FromT0(");
+                }
+            }
             else if (discard && i + 1 == statements.Count)
                 output.Write("_ = ");
             else if (IsUnusedValue(statements[i]))
@@ -57,7 +76,7 @@ internal static class CodeEmitter
                 output.Write("_ = (");
             }
             output.Emit(statements[i]);
-            if (unused)
+            if (unused || wrap)
                 output.Write(")");
             if (statements[i] is IBoundExpression ||
                 (statements[i] is BoundIfLet ifLet && !ifLet.PostType.HasFlag(ValueType.Void)) ||
@@ -325,9 +344,16 @@ internal static class CodeEmitter
             output.WriteLine($").TryPickT0(out _, out _))");
         else output.WriteLine($").TryPickT0(out var {Name(node, node.Name.Text)}, out _))");
         output.WriteBlockBegin();
-        output.EmitBlock(node.Success, hasReturn);
+        output.EmitBlock(node.Success, hasReturn, hasReturn && node.Fail is null ? node.PostType : null);
         output.WriteBlockEnd();
-        if (hasReturn || node.Fail != null)
+        if (hasReturn && node.Fail is null)
+        {
+            output.WriteLine("else");
+            output.WriteBlockBegin();
+            output.WriteLine("return new OneOf.Types.None();");
+            output.WriteBlockEnd();
+        }
+        else if (node.Fail is not null)
         {
             output.WriteLine("else");
             output.WriteBlockBegin();
@@ -355,9 +381,16 @@ internal static class CodeEmitter
         EmitOptional(output, node.Expression);
         output.WriteLine(")");
         output.WriteBlockBegin();
-        output.EmitBlock(node.Success, hasReturn);
+        output.EmitBlock(node.Success, hasReturn, hasReturn && node.Fail is null ? node.PostType : null);
         output.WriteBlockEnd();
-        if (hasReturn || node.Fail != null)
+        if (hasReturn && node.Fail is null)
+        {
+            output.WriteLine("else");
+            output.WriteBlockBegin();
+            output.WriteLine("return new OneOf.Types.None();");
+            output.WriteBlockEnd();
+        }
+        else if (node.Fail is not null)
         {
             output.WriteLine("else");
             output.WriteBlockBegin();
@@ -430,7 +463,8 @@ internal static class CodeEmitter
             output.Write("var ");
         output.Write($"{Name(node.Redefinition && node.Target is { } target ? target : node, node.Name.Text)} = (");
         EmitOptional(output, node.Value);
-        if (node.Value?.PostType.HasFlag(ValueType.Collection) ?? false)
+        if (node.Value is { } value && value.PostType.HasFlag(ValueType.Collection)
+            && !value.PostType.HasFlag(ValueType.Optional))
             output.Write(").AsList(");
         output.WriteLine(");");
     }
@@ -618,7 +652,7 @@ internal static class CodeEmitter
             return;
         }
         output.Write("new ");
-        output.WriteType(node.PostType, true);
+        output.WriteType(node.PostType.RemoveOptional(), true);
         output.WriteLine("()");
         output.WriteBlockBegin();
         foreach (var exp in node.Values)

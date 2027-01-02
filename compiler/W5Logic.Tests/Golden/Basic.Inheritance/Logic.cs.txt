@@ -173,7 +173,7 @@ public sealed class Scene_Check : Scene
             ));
         }
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             var @x = (2L);
             if ((@game).Labels.Contains<Label_FromBase>())

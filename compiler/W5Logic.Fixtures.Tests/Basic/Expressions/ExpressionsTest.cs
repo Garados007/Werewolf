@@ -85,4 +85,30 @@ public class ExpressionsTest
         AreEqual(2L, ints["else if"]);
         AreEqual(2L, ints["{a,b,}"]);
     }
+
+    [TestMethod]
+    public async Task IfWithoutElseIsOptional()
+    {
+        var (ints, bools) = await Run();
+        IsTrue(bools["if without else: true"]);
+        IsTrue(bools["if without else: false"]);
+        IsTrue(bools["if let without else: some"]);
+        IsTrue(bools["if let without else: none"]);
+        AreEqual(8L, ints["nested if let: some"]);
+        IsTrue(bools["nested if let: none"]);
+        AreEqual(2L, ints["if without else: collection"]);
+        IsTrue(bools["if without else: no collection"]);
+        AreEqual(2L, ints["if without else: numbers"]);
+    }
+
+    [TestMethod]
+    public async Task MinAndMax()
+    {
+        var (ints, bools) = await Run();
+        AreEqual(4L, ints["max({a,c,b})"]);
+        AreEqual(2L, ints["{a,c,b}|min()"]);
+        AreEqual(-2L, ints["-a|max()"]);
+        IsTrue(bools["max({})"]);
+        AreEqual(3L, ints["filter|max()"]);
+    }
 }

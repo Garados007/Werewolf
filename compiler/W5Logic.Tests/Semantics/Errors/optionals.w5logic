@@ -1,0 +1,26 @@
+// `if` and `if let` without `else`, `min` and `max`
+label Count {
+    target { character }
+    with int value;
+}
+character C {
+    func view { character C }
+    func create {
+        // fine: an optional value, and a statement that drops it
+        let $maybe = if true { 1 };
+        if let $n = $maybe { add(@this, label Count, value = $n); }
+        if true { add(@this, label Count, value = 2) }
+        // a value where no optional is allowed
+        add(@this, label Count, value = if true { 3 });
+        add(@this, label Count, value = if let $m = $maybe { $m });
+        // only numbers have an order
+        let $a = max({ "a", "b" });
+        let $b = @character | min();
+        let $c = max(1);
+        let $d = max({ 1 }, { 2 });
+        let $e = { 1 } | max(2);
+        // the result is optional
+        add(@this, label Count, value = max({ 1, 2 }));
+        notify character N({ @this });
+    }
+}

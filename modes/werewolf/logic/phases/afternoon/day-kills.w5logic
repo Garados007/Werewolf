@@ -12,7 +12,7 @@ scene DayKills {
             #old_man_power_loss($victim);
             // just kill them
             remove($victim, label DailyVictim);
-            add($victim, label Killed);
+            #kill($victim);
         }
         // continue with next scene ...
     }

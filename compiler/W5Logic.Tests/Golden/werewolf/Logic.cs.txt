@@ -847,13 +847,13 @@ public sealed class Scene_DayKills : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Collection, Label, CollectionDepth = 1 }
+        // pre:  Type { Flag = Mutable, Collection, Label, Optional, CollectionDepth = 1 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         foreach (var @victim in game.EnabledCharacters
             .Where(_x => _x.Labels.Contains<Label_DailyVictim>())
         )
         {
-            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if (@victim is Character_OldMan)
             {
@@ -870,7 +870,17 @@ public sealed class Scene_DayKills : Scene
             }
             ;
             Werewolf.Theme.Tools.Remove<Label_DailyVictim>(game, @victim);
-            Werewolf.Theme.Tools.Add(game, @victim, new Label_Killed());
+            if (!(@victim).Labels.Contains<Label_Killed>())
+            {
+                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Add(game, @victim, new Label_Killed(
+                    order: ((game.AllCharacters
+                        .Where(_x => _x.Labels.Contains<Label_Killed>())
+                    ).Count() + 1L)
+                ));
+            }
+            ;
         }
         ;
     }
@@ -1018,7 +1028,7 @@ public sealed class Scene_NightKills : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Collection, Label, CollectionDepth = 1 }
+        // pre:  Type { Flag = Mutable, Collection, Label, Optional, CollectionDepth = 1 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         foreach (var @victim in game.EnabledCharacters
             .Where(_x => _x.Labels.Contains<Label_WerewolfSelectedTarget>())
@@ -1117,20 +1127,40 @@ public sealed class Scene_NightKills : Scene
             .Where(_x => _x.Labels.Contains<Label_WerewolfSelectedTarget>())
         )
         {
-            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Remove<Label_WerewolfSelectedTarget>(game, @victim);
-            Werewolf.Theme.Tools.Add(game, @victim, new Label_Killed());
+            if (!(@victim).Labels.Contains<Label_Killed>())
+            {
+                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Add(game, @victim, new Label_Killed(
+                    order: ((game.AllCharacters
+                        .Where(_x => _x.Labels.Contains<Label_Killed>())
+                    ).Count() + 1L)
+                ));
+            }
+            ;
         }
         ;
         foreach (var @victim in game.EnabledCharacters
             .Where(_x => _x.Labels.Contains<Label_WitchSelectedTarget>())
         )
         {
-            // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Remove<Label_WitchSelectedTarget>(game, @victim);
-            Werewolf.Theme.Tools.Add(game, @victim, new Label_Killed());
+            if (!(@victim).Labels.Contains<Label_Killed>())
+            {
+                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Add(game, @victim, new Label_Killed(
+                    order: ((game.AllCharacters
+                        .Where(_x => _x.Labels.Contains<Label_Killed>())
+                    ).Count() + 1L)
+                ));
+            }
+            ;
         }
         ;
     }
@@ -2256,15 +2286,24 @@ public sealed class Label_HealPotionTarget : Werewolf.Theme.Labels.ILabel, Werew
 
 public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
 {
+    public long Member_order { get; }
+
+    public Label_Killed(long order)
+    {
+        Member_order = order;
+    }
+
     public override bool Equals(object? obj)
     {
-        return obj is Label_Killed other;
+        return obj is Label_Killed other
+            && Member_order.Equals(other.Member_order);
     }
 
     public override int GetHashCode()
     {
         var hash = new HashCode();
         hash.Add(nameof(Label_Killed));
+        hash.Add(Member_order);
         return hash.ToHashCode();
     }
 
@@ -2369,7 +2408,17 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
                 {
                     // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                    Werewolf.Theme.Tools.Add(game, @partner, new Label_Killed());
+                    if (!(@partner).Labels.Contains<Label_Killed>())
+                    {
+                        // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        Werewolf.Theme.Tools.Add(game, @partner, new Label_Killed(
+                            order: ((game.AllCharacters
+                                .Where(_x => _x.Labels.Contains<Label_Killed>())
+                            ).Count() + 1L)
+                        ));
+                    }
+                    ;
                     game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledByLove",
                         new List<Werewolf.Theme.Character>()
                         {
@@ -2397,9 +2446,19 @@ public sealed class Label_Killed : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
             ).AsList();
             foreach (var @idiot in @idiots)
             {
-                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                Werewolf.Theme.Tools.Add(game, @idiot, new Label_Killed());
+                if (!(@idiot).Labels.Contains<Label_Killed>())
+                {
+                    // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    Werewolf.Theme.Tools.Add(game, @idiot, new Label_Killed(
+                        order: ((game.AllCharacters
+                            .Where(_x => _x.Labels.Contains<Label_Killed>())
+                        ).Count() + 1L)
+                    ));
+                }
+                ;
             }
             ;
             if (@idiots.Any()
@@ -3607,7 +3666,7 @@ public sealed class Voting_FlutistSelection : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
@@ -4310,7 +4369,7 @@ public sealed class Voting_HealerProtection : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
@@ -4496,7 +4555,17 @@ public sealed class Voting_HunterKill : Voting
                 ;
             }
             ;
-            Werewolf.Theme.Tools.Add(game, @char, new Label_Killed());
+            if (!(@char).Labels.Contains<Label_Killed>())
+            {
+                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Add(game, @char, new Label_Killed(
+                    order: ((game.AllCharacters
+                        .Where(_x => _x.Labels.Contains<Label_Killed>())
+                    ).Count() + 1L)
+                ));
+            }
+            ;
             game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("HunterKill",
                 new List<Werewolf.Theme.Character>()
                 {
@@ -5378,7 +5447,7 @@ public sealed class Voting_DailyVoting : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         {
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
@@ -5395,17 +5464,17 @@ public sealed class Voting_DailyVoting : Voting
         ;
         if ((@character).TryPickT0(out var @char, out _))
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if ((@char is Character_Idiot && !(game.AllCharacters
                 .Where(_x => _x is Character_OldMan)
                 .Where(_x => _x.Labels.Contains<Label_Killed>())
             ).Any()))
             {
-                // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 {
-                    // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                    // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
                     if ((@char).Labels.Contains<Label_Major>())
@@ -5507,7 +5576,17 @@ public sealed class Voting_DailyVoting : Voting
             }
             ;
             Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_ScapeGoatWasKilledByVillage());
-            Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_Killed());
+            if (!(@scapegoat).Labels.Contains<Label_Killed>())
+            {
+                // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Add(game, @scapegoat, new Label_Killed(
+                    order: ((game.AllCharacters
+                        .Where(_x => _x.Labels.Contains<Label_Killed>())
+                    ).Count() + 1L)
+                ));
+            }
+            ;
             game.SendEvent(new Werewolf.Theme.Events.PlayerNotification("KilledScapegoat",
                 new List<Werewolf.Theme.Character>()
                 {
@@ -5655,21 +5734,21 @@ public sealed class Voting_DailyVotingByMajor : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if ((@char is Character_Idiot && !(game.AllCharacters
                 .Where(_x => _x is Character_OldMan)
                 .Where(_x => _x.Labels.Contains<Label_Killed>())
             ).Any()))
             {
-                // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 {
-                    // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                    // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
                     if ((@char).Labels.Contains<Label_Major>())
@@ -6675,7 +6754,7 @@ public sealed class Voting_Witch_HealPotion : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
@@ -6846,7 +6925,7 @@ public sealed class Voting_Witch_DeathPotion : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
@@ -7456,6 +7535,7 @@ public static class Invariants
         report.Run("KnownFaction", "invariants.w5logic:46", () => Invariant_KnownFaction(game, report));
         report.Run("FactionOfRole", "invariants.w5logic:56", () => Invariant_FactionOfRole(game, report));
         report.Run("FactionWinners", "invariants.w5logic:70", () => Invariant_FactionWinners(game, report));
+        report.Run("KillOrder", "invariants.w5logic:88", () => Invariant_KillOrder(game, report));
     }
 
     private static void Invariant_SeenRoles(GameRoom game, Werewolf.Theme.InvariantReport _report)
@@ -7627,6 +7707,104 @@ public static class Invariants
                         new Werewolf.Theme.InvariantArgument("winner", Werewolf.Theme.InvariantTools.Winners(game)),
                         new Werewolf.Theme.InvariantArgument("members", @members),
                     ]);
+            }
+            ;
+        }
+        ;
+    }
+
+    private static void Invariant_KillOrder(GameRoom game, Werewolf.Theme.InvariantReport _report)
+    {
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
+        // post: Type { Flag = Void, CollectionDepth = 0 }
+        var @killed = (game.AllCharacters
+            .Where(_x => _x.Labels.Contains<Label_Killed>())
+        ).AsList();
+        foreach (var @c in @killed)
+        {
+            // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+            // post: Type { Flag = Void, CollectionDepth = 0 }
+            var @labels = ((@c).Labels
+                .Where(@x =>
+                {
+                    return @x is Label_Killed;
+                })
+            ).AsList();
+            _report.Assert(game, ((@labels).Count() == 1L), "KillOrder", "invariants.w5logic:92", "a player is killed once", () =>
+                [
+                    new Werewolf.Theme.InvariantArgument("killed", @c),
+                    new Werewolf.Theme.InvariantArgument("count", (@labels).Count()),
+                ]);
+            if (((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+            {
+                if (((@c).Labels
+                    .Where(_t_x_28 =>
+                    {
+                        return _t_x_28 is Label_Killed;
+                    })
+                    .Get(0L)
+                ).TryPickT0(out var @_t_killed, out _))
+                {
+                    // pre:  Type { Flag = Int, Optional, CollectionDepth = 0 }
+                    // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                    return Werewolf.Theme.Tools.GetField<Label_Killed, long>(@_t_killed, _x => _x.Member_order);
+                }
+                else
+                {
+                    return new OneOf.Types.None();
+                }
+            }
+            ))()).TryPickT0(out var @n, out _))
+            {
+                // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+                // post: Type { Flag = Void, CollectionDepth = 0 }
+                _report.Assert(game, ((@n >= 1L) && (@n <= (@killed).Count())), "KillOrder", "invariants.w5logic:94", "the kill order counts the killed players", () =>
+                    [
+                        new Werewolf.Theme.InvariantArgument("killed", @c),
+                        new Werewolf.Theme.InvariantArgument("order", @n),
+                    ]);
+                foreach (var @other in @killed
+                    .Where(@x =>
+                    {
+                        return (@x != @c);
+                    })
+                )
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Void, CollectionDepth = 0 }
+                    if (((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
+                    {
+                        if (((@other).Labels
+                            .Where(_t_x_30 =>
+                            {
+                                return _t_x_30 is Label_Killed;
+                            })
+                            .Get(0L)
+                        ).TryPickT0(out var @_t_killed, out _))
+                        {
+                            // pre:  Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            // post: Type { Flag = Int, Optional, CollectionDepth = 0 }
+                            return Werewolf.Theme.Tools.GetField<Label_Killed, long>(@_t_killed, _x => _x.Member_order);
+                        }
+                        else
+                        {
+                            return new OneOf.Types.None();
+                        }
+                    }
+                    ))()).TryPickT0(out var @o, out _))
+                    {
+                        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        // post: Type { Flag = Void, CollectionDepth = 0 }
+                        _report.Assert(game, (@o != @n), "KillOrder", "invariants.w5logic:97", "two players don't share a number of the kill order", () =>
+                            [
+                                new Werewolf.Theme.InvariantArgument("killed", @c),
+                                new Werewolf.Theme.InvariantArgument("other", @other),
+                                new Werewolf.Theme.InvariantArgument("order", @n),
+                            ]);
+                    }
+                    ;
+                }
+                ;
             }
             ;
         }
