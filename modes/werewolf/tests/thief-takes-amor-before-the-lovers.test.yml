@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A thief who takes the amor card chooses the lovers in the same night
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Amor, Villager] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Amor" }
+    expect:
+      scene: Amor
+      role: { thief: Amor }
+      labels: { thief: [AmorVoteRight] }
+      votings: { ThiefChoice: closed, AmorSelection: open }

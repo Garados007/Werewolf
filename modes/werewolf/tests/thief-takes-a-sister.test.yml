@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A thief who takes a sister card meets the other sister
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [TwoSisters, Villager] }
+    - { name: sis, role: TwoSisters }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: { vote: ThiefChoice, by: thief, target: "role:TwoSisters" }
+    expect:
+      scene: Werewolf
+      role: { thief: TwoSisters }
+      labels: { thief: [] }
+      seen: { sis: { thief: TwoSisters }, thief: { sis: TwoSisters } }
+      votings: { ThiefChoice: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: TwoSisters
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, TwoSisters: { voters: [sis, thief] } }

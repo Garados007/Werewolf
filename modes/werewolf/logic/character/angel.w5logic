@@ -1,7 +1,7 @@
 /// A villager who wins alone ([win AngelWon]) if they die before the first morning.
 ///
-/// With an Angel in the game, the game starts with the [phase Day], so the Angel can die on the first
-/// day or in the first night. Nobody else sees the role.
+/// With an Angel in the game, the game goes on with the [phase Day] after the [phase Start], so the
+/// Angel can die on the first day or in the first night. Nobody else sees the role.
 character Angel {
     faction Village;
     /// Gives the Angel the [label AngelRight] to win by an early death.

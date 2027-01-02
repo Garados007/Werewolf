@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Without a vote the thief keeps their card unless both spare cards are werewolves
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Villager, Witch] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: continue
+    expect:
+      scene: Werewolf
+      role: { thief: Thief }
+      labels: { thief: [] }
+      votings: { ThiefChoice: closed, Werewolf_SelectTarget: open }

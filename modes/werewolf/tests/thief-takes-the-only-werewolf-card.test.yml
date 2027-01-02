@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The thief takes the only werewolf card; the game goes on into the night
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Werewolf, Villager] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+  unused: [Villager]
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Werewolf" }
+    expect:
+      phase: Night
+      scene: Werewolf
+      role: { thief: Werewolf }
+      faction: { thief: Wolves }
+      labels: { thief: [] }
+      votings: { ThiefChoice: closed, Werewolf_SelectTarget: { voters: [thief], options: [anna, ben] } }

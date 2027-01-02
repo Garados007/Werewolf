@@ -34,6 +34,7 @@ theme:
     OldManAdditionalLive: (Erfahrung des alten Mannes)
     ProtectedByHealer: (geschützt)
     ScapeGoatWasKilledByVillage: (durch Dorf getötet)
+    ThiefVoteRight: (Dieb-Tauschrecht)
     VillagerPowersLost: (Dorf ohne Fähigkeiten)
     WerewolfSelectedTarget: (Werwolfopfer)
     WitchSelectedTarget: (Opfer der Hexe)
@@ -46,16 +47,19 @@ theme:
     Day: Tag
     Morning: Vormittag
     Night: Nacht
+    Start: Spielbeginn
   scene:
     Amor: Amor sucht das Liebespaar
     AngelReset: Setzt den Engel zurück
     DailyVote: "Tag: Dorfwahl"
     DayKills: Verstorbene
+    GameStart: Das Spiel beginnt
     Flutist: Flötenspieler sammelt Jünger
     Healer: Heiler wendet Praktiken an
     Major: Bürgermeisterwahl
     NightKills: Verstorbene
     OracleView: Alte Seherin
+    Thief: Der Dieb sieht sich die übrigen Karten an
     ThreeBrothers: Männerabend
     TwoSisters: Frauenabend
     Werewolf: "Nacht: Werwölfe"
@@ -66,6 +70,7 @@ theme:
     flutist: Flötenspieler
     healer: Heiler
     oracle: Seherin
+    thief: Dieb
     witch: Hexe
   faction:
     Flutist: Flötenspieler
@@ -184,6 +189,21 @@ theme:
         Wenn er nur einen bestimmt und dieser direkt von den Werwölfen
         umgebracht wird, so entfällt die nächste Dorfauswahl.
       name: Sündenbock
+    Thief:
+      info: >-
+        Der Dieb gehört zu den Dorfbewohnern. Für ihn kommen zwei zusätzliche
+        Karten ins Spiel, die beim Verteilen übrig bleiben. Zu Beginn des
+        Spiels sieht er sich diese beiden Karten an und darf seine Karte gegen
+        eine davon tauschen. Sind beide Karten Werwölfe, muss er eine davon
+        nehmen.
+
+        Er spielt den Rest des Spiels mit der gewählten Rolle. Die beiden
+        Karten trennen nie die Geschwister. Bevor der Dieb gewählt hat, gewinnt
+        niemand, auch wenn beide Werwolfkarten übrig sind.
+
+        Tipp: In den Originalregeln sind die zwei zusätzlichen Karten zwei
+        Dorfbewohner.
+      name: Dieb
     ThreeBrothers:
       info: >-
         Die drei Brüder sind normale Dorfbewohner. Sie können in der Nacht eine
@@ -303,6 +323,8 @@ theme:
       title: Identität des Spielers aufdecken
     ScapeGoat:
       title: Verteile Stimmrechte
+    ThiefChoice:
+      title: Wähle deine Karte
     ThreeBrothers:
       options:
         Continue: Fortfahren

@@ -32,6 +32,7 @@ theme:
     OracleView: Im Suff neue Freunde finden!
     Werewolf: panschen des Bieres
     Witch: Kleines Geschäft unter 'Freunden'
+    Thief: Der Zechpreller tauscht seinen Deckel
   chat:
     amor: Kellner
     dead: Unter dem Tisch
@@ -39,6 +40,7 @@ theme:
     healer: Wirt
     oracle: Bierleiche
     witch: Drogendieler
+    thief: Zechpreller
   faction:
     Flutist: Musiker
     Village: Kneipenbesucher
@@ -197,6 +199,16 @@ theme:
 
         Er kann in der Nacht eines, beide oder keins der Medikamente nutzen.
       name: Drogendieler
+    Thief:
+      info: >-
+        Der Zechpreller gehört zu den Stammgästen. Für ihn liegen zwei
+        zusätzliche Karten auf dem Tresen. Zu Beginn des Spiels sieht er sie
+        sich an und darf seine Karte gegen eine davon tauschen. Sind beide
+        Karten Panscher, muss er eine davon nehmen.
+
+        Bevor der Zechpreller gewählt hat, gewinnt niemand. Tipp: In den
+        Originalregeln sind die zwei zusätzlichen Karten zwei Kneipenbesucher.
+      name: Zechpreller
   sequence:
     HunterKill:
       name: Der Jäger will dicht werden

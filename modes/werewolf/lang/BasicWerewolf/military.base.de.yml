@@ -38,6 +38,7 @@ theme:
     OracleView: Aufklärungstrupp ist mal wieder unterwegs
     Werewolf: Meeting der Saboteure
     Witch: Harte Zeiten für den Oberfeldarzt
+    Thief: Der Langfinger plündert das Lager
   chat:
     amor: Essensausgabe
     dead: Gefallene
@@ -45,6 +46,7 @@ theme:
     healer: Sanitäter
     oracle: Aufklärer
     witch: Oberfeldarzt
+    thief: Langfinger
   faction:
     Flutist: Spion
     Village: Truppe
@@ -202,6 +204,16 @@ theme:
 
         Er kann in der Nacht eines, beide oder keins der Medikamente nutzen.
       name: Oberfeldarzt
+    Thief:
+      info: >-
+        Der Langfinger gehört zur Truppe. Für ihn liegen zwei zusätzliche
+        Karten im Lager. Zu Beginn des Spiels sieht er sie sich an und darf
+        seine Karte gegen eine davon tauschen. Sind beide Karten Saboteure, muss
+        er eine davon nehmen.
+
+        Bevor der Langfinger gewählt hat, gewinnt niemand. Tipp: In den
+        Originalregeln sind die zwei zusätzlichen Karten zwei Soldaten der Truppe.
+      name: Langfinger
   sequence:
     HunterKill:
       name: Scharfschütze schießt zum letzten mal

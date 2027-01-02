@@ -1,0 +1,39 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A thief who takes the angel card plays the angel; the game starts by day and the angel wins when voted out
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Angel, Villager] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      phase: Start
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  # a player has the angel now: the game continues by day
+  - do: { vote: ThiefChoice, by: thief, target: "role:Angel" }
+    expect:
+      phase: Day
+      scene: Major
+      role: { thief: Angel }
+      labels: { thief: [AngelRight] }
+      votings: { ThiefChoice: closed, MajorSelection: open }
+  - do: { continue-until: { voting: DailyVoting } }
+    expect:
+      scene: DailyVote
+      votings: { MajorSelection: closed }
+  - do: { vote: DailyVoting, by: [anna, ben], target: thief }
+  - do: continue
+    expect:
+      phase: none
+      scene: none
+      alive: { thief: false }
+      labels: { thief: [AngelRight, Killed] }
+      notifications: { KilledByVillage: [thief] }
+      votings: { DailyVoting: closed }
+      winner: [thief]
+      win: AngelWon

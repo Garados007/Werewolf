@@ -1,0 +1,15 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A thief card nobody got leaves the game without a thief scene
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: wolf, role: Werewolf }
+  unused: [Thief, Villager, Villager]
+steps:
+  - do: start
+    expect:
+      scene: Werewolf
+      votings: { Werewolf_SelectTarget: open }

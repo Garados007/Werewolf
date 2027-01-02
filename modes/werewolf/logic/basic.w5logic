@@ -6,7 +6,7 @@ mode BasicWerewolf {
         Villager, Werewolf,
 
         // group: Villager
-        Amor, Angel, Girl, Healer, Hunter, Idiot, OldMan, Oracle, PureSoul, ScapeGoat,
+        Amor, Angel, Girl, Healer, Hunter, Idiot, OldMan, Oracle, PureSoul, ScapeGoat, Thief,
         ThreeBrothers, TwoSisters, Witch,
 
         // group: Flutist

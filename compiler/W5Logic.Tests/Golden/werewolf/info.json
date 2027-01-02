@@ -20,6 +20,7 @@
     "flutist",
     "healer",
     "oracle",
+    "thief",
     "witch"
   ],
   "Labels": {
@@ -77,6 +78,9 @@
     "ScapeGoatWasKilledByVillage": {
       "Target": "Character"
     },
+    "ThiefVoteRight": {
+      "Target": "Character"
+    },
     "VillagerPowersLost": {
       "Target": "Character"
     },
@@ -93,10 +97,12 @@
     "DailyVote",
     "DayKills",
     "Flutist",
+    "GameStart",
     "Healer",
     "Major",
     "NightKills",
     "OracleView",
+    "Thief",
     "ThreeBrothers",
     "TwoSisters",
     "Werewolf",
@@ -106,7 +112,8 @@
     "Afternoon",
     "Day",
     "Morning",
-    "Night"
+    "Night",
+    "Start"
   ],
   "Characters": [
     "Amor",
@@ -120,6 +127,7 @@
     "Oracle",
     "PureSoul",
     "ScapeGoat",
+    "Thief",
     "ThreeBrothers",
     "TwoSisters",
     "Unknown",
@@ -184,6 +192,9 @@
     "ScapeGoat": {
       "UsedOptions": []
     },
+    "ThiefChoice": {
+      "UsedOptions": []
+    },
     "ThreeBrothers": {
       "UsedOptions": [
         "Continue"
@@ -246,6 +257,7 @@
         "Oracle",
         "PureSoul",
         "ScapeGoat",
+        "Thief",
         "ThreeBrothers",
         "TwoSisters",
         "Villager",
@@ -258,7 +270,9 @@
       ]
     }
   },
-  "Spares": {},
+  "Spares": {
+    "Thief": 2
+  },
   "RealModes": {
     "BasicWerewolf": {
       "PlayerNotification": [
@@ -279,6 +293,7 @@
         "flutist",
         "healer",
         "oracle",
+        "thief",
         "witch"
       ],
       "Labels": {
@@ -336,6 +351,9 @@
         "ScapeGoatWasKilledByVillage": {
           "Target": "Character"
         },
+        "ThiefVoteRight": {
+          "Target": "Character"
+        },
         "VillagerPowersLost": {
           "Target": "Character"
         },
@@ -352,10 +370,12 @@
         "DailyVote",
         "DayKills",
         "Flutist",
+        "GameStart",
         "Healer",
         "Major",
         "NightKills",
         "OracleView",
+        "Thief",
         "ThreeBrothers",
         "TwoSisters",
         "Werewolf",
@@ -365,7 +385,8 @@
         "Afternoon",
         "Day",
         "Morning",
-        "Night"
+        "Night",
+        "Start"
       ],
       "Characters": [
         "Amor",
@@ -379,6 +400,7 @@
         "Oracle",
         "PureSoul",
         "ScapeGoat",
+        "Thief",
         "ThreeBrothers",
         "TwoSisters",
         "Unknown",
@@ -443,6 +465,9 @@
         "ScapeGoat": {
           "UsedOptions": []
         },
+        "ThiefChoice": {
+          "UsedOptions": []
+        },
         "ThreeBrothers": {
           "UsedOptions": [
             "Continue"
@@ -505,6 +530,7 @@
             "Oracle",
             "PureSoul",
             "ScapeGoat",
+            "Thief",
             "ThreeBrothers",
             "TwoSisters",
             "Villager",
@@ -517,7 +543,9 @@
           ]
         }
       },
-      "Spares": {},
+      "Spares": {
+        "Thief": 2
+      },
       "Settings": [
         {
           "Name": "flutistTargets",

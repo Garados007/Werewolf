@@ -33,6 +33,7 @@ theme:
     OracleView: Stalker packt Fernglas aus
     Werewolf: AIDS Ausbreitung
     Witch: Verteilung der Medikamente
+    Thief: Der Taschendieb greift zu
   chat:
     amor: Tinder
     dead: Tote
@@ -40,6 +41,7 @@ theme:
     healer: Kondomverteiler
     oracle: Stalker
     witch: verrückter Apotheker
+    thief: Taschendieb
   faction:
     Flutist: Domina
     Village: Freier
@@ -182,6 +184,16 @@ theme:
 
         Er kann in der Nacht ein, beide oder keines der Medikamente nutzen.
       name: verrückter Apotheker
+    Thief:
+      info: >-
+        Der Taschendieb gehört zu den Leuten im Viertel. Für ihn liegen zwei
+        zusätzliche Karten bereit. Zu Beginn des Spiels sieht er sie sich an
+        und darf seine Karte gegen eine davon tauschen. Sind beide Karten
+        Personen mit AIDS, muss er eine davon nehmen.
+
+        Bevor der Taschendieb gewählt hat, gewinnt niemand. Tipp: In den
+        Originalregeln sind die zwei zusätzlichen Karten zwei Freier.
+      name: Taschendieb
   sequence:
     HunterKill:
       name: Letzter Akt der Polizei

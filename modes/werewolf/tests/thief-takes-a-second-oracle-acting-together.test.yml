@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With sameRole Together a thief who takes an oracle card joins the oracle
+mode: BasicWerewolf
+setup:
+  settings: { sameRole: Together }
+  players:
+    - { name: thief, role: Thief, spares: [Oracle, Villager] }
+    - { name: olga, role: Oracle }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Oracle" }
+    expect:
+      scene: OracleView
+      role: { thief: Oracle }
+      labels: { thief: [] }
+      seen: { olga: { thief: Oracle }, thief: { olga: Oracle } }
+      votings: { ThiefChoice: closed, OracleView: open }
