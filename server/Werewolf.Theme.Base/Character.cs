@@ -26,6 +26,19 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     public Player? Player { get; internal set; }
 
     /// <summary>
+    /// The spare cards of this role instance (<c>spare N;</c>), chosen at the deal. They stay with
+    /// the instance: a player who gets another role has none.
+    /// </summary>
+    public IReadOnlyList<Type> Spares { get; set; } = [];
+
+    /// <summary>
+    /// Chooses the spare cards at the deal (<c>func select_spares</c>): the deal takes the first
+    /// ones of the result that are in <paramref name="pool"/>, the cards nobody has, shuffled.
+    /// <c>null</c> takes random ones.
+    /// </summary>
+    public virtual IEnumerable<Type>? SelectSpares(GameRoom game, IReadOnlyList<Type> pool) => null;
+
+    /// <summary>
     /// Whether a role change prepares this instance: it sends no events until the player has it.
     /// </summary>
     internal bool Preparing { get; private set; }

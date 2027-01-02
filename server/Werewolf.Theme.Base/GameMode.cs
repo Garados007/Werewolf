@@ -100,6 +100,12 @@ public abstract class GameMode
 
     public abstract Character? CreateCharacter(string name);
 
+    /// <summary>
+    /// The number of spare cards the role <paramref name="character"/> brings to the deck
+    /// (<c>spare N;</c>); 0 for a role without.
+    /// </summary>
+    public virtual int GetSpareCount(string character) => 0;
+
     public abstract string? GetCharacterName(Type type);
 
     public abstract ReadOnlySpan<Type> GetEvents();

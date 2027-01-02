@@ -311,6 +311,43 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// </summary>
     public IReadOnlyDictionary<UserId, string[]> FinalRolePaths { get; private set; } = new Dictionary<UserId, string[]>();
 
+    /// <summary>
+    /// The cards of the deal that nobody got, neither as role nor as spare card. The deal sets
+    /// them before the start, the start keeps them for the end screen.
+    /// </summary>
+    public IReadOnlyList<Type> UnusedCards { get; set; } = [];
+
+    private Dictionary<UserId, Type[]> gameSpares = [];
+    private Type[] gameUnused = [];
+
+    /// <summary>
+    /// The spare cards each player was dealt in the last game with a winner (user id → role
+    /// names), saved with <see cref="Winner"/>. Players without spare cards aren't in it.
+    /// </summary>
+    public IReadOnlyDictionary<UserId, string[]> FinalSpares { get; private set; } = new Dictionary<UserId, string[]>();
+
+    /// <summary>
+    /// The unused cards of the last game with a winner (role names, see <see
+    /// cref="UnusedCards"/>), saved with <see cref="Winner"/>.
+    /// </summary>
+    public IReadOnlyList<string> FinalUnused { get; private set; } = [];
+
+    /// <summary>
+    /// Deals the roles of <see cref="RoleConfiguration"/> to the players in their seat order,
+    /// with the spare cards of the roles that have some (see <see cref="Deal"/>). Only in the
+    /// lobby. Returns an error, or <c>null</c> when every player has a role.
+    /// </summary>
+    public string? DealRoles()
+        => Phase is not null ? "game is already running" : Deal.Run(this);
+
+    /// <summary>
+    /// The number of cards the role configuration needs: one per player and the spare cards of
+    /// every configured role with spares.
+    /// </summary>
+    public int CardCount
+        => Users.Count + (LeaderIsPlayer ? 0 : -1)
+            + RoleConfiguration.Sum(x => x.Value * Math.Max(0, Theme?.GetSpareCount(x.Key) ?? 0));
+
     public GameRoom(int id, UserInfo leader)
     {
         Id = id;
@@ -538,8 +575,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             || IsGameMasterWithoutCharacter(user)
         );
 
-    public bool FullConfiguration => RoleConfiguration.Values.Sum() ==
-        Users.Count + (LeaderIsPlayer ? 0 : -1);
+    /// <summary>The role configuration has as many cards as the deal needs (<see cref="CardCount"/>).</summary>
+    public bool FullConfiguration => RoleConfiguration.Values.Sum() == CardCount;
 
     private int lockNextPhase;
     public void NextScene()
@@ -620,6 +657,13 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         }
         foreach (var entry in Users.Values)
             entry.StartRolePath();
+        FinalSpares = new Dictionary<UserId, string[]>();
+        FinalUnused = [];
+        gameSpares = Users
+            .Where(x => x.Value.Character is { Spares.Count: > 0 })
+            .ToDictionary(x => x.Key, x => x.Value.Character!.Spares.ToArray());
+        gameUnused = [.. UnusedCards];
+        UnusedCards = [];
         SendEvent(new Events.GameStart());
         SendEvent(new Events.SeatsChanged());
         // initialize all Character
@@ -671,6 +715,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
                 .Select(x => (id: x.Key, path: x.Value.RolePath))
                 .Where(x => x.path.Count > 1)
                 .ToDictionary(x => x.id, x => x.path.Select(x => Theme?.GetCharacterName(x) ?? x.Name).ToArray());
+            FinalSpares = gameSpares.ToDictionary(x => x.Key, x => x.Value.Select(x => Theme?.GetCharacterName(x) ?? x.Name).ToArray());
+            FinalUnused = [.. gameUnused.Select(x => Theme?.GetCharacterName(x) ?? x.Name)];
             // the winner last: the game data of another thread reads the result once it has a winner
             Winner = (ExecutionRound, winIds.ToArray(), win);
         }
