@@ -1,0 +1,169 @@
+faction Village;
+faction Wolves;
+
+mode Mode {
+    character { User, Thief, Wolf, Broken }
+    win { Empty }
+}
+win Empty {
+    func check { empty(@character) }
+}
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+
+/// Gives the thief state of every kind: labels, a chat room, votings and a sequence.
+scene Prepare {
+    phase Phase;
+    func start {
+        for let $t = @character | has_character(character Thief) {
+            add($t, label Carried);
+            add($t, label Tool);
+            add($t, label Follows, who = $t);
+            spawn_chat("den", $t);
+            // the first user sees the true role of the thief
+            if let $first = get(0, @character | has_character(character User)) {
+                set_visible($t, { $first });
+            }
+            spawn voting Pick with targets({$t});
+            spawn sequence Watch($t);
+        }
+        spawn voting ThiefTalk;
+        spawn voting WolfTalk;
+    }
+}
+
+/// The thief becomes a wolf.
+scene Steal {
+    phase Phase;
+    after { Prepare }
+    func start {
+        for let $t = @character | has_character(character Thief) {
+            change_role($t, character Wolf);
+        }
+    }
+}
+
+character User {
+    faction Village;
+    func view { character Masked }
+}
+character Thief {
+    faction Village;
+    func view { character Masked }
+}
+/// The tests deal no wolf: [scene Steal] and the tests give the role.
+character Wolf {
+    faction Wolves;
+    /// `@this` is the player with the new role.
+    func create {
+        add(@this, label Fangs);
+        add(@this, label Born, who = @this);
+        // the player already is a wolf here, also through @character
+        for let $w = @character | has_character(character Wolf) {
+            add($w, label Pack);
+        }
+    }
+    func view {
+        if @viewer == character Wolf {
+            character Wolf
+        } else {
+            character Masked
+        }
+    }
+}
+character Masked {}
+/// Its create spawns [voting Rechange], whose create changes the role again while the new role is
+/// prepared: the engine refuses it, and the player keeps the old role.
+character Broken {
+    faction Village;
+    func create {
+        spawn voting Rechange with targets({@this});
+    }
+}
+
+/// Moves to the new role.
+label Carried { target { character } }
+/// Holds a reference to the player.
+label Follows {
+    target { character }
+    with character who;
+}
+/// Stays with the role that got it.
+label Tool {
+    target { character }
+    role_bound;
+}
+/// Given by the wolf's `func create`; stays with the wolf role.
+label Fangs {
+    target { character }
+    role_bound;
+}
+/// The player that `@this` was in `func create`.
+label Born {
+    target { character }
+    with character who;
+}
+/// Given by the wolf's `func create` to every wolf it finds.
+label Pack { target { character } }
+/// The choice of [voting Pick].
+label PickedBy {
+    target { character }
+    with character by;
+}
+/// Set by the last step of [sequence Watch] while its target is a wolf.
+label WatchedWolf { target { character } }
+
+/// The thief picks another player.
+voting Pick {
+    target each;
+    func voting_option {
+        @character | filter($x, $x != @target)
+    }
+    func can_vote { @target == @voter }
+    func can_view { @target == @viewer }
+    func choice {
+        if let $c = @chosen_character {
+            add($c, label PickedBy, by = @target);
+        }
+    }
+    func empty { }
+}
+/// Only thieves see it.
+voting ThiefTalk {
+    func voting_option { @character }
+    func can_vote { @voter == character Thief }
+    func can_view { @viewer == character Thief }
+    func choice { }
+    func empty { }
+}
+/// Only wolves see it; the users vote as well, so it opens before there is a wolf.
+voting WolfTalk {
+    func voting_option { @character }
+    func can_vote { @voter == character Wolf || @voter == character User }
+    func can_view { @viewer == character Wolf }
+    func choice { }
+    func empty { }
+}
+
+voting Rechange {
+    target each;
+    func create { change_role(@target, character User); }
+    func voting_option { @character }
+    func can_vote { true }
+    func can_view { true }
+    func choice { }
+    func empty { }
+}
+
+sequence Watch {
+    step first { }
+    step check {
+        if @target == character Wolf {
+            add(@target, label WatchedWolf);
+        }
+    }
+}

@@ -1193,7 +1193,7 @@ public sealed partial class Parser : ParserBase
         Expect((int)SyntaxKind.OpenBraceToken, -1, recovery | Set26);
         while (true)
         {
-            if (Set27.Contains(Current) || AtContextual((int)SyntaxKind.Name, "target") || AtContextual((int)SyntaxKind.Name, "with"))
+            if (Set27.Contains(Current) || AtContextual((int)SyntaxKind.Name, "role_bound") || AtContextual((int)SyntaxKind.Name, "target") || AtContextual((int)SyntaxKind.Name, "with"))
             {
                 var start = Position;
                 ParseLabelMember(2, recovery | Set26);
@@ -1216,13 +1216,17 @@ public sealed partial class Parser : ParserBase
 
     private void ParseLabelMemberCore(int field, TokenSet recovery)
     {
-        if (!(AtContextual((int)SyntaxKind.Name, "target") || AtContextual((int)SyntaxKind.Name, "with") || RecoverTo(Set27, recovery, "LabelMember")))
+        if (!(AtContextual((int)SyntaxKind.Name, "role_bound") || AtContextual((int)SyntaxKind.Name, "target") || AtContextual((int)SyntaxKind.Name, "with") || RecoverTo(Set27, recovery, "LabelMember")))
         {
             return;
         }
         if (AtContextual((int)SyntaxKind.Name, "target"))
         {
             ParseLabelTarget(field, recovery | Set1);
+        }
+        else if (AtContextual((int)SyntaxKind.Name, "role_bound"))
+        {
+            ParseRoleBound(field, recovery | Set1);
         }
         else if (AtContextual((int)SyntaxKind.Name, "with"))
         {
@@ -1279,6 +1283,27 @@ public sealed partial class Parser : ParserBase
             }
         }
         Expect((int)SyntaxKind.CloseBraceToken, -1, recovery | Set1);
+        Builder.FinishNode();
+    }
+
+    private void ParseRoleBound(int field, TokenSet recovery)
+    {
+        if (!Enter(recovery)) return;
+        try { ParseRoleBoundCore(field, recovery); }
+        finally { Exit(); }
+    }
+
+    private void ParseRoleBoundCore(int field, TokenSet recovery)
+    {
+        if (!(AtContextual((int)SyntaxKind.Name, "role_bound") || RecoverTo(Set1, recovery, "RoleBound")))
+        {
+            Builder.StartNode((int)SyntaxKind.RoleBound, field);
+            Builder.FinishNode();
+            return;
+        }
+        Builder.StartNode((int)SyntaxKind.RoleBound, field);
+        ExpectContextual((int)SyntaxKind.Name, "role_bound", -1, recovery | Set9);
+        Expect((int)SyntaxKind.SemicolonToken, -1, recovery | Set1);
         Builder.FinishNode();
     }
 

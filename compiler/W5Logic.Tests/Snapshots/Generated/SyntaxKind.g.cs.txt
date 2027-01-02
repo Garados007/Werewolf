@@ -176,6 +176,8 @@ public enum SyntaxKind
     Label,
     /// <summary>node LabelTarget</summary>
     LabelTarget,
+    /// <summary>node RoleBound</summary>
+    RoleBound,
     /// <summary>node TargetKind</summary>
     TargetKind,
     /// <summary>node With</summary>

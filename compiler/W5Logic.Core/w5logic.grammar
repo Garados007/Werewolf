@@ -44,7 +44,7 @@ keyword
     true false;
 
 // keywords only where a rule expects them; elsewhere ordinary names
-contextual target step auto with after before string int bool flag voters;
+contextual target step auto with after before string int bool flag voters role_bound;
 
 // ============================================================================ declarations
 
@@ -101,9 +101,13 @@ ScenePhase = 'phase' name:Name ';';
 Cycle = kind:('after' | 'before') '{' names:Name ** ',' '}';
 
 Label = 'label' name:Name bases:BaseList? '{' members:LabelMember* '}';
-LabelMember^ = LabelTarget | With | Func | Template;
+LabelMember^ = LabelTarget | RoleBound | With | Func | Template;
 /// `target { character, scene }`
 LabelTarget = 'target' '{' kinds:TargetKind ** ',' '}';
+/// `role_bound;`: the label holds the state of a role (e.g. a potion of the witch). When the player
+/// changes the role (`change_role`), it stays with the old role; all other labels move to the new
+/// one. Only for labels on characters. A derived label inherits it.
+RoleBound = 'role_bound' ';';
 TargetKind = kind:('mode' | 'character' | 'phase' | 'scene' | 'voting');
 /// `with character amor;`
 With = 'with' type:('character' | 'string' | 'int' | 'bool' | 'faction') name:Name ';';
