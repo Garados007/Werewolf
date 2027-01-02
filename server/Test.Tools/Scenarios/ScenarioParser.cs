@@ -122,7 +122,7 @@ public static class ScenarioParser
 
         private ScenarioSetup ReadSetup(YamlMappingNode map)
         {
-            OnlyKeys(map, "setup", "seed", "config", "settings", "players");
+            OnlyKeys(map, "setup", "seed", "config", "settings", "players", "unused");
             var seed = 0;
             if (Get(map, "seed") is { } seedNode && !int.TryParse(Scalar(seedNode, "seed"), out seed))
                 throw Error(seedNode, "seed must be a number");
@@ -147,7 +147,7 @@ public static class ScenarioParser
             foreach (var playerNode in playersNode.Children)
             {
                 var player = Map(playerNode, "a player");
-                OnlyKeys(player, "a player", "name", "role");
+                OnlyKeys(player, "a player", "name", "role", "spares");
                 var nameNode = Require(player, "name", "a player");
                 var name = Scalar(nameNode, "name");
                 // names are parts of state paths (alive.<name>) and of lists ("a, b")
@@ -155,11 +155,14 @@ public static class ScenarioParser
                     throw Error(nameNode, $"a player name has only letters, digits, _ and -, not '{name}'");
                 if (players.Any(x => x.Name == name))
                     throw Error(player, $"player {name} is defined twice");
-                players.Add(new ScenarioPlayer(name, Scalar(Require(player, "role", "a player"), "role"), Line(player)));
+                var spares = Get(player, "spares") is { } sparesNode ? ScalarOrList(sparesNode, "spares") : [];
+                players.Add(new ScenarioPlayer(name, Scalar(Require(player, "role", "a player"), "role"), spares, Line(player)));
             }
             if (players.Count == 0)
                 throw Error(playersNode, "players must not be empty");
-            return new ScenarioSetup(config, seed, players, settings);
+            var unusedNode = Get(map, "unused");
+            var unused = unusedNode is not null ? ScalarOrList(unusedNode, "unused") : [];
+            return new ScenarioSetup(config, seed, players, settings, unused, Line(unusedNode ?? map));
         }
 
         private ScenarioStep ReadStep(YamlNode node, int number)

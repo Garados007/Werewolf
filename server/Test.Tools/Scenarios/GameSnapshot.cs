@@ -139,13 +139,15 @@ public sealed class GameSnapshot
     }
 
     /// <summary>
-    /// The name of a vote option in a scenario: the player for a character option, otherwise the
-    /// option's language id (e.g. <c>None</c>).
+    /// The name of a vote option in a scenario: the player for a character option, <c>role:&lt;Name&gt;</c>
+    /// for a role option, otherwise the option's language id (e.g. <c>None</c>).
     /// </summary>
     public static string OptionName(GameRoom game, VoteOption option, IReadOnlyDictionary<UserId, string> players)
         => option is CharacterOption { Player: var player } && game.TryGetId(player) is { } id
             && players.TryGetValue(id, out var name)
             ? name
+            : option is RoleOption { Role: var role }
+            ? $"role:{CharacterName(game, role)}"
             : option.LangId;
 
     private static string CharacterName(GameRoom game, Type type)

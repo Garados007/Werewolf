@@ -101,12 +101,21 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
             playerNames[user.Id] = player.Name;
             var character = mode.CreateCharacter(player.Role)
                 ?? throw Failure(player.Line, "setup", [$"role {player.Role} of {player.Name} doesn't exist in {GameSnapshot.TypeName(modeType)}"]);
+            if (player.Spares.Count > 0 && player.Spares.Count != mode.GetSpareCount(player.Role))
+                throw Failure(player.Line, "setup", [$"{player.Name} has {player.Spares.Count} spare cards, the role {player.Role} brings {mode.GetSpareCount(player.Role)}"]);
+            character.Spares = [.. player.Spares.Select(x => RoleType(mode, x, player.Line, $"spare card of {player.Name}"))];
             game.Users[user.Id].Character = character;
             _ = game.RoleConfiguration.AddOrUpdate(player.Role, 1, (_, old) => old + 1);
         }
+        game.UnusedCards = [.. scenario.Setup.Unused.Select(x => RoleType(mode, x, scenario.Setup.UnusedLine, "unused card"))];
         game.SetModeSettings(ReadSettings(mode));
         Werewolf.Theme.Tools.SetSeed(scenario.Setup.Seed);
     }
+
+    /// <summary>The class of the role <paramref name="role"/> of the mode.</summary>
+    private Type RoleType(GameMode mode, string role, int line, string what)
+        => mode.CreateCharacter(role)?.GetType()
+            ?? throw Failure(line, "setup", [$"{what}: role {role} doesn't exist in {GameSnapshot.TypeName(mode.GetType())}"]);
 
     /// <summary>
     /// The values of <c>setup.settings</c> with the types of the declarations in the mode, checked

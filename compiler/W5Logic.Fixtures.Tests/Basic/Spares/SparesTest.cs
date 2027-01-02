@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Test.Logic.Basic.Spares.Mode;
 using Test.Tools;
+using Test.Tools.Scenarios;
 using Werewolf.Theme;
 using Werewolf.User;
 
@@ -204,5 +205,55 @@ public class SparesTest
         // the next game starts without them
         await game.StartGameAsync();
         AreEqual(0, game.FinalSpares.Count);
+    }
+
+    private const string Scenario = """
+        name: spares
+        mode: Mode
+        setup:
+          players:
+            - { name: thief, role: Thief, spares: [Villager, Wolf] }
+            - { name: anna, role: Villager }
+            - { name: ben, role: Villager }
+          unused: Wolf
+        steps:
+          - do: start
+            expect:
+              scene: Steal
+              votings: { ThiefChoice: open }
+              labels: { thief: [SawWolfCard] }
+          - do: { vote: ThiefChoice, by: thief, target: "role:Wolf" }
+            expect:
+              role: { thief: Wolf }
+              faction: { thief: Wolves }
+              labels: { thief: [SawWolfCard, Took] }
+              seen: { anna: { thief: Wolf }, ben: { thief: Wolf } }
+              votings: { ThiefChoice: closed }
+              scene: none
+              phase: none
+
+        """;
+
+    /// <summary>A scenario sets the spare and unused cards and votes for a role choice.</summary>
+    [TestMethod]
+    public async Task AScenarioSetsTheSpareCards()
+        => await new ScenarioRunner(ScenarioParser.Parse("spares.yml", Scenario), typeof(Mode_Mode)).RunAsync();
+
+    /// <summary>A player has no spare cards or as many as the role brings.</summary>
+    [TestMethod]
+    public async Task AWrongNumberOfSpareCardsFailsTheScenario()
+    {
+        var scenario = ScenarioParser.Parse("spares.yml", Scenario.Replace("spares: [Villager, Wolf]", "spares: [Villager]"));
+        var error = await ThrowsAsync<ScenarioFailedException>(() => new ScenarioRunner(scenario, typeof(Mode_Mode)).RunAsync());
+        StringAssert.Contains(error.Message, "thief has 1 spare cards, the role Thief brings 2");
+    }
+
+    /// <summary>A spare card must be a role of the mode.</summary>
+    [TestMethod]
+    public async Task AnUnknownSpareCardFailsTheScenario()
+    {
+        var scenario = ScenarioParser.Parse("spares.yml", Scenario.Replace("spares: [Villager, Wolf]", "spares: [Villager, Seer]"));
+        var error = await ThrowsAsync<ScenarioFailedException>(() => new ScenarioRunner(scenario, typeof(Mode_Mode)).RunAsync());
+        StringAssert.Contains(error.Message, "spare card of thief: role Seer doesn't exist");
     }
 }
