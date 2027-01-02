@@ -47,6 +47,17 @@
 .voting-box .voting-option span {
   position: relative;
 }
+.voting-box .voting-option .voting-option-role {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.voting-box .voting-option .voting-option-role object,
+.voting-box .voting-option .voting-option-role img {
+  width: 3em;
+  height: 3em;
+  object-fit: contain;
+}
 .voting-box .button:hover,
 .voting-options .voted {
   background-color: var(--color-medium);

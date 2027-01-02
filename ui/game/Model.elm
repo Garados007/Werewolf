@@ -400,6 +400,8 @@ applyEventData event model =
                                 , win = result.win
                                 , factions = result.factions
                                 , rolePaths = result.rolePaths
+                                , spares = result.spares
+                                , unused = result.unused
                                 , phase = Nothing
                             }
 
@@ -457,6 +459,8 @@ applyEventData event model =
                                 , win = Nothing
                                 , factions = Dict.empty
                                 , rolePaths = Dict.empty
+                                , spares = Dict.empty
+                                , unused = []
                                 , sequences = []
                                 , autoSkip = False
                             }

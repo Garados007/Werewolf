@@ -13,6 +13,7 @@ import Time exposing (Posix)
 {-| The winners of a game with the text of the win that ended it. Each winner shows the role
 (the roles one after the other for a player who changed their role) and the faction at the end
 of the game, in the color of the faction (`colors`: faction -> CSS color of the current theme).
+Below them the spare cards of the players and the cards nobody got.
 -}
 view :
     Language
@@ -34,6 +35,39 @@ view lang avatar now levels colors game winners =
 
                 Nothing ->
                     text ""
+
+        roleNames : List String -> String
+        roleNames =
+            List.map (\key -> Language.getTextOrPath lang [ "theme", "character", key, "name" ])
+                >> String.join ", "
+
+        viewCards : Html Never
+        viewCards =
+            (game.spares
+                |> Dict.toList
+                |> List.map
+                    (\( id, roles ) ->
+                        Dict.fromList
+                            [ ( "name"
+                              , Dict.get id game.user
+                                    |> Maybe.map (.user >> .name)
+                                    |> Maybe.withDefault id
+                              )
+                            , ( "roles", roleNames roles )
+                            ]
+                            |> Language.getTextFormatOrPath lang [ "modals", "winner", "spares" ]
+                    )
+            )
+                ++ (if List.isEmpty game.unused then
+                        []
+
+                    else
+                        [ Dict.singleton "roles" (roleNames game.unused)
+                            |> Language.getTextFormatOrPath lang [ "modals", "winner", "unused" ]
+                        ]
+                   )
+                |> List.map (text >> List.singleton >> div [])
+                |> div [ class "winner-cards" ]
     in
     winners
         |> List.map
@@ -158,6 +192,5 @@ view lang avatar now levels colors game winners =
                     ]
             )
         |> div [ class "winner-box" ]
-        |> List.singleton
-        |> (::) viewWin
+        |> (\box -> [ viewWin, box, viewCards ])
         |> div []

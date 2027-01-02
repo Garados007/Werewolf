@@ -832,7 +832,9 @@ gameEndWithFactions =
         "winner": [ "a", "b" ],
         "win": "OnlyVillager",
         "factions": { "a": "Village", "b": "Village", "c": "Wolves" },
-        "role-paths": { "c": [ "Thief", "Werewolf" ] }
+        "role-paths": { "c": [ "Thief", "Werewolf" ] },
+        "spares": { "c": [ "Villager", "Villager" ] },
+        "unused": [ "Werewolf" ]
     }
     """
 

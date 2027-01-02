@@ -50,3 +50,8 @@
   font-weight: bold;
   margin: -0.4em 0 0.65em;
 }
+
+.winner-cards {
+  text-align: center;
+  margin: 0 1em 1em;
+}
