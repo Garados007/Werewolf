@@ -70,7 +70,7 @@ running =
 -}
 gameEnd : Maybe (List String) -> EventData
 gameEnd winner =
-    GameEnd { winner = winner, win = Nothing, factions = Dict.empty }
+    GameEnd { winner = winner, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty }
 
 
 game : Model -> Maybe Data.Game
@@ -170,7 +170,7 @@ gameDataTests =
         , test "GameEnd stores the result, ends the phase and shows the winners" <|
             \() ->
                 running
-                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves" })
+                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves", rolePaths = Dict.empty })
                     |> Expect.all
                         [ game
                             >> Maybe.map (\g -> ( g.winner, g.win, g.phase ))
@@ -188,15 +188,15 @@ gameDataTests =
         , test "GameStart clears the result of the last game" <|
             \() ->
                 running
-                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves" })
+                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves", rolePaths = Dict.singleton alice [ "Thief", "Werewolf" ] })
                     |> apply (GameStart Dict.empty)
                     |> game
-                    |> Maybe.map (\g -> ( g.winner, g.win, g.factions ))
-                    |> Expect.equal (Just ( Nothing, Nothing, Dict.empty ))
+                    |> Maybe.map (\g -> ( ( g.winner, g.win ), ( g.factions, g.rolePaths ) ))
+                    |> Expect.equal (Just ( ( Nothing, Nothing ), ( Dict.empty, Dict.empty ) ))
         , test "GameEnd without winners keeps the modal" <|
             \() ->
                 running
-                    |> apply (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty })
+                    |> apply (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty })
                     |> .modal
                     |> Expect.equal Model.NoModal
         , test "NextPhase renames the phase and keeps the votings" <|
@@ -258,13 +258,13 @@ votingTests =
                     |> votings
                     |> List.map .id
                     |> Expect.equal [ "73", "74" ]
-        , test "AddVoting ignores a known voting" <|
+        , test "AddVoting of a known voting replaces it in its place" <|
             \() ->
                 running
                     |> apply (AddVoting <| voting "73")
                     |> votings
-                    |> List.map .langId
-                    |> Expect.equal [ "DailyVoting" ]
+                    |> List.map (\v -> ( v.id, v.langId ))
+                    |> Expect.equal [ ( "73", "Test" ) ]
         , test "RemoveVoting" <|
             \() ->
                 running

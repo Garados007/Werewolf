@@ -89,6 +89,9 @@ type alias Game =
     , winner : Maybe (List String)
     , win : Maybe String
     , factions : Dict String String
+
+    -- the roles of the players who changed their role in the last game (user id -> role names)
+    , rolePaths : Dict String (List String)
     , config : Dict String Int
     , leaderIsPlayer : Bool
     , deadCanSeeAllRoles : Bool
@@ -108,13 +111,15 @@ type alias Game =
 
 
 {-| The result of a game: the winners (`Nothing` without a result), the name of the win that
-ended the game and the faction of each player at the end (user id -> faction; empty in a mode
-without factions).
+ended the game, the faction of each player at the end (user id -> faction; empty in a mode
+without factions) and the roles of each player who changed their role, in their order (user id
+-> role names).
 -}
 type alias GameResult =
     { winner : Maybe (List String)
     , win : Maybe String
     , factions : Dict String String
+    , rolePaths : Dict String (List String)
     }
 
 
@@ -124,14 +129,15 @@ decodeGameResult =
         |> withGameResult
 
 
-{-| The fields of the result of the last game (`winner`, `win`, `factions`), as the game end and
-the game data send them.
+{-| The fields of the result of the last game (`winner`, `win`, `factions`, `role-paths`), as
+the game end and the game data send them.
 -}
-withGameResult : Decoder (Maybe (List String) -> Maybe String -> Dict String String -> a) -> Decoder a
+withGameResult : Decoder (Maybe (List String) -> Maybe String -> Dict String String -> Dict String (List String) -> a) -> Decoder a
 withGameResult =
     required "winner" (JD.nullable <| JD.list JD.string)
         >> optional "win" (JD.nullable JD.string) Nothing
         >> optional "factions" (JD.dict JD.string) Dict.empty
+        >> optional "role-paths" (JD.dict (JD.list JD.string)) Dict.empty
 
 
 type alias GameUserEntry =

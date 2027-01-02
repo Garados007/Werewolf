@@ -11,8 +11,8 @@ import Time exposing (Posix)
 
 
 {-| The winners of a game with the text of the win that ended it. Each winner shows the role
-and the faction at the end of the game, in the color of the faction (`colors`: faction -> CSS
-color of the current theme).
+(the roles one after the other for a player who changed their role) and the faction at the end
+of the game, in the color of the faction (`colors`: faction -> CSS color of the current theme).
 -}
 view :
     Language
@@ -57,17 +57,24 @@ view lang avatar now levels colors game winners =
                             |> Maybe.map (.user >> .isGuest)
                             |> Maybe.withDefault False
 
+                    roleName : String -> String
+                    roleName key =
+                        Language.getTextOrPath lang [ "theme", "character", key, "name" ]
+
                     role : String
                     role =
-                        Language.getTextOrPath lang
-                            [ "theme"
-                            , "character"
-                            , Dict.get winner game.user
-                                |> Maybe.andThen .role
-                                |> Maybe.andThen .role
-                                |> Maybe.withDefault "unknown"
-                            , "name"
-                            ]
+                        case Dict.get winner game.rolePaths of
+                            Just path ->
+                                path
+                                    |> List.map roleName
+                                    |> String.join " → "
+
+                            Nothing ->
+                                Dict.get winner game.user
+                                    |> Maybe.andThen .role
+                                    |> Maybe.andThen .role
+                                    |> Maybe.withDefault "unknown"
+                                    |> roleName
 
                     faction : Maybe String
                     faction =
