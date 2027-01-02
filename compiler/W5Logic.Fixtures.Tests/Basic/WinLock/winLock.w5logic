@@ -1,0 +1,31 @@
+// `unlock_win()`: a mode whose code calls it anywhere starts each game with its win conditions
+// locked; nobody wins until the first call.
+mode Mode {
+    character { User }
+    win { Always }
+}
+phase Phase {
+    func start { true }
+    func next { phase Phase }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+scene Wait {
+    phase Phase;
+    func start {
+        spawn voting Unlock;
+    }
+}
+option Open;
+voting Unlock {
+    func voting_option { { option Open } }
+    func can_vote { true }
+    func choice { unlock_win(); }
+    func empty { }
+}
+character User {}
+// true from the start: only the lock keeps the game running
+win Always {
+    func check { true }
+    func winner { @character }
+}

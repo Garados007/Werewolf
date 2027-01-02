@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With two werewolf cards the thief must take one, also without a vote
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Werewolf, Werewolf] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      # the own card is no option
+      votings: { ThiefChoice: { voters: [thief], options: ["role:Werewolf", "role:Werewolf"] } }
+  # the voting times out without a vote
+  - do: continue
+    expect:
+      scene: Werewolf
+      role: { thief: Werewolf }
+      faction: { thief: Wolves }
+      labels: { thief: [] }
+      # the werewolves know each other
+      seen: { thief: { wolf: Werewolf }, wolf: { thief: Werewolf } }
+      votings: { ThiefChoice: closed, Werewolf_SelectTarget: { voters: [thief, wolf], options: [anna, ben, carl] } }

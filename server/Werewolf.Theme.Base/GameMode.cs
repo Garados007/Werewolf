@@ -107,6 +107,12 @@ public abstract class GameMode
     public virtual int GetSpareCount(string character) => 0;
 
     /// <summary>
+    /// Whether each game starts with the win conditions locked (<see cref="GameRoom.WinLocked"/>):
+    /// the logic of the mode calls <c>unlock_win()</c> somewhere.
+    /// </summary>
+    public virtual bool LocksWin => false;
+
+    /// <summary>
     /// The default faction of the role <paramref name="role"/> (its <c>faction X;</c>), e.g. of a
     /// spare card; <c>null</c> without one.
     /// </summary>

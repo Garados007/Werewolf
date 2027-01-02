@@ -1,10 +1,34 @@
+/// The start of the game: the [character Thief] chooses a card ([scene Thief]), then
+/// [scene GameStart] opens the win conditions. With an [character Angel] the game goes on with the
+/// [phase Day], so the Angel can die on the first day, otherwise with the [phase Night].
+phase Start {
+    func start { true }
+    func next {
+        if any(@character | has_character(character Angel)) {
+            phase Day
+        } else {
+            phase Night
+        }
+    }
+    func background { "/content/img/stage/Werewolf.Theme.Default.Stages.NightStage/background-night.png" }
+    func theme { "#000911" }
+}
+/// The last scene of the [phase Start]: from now on a faction can win. Before, nobody wins, also when
+/// every werewolf card is a spare card of the [character Thief]. A Thief whose choice the leader
+/// skipped is treated as one who didn't vote.
+scene GameStart {
+    phase Start;
+    after { Thief }
+    func start {
+        for let $thief = @character | has_character(character Thief) | has(label ThiefVoteRight) {
+            #thief_without_choice($thief);
+        }
+        unlock_win();
+    }
+}
 /// The night: the roles with a night power wake up one after another and the werewolves choose a
 /// victim.
 phase Night {
-    /// The game starts with this phase if no player is an [character Angel].
-    func start {
-        empty(@character | has_character(character Angel))
-    }
     func next { phase Morning }
     func background { "/content/img/stage/Werewolf.Theme.Default.Stages.NightStage/background-night.png" }
     func theme { "#000911" }
@@ -17,10 +41,6 @@ phase Morning {
 }
 /// The day: the village elects a major and votes a player out ([scene DailyVote]).
 phase Day {
-    /// The game starts with this phase if a player is an [character Angel].
-    func start {
-        any(@character | has_character(character Angel))
-    }
     func next { phase Afternoon }
     func background { "/content/img/stage/Werewolf.Theme.Default.Stages.DayStage/background-day.png" }
     func theme { "#34a3fe" }

@@ -10,6 +10,11 @@ setup:
 steps:
   - do: start
     expect:
+      phase: Start
+      scene: GameStart
+  - do: skip
+    expect:
+      phase: Night
       scene: Werewolf
       votings: { Werewolf_SelectTarget: open }
   # the end of the voting doesn't move the game on

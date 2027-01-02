@@ -1,0 +1,34 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: Taking the second thief card is the same as keeping the own card; the thief never wakes up again
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Thief, Villager] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      # the own card and the spare thief card
+      votings: { ThiefChoice: { voters: [thief], options: ["role:Thief", "role:Thief", "role:Villager"] } }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Thief" }
+    expect:
+      scene: Werewolf
+      labels: { thief: [] }
+      votings: { ThiefChoice: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      phase: Day
+      scene: Major
+      alive: { anna: false }
+      labels: { anna: [Killed] }
+      notifications: { KilledAtNight: [anna] }
+      votings: { Werewolf_SelectTarget: closed, MajorSelection: open }
+  # the next night has no thief scene
+  - do: { continue-until: { scene: Werewolf } }
+    expect:
+      phase: Night
+      votings: { MajorSelection: closed, DailyVoting: closed, Werewolf_SelectTarget: open }

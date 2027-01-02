@@ -1,0 +1,2 @@
+unlock-win.w5logic(4,9): error W5L1301: A `view` func can't change the game: `unlock_win` is not allowed in `func view` of character `C`.
+unlock-win.w5logic(8,9): error W5L1301: No argument expected: `unlock_win()`

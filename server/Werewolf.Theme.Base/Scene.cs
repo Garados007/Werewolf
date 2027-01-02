@@ -17,6 +17,13 @@ public abstract class Scene : ILabelHost<ISceneLabel>
         }
     }
 
+    /// <summary>
+    /// Whether the scene belongs to the game, e.g. because a player has its role (<c>func
+    /// enable</c>). The phase checks it each time it reaches the scene.
+    /// </summary>
+    public virtual bool IsEnabled(GameRoom game) => true;
+
+    /// <summary>Whether the scene runs now (<c>func run_on</c>), once it belongs to the game.</summary>
     public abstract bool CanExecute(GameRoom game);
 
     /// <summary>

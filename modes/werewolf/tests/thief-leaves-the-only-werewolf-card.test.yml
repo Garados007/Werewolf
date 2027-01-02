@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The only werewolf card is a spare card; nobody wins before the thief chose, then the village wins
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Werewolf, Villager] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+  unused: [Villager]
+steps:
+  - do: start
+    expect:
+      phase: Start
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: { voters: [thief], options: ["role:Thief", "role:Werewolf", "role:Villager"] } }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Thief" }
+    expect:
+      phase: none
+      scene: none
+      labels: { thief: [] }
+      votings: { ThiefChoice: closed }
+      winner: [thief, anna, ben]
+      win: OnlyVillager

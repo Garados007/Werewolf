@@ -46,6 +46,8 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 - `Templates`: Checks template functions: inlined calls in expressions, pipes
   that call a template for each element, named arguments, nested and inherited
   templates, arguments computed once.
+- `WinLock`: Checks `unlock_win()`: a mode that calls it starts each game with
+  its win conditions locked until the first call.
 
 The following language functions are tested in ...
 
@@ -99,6 +101,7 @@ The following language functions are tested in ...
 | `spares` | `Spares` |
 | `spawn_chat` | `ChatRooms` |
 | `split` | `RandomStuff` |
+| `unlock_win` | `WinLock` |
 | `voters` (invariant only) | `Invariants` |
 
 The following language statements are tested in ...

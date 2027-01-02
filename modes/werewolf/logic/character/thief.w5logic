@@ -1,0 +1,98 @@
+/// A villager who gets two spare cards at the deal and may swap their card for one of them at the
+/// start of the game ([phase Start], [scene Thief]). If both spare cards are werewolves, the Thief
+/// must take one.
+///
+/// The player keeps the chosen role for the rest of the game. Nobody else sees the role.
+character Thief {
+    faction Village;
+    spare 2;
+    /// The spare cards never split the [character TwoSisters] or [character ThreeBrothers]: they
+    /// are any two of the other cards nobody has.
+    func select_spares {
+        @pool | filter($r, $r != character TwoSisters && $r != character ThreeBrothers)
+    }
+    /// Gives the Thief the right to swap their card once ([label ThiefVoteRight]).
+    func create {
+        add(@this, label ThiefVoteRight);
+    }
+    func view { character Unknown }
+}
+/// A [character Thief] who may still swap their card; the [scene Thief] runs while one has it. It
+/// belongs to the role.
+label ThiefVoteRight {
+    target { character }
+    role_bound;
+}
+/// Every [character Thief] sees their spare cards and may swap their card for one of them
+/// ([voting ThiefChoice]). Nobody wins before the Thieves chose (see [scene GameStart]), also when
+/// every werewolf card is a spare card.
+///
+/// A Thief without spare cards (only in a game set up without them) has nothing to choose and
+/// loses the right. Each Thief talks with the game master in a chat room of their own `thief`,
+/// which ends with the scene; nobody writes in the chat of the scene.
+scene Thief {
+    phase Start;
+    func enable {
+        any(@all_character | has_character(character Thief))
+    }
+    func run_on {
+        any(@character | has_character(character Thief) | has(label ThiefVoteRight))
+    }
+    func can_message { false }
+    func start {
+        for let $thief = @character | has_character(character Thief) | has(label ThiefVoteRight) {
+            if empty(spares($thief)) {
+                remove($thief, label ThiefVoteRight);
+            } else {
+                pin_chat_to_current_scene(spawn_chat("thief", $thief));
+                spawn voting ThiefChoice with targets({$thief}) with choices(#thief_choices($thief));
+            }
+        }
+    }
+}
+/// The cards a [character Thief] can choose: the spare cards, and their own card to keep it unless
+/// both spare cards are werewolves.
+/// @param $thief a Thief with spare cards
+template func thief_choices($thief) {
+    if #thief_must_take_werewolf($thief) {
+        spares($thief)
+    } else {
+        flatten({{character Thief}, spares($thief)})
+    }
+}
+/// Whether every spare card of the [character Thief] is a werewolf: then the Thief must take one.
+/// @param $thief a Thief with spare cards
+template func thief_must_take_werewolf($thief) {
+    empty(spares($thief) | has_not_faction(faction Wolves))
+}
+/// One voting per [character Thief]: their own card or one of the spare cards. The Thief takes the
+/// chosen role ([label ThiefVoteRight] ends either way).
+///
+/// Without a vote the Thief keeps the card, unless both spare cards are werewolves: then they take
+/// the first one. Only the Thief sees the voting.
+voting ThiefChoice {
+    target each;
+    func voting_option { {} }
+    func can_vote { @voter == @target }
+    func can_view { @viewer == @target }
+    func choice {
+        remove(@target, label ThiefVoteRight);
+        if let $role = @chosen_role {
+            change_role(@target, $role);
+        }
+    }
+    func empty {
+        #thief_without_choice(@target);
+    }
+}
+/// A [character Thief] who didn't choose keeps their card, unless both spare cards are werewolves:
+/// then they take the first one. The [label ThiefVoteRight] ends.
+/// @param $thief a Thief
+template func thief_without_choice($thief) {
+    remove($thief, label ThiefVoteRight);
+    if #thief_must_take_werewolf($thief) {
+        if let $role = get(0, spares($thief)) {
+            change_role($thief, $role);
+        }
+    }
+}

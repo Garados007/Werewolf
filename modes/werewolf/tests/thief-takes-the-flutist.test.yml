@@ -1,0 +1,28 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: A thief who takes the flutist card plays for the flutist from the first night on
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Flutist, Villager] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: carl, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Flutist" }
+    expect:
+      scene: Werewolf
+      role: { thief: Flutist }
+      faction: { thief: Flutist }
+      labels: { thief: [] }
+      votings: { ThiefChoice: closed, Werewolf_SelectTarget: open }
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Flutist
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings: { Werewolf_SelectTarget: closed, FlutistSelection: { voters: [thief] } }

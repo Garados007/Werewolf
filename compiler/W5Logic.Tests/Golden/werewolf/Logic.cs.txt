@@ -22,6 +22,8 @@ public sealed class Mode_BasicWerewolf : GameMode
     public override Phase? GetStartPhase(GameRoom game)
     {
         var phases = new List<Phase>();
+        if (global::Theme.werewolf.BasicWerewolf.Phase_Start.IsStartPhase(game))
+            phases.Add(new global::Theme.werewolf.BasicWerewolf.Phase_Start(game));
         if (global::Theme.werewolf.BasicWerewolf.Phase_Night.IsStartPhase(game))
             phases.Add(new global::Theme.werewolf.BasicWerewolf.Phase_Night(game));
         if (global::Theme.werewolf.BasicWerewolf.Phase_Morning.IsStartPhase(game))
@@ -46,6 +48,7 @@ public sealed class Mode_BasicWerewolf : GameMode
         "Oracle",
         "PureSoul",
         "ScapeGoat",
+        "Thief",
         "ThreeBrothers",
         "TwoSisters",
         "Witch",
@@ -79,6 +82,7 @@ public sealed class Mode_BasicWerewolf : GameMode
             "Oracle" => new global::Theme.werewolf.BasicWerewolf.Character_Oracle(this),
             "PureSoul" => new global::Theme.werewolf.BasicWerewolf.Character_PureSoul(this),
             "ScapeGoat" => new global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat(this),
+            "Thief" => new global::Theme.werewolf.BasicWerewolf.Character_Thief(this),
             "ThreeBrothers" => new global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers(this),
             "TwoSisters" => new global::Theme.werewolf.BasicWerewolf.Character_TwoSisters(this),
             "Witch" => new global::Theme.werewolf.BasicWerewolf.Character_Witch(this),
@@ -112,6 +116,8 @@ public sealed class Mode_BasicWerewolf : GameMode
             return "PureSoul";
         if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat))
             return "ScapeGoat";
+        if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_Thief))
+            return "Thief";
         if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers))
             return "ThreeBrothers";
         if (type == typeof(global::Theme.werewolf.BasicWerewolf.Character_TwoSisters))
@@ -122,6 +128,15 @@ public sealed class Mode_BasicWerewolf : GameMode
             return "Flutist";
         return null;
     }
+
+    public override bool LocksWin => true;
+
+    public override int GetSpareCount(string character)
+        => character switch
+        {
+            "Thief" => 2,
+            _ => 0,
+        };
 
     public override Werewolf.Theme.Faction? GetDefaultFaction(Type role)
     {
@@ -148,6 +163,8 @@ public sealed class Mode_BasicWerewolf : GameMode
         if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_PureSoul))
             return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
         if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Thief))
             return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
         if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers))
             return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
@@ -196,6 +213,7 @@ public sealed class Mode_BasicWerewolf : GameMode
             && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Oracle) || global::Theme.werewolf.BasicWerewolf.Character_Oracle.IsEnabled(Game))
             && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_PureSoul) || global::Theme.werewolf.BasicWerewolf.Character_PureSoul.IsEnabled(Game))
             && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat) || global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat.IsEnabled(Game))
+            && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Thief) || global::Theme.werewolf.BasicWerewolf.Character_Thief.IsEnabled(Game))
             && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers) || global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers.IsEnabled(Game))
             && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_TwoSisters) || global::Theme.werewolf.BasicWerewolf.Character_TwoSisters.IsEnabled(Game))
             && (!Game.AllCharacters.Any(x => x is global::Theme.werewolf.BasicWerewolf.Character_Witch) || global::Theme.werewolf.BasicWerewolf.Character_Witch.IsEnabled(Game))
@@ -236,6 +254,8 @@ public sealed class Mode_BasicWerewolf : GameMode
                 return global::Theme.werewolf.BasicWerewolf.Character_PureSoul.ValidUsage(Game!, ref count, oldCount, out error);
             case "ScapeGoat":
                 return global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat.ValidUsage(Game!, ref count, oldCount, out error);
+            case "Thief":
+                return global::Theme.werewolf.BasicWerewolf.Character_Thief.ValidUsage(Game!, ref count, oldCount, out error);
             case "ThreeBrothers":
                 return global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers.ValidUsage(Game!, ref count, oldCount, out error);
             case "TwoSisters":
@@ -260,6 +280,77 @@ public sealed class Mode_BasicWerewolf : GameMode
 
 namespace Theme.werewolf.BasicWerewolf
 {
+public sealed class Phase_Start : Phase
+{
+    private readonly GameRoom game;
+
+    public Phase_Start(GameRoom game)
+    {
+        this.game = game;
+        Scenes.Add(new Scene_Thief());
+        Scenes.Add(new Scene_GameStart());
+    }
+
+    public override string LanguageId => "Start";
+
+    public override string BackgroundId
+    {
+        get
+        {
+            // pre:  Type { Flag = String, CollectionDepth = 0 }
+            // post: Type { Flag = String, CollectionDepth = 0 }
+            return "/content/img/stage/Werewolf.Theme.Default.Stages.NightStage/background-night.png";
+        }
+    }
+
+    public override string ColorTheme
+    {
+        get
+        {
+            // pre:  Type { Flag = String, CollectionDepth = 0 }
+            // post: Type { Flag = String, CollectionDepth = 0 }
+            return "#000911";
+        }
+    }
+    public static bool IsStartPhase(GameRoom game)
+    {
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return true;
+    }
+
+    public override Phase? Next(GameRoom game)
+    {
+        return System.Activator.CreateInstance(GetNextPhaseType(game), game) as Phase;
+    }
+
+    private Type GetNextPhaseType(GameRoom game)
+    {
+        // pre:  Type { Flag = PhaseType, CollectionDepth = 0 }
+        // post: Type { Flag = PhaseType, CollectionDepth = 0 }
+        return (new Func<System.Type>(() =>
+        {
+            if (game.EnabledPlayers
+                .Where(_x => _x.Character is Character_Angel)
+                .Any()
+            )
+            {
+                // pre:  Type { Flag = PhaseType, CollectionDepth = 0 }
+                // post: Type { Flag = PhaseType, CollectionDepth = 0 }
+                return typeof(Phase_Day);
+            }
+            else
+            {
+                // pre:  Type { Flag = PhaseType, CollectionDepth = 0 }
+                // post: Type { Flag = PhaseType, CollectionDepth = 0 }
+                return typeof(Phase_Night);
+            }
+        }
+        ))();
+    }
+
+}
+
 public sealed class Phase_Night : Phase
 {
     private readonly GameRoom game;
@@ -267,22 +358,14 @@ public sealed class Phase_Night : Phase
     public Phase_Night(GameRoom game)
     {
         this.game = game;
-        if (Scene_Amor.Enabled(game))
-            EnabledScenes.Add(new Scene_Amor());
-        if (Scene_Healer.Enabled(game))
-            EnabledScenes.Add(new Scene_Healer());
-        if (Scene_OracleView.Enabled(game))
-            EnabledScenes.Add(new Scene_OracleView());
-        if (Scene_Werewolf.Enabled(game))
-            EnabledScenes.Add(new Scene_Werewolf());
-        if (Scene_Witch.Enabled(game))
-            EnabledScenes.Add(new Scene_Witch());
-        if (Scene_Flutist.Enabled(game))
-            EnabledScenes.Add(new Scene_Flutist());
-        if (Scene_TwoSisters.Enabled(game))
-            EnabledScenes.Add(new Scene_TwoSisters());
-        if (Scene_ThreeBrothers.Enabled(game))
-            EnabledScenes.Add(new Scene_ThreeBrothers());
+        Scenes.Add(new Scene_Amor());
+        Scenes.Add(new Scene_Healer());
+        Scenes.Add(new Scene_OracleView());
+        Scenes.Add(new Scene_Werewolf());
+        Scenes.Add(new Scene_Witch());
+        Scenes.Add(new Scene_Flutist());
+        Scenes.Add(new Scene_TwoSisters());
+        Scenes.Add(new Scene_ThreeBrothers());
     }
 
     public override string LanguageId => "Night";
@@ -308,11 +391,7 @@ public sealed class Phase_Night : Phase
     }
     public static bool IsStartPhase(GameRoom game)
     {
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-        // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return !(game.EnabledPlayers
-            .Where(_x => _x.Character is Character_Angel)
-        ).Any();
+        return false;
     }
 
     public override Phase? Next(GameRoom game)
@@ -336,10 +415,8 @@ public sealed class Phase_Morning : Phase
     public Phase_Morning(GameRoom game)
     {
         this.game = game;
-        if (Scene_NightKills.Enabled(game))
-            EnabledScenes.Add(new Scene_NightKills());
-        if (Scene_AngelReset.Enabled(game))
-            EnabledScenes.Add(new Scene_AngelReset());
+        Scenes.Add(new Scene_NightKills());
+        Scenes.Add(new Scene_AngelReset());
     }
 
     public override string LanguageId => "Morning";
@@ -389,10 +466,8 @@ public sealed class Phase_Day : Phase
     public Phase_Day(GameRoom game)
     {
         this.game = game;
-        if (Scene_Major.Enabled(game))
-            EnabledScenes.Add(new Scene_Major());
-        if (Scene_DailyVote.Enabled(game))
-            EnabledScenes.Add(new Scene_DailyVote());
+        Scenes.Add(new Scene_Major());
+        Scenes.Add(new Scene_DailyVote());
     }
 
     public override string LanguageId => "Day";
@@ -418,12 +493,7 @@ public sealed class Phase_Day : Phase
     }
     public static bool IsStartPhase(GameRoom game)
     {
-        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
-        // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return game.EnabledPlayers
-            .Where(_x => _x.Character is Character_Angel)
-            .Any()
-        ;
+        return false;
     }
 
     public override Phase? Next(GameRoom game)
@@ -447,8 +517,7 @@ public sealed class Phase_Afternoon : Phase
     public Phase_Afternoon(GameRoom game)
     {
         this.game = game;
-        if (Scene_DayKills.Enabled(game))
-            EnabledScenes.Add(new Scene_DayKills());
+        Scenes.Add(new Scene_DayKills());
     }
 
     public override string LanguageId => "Afternoon";
@@ -503,6 +572,8 @@ public sealed class Scene_AngelReset : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -553,6 +624,8 @@ public sealed class Scene_Flutist : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -625,6 +698,8 @@ public sealed class Scene_Healer : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -700,6 +775,8 @@ public sealed class Scene_OracleView : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -762,6 +839,109 @@ public sealed class Scene_OracleView : Scene
     public override string LanguageId => "OracleView";
 }
 
+public sealed class Scene_Thief : Scene
+{
+    public static bool Enabled(GameRoom game)
+    {
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return game.AllPlayers
+            .Where(_x => _x.Character is Character_Thief)
+            .Any()
+        ;
+    }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
+    public override bool CanExecute(GameRoom game)
+    {
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return game.EnabledPlayers
+            .Where(_x => _x.Character is Character_Thief)
+            .Where(_x => _x.Labels.Contains<Label_ThiefVoteRight>())
+            .Any()
+        ;
+    }
+
+    public override bool CanMessage(GameRoom game, Player character)
+    {
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return false;
+    }
+
+    public override void Init(GameRoom game)
+    {
+        base.Init(game);
+        // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @thief in game.EnabledPlayers
+            .Where(_x => _x.Character is Character_Thief)
+            .Where(_x => _x.Labels.Contains<Label_ThiefVoteRight>())
+        )
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            if (!(Werewolf.Theme.Tools.Spares(@thief)).Any())
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_ThiefVoteRight>(game, @thief);
+            }
+            else
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.PinChats(game, new Werewolf.Theme.Chats.ChatId[] { Werewolf.Theme.Tools.SpawnChat(game, "thief", new Werewolf.Theme.Player[] { @thief }) });
+                foreach (var _target in new List<Werewolf.Theme.Player>()
+                {
+                    @thief,
+                })
+                {
+                    game.AddVoting(new Voting_ThiefChoice(game, _target, choices: (new Func<IEnumerable<System.Type>>(() =>
+                    {
+                        if (!(Werewolf.Theme.Tools.Spares(@thief)
+                            .Where(_x => !Werewolf.Theme.Tools.HasFaction(game, _x, Faction_Wolves.Instance))
+                        ).Any())
+                        {
+                            // pre:  Type { Flag = Collection, CharacterType, CollectionDepth = 1 }
+                            // post: Type { Flag = Collection, CharacterType, CollectionDepth = 1 }
+                            return Werewolf.Theme.Tools.Spares(@thief);
+                        }
+                        else
+                        {
+                            // pre:  Type { Flag = Collection, CharacterType, CollectionDepth = 1 }
+                            // post: Type { Flag = Collection, CharacterType, CollectionDepth = 1 }
+                            return (new List<List<System.Type>>()
+                            {
+                                new List<System.Type>()
+                                {
+                                    typeof(Character_Thief),
+                                }
+                                    .AsList(),
+                                Werewolf.Theme.Tools.Spares(@thief)
+                                    .AsList(),
+                            }).SelectMany(_x => _x);
+                        }
+                    }
+                    ))().Select(_x => (Werewolf.Theme.VoteOption)new Werewolf.Theme.RoleOption(game, _x))
+                    ));
+                }
+            }
+            ;
+        }
+        ;
+    }
+
+    public override void Exit(GameRoom game)
+    {
+        base.Exit(game);
+    }
+
+    public override string LanguageId => "Thief";
+}
+
 public sealed class Scene_ThreeBrothers : Scene
 {
     public static bool Enabled(GameRoom game)
@@ -773,6 +953,8 @@ public sealed class Scene_ThreeBrothers : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -822,6 +1004,8 @@ public sealed class Scene_TwoSisters : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -866,6 +1050,8 @@ public sealed class Scene_DayKills : Scene
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -939,6 +1125,8 @@ public sealed class Scene_DailyVote : Scene
         return true;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -1007,6 +1195,8 @@ public sealed class Scene_Major : Scene
         return true;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -1047,6 +1237,8 @@ public sealed class Scene_NightKills : Scene
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -1222,6 +1414,8 @@ public sealed class Scene_Amor : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -1298,6 +1492,8 @@ public sealed class Scene_Werewolf : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -1385,6 +1581,8 @@ public sealed class Scene_Witch : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -1449,6 +1647,71 @@ public sealed class Scene_Witch : Scene
     }
 
     public override string LanguageId => "Witch";
+}
+
+public sealed class Scene_GameStart : Scene
+{
+    public static bool Enabled(GameRoom game)
+    {
+        return true;
+    }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
+    public override bool CanExecute(GameRoom game)
+    {
+        return true;
+    }
+
+    public override bool CanMessage(GameRoom game, Player character)
+    {
+        return true;
+    }
+
+    public override void Init(GameRoom game)
+    {
+        base.Init(game);
+        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        foreach (var @thief in game.EnabledPlayers
+            .Where(_x => _x.Character is Character_Thief)
+            .Where(_x => _x.Labels.Contains<Label_ThiefVoteRight>())
+        )
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                Werewolf.Theme.Tools.Remove<Label_ThiefVoteRight>(game, @thief);
+                if (!(Werewolf.Theme.Tools.Spares(@thief)
+                    .Where(_x => !Werewolf.Theme.Tools.HasFaction(game, _x, Faction_Wolves.Instance))
+                ).Any())
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    if ((Werewolf.Theme.Tools.Get(Werewolf.Theme.Tools.Spares(@thief), 0L)).TryPickT0(out var @_t_role, out _))
+                    {
+                        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                        game.ChangeRole(@thief, @_t_role);
+                    }
+                    ;
+                }
+                ;
+            }
+            ;
+        }
+        ;
+        Werewolf.Theme.Tools.UnlockWin(game);
+    }
+
+    public override void Exit(GameRoom game)
+    {
+        base.Exit(game);
+    }
+
+    public override string LanguageId => "GameStart";
 }
 
 public sealed class Label_AmorVoteRight : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
@@ -2114,6 +2377,46 @@ public sealed class Label_IsAllowedToVote : Werewolf.Theme.Labels.ILabel, Werewo
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return true;
+    }
+
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
+    {
+    }
+
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
+    {
+    }
+
+}
+
+public sealed class Label_ThiefVoteRight : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.IRoleBoundLabel
+{
+    public override bool Equals(object? obj)
+    {
+        return obj is Label_ThiefVoteRight other;
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(nameof(Label_ThiefVoteRight));
+        return hash.ToHashCode();
+    }
+
+    public List<Player> Visible { get; } = [];
+
+    public string Name => "ThiefVoteRight";
+
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
+        => viewer is null ?
+            CanLabelBeSeen(game, current, new OneOf.Types.None()) :
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
+
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
+    {
+        if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
+            return true;
+        return false;
     }
 
     public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
@@ -3211,6 +3514,55 @@ public sealed class Character_ScapeGoat : Character
 
 }
 
+public sealed class Character_Thief : Character
+{
+    public override string Name => "Thief";
+
+    public Character_Thief(GameMode mode) : base(mode)
+    {
+        Faction = Faction_Village.Instance;
+    }
+
+    public override Type ViewRole(GameRoom game, Player viewer)
+    {
+        // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
+        // post: Type { Flag = CharacterType, CollectionDepth = 0 }
+        return typeof(Character_Unknown);
+    }
+
+    public static bool IsEnabled(GameRoom game)
+    {
+        return true;
+    }
+
+    public static bool ValidUsage(GameRoom game, ref int count, int oldCount, [System.Diagnostics.CodeAnalysis.NotNullWhen(false)] out string? error)
+    {
+        error = null;
+        return true;
+    }
+
+    public override void Init(GameRoom game)
+    {
+        base.Init(game);
+        // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        Werewolf.Theme.Tools.Add(game, (this.Player!), new Label_ThiefVoteRight());
+    }
+
+    public override IEnumerable<Type>? SelectSpares(GameRoom game, IReadOnlyList<Type> pool)
+    {
+        // pre:  Type { Flag = Collection, CharacterType, CollectionDepth = 1 }
+        // post: Type { Flag = Collection, CharacterType, CollectionDepth = 1 }
+        return @pool
+            .Where(@r =>
+            {
+                return ((@r != typeof(Character_TwoSisters)) && (@r != typeof(Character_ThreeBrothers)));
+            })
+        ;
+    }
+
+}
+
 public sealed class Character_ThreeBrothers : Character
 {
     public override string Name => "ThreeBrothers";
@@ -3639,14 +3991,14 @@ public sealed class Voting_FlutistSelection : Voting
         // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
         // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
         return game.EnabledPlayers
-            .Where(_t_x_5 =>
+            .Where(_t_x_6 =>
             {
-                return ((_t_x_5 != @target) && !((_t_x_5).Labels
-                    .Where(_t_y_6 =>
+                return ((_t_x_6 != @target) && !((_t_x_6).Labels
+                    .Where(_t_y_7 =>
                     {
                         return (new Func<bool>(() =>
                         {
-                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Player>(_t_y_6, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
+                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Player>(_t_y_7, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
                             {
                                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                 // post: Type { Flag = Bool, CollectionDepth = 0 }
@@ -3863,14 +4215,14 @@ public sealed class Voting_FlutistSelectionTwo : Voting
         // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
         // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
         return game.EnabledPlayers
-            .Where(_t_x_8 =>
+            .Where(_t_x_9 =>
             {
-                return ((_t_x_8 != @target) && !((_t_x_8).Labels
-                    .Where(_t_y_9 =>
+                return ((_t_x_9 != @target) && !((_t_x_9).Labels
+                    .Where(_t_y_10 =>
                     {
                         return (new Func<bool>(() =>
                         {
-                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Player>(_t_y_9, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
+                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Player>(_t_y_10, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
                             {
                                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                 // post: Type { Flag = Bool, CollectionDepth = 0 }
@@ -3921,14 +4273,14 @@ public sealed class Voting_FlutistSelectionTwo : Voting
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return (((@characters).Count() == 2L) || (((@characters).Count() == 1L) && ((game.EnabledPlayers
-            .Where(_t_x_11 =>
+            .Where(_t_x_12 =>
             {
-                return ((_t_x_11 != @target) && !((_t_x_11).Labels
-                    .Where(_t_y_12 =>
+                return ((_t_x_12 != @target) && !((_t_x_12).Labels
+                    .Where(_t_y_13 =>
                     {
                         return (new Func<bool>(() =>
                         {
-                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Player>(_t_y_12, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
+                            if ((Werewolf.Theme.Tools.GetField<Label_EnchantedByFlutist, Werewolf.Theme.Player>(_t_y_13, _x => _x.Member_flutist)).TryPickT0(out var @_t_other, out _))
                             {
                                 // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                 // post: Type { Flag = Bool, CollectionDepth = 0 }
@@ -4277,7 +4629,7 @@ public sealed class Voting_HealerProtection : Voting
                     // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
                     // post: Type { Flag = Collection, Character, CollectionDepth = 1 }
                     return @_t_players
-                        .Where(_t_x_15 =>
+                        .Where(_t_x_16 =>
                         {
                             return (new Func<bool>(() =>
                             {
@@ -4285,7 +4637,7 @@ public sealed class Voting_HealerProtection : Voting
                                 {
                                     // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                     // post: Type { Flag = Bool, CollectionDepth = 0 }
-                                    return (_t_x_15 == @_t_first);
+                                    return (_t_x_16 == @_t_first);
                                 }
                                 else
                                 {
@@ -4727,7 +5079,7 @@ public sealed class Voting_OracleView : Voting
                     // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
                     // post: Type { Flag = Collection, Character, CollectionDepth = 1 }
                     return @_t_players
-                        .Where(_t_x_19 =>
+                        .Where(_t_x_20 =>
                         {
                             return (new Func<bool>(() =>
                             {
@@ -4735,7 +5087,7 @@ public sealed class Voting_OracleView : Voting
                                 {
                                     // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                     // post: Type { Flag = Bool, CollectionDepth = 0 }
-                                    return (_t_x_19 == @_t_first);
+                                    return (_t_x_20 == @_t_first);
                                 }
                                 else
                                 {
@@ -5077,6 +5429,182 @@ public sealed class Voting_ScapeGoat : Voting
             .ToArray()
         ));
     }
+
+}
+
+public sealed class Voting_ThiefChoice : Voting
+{
+    private readonly Dictionary<int, VoteOption> options = new();
+    private readonly HashSet<Werewolf.User.UserId>? eligable;
+    private readonly HashSet<Werewolf.User.UserId>? viewer;
+    private readonly Player target;
+
+    public Voting_ThiefChoice(
+        GameRoom game,
+        Player target,
+        IEnumerable<VoteOption>? choices = null,
+        IEnumerable<Player>? eligable = null,
+        IEnumerable<Player>? viewer = null
+    ) : base(game)
+    {
+        this.target = target;
+        choices ??= GetDefaultOptions(game);
+        int id = 0;
+        foreach (var choice in choices)
+        {
+            choice.Users.Clear();
+            this.options.Add(id++, choice);
+        }
+        if (eligable != null)
+        {
+            this.eligable = [];
+            foreach (var character in eligable)
+            {
+                if (game.TryGetId(character) is Werewolf.User.UserId uid)
+                    _ = this.eligable.Add(uid);
+            }
+        }
+        if (viewer != null)
+        {
+            this.viewer = [];
+            foreach (var character in viewer)
+            {
+                if (game.TryGetId(character) is Werewolf.User.UserId uid)
+                    _ = this.viewer.Add(uid);
+            }
+        }
+
+        Create(game);
+    }
+
+    public override IEnumerable<(int id, VoteOption option)> Options => options.Select(x => (x.Key, x.Value));
+
+    public override string LanguageId => "ThiefChoice";
+
+    public static IEnumerable<Player> GetTargets(GameRoom game)
+    {
+        return Enumerable.Empty<Player>();
+    }
+
+    private IEnumerable<VoteOption> GetDefaultOptions(GameRoom game)
+    {
+        // pre:  Type { Flag = Collection, CollectionDepth = 1 }
+        // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
+        return []
+        ;
+    }
+
+    public override bool CanView(GameRoom game, Player viewer)
+    {
+        if (viewer == this.target)
+            return true;
+        if (this.viewer != null && game.TryGetId(viewer) is Werewolf.User.UserId _uid)
+            return this.viewer.Contains(_uid);
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return (@viewer == @target);
+    }
+
+    protected override bool CanVoteBase(GameRoom game, Player voter)
+    {
+        if (voter == this.target)
+            return true;
+        if (this.eligable != null && game.TryGetId(voter) is Werewolf.User.UserId _uid)
+            return this.eligable.Contains(_uid);
+        // pre:  Type { Flag = Bool, CollectionDepth = 0 }
+        // post: Type { Flag = Bool, CollectionDepth = 0 }
+        return (@voter == @target);
+    }
+
+    private void Create(GameRoom game)
+    {
+    }
+
+    protected override void Execute(GameRoom game, int id)
+    {
+        var option = options[id];
+        if (option is CharacterOption chOption)
+            ExecuteChoice(game, option, chOption.Player);
+        else
+            ExecuteChoice(game, option, new OneOf.Types.None());
+    }
+
+    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)
+    {
+        var role = choice is Werewolf.Theme.RoleOption _roleOption ? (OneOf.OneOf<Type, OneOf.Types.None>)_roleOption.Role : new OneOf.Types.None();
+        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        Werewolf.Theme.Tools.Remove<Label_ThiefVoteRight>(game, @target);
+        if ((@role).TryPickT0(out var @role1, out _))
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            game.ChangeRole(@target, @role1);
+        }
+        ;
+    }
+
+    protected override void Execute(GameRoom game, IEnumerable<int> ids)
+    {
+        var options = ids
+            .Where(x => x >= 0)
+            .Select(x => this.options[x])
+            .Where(x => WeightOf(game, x) > 0)
+            .ToList();
+        if (options.Count == 0)
+        {
+            // nobody voted
+            ExecuteEmpty(game);
+            return;
+        }
+        var characters = options
+            .Where(x => x is CharacterOption)
+            .Cast<CharacterOption>()
+            .Select(x => x.Player)
+            .ToList();
+        ExecuteUnanimous(game, options, characters);
+    }
+
+    private void ExecuteEmpty(GameRoom game)
+    {
+        // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+        {
+            // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+            Werewolf.Theme.Tools.Remove<Label_ThiefVoteRight>(game, @target);
+            if (!(Werewolf.Theme.Tools.Spares(@target)
+                .Where(_x => !Werewolf.Theme.Tools.HasFaction(game, _x, Faction_Wolves.Instance))
+            ).Any())
+            {
+                // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                if ((Werewolf.Theme.Tools.Get(Werewolf.Theme.Tools.Spares(@target), 0L)).TryPickT0(out var @_t_role, out _))
+                {
+                    // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
+                    game.ChangeRole(@target, @_t_role);
+                }
+                ;
+            }
+            ;
+        }
+        ;
+    }
+
+    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Player> characters)
+    {
+        game.AddVoting(new Voting_ThiefChoice(
+            game,
+            this.target,
+            choices: choices,
+            eligable: ToPlayers(game, eligable),
+            viewer: ToPlayers(game, viewer)
+        ));
+    }
+
+    private static List<Player>? ToPlayers(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
+        => ids?.Select(game.TryGetPlayer).OfType<Player>().ToList();
 
 }
 
@@ -6283,7 +6811,7 @@ public sealed class Voting_AmorSelection : Voting
                     // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
                     // post: Type { Flag = Collection, Character, CollectionDepth = 1 }
                     return @_t_players
-                        .Where(_t_x_26 =>
+                        .Where(_t_x_28 =>
                         {
                             return (new Func<bool>(() =>
                             {
@@ -6291,7 +6819,7 @@ public sealed class Voting_AmorSelection : Voting
                                 {
                                     // pre:  Type { Flag = Bool, CollectionDepth = 0 }
                                     // post: Type { Flag = Bool, CollectionDepth = 0 }
-                                    return (_t_x_26 == @_t_first);
+                                    return (_t_x_28 == @_t_first);
                                 }
                                 else
                                 {
@@ -7775,9 +8303,9 @@ public static class Invariants
             if (((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
             {
                 if (((@c).Labels
-                    .Where(_t_x_28 =>
+                    .Where(_t_x_30 =>
                     {
-                        return _t_x_28 is Label_Killed;
+                        return _t_x_30 is Label_Killed;
                     })
                     .Get(0L)
                 ).TryPickT0(out var @_t_killed, out _))
@@ -7812,9 +8340,9 @@ public static class Invariants
                     if (((new Func<OneOf.OneOf<long, OneOf.Types.None>>(() =>
                     {
                         if (((@other).Labels
-                            .Where(_t_x_30 =>
+                            .Where(_t_x_32 =>
                             {
-                                return _t_x_30 is Label_Killed;
+                                return _t_x_32 is Label_Killed;
                             })
                             .Get(0L)
                         ).TryPickT0(out var @_t_killed, out _))

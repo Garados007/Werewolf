@@ -31,6 +31,20 @@ scene Steal {
     }
 }
 
+/// Runs when a wolf is in the game: also for a wolf a thief took in this phase.
+scene Hunt {
+    phase Night;
+    after { Steal }
+    func enable { any(@all_character | has_character(character Wolf)) }
+    func start {
+        for let $w = @character | has_character(character Wolf) {
+            add($w, label Hunts);
+        }
+    }
+}
+/// A wolf in the [scene Hunt].
+label Hunts { target { character } }
+
 character Villager { faction Village; }
 character Wolf { faction Wolves; }
 /// Gets two spare cards at the deal, never a wolf.

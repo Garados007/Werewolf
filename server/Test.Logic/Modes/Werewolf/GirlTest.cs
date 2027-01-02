@@ -47,6 +47,9 @@ public class GirlTest
 
         // skip phases until we have our desired one
         await room.StartGameAsync();
+        // without auto finish rounds the game waits in the start scene
+        IsInstanceOfType<Scene_GameStart>(room.Phase?.CurrentScene);
+        room.NextScene();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
 
         // girl vote and select spy
@@ -75,6 +78,9 @@ public class GirlTest
 
         // skip phases until we have our desired one
         await room.StartGameAsync();
+        // without auto finish rounds the game waits in the start scene
+        IsInstanceOfType<Scene_GameStart>(room.Phase?.CurrentScene);
+        room.NextScene();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
 
         // girl vote and select spy
@@ -103,6 +109,9 @@ public class GirlTest
 
         // skip phases until we have our desired one
         await room.StartGameAsync();
+        // without auto finish rounds the game waits in the start scene
+        IsInstanceOfType<Scene_GameStart>(room.Phase?.CurrentScene);
+        room.NextScene();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
 
         // girl vote and select spy
@@ -131,6 +140,9 @@ public class GirlTest
 
         // skip phases until we have our desired one
         await room.StartGameAsync();
+        // without auto finish rounds the game waits in the start scene
+        IsInstanceOfType<Scene_GameStart>(room.Phase?.CurrentScene);
+        room.NextScene();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
 
         // girl vote and select spy
@@ -159,6 +171,9 @@ public class GirlTest
 
         // skip phases until we have our desired oneselect spy
         await room.StartGameAsync();
+        // without auto finish rounds the game waits in the start scene
+        IsInstanceOfType<Scene_GameStart>(room.Phase?.CurrentScene);
+        room.NextScene();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
 
         // girl vote and select do nothing
@@ -224,6 +239,9 @@ public class GirlTest
         var wolf = room.GetCharacter<Character_Werewolf>(0);
 
         await room.StartGameAsync();
+        // without auto finish rounds the game waits in the start scene
+        IsInstanceOfType<Scene_GameStart>(room.Phase?.CurrentScene);
+        room.NextScene();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
         room.ExpectNoVoting<Voting_GirlSpy>();
         var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();
@@ -250,6 +268,9 @@ public class GirlTest
         _ = oldman.Labels.Add(new Label_VillagerPowersLost());
 
         await room.StartGameAsync();
+        // without auto finish rounds the game waits in the start scene
+        IsInstanceOfType<Scene_GameStart>(room.Phase?.CurrentScene);
+        room.NextScene();
         IsInstanceOfType<Scene_Werewolf>(room.Phase?.CurrentScene);
         room.ExpectNoVoting<Voting_GirlSpy>();
         var voting = room.ExpectVoting<Voting_Werewolf_SelectTarget>();

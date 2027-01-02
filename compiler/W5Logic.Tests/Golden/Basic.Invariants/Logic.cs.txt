@@ -203,8 +203,7 @@ public sealed class Phase_Day : Phase
     public Phase_Day(GameRoom game)
     {
         this.game = game;
-        if (Scene_Choose.Enabled(game))
-            EnabledScenes.Add(new Scene_Choose());
+        Scenes.Add(new Scene_Choose());
     }
 
     public override string LanguageId => "Day";
@@ -255,6 +254,8 @@ public sealed class Scene_Choose : Scene
     {
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -1261,8 +1262,7 @@ public sealed class Phase_Day : Phase
     public Phase_Day(GameRoom game)
     {
         this.game = game;
-        if (Scene_Choose.Enabled(game))
-            EnabledScenes.Add(new Scene_Choose());
+        Scenes.Add(new Scene_Choose());
     }
 
     public override string LanguageId => "Day";
@@ -1313,6 +1313,8 @@ public sealed class Scene_Choose : Scene
     {
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {

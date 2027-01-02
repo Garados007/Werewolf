@@ -141,8 +141,9 @@ internal sealed class Validator(BoundProgram data, Output? docs)
             new Method(this, "enable", Binding.ValueType.Bool)
                 .Doc(
                     """
-                    Returns true if this scene is enabled for this game mode and configuration at
-                    all. This is only evaluated once before the start of the game.
+                    Returns true if this scene belongs to the game, e.g. because a player has its
+                    role. It is checked each time the phase reaches the scene, before `run_on`, so a
+                    role a player gets during the game (`change_role`) brings its scenes along.
                     """)
                 .Add("@game", Binding.ValueType.Mode),
             new Method(this, "run_on", Binding.ValueType.Bool)

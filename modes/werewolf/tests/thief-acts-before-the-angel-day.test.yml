@@ -1,0 +1,30 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: With an angel the thief chooses first, then the game starts by day
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Villager, Werewolf] }
+    - { name: angel, role: Angel }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      phase: Start
+      scene: Thief
+      labels: { angel: [AngelRight], thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Werewolf" }
+    expect:
+      phase: Day
+      scene: Major
+      role: { thief: Werewolf }
+      faction: { thief: Wolves }
+      labels: { thief: [] }
+      seen: { thief: { wolf: Werewolf }, wolf: { thief: Werewolf } }
+      votings: { ThiefChoice: closed, MajorSelection: open }
+  - do: { continue-until: { scene: Werewolf } }
+    expect:
+      phase: Night
+      votings: { MajorSelection: closed, DailyVoting: closed, Werewolf_SelectTarget: { voters: [thief, wolf], options: [angel, anna, ben] } }

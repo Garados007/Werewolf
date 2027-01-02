@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../scenario.schema.json
+name: The thief takes the witch card and brews in the same night
+mode: BasicWerewolf
+setup:
+  players:
+    - { name: thief, role: Thief, spares: [Villager, Witch] }
+    - { name: anna, role: Villager }
+    - { name: ben, role: Villager }
+    - { name: wolf, role: Werewolf }
+steps:
+  - do: start
+    expect:
+      scene: Thief
+      labels: { thief: [ThiefVoteRight] }
+      votings: { ThiefChoice: open }
+  - do: { vote: ThiefChoice, by: thief, target: "role:Witch" }
+    expect:
+      scene: Werewolf
+      role: { thief: Witch }
+      # the witch's create gives the potions
+      labels: { thief: [HasDeathPotion, HasHealPotion] }
+      votings: { ThiefChoice: closed, Werewolf_SelectTarget: open }
+  # no witch was dealt, the scene of the new witch still runs this night
+  - do: { vote: Werewolf_SelectTarget, by: wolf, target: anna }
+    expect:
+      scene: Witch
+      labels: { anna: [WerewolfSelectedTarget] }
+      votings:
+        Werewolf_SelectTarget: closed
+        Witch_HealPotion: { voters: [thief], options: [None, anna] }
+        Witch_DeathPotion: open

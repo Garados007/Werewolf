@@ -112,8 +112,7 @@ public sealed class Phase_Day : Phase
     public Phase_Day(GameRoom game)
     {
         this.game = game;
-        if (Scene_Vote.Enabled(game))
-            EnabledScenes.Add(new Scene_Vote());
+        Scenes.Add(new Scene_Vote());
     }
 
     public override string LanguageId => "Day";
@@ -165,8 +164,7 @@ public sealed class Phase_Night : Phase
     public Phase_Night(GameRoom game)
     {
         this.game = game;
-        if (Scene_Sleep.Enabled(game))
-            EnabledScenes.Add(new Scene_Sleep());
+        Scenes.Add(new Scene_Sleep());
     }
 
     public override string LanguageId => "Night";
@@ -217,6 +215,8 @@ public sealed class Scene_Vote : Scene
     {
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -288,6 +288,8 @@ public sealed class Scene_Sleep : Scene
     {
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
