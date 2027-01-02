@@ -79,7 +79,7 @@ view lang avatar now levels game myId joinToken codeCopyTimestamp streamerMode =
                                             )
                                         |> Maybe.withDefault
                                             (Language.getTextOrPath lang
-                                                [ "theme", "character", "unknown", "name" ]
+                                                [ "theme", "role", "unknown", "name" ]
                                             )
                                     )
                                 |> String.join " "
