@@ -427,6 +427,19 @@ public sealed partial class VotingTargetSyntax : ITypedSyntax, IVotingMemberSynt
     public override string ToString() => UnderlyingNode.ToString();
 }
 
+/// <summary>Node <c>VotingVoters</c> (rule <c>VotingVoters</c>).</summary>
+public sealed partial class VotingVotersSyntax : ITypedSyntax, IVotingMemberSyntax
+{
+    internal VotingVotersSyntax(SyntaxNode node) => UnderlyingNode = node;
+
+    public SyntaxNode UnderlyingNode { get; }
+
+    /// <summary>Field <c>scope</c>.</summary>
+    public SyntaxToken? Scope => UnderlyingNode.Token(0);
+
+    public override string ToString() => UnderlyingNode.ToString();
+}
+
 /// <summary>Node <c>Sequence</c> (rule <c>Sequence</c>).</summary>
 public sealed partial class SequenceSyntax : ITypedSyntax, IDeclarationSyntax, IElementSyntax, IBodyElementSyntax
 {
@@ -1071,6 +1084,7 @@ public static class SyntaxNodes
         (int)SyntaxKind.With => new WithSyntax(node),
         (int)SyntaxKind.Voting => new VotingSyntax(node),
         (int)SyntaxKind.VotingTarget => new VotingTargetSyntax(node),
+        (int)SyntaxKind.VotingVoters => new VotingVotersSyntax(node),
         (int)SyntaxKind.Sequence => new SequenceSyntax(node),
         (int)SyntaxKind.Event => new EventSyntax(node),
         (int)SyntaxKind.EventTarget => new EventTargetSyntax(node),
@@ -1142,6 +1156,7 @@ public abstract class SyntaxVisitor<T>
         (int)SyntaxKind.With => VisitWith(new WithSyntax(node)),
         (int)SyntaxKind.Voting => VisitVoting(new VotingSyntax(node)),
         (int)SyntaxKind.VotingTarget => VisitVotingTarget(new VotingTargetSyntax(node)),
+        (int)SyntaxKind.VotingVoters => VisitVotingVoters(new VotingVotersSyntax(node)),
         (int)SyntaxKind.Sequence => VisitSequence(new SequenceSyntax(node)),
         (int)SyntaxKind.Event => VisitEvent(new EventSyntax(node)),
         (int)SyntaxKind.EventTarget => VisitEventTarget(new EventTargetSyntax(node)),
@@ -1232,6 +1247,8 @@ public abstract class SyntaxVisitor<T>
     public virtual T VisitVoting(VotingSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitVotingTarget(VotingTargetSyntax node) => DefaultVisit(node.UnderlyingNode);
+
+    public virtual T VisitVotingVoters(VotingVotersSyntax node) => DefaultVisit(node.UnderlyingNode);
 
     public virtual T VisitSequence(SequenceSyntax node) => DefaultVisit(node.UnderlyingNode);
 
@@ -1341,6 +1358,7 @@ public abstract class SyntaxWalker
             case (int)SyntaxKind.With: VisitWith(new WithSyntax(node)); break;
             case (int)SyntaxKind.Voting: VisitVoting(new VotingSyntax(node)); break;
             case (int)SyntaxKind.VotingTarget: VisitVotingTarget(new VotingTargetSyntax(node)); break;
+            case (int)SyntaxKind.VotingVoters: VisitVotingVoters(new VotingVotersSyntax(node)); break;
             case (int)SyntaxKind.Sequence: VisitSequence(new SequenceSyntax(node)); break;
             case (int)SyntaxKind.Event: VisitEvent(new EventSyntax(node)); break;
             case (int)SyntaxKind.EventTarget: VisitEventTarget(new EventTargetSyntax(node)); break;
@@ -1436,6 +1454,8 @@ public abstract class SyntaxWalker
     public virtual void VisitVoting(VotingSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitVotingTarget(VotingTargetSyntax node) => VisitChildren(node.UnderlyingNode);
+
+    public virtual void VisitVotingVoters(VotingVotersSyntax node) => VisitChildren(node.UnderlyingNode);
 
     public virtual void VisitSequence(SequenceSyntax node) => VisitChildren(node.UnderlyingNode);
 

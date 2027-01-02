@@ -270,10 +270,21 @@ internal enum VotingTarget
     MultiEach,
 }
 
+/// <summary>Who may vote in a voting at all (<c>voters</c>); the names match <c>Werewolf.Theme.VoterScope</c>.</summary>
+internal enum VotingVoters
+{
+    Enabled,
+    Disabled,
+    All,
+}
+
 internal sealed class VotingSymbol(Identifier name, bool isAbstract, Location location, ITypedSyntax declaration)
     : CodeSymbol(SymbolKind.Voting, name, isAbstract, location, declaration)
 {
     public VotingTarget? Target { get; set; }
+
+    /// <summary>The declared voters; <c>null</c> = not declared here (inherited, default enabled).</summary>
+    public VotingVoters? Voters { get; set; }
 
     public new VotingSymbol Resolved => (VotingSymbol)base.Resolved;
 
@@ -282,6 +293,7 @@ internal sealed class VotingSymbol(Identifier name, bool isAbstract, Location lo
         var result = new VotingSymbol(Name, IsAbstract, Location!, Declaration)
         {
             Target = Target ?? bases.Cast<VotingSymbol>().Select(x => x.Target).FirstOrDefault(x => x is not null),
+            Voters = Voters ?? bases.Cast<VotingSymbol>().Select(x => x.Voters).FirstOrDefault(x => x is not null),
         };
         MergeFuncs(result, bases);
         return result;

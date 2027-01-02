@@ -747,7 +747,7 @@ applyEventData event model =
             , []
             )
 
-        EventData.SetVotingVote vid oid voter ->
+        EventData.SetVotingVote vid oid voter weights ->
             ( { model
                 | state =
                     editGame model <|
@@ -774,6 +774,7 @@ applyEventData event model =
                                                                                         if key == oid then
                                                                                             { value
                                                                                                 | user = value.user ++ [ voter ]
+                                                                                                , weights = weights
                                                                                             }
 
                                                                                         else
@@ -823,6 +824,7 @@ applyEventData event model =
                                                                                                     List.filter
                                                                                                         ((/=) voter)
                                                                                                         value.user
+                                                                                                , weights = Dict.remove voter value.weights
                                                                                             }
 
                                                                                         else

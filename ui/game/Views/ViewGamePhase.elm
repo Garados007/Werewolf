@@ -97,12 +97,20 @@ view lang now game phase isLeader myId =
                                         option.user
                                             |> List.map
                                                 (\uid ->
-                                                    case Dict.get uid game.user of
+                                                    (case Dict.get uid game.user of
                                                         Just { user } ->
                                                             user.name
 
                                                         Nothing ->
                                                             uid
+                                                    )
+                                                        ++ (case Data.voteWeight option uid of
+                                                                1 ->
+                                                                    ""
+
+                                                                weight ->
+                                                                    " ×" ++ String.fromInt weight
+                                                           )
                                                 )
                                             |> String.join ", "
                                             |> Tuple.pair "list"
@@ -120,8 +128,14 @@ view lang now game phase isLeader myId =
                                 [ div
                                     [ class "bar"
                                     , (100
-                                        * (toFloat <| List.length option.user)
-                                        / toFloat voting.maxVoter
+                                        * (toFloat <| Data.optionWeight option)
+                                        / (Dict.values voting.options
+                                            |> List.map Data.optionWeight
+                                            |> List.sum
+                                            |> max voting.maxVoter
+                                            |> max 1
+                                            |> toFloat
+                                          )
                                         |> String.fromFloat
                                       )
                                         ++ "%"

@@ -730,7 +730,7 @@ public sealed class Voting_Choose : Voting
         var options = ids
             .Where(x => x >= 0)
             .Select(x => this.options[x])
-            .Where(x => x.Users.Count > 0)
+            .Where(x => WeightOf(game, x) > 0)
             .ToList();
         if (options.Count == 0)
         {
@@ -868,7 +868,7 @@ public sealed class Voting_Wait : Voting
         var options = ids
             .Where(x => x >= 0)
             .Select(x => this.options[x])
-            .Where(x => x.Users.Count > 0)
+            .Where(x => WeightOf(game, x) > 0)
             .ToList();
         if (options.Count == 0)
         {
@@ -1788,7 +1788,7 @@ public sealed class Voting_Choose : Voting
         var options = ids
             .Where(x => x >= 0)
             .Select(x => this.options[x])
-            .Where(x => x.Users.Count > 0)
+            .Where(x => WeightOf(game, x) > 0)
             .ToList();
         if (options.Count == 0)
         {
@@ -1926,7 +1926,7 @@ public sealed class Voting_Wait : Voting
         var options = ids
             .Where(x => x >= 0)
             .Select(x => this.options[x])
-            .Where(x => x.Users.Count > 0)
+            .Where(x => WeightOf(game, x) > 0)
             .ToList();
         if (options.Count == 0)
         {

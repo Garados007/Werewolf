@@ -44,7 +44,7 @@ keyword
     true false;
 
 // keywords only where a rule expects them; elsewhere ordinary names
-contextual target step auto with after before string int bool flag;
+contextual target step auto with after before string int bool flag voters;
 
 // ============================================================================ declarations
 
@@ -109,9 +109,12 @@ TargetKind = kind:('mode' | 'character' | 'phase' | 'scene' | 'voting');
 With = 'with' type:('character' | 'string' | 'int' | 'bool' | 'faction') name:Name ';';
 
 Voting = 'voting' name:Name bases:BaseList? '{' members:VotingMember* '}';
-VotingMember^ = VotingTarget | Func | Template;
+VotingMember^ = VotingTarget | VotingVoters | Func | Template;
 /// `target each;`
 VotingTarget = 'target' name:Name ';';
+/// `voters disabled;`: who may vote at all, `enabled` (the default), `disabled` or `all`;
+/// `func can_vote` filters them further. A derived voting inherits it.
+VotingVoters = 'voters' scope:Name ';';
 
 Sequence = 'sequence' name:Name bases:BaseList? '{' members:SequenceMember* '}';
 SequenceMember^ = Step | Template;

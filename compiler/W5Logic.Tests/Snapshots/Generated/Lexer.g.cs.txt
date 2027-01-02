@@ -106,6 +106,7 @@ public static partial class Lexer
         ["step"] = SyntaxKind.Name,
         ["string"] = SyntaxKind.Name,
         ["target"] = SyntaxKind.Name,
+        ["voters"] = SyntaxKind.Name,
         ["with"] = SyntaxKind.Name,
     };
 

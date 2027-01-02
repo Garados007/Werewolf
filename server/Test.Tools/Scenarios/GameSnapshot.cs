@@ -17,6 +17,8 @@ namespace Test.Tools.Scenarios;
 /// <item><c>alive.&lt;player&gt;</c> = <c>true</c>/<c>false</c>, <c>role.&lt;player&gt;</c>,
 /// <c>faction.&lt;player&gt;</c> (in a mode with factions)</item>
 /// <item><c>labels.&lt;player&gt;</c>: the labels of the character (missing if none)</item>
+/// <item><c>role_hidden</c>: the players whose role is hidden (<c>hide_role</c>; missing if
+/// none)</item>
 /// <item><c>seat.&lt;player&gt;</c>: the seat number (1…n) in the running game; the order of
 /// <c>setup.players</c> is the seating order</item>
 /// <item><c>seen.&lt;viewer&gt;.&lt;target&gt;</c>: the role a living player sees for another
@@ -102,6 +104,10 @@ public sealed class GameSnapshot
             if (labels.Count > 0)
                 values[$"labels.{name}"] = Join(labels);
         }
+
+        var hidden = characters.Where(x => x.character!.RoleHidden).Select(x => x.name).ToList();
+        if (hidden.Count > 0)
+            values["role_hidden"] = Join(hidden);
 
         foreach (var (viewerName, viewer) in characters.Where(x => x.character!.Enabled))
         {

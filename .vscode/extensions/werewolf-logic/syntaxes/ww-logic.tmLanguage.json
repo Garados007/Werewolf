@@ -335,7 +335,7 @@
           ]
         },
         {
-          "match": "\\b(after|auto|before|bool|flag|int|step|string|target|with)\\b",
+          "match": "\\b(after|auto|before|bool|flag|int|step|string|target|voters|with)\\b",
           "name": "keyword.other"
         }
       ]

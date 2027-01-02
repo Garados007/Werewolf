@@ -184,6 +184,8 @@ public enum SyntaxKind
     Voting,
     /// <summary>node VotingTarget</summary>
     VotingTarget,
+    /// <summary>node VotingVoters</summary>
+    VotingVoters,
     /// <summary>node Sequence</summary>
     Sequence,
     /// <summary>node Event</summary>

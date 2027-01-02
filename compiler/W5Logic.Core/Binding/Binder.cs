@@ -439,9 +439,31 @@ internal sealed class Binder
                     break;
             }
         }
+        var scopes = node.Members.OfType<VotingVotersSyntax>()
+            .Select(x => GetId(x.Scope, x, "scope"))
+            .ToList();
+        VotingVoters? voters = null;
+        if (scopes.Count > 1)
+        {
+            foreach (var token in scopes)
+                diagnostics.Error(DiagnosticCodes.InvalidForm, token, $"Only up to one voters specification was expected but multiple was found.");
+        }
+        else if (scopes.Count == 1)
+        {
+            switch (scopes[0].Text)
+            {
+                case "enabled": voters = VotingVoters.Enabled; break;
+                case "disabled": voters = VotingVoters.Disabled; break;
+                case "all": voters = VotingVoters.All; break;
+                default:
+                    diagnostics.Error(DiagnosticCodes.InvalidForm, scopes[0], $"Invalid voters `{scopes[0].Text}`. Only `enabled`, `disabled` and `all` are supported.");
+                    break;
+            }
+        }
         var voting = new VotingSymbol(GetId(node.Name, node, "name"), isAbstract, location, declaration)
         {
             Target = target,
+            Voters = voters,
         };
         return WithFuncs(voting, node.Bases, node.Members);
     }

@@ -53,9 +53,10 @@ internal sealed class Validator(BoundProgram data, Output? docs)
 
     /// <summary>
     /// The funcs that the invariants run through their built-ins (<c>seen_role</c>,
-    /// <c>voters</c>, the debug form of a voting): like an invariant they only read the game.
+    /// <c>voters</c>, the debug form of a voting) and the weight of a vote, which is computed
+    /// whenever a voting is counted or sent: like an invariant they only read the game.
     /// </summary>
-    private static readonly HashSet<string> ReadOnlyFuncs = ["view", "can_vote", "can_view"];
+    private static readonly HashSet<string> ReadOnlyFuncs = ["view", "can_vote", "can_view", "weight"];
 
     /// <summary>
     /// The variables of an invariant besides <c>@game</c>, with their types. Only an invariant
@@ -357,6 +358,20 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                     instance. If `target each` or `target multi_each` was set, `@target` will
                     contain the target character for this voting. Otherwise, is the variable
                     `@target` not available.
+                    """)
+                .Add("@game", Binding.ValueType.Mode)
+                .Add("@this", Binding.ValueType.Voting)
+                .Add<VotingSymbol>("@target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
+                .Add("@voter", Binding.ValueType.Character),
+            new Method(this, "weight", Binding.ValueType.Int)
+                .Doc(
+                    """
+                    Returns the weight of the vote of `@voter` (default 1): the result of the voting
+                    is the option with the highest sum of weights. A weight below 1 counts 0: the
+                    vote doesn't count, but it is still cast: it counts for finishing the voting.
+                    A voter who left the game keeps the weight 1. It is computed whenever the votes
+                    are counted or shown, so a change (e.g. a new mayor) counts at once. It may
+                    only read the game.
                     """)
                 .Add("@game", Binding.ValueType.Mode)
                 .Add("@this", Binding.ValueType.Voting)

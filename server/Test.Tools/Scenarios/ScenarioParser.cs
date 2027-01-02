@@ -251,7 +251,7 @@ public static class ScenarioParser
 
         private void ReadExpect(YamlMappingNode map, List<Expectation> result)
         {
-            OnlyKeys(map, "expect", "phase", "scene", "votings", "alive", "role", "faction", "labels", "seat", "seen", "winner", "win", "notifications");
+            OnlyKeys(map, "expect", "phase", "scene", "votings", "alive", "role", "faction", "labels", "role_hidden", "seat", "seen", "winner", "win", "notifications");
             foreach (var entry in map.Children)
             {
                 var key = Key(entry);
@@ -262,6 +262,10 @@ public static class ScenarioParser
                     case "scene":
                     case "win":
                         result.Add(new(key, NameOrNone(value, key), Line(value)));
+                        break;
+                    case "role_hidden":
+                        // [] and none: no hidden role
+                        result.Add(new(key, JoinOrNone(value, key) is { Length: > 0 } hidden ? hidden : null, Line(value)));
                         break;
                     case "winner":
                         // [] = the game ended without winners, none = it didn't end

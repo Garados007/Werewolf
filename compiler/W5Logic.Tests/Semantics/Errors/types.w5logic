@@ -37,3 +37,14 @@ voting V {
         notify character N({ $mixed });
     }
 }
+// the weight of a vote is a number
+voting WrongWeight {
+    func voting_option { @character }
+    func weight { true }
+    func choice { }
+    func empty { }
+}
+// phase_count takes a phase, not a character
+character Counter {
+    func create { let $n = phase_count(character C); }
+}

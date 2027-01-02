@@ -95,6 +95,13 @@ voters vid oid =
         >> List.concatMap (.options >> Dict.get oid >> Maybe.map .user >> Maybe.withDefault [])
 
 
+weights : String -> String -> Model -> List ( String, Int )
+weights vid oid =
+    votings
+        >> List.filter (\v -> v.id == vid)
+        >> List.concatMap (.options >> Dict.get oid >> Maybe.map (.weights >> Dict.toList) >> Maybe.withDefault [])
+
+
 role : String -> Model -> Maybe Data.GameParticipant
 role id =
     users >> Dict.get id >> Maybe.andThen .role
@@ -274,9 +281,22 @@ votingTests =
         , test "SetVotingVote adds the voter to the option" <|
             \() ->
                 running
-                    |> apply (SetVotingVote "73" "0" alice)
+                    |> apply (SetVotingVote "73" "0" alice Dict.empty)
                     |> voters "73" "0"
                     |> Expect.equal [ alice ]
+        , test "SetVotingVote keeps the weight of the vote and RemoveVotingVote drops it" <|
+            \() ->
+                running
+                    |> apply (SetVotingVote "73" "0" alice (Dict.singleton alice 2))
+                    |> (\m -> ( weights "73" "0" m, m |> apply (RemoveVotingVote "73" "0" alice) |> weights "73" "0" ))
+                    |> Expect.equal ( [ ( alice, 2 ) ], [] )
+        , test "SetVotingVote replaces the weights of the option" <|
+            \() ->
+                running
+                    |> apply (SetVotingVote "73" "0" alice (Dict.singleton alice 2))
+                    |> apply (SetVotingVote "73" "0" bob (Dict.singleton bob 3))
+                    |> weights "73" "0"
+                    |> Expect.equal [ ( bob, 3 ) ]
         , test "RemoveVotingVote removes the voter" <|
             \() ->
                 running
@@ -286,7 +306,7 @@ votingTests =
         , test "votes for other votings change nothing" <|
             \() ->
                 running
-                    |> apply (SetVotingVote "99" "0" alice)
+                    |> apply (SetVotingVote "99" "0" alice Dict.empty)
                     |> apply (RemoveVotingVote "99" "4" bob)
                     |> voters "73" "4"
                     |> Expect.equal [ bob, frank ]

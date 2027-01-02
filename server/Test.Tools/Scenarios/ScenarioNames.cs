@@ -119,7 +119,7 @@ public static class ScenarioNames
                 if (parts[0] == "labels" && expect.Value is not null)
                     foreach (var label in expect.Value.Split(", "))
                         Check(expect.Line, "label", label, labels);
-                if (parts[0] is "winner" or "notifications" && expect.Value is not (null or "[]"))
+                if (parts[0] is "winner" or "notifications" or "role_hidden" && expect.Value is not (null or "[]"))
                     foreach (var player in expect.Value.Split(", "))
                         Check(expect.Line, "player", player, players);
             }

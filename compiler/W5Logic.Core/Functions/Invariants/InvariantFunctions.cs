@@ -121,6 +121,27 @@ internal sealed class Voters : InvariantFunction
         => WriteTool(output, "Voters", Args);
 }
 
+internal sealed class InVoterScope : InvariantFunction
+{
+    public override string Name => "in_voter_scope";
+
+    protected override (string, Binding.ValueType)[] Parameters { get; } =
+        [("<voting>", Binding.ValueType.Voting), ("<character>", Binding.ValueType.Character)];
+
+    protected override Binding.Type ReturnType => Binding.ValueType.Bool;
+
+    protected override string Doc =>
+        """
+        True if `<character>` belongs to the players who may vote in `<voting>` at all: the
+        enabled ones with `voters enabled;` (the default), the disabled ones with
+        `voters disabled;`, everyone with `voters all;`. Unlike `voters`, it doesn't apply
+        `can_vote`, so it still holds when `can_vote` changes after the vote.
+        """;
+
+    public override void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
+        => WriteTool(output, "InVoterScope", Args);
+}
+
 internal sealed class Choice : InvariantFunction
 {
     public override string Name => "choice";

@@ -35,5 +35,13 @@ public class SetVotingVote : GameEvent
         writer.WriteString("voting", Voting.Id.ToString(format));
         writer.WriteString("option", Option.ToString(format));
         writer.WriteString("voter", Voter);
+        // the weights of everyone who voted for this option: the client replaces its list with it,
+        // so a weight that changed since their vote is updated too
+        var voters = Voting.Options
+            .Where(x => x.id == Option)
+            .SelectMany(x => x.option.Users)
+            .Append(Voter)
+            .Distinct();
+        Voting.WriteWeights(writer, game, voters);
     }
 }

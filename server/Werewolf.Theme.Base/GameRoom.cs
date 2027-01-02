@@ -54,7 +54,32 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         }
     }
 
-    public Phase? Phase { get; private set; }
+    private Phase? phase;
+
+    public Phase? Phase
+    {
+        get => phase;
+        private set
+        {
+            phase = value;
+            if (value is not null)
+                lock (phaseCounts)
+                    phaseCounts[value.GetType()] = phaseCounts.GetValueOrDefault(value.GetType()) + 1;
+        }
+    }
+
+    private readonly Dictionary<Type, int> phaseCounts = [];
+
+    /// <summary>
+    /// How many times the game entered a phase of this type, the current one included; also a
+    /// phase that was skipped at once because none of its scenes had something to do. Starts at
+    /// 0 with every game.
+    /// </summary>
+    public int PhaseCount(Type phase)
+    {
+        lock (phaseCounts)
+            return phaseCounts.GetValueOrDefault(phase);
+    }
 
     public bool HasActiveContent
         => Phase != null && (Votings.Count > 0 || Sequences.Count > 0);
@@ -484,6 +509,8 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
         lock (sequencesLock)
             sequences.Clear();
         ChatRooms.Clear();
+        lock (phaseCounts)
+            phaseCounts.Clear();
         // the players keep their seats for the whole game
         lock (seatsLock)
         {
