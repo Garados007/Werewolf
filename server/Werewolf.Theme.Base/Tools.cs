@@ -411,6 +411,9 @@ public static class Tools
     /// <summary>Shows the role of a disabled character again, if the room option allows it.</summary>
     public static void ShowRole(Player character) => character.RoleHidden = false;
 
+    /// <summary><c>unlock_win()</c>: from now on the win conditions count.</summary>
+    public static void UnlockWin(GameRoom game) => game.WinLocked = false;
+
     /// <summary>
     /// The nearest enabled character on the left of <paramref name="character"/> (the next lower
     /// seat, after seat 1 comes the last seat), or none if no other enabled character exists or

@@ -31,6 +31,9 @@ internal sealed class ModeUsage
     /// </summary>
     public List<(BoundCall Call, BoundArgument Role, string Name)> RoleChanges { get; } = [];
 
+    /// <summary>Whether the used code calls <c>unlock_win()</c>: then each game starts locked.</summary>
+    public bool UnlocksWin { get; private set; }
+
     /// <summary>Whether the mode uses the concrete element <paramref name="name"/> of the kind <paramref name="kind"/>.</summary>
     public bool Uses(SymbolKind kind, string name) => used.Contains((kind, name));
 
@@ -83,6 +86,9 @@ internal sealed class ModeUsage
                         break;
                     case BoundCall { Function: Functions.AllFunctions.ChangeRole, Values: [_, { Value: BoundTypedName { Type: NameType.Character } name } role] } x:
                         usage.RoleChanges.Add((x, role, name.Name.Text));
+                        break;
+                    case BoundCall { Function: Functions.AllFunctions.UnlockWin }:
+                        usage.UnlocksWin = true;
                         break;
                     case BoundCall x when Functions.AllFunctions.ChatArgs.SpawnedName(x) is string chat:
                         _ = usage.Chats.Add(chat);

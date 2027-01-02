@@ -251,6 +251,12 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
+        if (usage?.UnlocksWin == true)
+        {
+            output.WriteLine("public override bool LocksWin => true;");
+            output.WriteLine();
+        }
+
         var spares = mode.Characters
             .Select(x => (Name: x.Text, Spare: program.Characters.TryGetValue(x.Text, out var c) ? c.Merged().Spare : null))
             .Where(x => x.Spare is > 0)

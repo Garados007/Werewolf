@@ -1756,3 +1756,46 @@ internal sealed class Max : Extreme
 
     protected override string Word => "largest";
 }
+
+/// <summary><c>unlock_win()</c>: ends the lock of the win conditions at the start of a game.</summary>
+internal sealed class UnlockWin : ICallFunction, IEffectFunction
+{
+    public bool HasEffect(int argumentCount) => true;
+
+    public string Name => "unlock_win";
+
+    public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
+    {
+        if (Args.Count != 0)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "No argument expected: `unlock_win()`");
+        return Binding.ValueType.Void | Binding.ValueType.Mutable;
+    }
+
+    public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
+    {
+    }
+
+    public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
+        => output.Write("Werewolf.Theme.Tools.UnlockWin(game)");
+
+    public void WriteCallDoc(Output output)
+        => Registry.WriteCallDoc(
+            output,
+            $"{Name}()",
+            [],
+            Binding.ValueType.Void | Binding.ValueType.Mutable,
+            """
+            Lets the win conditions count. If the code of a mode calls `unlock_win()` anywhere,
+            every game of the mode starts with its win conditions locked: nobody wins, also when a
+            win condition is true, until the first call. So the logic can finish a preparation
+            first, e.g. a role that swaps its card at the start, before the game can end. Later
+            calls change nothing.
+
+            ```
+            scene GameStart {
+                phase Start;
+                func start { unlock_win(); }
+            }
+            ```
+            """);
+}

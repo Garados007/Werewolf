@@ -1,0 +1,68 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Chats": [],
+  "Labels": {},
+  "Scenes": [
+    "Wait"
+  ],
+  "Phases": [
+    "Phase"
+  ],
+  "Characters": [
+    "User"
+  ],
+  "Sequences": {},
+  "Votings": {
+    "Unlock": {
+      "UsedOptions": [
+        "Open"
+      ]
+    }
+  },
+  "Options": [
+    "Open"
+  ],
+  "Events": [],
+  "Wins": [
+    "Always"
+  ],
+  "Factions": {},
+  "Spares": {},
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Chats": [],
+      "Labels": {},
+      "Scenes": [
+        "Wait"
+      ],
+      "Phases": [
+        "Phase"
+      ],
+      "Characters": [
+        "User"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "Unlock": {
+          "UsedOptions": [
+            "Open"
+          ]
+        }
+      },
+      "Options": [
+        "Open"
+      ],
+      "Events": [],
+      "Wins": [
+        "Always"
+      ],
+      "Factions": {},
+      "Spares": {},
+      "Settings": []
+    }
+  }
+}

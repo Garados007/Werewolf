@@ -1,0 +1,11 @@
+// `unlock_win()`: no arguments, and only where the game may change
+character C {
+    func view {
+        unlock_win();
+        character C
+    }
+    func create {
+        unlock_win(1);
+        unlock_win();
+    }
+}

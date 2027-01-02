@@ -578,6 +578,12 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// <summary>The role configuration has as many cards as the deal needs (<see cref="CardCount"/>).</summary>
     public bool FullConfiguration => RoleConfiguration.Values.Sum() == CardCount;
 
+    /// <summary>
+    /// Whether nobody can win yet: a game of a mode that locks its wins (<see
+    /// cref="GameMode.LocksWin"/>) starts locked until the logic calls <c>unlock_win()</c>.
+    /// </summary>
+    public bool WinLocked { get; set; }
+
     private int lockNextPhase;
     public void NextScene()
     {
@@ -672,6 +678,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             if (TryGetId(character) is not null)
                 character.Init(this);
         // Setup phases
+        WinLocked = Theme?.LocksWin ?? false;
         Phase = Theme?.GetStartPhase(this);
         NextScene();
         // update user cache. Guests exist only in memory: a reload finds nothing for them (this
@@ -881,7 +888,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// </summary>
     private bool TryFinishGame()
     {
-        if (Sequences.Count > 0)
+        if (Sequences.Count > 0 || WinLocked)
             return false;
         if (!new WinCondition().Check(this, out ReadOnlyMemory<Player>? winner, out var win))
             return false;
