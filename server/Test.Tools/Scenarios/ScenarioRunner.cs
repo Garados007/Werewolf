@@ -173,6 +173,7 @@ public sealed class ScenarioRunner(Scenario scenario, Type modeType)
         try
         {
             game.Theme!.CheckInvariants(game, report);
+            game.CheckEngineInvariants(report);
             failures = [.. report.Failures.Select(x => x.ToString())];
         }
         catch (Exception e)

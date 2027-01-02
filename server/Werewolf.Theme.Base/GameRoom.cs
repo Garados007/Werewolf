@@ -304,6 +304,13 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// </summary>
     public IReadOnlyDictionary<UserId, string> FinalFactions { get; private set; } = new Dictionary<UserId, string>();
 
+    /// <summary>
+    /// The roles of each player who changed their role in the last game with a winner (user id →
+    /// role names in their order, see <see cref="GameUserEntry.RolePath"/>), saved with <see
+    /// cref="Winner"/>. Players who kept their dealt role aren't in it.
+    /// </summary>
+    public IReadOnlyDictionary<UserId, string[]> FinalRolePaths { get; private set; } = new Dictionary<UserId, string[]>();
+
     public GameRoom(int id, UserInfo leader)
     {
         Id = id;
@@ -387,6 +394,83 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     /// <summary>The user of a player, while the player is in this room.</summary>
     public UserId? TryGetId(Player player)
         => Users.TryGetValue(player.Id, out var entry) && entry.Player == player ? player.Id : null;
+
+    /// <summary>
+    /// Gives the player the role <paramref name="role"/> (<c>change_role</c> in the logic). The new
+    /// role instance is prepared where nobody sees it: it takes the player's state (enabled, hidden
+    /// role) and the labels that aren't role bound (no attach hooks), starts with the default
+    /// faction of the role and runs its <c>func create</c>. While it runs, the player's handle reads
+    /// the new role: <c>@this</c> and every other way to the player reach the new role. Then one
+    /// assignment makes it the player's role; if <c>func create</c> throws, the player keeps the
+    /// old role. The old instance keeps its state. Everyone gets what they now see of the player, the player what they now see of the
+    /// others, their chat rooms and the open votings. The same role again changes nothing.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">The mode has no such role, or the
+    /// <c>func create</c> of a new role of the player changes their role again.</exception>
+    public void ChangeRole(Player player, Type role)
+    {
+        if (!Users.TryGetValue(player.Id, out var entry) || entry.Character is not Character old
+            || old.GetType() == role)
+            return;
+        if (entry.Player.IsPreparing)
+            throw new InvalidOperationException(
+                $"The role of the player {player.Id} changes while a new role of them is prepared.");
+        if (Theme?.GetCharacterName(role) is not string name || Theme.CreateCharacter(name) is not Character fresh)
+            throw new InvalidOperationException($"The mode has no role {role.Name}.");
+
+        var viewedBefore = Votings
+            .Where(x => !x.Finished)
+            .Select(x => (voting: x, visible: Voting.CanViewVoting(this, entry.User, old, x)))
+            .ToList();
+
+        fresh.PrepareFrom(old, entry.Player);
+        entry.Player.Prepare(fresh);
+        try
+        {
+            fresh.Init(this);
+        }
+        finally
+        {
+            entry.Player.Release();
+        }
+        entry.Character = fresh;
+        fresh.EndPrepare();
+        entry.AddToRolePath(role);
+
+        SendEvent(new Events.OnRoleInfoChanged(entry.Player));
+        foreach (var other in AllPlayers)
+            if (other != entry.Player)
+                SendEvent(new Events.OnRoleInfoChanged(other, target: entry.User.Id));
+        SendEvent(new Events.SendChatRooms());
+        foreach (var (voting, visible) in viewedBefore)
+        {
+            if (Voting.CanViewVoting(this, entry.User, fresh, voting))
+                SendEvent(new Events.AddVoting(voting, entry.User.Id));
+            else if (visible)
+                SendEvent(new Events.RemoveVoting(voting.Id, entry.User.Id));
+        }
+    }
+
+    /// <summary>
+    /// Checks the invariants of the engine while a game runs: the current role of every player is
+    /// the last entry of their role path. Only the tests call this, next to
+    /// <see cref="GameMode.CheckInvariants"/>.
+    /// </summary>
+    public void CheckEngineInvariants(InvariantReport report)
+    {
+        if (Phase is null)
+            return;
+        foreach (var entry in Users.Values)
+        {
+            var path = entry.RolePath;
+            if (entry.Character is not Character role || path.Count == 0)
+                continue;
+            report.Assert(this, path[^1] == role.GetType(), "RolePath", "engine",
+                "The current role of a player is the last entry of their role path.",
+                () => [new("player", entry.Player), new("role", role.GetType().Name),
+                    new("path", string.Join(" → ", path.Select(x => x.Name)))]);
+        }
+    }
 
     /// <summary>
     /// Whether the user is the game master who doesn't play: they read and write every chat. A
@@ -521,6 +605,7 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
     {
         Winner = null;
         FinalFactions = new Dictionary<UserId, string>();
+        FinalRolePaths = new Dictionary<UserId, string[]>();
         ExecutionRound++;
         lock (sequencesLock)
             sequences.Clear();
@@ -533,11 +618,15 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             frozenSeats = [.. seats.Where(x => Users.TryGetValue(x, out var entry) && entry.Character is not null)];
             seatsFrozen = true;
         }
+        foreach (var entry in Users.Values)
+            entry.StartRolePath();
         SendEvent(new Events.GameStart());
         SendEvent(new Events.SeatsChanged());
         // initialize all Character
-        foreach (var character in EnabledCharacters)
-            character.Init(this);
+        // a func create may change the role of another player: their replaced role isn't created
+        foreach (var character in EnabledCharacters.ToList())
+            if (TryGetId(character) is not null)
+                character.Init(this);
         // Setup phases
         Phase = Theme?.GetStartPhase(this);
         NextScene();
@@ -575,10 +664,15 @@ public class GameRoom : ILabelHost<IGameRoomLabel>
             {
                 Serilog.Log.Error(e, "cannot calculate winner stats");
             }
-            Winner = (ExecutionRound, winIds.ToArray(), win);
             FinalFactions = Users
                 .Where(x => x.Value.Character?.Faction is not null)
                 .ToDictionary(x => x.Key, x => x.Value.Character!.Faction!.Name);
+            FinalRolePaths = Users
+                .Select(x => (id: x.Key, path: x.Value.RolePath))
+                .Where(x => x.path.Count > 1)
+                .ToDictionary(x => x.id, x => x.path.Select(x => Theme?.GetCharacterName(x) ?? x.Name).ToArray());
+            // the winner last: the game data of another thread reads the result once it has a winner
+            Winner = (ExecutionRound, winIds.ToArray(), win);
         }
         Phase = null;
         lock (seatsLock)

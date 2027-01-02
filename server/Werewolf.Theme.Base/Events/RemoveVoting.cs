@@ -7,11 +7,17 @@ public class RemoveVoting : GameEvent
 {
     public ulong Id { get; }
 
-    public RemoveVoting(ulong id)
-        => Id = id;
+    /// <summary>Only this user loses the voting; <c>null</c> for everyone.</summary>
+    public UserId? Target { get; }
+
+    public RemoveVoting(ulong id, UserId? target = null)
+    {
+        Id = id;
+        Target = target;
+    }
 
     public override bool CanSendTo(GameRoom game, UserInfo user)
-        => true;
+        => Target is null || Target == user.Id;
 
     private static readonly System.Globalization.NumberFormatInfo format =
         System.Globalization.CultureInfo.InvariantCulture.NumberFormat;
