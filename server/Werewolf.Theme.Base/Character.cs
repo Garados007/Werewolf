@@ -18,6 +18,9 @@ public abstract class Character : ILabelHost<ICharacterLabel>
 
     public LabelCollection<ICharacterLabel> Labels { get; } = new();
 
+    /// <summary>The player this role instance was given to; <c>null</c> before.</summary>
+    public Player? Player { get; internal set; }
+
     private bool enabled = true;
     public bool Enabled
     {
@@ -61,20 +64,21 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     public virtual IEnumerable<string> GetTags(GameRoom game, Character? viewer)
     {
         foreach (var effect in Labels.GetEffects())
-            if (effect.CanLabelBeSeen(game, this, viewer))
+            if (effect.CanLabelBeSeen(game, Player!, viewer?.Player))
                 yield return effect.Name;
     }
 
     public void SendRoleInfoChanged()
     {
-        Mode.Game?.SendEvent(new Events.OnRoleInfoChanged(this));
+        if (Player is { } player)
+            Mode.Game?.SendEvent(new Events.OnRoleInfoChanged(player));
     }
 
     /// <summary>
     /// What the player of this character sees of the other characters before the current change
     /// of its labels or <see cref="Enabled"/> state.
     /// </summary>
-    private Dictionary<Character, (Type? role, string tags)>? viewBeforeChange;
+    private Dictionary<Player, (Type? role, string tags)>? viewBeforeChange;
 
     /// <summary>
     /// The labels or the <see cref="Enabled"/> state of this character changed. Everyone gets the
@@ -99,17 +103,17 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     /// Gets the role and the tags the player of this character sees of every other character, or
     /// <c>null</c> if this character has no player in a game.
     /// </summary>
-    private Dictionary<Character, (Type? role, string tags)>? GetView()
+    private Dictionary<Player, (Type? role, string tags)>? GetView()
     {
         if (Mode.Game is not GameRoom game || game.TryGetId(this) is not UserId id
             || !game.Users.TryGetValue(id, out var entry))
             return null;
-        var view = new Dictionary<Character, (Type? role, string tags)>();
+        var view = new Dictionary<Player, (Type? role, string tags)>();
         foreach (var (otherId, otherEntry) in game.Users)
         {
             if (otherEntry.Character is not Character other || other == this)
                 continue;
-            view[other] = (
+            view[otherEntry.Player] = (
                 GetSeenRole(game, null, entry.User, otherId, other),
                 string.Join('\n', GetSeenTags(game, entry.User, this, other))
             );
@@ -136,9 +140,9 @@ public abstract class Character : ILabelHost<ICharacterLabel>
     /// List of all character that can see the true identity of this character regardless of the
     /// usual rules.
     /// </summary>
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
-    public abstract Type ViewRole(GameRoom game, Character viewer);
+    public abstract Type ViewRole(GameRoom game, Player viewer);
 
     public abstract string Name { get; }
 
@@ -156,12 +160,12 @@ public abstract class Character : ILabelHost<ICharacterLabel>
                 // viewer is disabled and is allowed to see details
                 (ownRole != null && game.DeadCanSeeAllRoles && !ownRole.Enabled) ||
                 // viewer was explicitely whitelisted to see this character
-                (ownRole is not null && target.Visible.Contains(ownRole)) ?
+                (ownRole is not null && target.Visible.Contains(ownRole.Player!)) ?
             // show real type
             target.GetType() :
             ownRole != null ?
             // let the character decide
-            target.ViewRole(game, ownRole) :
+            target.ViewRole(game, ownRole.Player!) :
             // viewer is a guest
             null;
     }

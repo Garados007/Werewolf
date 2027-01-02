@@ -163,7 +163,7 @@ public sealed class Scene_BasicScene : Scene
         return true;
     }
 
-    public override bool CanMessage(GameRoom game, Character character)
+    public override bool CanMessage(GameRoom game, Player character)
     {
         return true;
     }
@@ -198,27 +198,27 @@ public sealed class Label_TestLabel : Werewolf.Theme.Labels.ILabel, Werewolf.The
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "TestLabel";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -232,7 +232,7 @@ public sealed class Character_Villager : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -263,7 +263,7 @@ public sealed class Character_Wolf : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -295,8 +295,8 @@ public sealed class Voting_BasicVoting : Voting
     public Voting_BasicVoting(
         GameRoom game,
         IEnumerable<VoteOption>? choices = null,
-        IEnumerable<Character>? eligable = null,
-        IEnumerable<Character>? viewer = null
+        IEnumerable<Player>? eligable = null,
+        IEnumerable<Player>? viewer = null
     ) : base(game)
     {
         choices ??= GetDefaultOptions(game);
@@ -332,26 +332,26 @@ public sealed class Voting_BasicVoting : Voting
 
     public override string LanguageId => "BasicVoting";
 
-    public static IEnumerable<Character> GetTargets(GameRoom game)
+    public static IEnumerable<Player> GetTargets(GameRoom game)
     {
-        return Enumerable.Empty<Character>();
+        return Enumerable.Empty<Player>();
     }
 
     private IEnumerable<VoteOption> GetDefaultOptions(GameRoom game)
     {
         // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
         // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
-        return game.EnabledCharacters.Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x));
+        return game.EnabledPlayers.Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x));
     }
 
-    public override bool CanView(GameRoom game, Character viewer)
+    public override bool CanView(GameRoom game, Player viewer)
     {
         if (this.viewer != null && game.TryGetId(viewer) is Werewolf.User.UserId _uid)
             return this.viewer.Contains(_uid);
         return true;
     }
 
-    protected override bool CanVoteBase(GameRoom game, Character voter)
+    protected override bool CanVoteBase(GameRoom game, Player voter)
     {
         if (this.eligable != null && game.TryGetId(voter) is Werewolf.User.UserId _uid)
             return this.eligable.Contains(_uid);
@@ -366,12 +366,12 @@ public sealed class Voting_BasicVoting : Voting
     {
         var option = options[id];
         if (option is CharacterOption chOption)
-            ExecuteChoice(game, option, chOption.Character);
+            ExecuteChoice(game, option, chOption.Player);
         else
             ExecuteChoice(game, option, new OneOf.Types.None());
     }
 
-    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
+    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)
     {
         // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -400,7 +400,7 @@ public sealed class Voting_BasicVoting : Voting
         var characters = options
             .Where(x => x is CharacterOption)
             .Cast<CharacterOption>()
-            .Select(x => x.Character)
+            .Select(x => x.Player)
             .ToList();
         ExecuteUnanimous(game, options, characters);
     }
@@ -411,18 +411,18 @@ public sealed class Voting_BasicVoting : Voting
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
     }
 
-    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)
+    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Player> characters)
     {
         game.AddVoting(new Voting_BasicVoting(
             game,
             choices: choices,
-            eligable: ToCharacters(game, eligable),
-            viewer: ToCharacters(game, viewer)
+            eligable: ToPlayers(game, eligable),
+            viewer: ToPlayers(game, viewer)
         ));
     }
 
-    private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
-        => ids?.Select(game.TryGetRole).OfType<Character>().ToList();
+    private static List<Player>? ToPlayers(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
+        => ids?.Select(game.TryGetPlayer).OfType<Player>().ToList();
 
 }
 

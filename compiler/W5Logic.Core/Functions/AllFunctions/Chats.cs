@@ -106,7 +106,7 @@ internal static class ChatArgs
             output.Emit(arg);
         else
         {
-            output.Write("new Werewolf.Theme.Character[] { ");
+            output.Write("new Werewolf.Theme.Player[] { ");
             output.Emit(arg);
             output.Write(" }");
         }

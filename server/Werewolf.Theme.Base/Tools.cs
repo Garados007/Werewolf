@@ -43,9 +43,9 @@ public static class Tools
     public static string SettingString(GameRoom game, string name) => (string)Setting(game, name)!;
 
     /// <summary>The character of the player a character setting names; none without one.</summary>
-    public static OneOf<Character, None> SettingCharacter(GameRoom game, string name)
-        => Setting(game, name) is UserId user && game.Users.TryGetValue(user, out var entry) && entry.Character is { } character
-            ? character : new None();
+    public static OneOf<Player, None> SettingCharacter(GameRoom game, string name)
+        => Setting(game, name) is UserId user && game.TryGetPlayer(user) is { } player
+            ? player : new None();
 
     public static long GetRandom(long max)
     {
@@ -147,8 +147,8 @@ public static class Tools
     /// <summary>
     /// <c>option == character</c> in the logic: the option is the one of the character.
     /// </summary>
-    public static bool IsOptionOf(VoteOption option, Character character)
-        => option is CharacterOption x && x.Character == character;
+    public static bool IsOptionOf(VoteOption option, Player character)
+        => option is CharacterOption x && x.Player == character;
 
     public static List<T> Rewrap<T>(T item)
     {
@@ -167,7 +167,7 @@ public static class Tools
             yield return [item];
     }
 
-    public static ICharacterLabel Add(GameRoom game, Character character, ICharacterLabel label)
+    public static ICharacterLabel Add(GameRoom game, Player character, ICharacterLabel label)
     {
         if (character.Labels.Contains(label))
             return label;
@@ -211,7 +211,7 @@ public static class Tools
         return label;
     }
 
-    public static void Remove(GameRoom game, Character character, ICharacterLabel label)
+    public static void Remove(GameRoom game, Player character, ICharacterLabel label)
     {
         _ = character.Labels.Remove(label);
         label.OnDetachCharacter(game, label, character);
@@ -240,7 +240,7 @@ public static class Tools
         _ = game.Labels.Remove(label);
     }
 
-    public static void Remove<T>(GameRoom game, Character character)
+    public static void Remove<T>(GameRoom game, Player character)
         where T : ICharacterLabel
     {
         foreach (var label in character.Labels.GetEffects<T>().ToArray())
@@ -275,69 +275,69 @@ public static class Tools
             Remove(game, label);
     }
 
-    public static void MakeVisible(GameRoom game, ICharacterLabel target, Character viewer)
+    public static void MakeVisible(GameRoom game, ICharacterLabel target, Player viewer)
     {
         target.Visible.Add(viewer);
-        foreach (var targetCharacter in game.AllCharacters)
+        foreach (var targetCharacter in game.AllPlayers)
             if (targetCharacter.Labels.Contains(target))
                 game.SendEvent(new Events.OnRoleInfoChanged(targetCharacter));
     }
 
-    public static void MakeVisible(GameRoom game, ICharacterLabel target, IEnumerable<Character> viewer)
+    public static void MakeVisible(GameRoom game, ICharacterLabel target, IEnumerable<Player> viewer)
     {
         foreach (var view in viewer)
             MakeVisible(game, target, view);
     }
 
-    public static void MakeVisible(GameRoom game, Character target, Character viewer)
+    public static void MakeVisible(GameRoom game, Player target, Player viewer)
     {
         target.Visible.Add(viewer);
         game.SendEvent(new Events.OnRoleInfoChanged(target));
     }
 
-    public static void MakeVisible(GameRoom game, Character target, IEnumerable<Character> viewer)
+    public static void MakeVisible(GameRoom game, Player target, IEnumerable<Player> viewer)
     {
         foreach (var view in viewer)
             MakeVisible(game, target, view);
     }
 
-    public static void MakeInvisible(GameRoom game, ICharacterLabel target, Character viewer)
+    public static void MakeInvisible(GameRoom game, ICharacterLabel target, Player viewer)
     {
         _ = target.Visible.Remove(viewer);
-        foreach (var targetCharacter in game.AllCharacters)
+        foreach (var targetCharacter in game.AllPlayers)
             if (targetCharacter.Labels.Contains(target))
                 game.SendEvent(new Events.OnRoleInfoChanged(targetCharacter));
     }
 
-    public static void MakeInvisible(GameRoom game, ICharacterLabel target, IEnumerable<Character> viewer)
+    public static void MakeInvisible(GameRoom game, ICharacterLabel target, IEnumerable<Player> viewer)
     {
         foreach (var view in viewer)
             MakeInvisible(game, target, view);
     }
 
-    public static void MakeInvisible(GameRoom game, Character target, Character viewer)
+    public static void MakeInvisible(GameRoom game, Player target, Player viewer)
     {
         _ = target.Visible.Remove(viewer);
         game.SendEvent(new Events.OnRoleInfoChanged(target));
     }
 
-    public static void MakeInvisible(GameRoom game, Character target, IEnumerable<Character> viewer)
+    public static void MakeInvisible(GameRoom game, Player target, IEnumerable<Player> viewer)
     {
         foreach (var view in viewer)
             MakeInvisible(game, target, view);
     }
 
     /// <summary><c>faction_of($c)</c>: the current faction of the character.</summary>
-    public static Faction FactionOf(Character character)
+    public static Faction FactionOf(Player character)
         => character.Faction
             ?? throw new InvalidOperationException($"The character {character.Name} has no faction");
 
     /// <summary><c>set_faction($c, faction X)</c></summary>
-    public static void SetFaction(Character character, Faction faction)
+    public static void SetFaction(Player character, Faction faction)
         => character.Faction = faction;
 
     /// <summary><c>has_faction($c, ...)</c>: the character is in one of the factions.</summary>
-    public static bool HasFaction(Character character, params Faction[] factions)
+    public static bool HasFaction(Player character, params Faction[] factions)
         => character.Faction is { } faction && factions.Contains(faction);
 
     public static void Cancel(GameRoom game, Voting voting)
@@ -347,7 +347,7 @@ public static class Tools
     }
 
     /// <summary><c>spawn_chat("name", members)</c>: creates a chat room.</summary>
-    public static Chats.ChatId SpawnChat(GameRoom game, string name, IEnumerable<Character> members)
+    public static Chats.ChatId SpawnChat(GameRoom game, string name, IEnumerable<Player> members)
         => game.ChatRooms.Spawn(name, members);
 
     /// <summary><c>get_chats("name")</c>: the ids of the rooms with this name.</summary>
@@ -363,7 +363,7 @@ public static class Tools
         => game.ChatRooms.Remove(rooms);
 
     /// <summary><c>add_to_chat(rooms, members)</c>: returns the rooms.</summary>
-    public static List<Chats.ChatId> AddToChats(GameRoom game, IEnumerable<Chats.ChatId> rooms, IEnumerable<Character> members)
+    public static List<Chats.ChatId> AddToChats(GameRoom game, IEnumerable<Chats.ChatId> rooms, IEnumerable<Player> members)
     {
         List<Chats.ChatId> ids = [.. rooms];
         game.ChatRooms.AddMembers(ids, members);
@@ -371,7 +371,7 @@ public static class Tools
     }
 
     /// <summary><c>remove_from_chat(rooms, members)</c>: returns the rooms.</summary>
-    public static List<Chats.ChatId> RemoveFromChats(GameRoom game, IEnumerable<Chats.ChatId> rooms, IEnumerable<Character> members)
+    public static List<Chats.ChatId> RemoveFromChats(GameRoom game, IEnumerable<Chats.ChatId> rooms, IEnumerable<Player> members)
     {
         List<Chats.ChatId> ids = [.. rooms];
         game.ChatRooms.RemoveMembers(ids, members);
@@ -391,17 +391,17 @@ public static class Tools
     }
 
     /// <summary><c>get_chat_members(rooms)</c>: each character once.</summary>
-    public static List<Character> GetChatMembers(GameRoom game, IEnumerable<Chats.ChatId> rooms)
+    public static List<Player> GetChatMembers(GameRoom game, IEnumerable<Chats.ChatId> rooms)
         => [.. game.ChatRooms.Members(rooms)];
 
     /// <summary>How many times the game entered the phase (<see cref="GameRoom.PhaseCount"/>).</summary>
     public static long PhaseCount(GameRoom game, Type phase) => game.PhaseCount(phase);
 
     /// <summary>Hides the role of the character when it is disabled (<see cref="Character.RoleHidden"/>).</summary>
-    public static void HideRole(Character character) => character.RoleHidden = true;
+    public static void HideRole(Player character) => character.RoleHidden = true;
 
     /// <summary>Shows the role of a disabled character again, if the room option allows it.</summary>
-    public static void ShowRole(Character character) => character.RoleHidden = false;
+    public static void ShowRole(Player character) => character.RoleHidden = false;
 
     /// <summary>
     /// The nearest enabled character on the left of <paramref name="character"/> (the next lower
@@ -409,23 +409,23 @@ public static class Tools
     /// <paramref name="character"/> has no seat in the game (<see cref="GameRoom.GameSeats"/>).
     /// <paramref name="character"/> itself may be disabled.
     /// </summary>
-    public static OneOf<Character, None> LeftOf(GameRoom game, Character character)
+    public static OneOf<Player, None> LeftOf(GameRoom game, Player character)
         => Neighbour(game, character, -1);
 
     /// <summary>
     /// The nearest enabled character on the right of <paramref name="character"/> (the next
     /// higher seat), or none (see <see cref="LeftOf"/>).
     /// </summary>
-    public static OneOf<Character, None> RightOf(GameRoom game, Character character)
+    public static OneOf<Player, None> RightOf(GameRoom game, Player character)
         => Neighbour(game, character, 1);
 
     /// <summary>
     /// The nearest enabled characters on both sides of <paramref name="character"/>: two, one if
     /// both sides are the same character, none if no other enabled character exists.
     /// </summary>
-    public static List<Character> Neighbours(GameRoom game, Character character)
+    public static List<Player> Neighbours(GameRoom game, Player character)
     {
-        var result = new List<Character>(2);
+        var result = new List<Player>(2);
         if (LeftOf(game, character).TryPickT0(out var left, out _))
             result.Add(left);
         if (RightOf(game, character).TryPickT0(out var right, out _) && right != left)
@@ -433,10 +433,10 @@ public static class Tools
         return result;
     }
 
-    private static OneOf<Character, None> Neighbour(GameRoom game, Character character, int step)
+    private static OneOf<Player, None> Neighbour(GameRoom game, Player character, int step)
     {
         var seated = game.GameSeats
-            .Select(id => game.TryGetRole(id))
+            .Select(id => game.TryGetPlayer(id))
             .ToList();
         var index = seated.IndexOf(character);
         if (index < 0)

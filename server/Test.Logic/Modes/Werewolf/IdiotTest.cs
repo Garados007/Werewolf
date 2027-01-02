@@ -428,7 +428,7 @@ public class IdiotTest
             var options = inherit.Options
                 .Select(x => x.option)
                 .OfType<global::Werewolf.Theme.CharacterOption>()
-                .Select(x => x.Character)
+                .Select(x => x.Player.Character)
                 .ToHashSet();
             IsTrue(options.SetEquals([vill2, vill3, wolf]));
         }

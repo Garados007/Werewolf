@@ -219,10 +219,15 @@ internal static class CodeEmitter
             output.Emit(node);
     }
 
-    /// <summary>The C# name of a variable.</summary>
+    /// <summary>
+    /// The C# name of a variable. <c>@this</c> of a character is the player of the role instance,
+    /// like every other character value.
+    /// </summary>
     private static string Variable(BoundVariable variable)
         => variable.Declaration is { } declaration ? Name(declaration, variable.Name.Text)
-            : Validator.BuiltinVariables.TryGetValue(variable.Name.Text, out var builtin) ? (builtin == "this" ? "this" : "@" + builtin)
+            : Validator.BuiltinVariables.TryGetValue(variable.Name.Text, out var builtin)
+                ? (builtin != "this" ? "@" + builtin
+                    : variable.PostType.HasFlag(ValueType.Character) ? "(this.Player!)" : "this")
             : CompilerNames.IsGenerated(variable.Name.Text) ? CompilerNames.CSharpUnique(variable.Name.Text)
             : $"@{variable.Name.Text[1..]}";
 
@@ -490,11 +495,24 @@ internal static class CodeEmitter
         if (node.TypeValueComparison)
         {
             var (obj, type) = node.TypeValueSides;
+            // a player is compared by the type of their current role
+            var role = obj?.PostType is { } objType && objType.HasFlag(ValueType.Character) && !objType.HasFlag(ValueType.Option) ? ".Character" : "";
             // a type ref is a C# type pattern; a computed type (`role($c)`) a System.Type, checked
             // the same way: the value is of the type or of a type derived from it
+            void EmitValue()
+            {
+                if (role.Length == 0)
+                {
+                    EmitOptional(output, obj);
+                    return;
+                }
+                output.Write("(");
+                EmitOptional(output, obj);
+                output.Write($"){role}");
+            }
             if (type is BoundTypedName)
             {
-                EmitOptional(output, obj);
+                EmitValue();
                 output.Write(node.Op is CompOp.Unequal ? " is not " : " is ");
                 EmitOptional(output, type);
             }
@@ -503,7 +521,7 @@ internal static class CodeEmitter
                 output.Write(node.Op is CompOp.Unequal ? "!(" : "(");
                 EmitOptional(output, type);
                 output.Write(").IsInstanceOfType(");
-                EmitOptional(output, obj);
+                EmitValue();
                 output.Write(")");
             }
             return;
@@ -718,7 +736,7 @@ internal static class CodeEmitter
                 (ValueType.Phase, "Werewolf.Theme.Phase"),
                 (ValueType.Scene, "Werewolf.Theme.Scene"),
                 (ValueType.Label, "Werewolf.Theme.Labels.ILabel"),
-                (ValueType.Character, "Werewolf.Theme.Character"),
+                (ValueType.Character, "Werewolf.Theme.Player"),
                 (ValueType.Voting, "Werewolf.Theme.Voting"),
                 (ValueType.Option, "Werewolf.Theme.VoteOption"),
                 (ValueType.Win, ""),

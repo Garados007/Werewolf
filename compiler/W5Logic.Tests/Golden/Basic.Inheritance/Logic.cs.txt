@@ -156,7 +156,7 @@ public sealed class Scene_Check : Scene
         return true;
     }
 
-    public override bool CanMessage(GameRoom game, Character character)
+    public override bool CanMessage(GameRoom game, Player character)
     {
         return true;
     }
@@ -270,7 +270,7 @@ public sealed class Character_User : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }

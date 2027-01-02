@@ -179,7 +179,7 @@ public class InvariantsTest
     {
         var (game, report) = await StartMain();
         var bob = game.GetCharacter<Main.Character_Wolf>();
-        await game.StopGameAsync(new[] { (Character)bob }, "Never");
+        await game.StopGameAsync(new Player[] { bob }, "Never");
         AreSame([], Check(game, report));
 
         _ = bob.Labels.Add(new Main.Label_Debug());

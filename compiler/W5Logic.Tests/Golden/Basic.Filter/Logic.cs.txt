@@ -172,7 +172,7 @@ public sealed class Scene_Setup : Scene
         return true;
     }
 
-    public override bool CanMessage(GameRoom game, Character character)
+    public override bool CanMessage(GameRoom game, Player character)
     {
         return true;
     }
@@ -182,15 +182,15 @@ public sealed class Scene_Setup : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @first, out _))
+        if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers, 0L)).TryPickT0(out var @first, out _))
         {
             // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 1L)).TryPickT0(out var @second, out _))
+            if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers, 1L)).TryPickT0(out var @second, out _))
             {
                 // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-                if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 2L)).TryPickT0(out var @third, out _))
+                if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers, 2L)).TryPickT0(out var @third, out _))
                 {
                     // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -226,7 +226,7 @@ public sealed class Scene_Check : Scene
         return true;
     }
 
-    public override bool CanMessage(GameRoom game, Character character)
+    public override bool CanMessage(GameRoom game, Player character)
     {
         return true;
     }
@@ -236,7 +236,7 @@ public sealed class Scene_Check : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
                 return (@x).Labels.Contains<Label_A>();
@@ -248,7 +248,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_Has());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
                 return ((@x).Labels.Contains<Label_A>() || (@x).Labels.Contains<Label_B>());
@@ -260,7 +260,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_Has2());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
                 return !(@x).Labels.Contains<Label_A>();
@@ -272,7 +272,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_HasNot());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
                 return !((@x).Labels.Contains<Label_A>() || (@x).Labels.Contains<Label_B>());
@@ -284,10 +284,10 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_HasNot2());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
-                return (@x) is Character_User;
+                return (@x).Character is Character_User;
             })
         ).Count() == 3L))
         {
@@ -296,10 +296,10 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_Char1());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
-                return (@x) is Character_User2;
+                return (@x).Character is Character_User2;
             })
         ).Count() == 1L))
         {
@@ -308,10 +308,10 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_Char2());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
-                return (@x) is Character_User3;
+                return (@x).Character is Character_User3;
             })
         ).Count() == 1L))
         {
@@ -320,10 +320,10 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_Char3());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
-                return (@x) is not Character_User;
+                return (@x).Character is not Character_User;
             })
         ).Count() == 2L))
         {
@@ -332,10 +332,10 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_NotChar1());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
-                return (@x) is not Character_User2;
+                return (@x).Character is not Character_User2;
             })
         ).Count() == 4L))
         {
@@ -344,10 +344,10 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_NotChar2());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
-                return (@x) is not Character_User3;
+                return (@x).Character is not Character_User3;
             })
         ).Count() == 4L))
         {
@@ -356,10 +356,10 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_NotChar3());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(@x =>
             {
-                return (@x) is not (Character_User or Character_User2);
+                return (@x).Character is not (Character_User or Character_User2);
             })
         ).Count() == 1L))
         {
@@ -368,7 +368,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Filter_NotChar12());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(_x => _x.Labels.Contains<Label_A>())
         ).Count() == 2L))
         {
@@ -377,7 +377,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_Has());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(_x => _x.Labels.Contains<Label_A>() || _x.Labels.Contains<Label_B>())
         ).Count() == 3L))
         {
@@ -386,7 +386,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_Has2());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(_x => !_x.Labels.Contains<Label_A>())
         ).Count() == 3L))
         {
@@ -395,7 +395,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_HasNot());
         }
         ;
-        if (((game.EnabledCharacters
+        if (((game.EnabledPlayers
             .Where(_x => !_x.Labels.Contains<Label_A>() && !_x.Labels.Contains<Label_B>())
         ).Count() == 2L))
         {
@@ -404,8 +404,8 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_HasNot2());
         }
         ;
-        if (((game.EnabledCharacters
-            .Where(_x => _x is Character_User)
+        if (((game.EnabledPlayers
+            .Where(_x => _x.Character is Character_User)
         ).Count() == 3L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
@@ -413,8 +413,8 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_Char1());
         }
         ;
-        if (((game.EnabledCharacters
-            .Where(_x => _x is Character_User2)
+        if (((game.EnabledPlayers
+            .Where(_x => _x.Character is Character_User2)
         ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
@@ -422,8 +422,8 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_Char2());
         }
         ;
-        if (((game.EnabledCharacters
-            .Where(_x => _x is Character_User3)
+        if (((game.EnabledPlayers
+            .Where(_x => _x.Character is Character_User3)
         ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
@@ -431,8 +431,8 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_Char3());
         }
         ;
-        if (((game.EnabledCharacters
-            .Where(_x => _x is  not Character_User)
+        if (((game.EnabledPlayers
+            .Where(_x => _x.Character is  not Character_User)
         ).Count() == 2L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
@@ -440,8 +440,8 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_NotChar1());
         }
         ;
-        if (((game.EnabledCharacters
-            .Where(_x => _x is  not Character_User2)
+        if (((game.EnabledPlayers
+            .Where(_x => _x.Character is  not Character_User2)
         ).Count() == 4L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
@@ -449,8 +449,8 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_NotChar2());
         }
         ;
-        if (((game.EnabledCharacters
-            .Where(_x => _x is  not Character_User3)
+        if (((game.EnabledPlayers
+            .Where(_x => _x.Character is  not Character_User3)
         ).Count() == 4L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
@@ -458,8 +458,8 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_NotChar3());
         }
         ;
-        if (((game.EnabledCharacters
-            .Where(_x => _x is not (Character_User or Character_User2))
+        if (((game.EnabledPlayers
+            .Where(_x => _x.Character is not (Character_User or Character_User2))
         ).Count() == 1L))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
@@ -467,7 +467,7 @@ public sealed class Scene_Check : Scene
             Werewolf.Theme.Tools.Add(@game, new Label_Check_Piped_NotChar12());
         }
         ;
-        if (!(game.EnabledCharacters
+        if (!(game.EnabledPlayers
             .Where(@x =>
             {
                 return false;
@@ -503,27 +503,27 @@ public sealed class Label_A : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Label
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "A";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -543,27 +543,27 @@ public sealed class Label_B : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Label
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "B";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1129,7 +1129,7 @@ public sealed class Character_User : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -1160,7 +1160,7 @@ public sealed class Character_User2 : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -1191,7 +1191,7 @@ public sealed class Character_User3 : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }

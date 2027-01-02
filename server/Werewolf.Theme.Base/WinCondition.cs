@@ -2,7 +2,7 @@
 
 namespace Werewolf.Theme;
 
-public delegate bool WinConditionCheck(GameRoom game, [NotNullWhen(true)] out ReadOnlyMemory<Character>? winner);
+public delegate bool WinConditionCheck(GameRoom game, [NotNullWhen(true)] out ReadOnlyMemory<Player>? winner);
 
 public class WinCondition
 {
@@ -17,7 +17,7 @@ public class WinCondition
     /// mode with factions: there all wins come from the mode). <paramref name="id"/> is the name
     /// of the win that matched.
     /// </summary>
-    public bool Check(GameRoom game, [NotNullWhen(true)] out ReadOnlyMemory<Character>? winner, [NotNullWhen(true)] out string? id)
+    public bool Check(GameRoom game, [NotNullWhen(true)] out ReadOnlyMemory<Player>? winner, [NotNullWhen(true)] out string? id)
     {
         // first execute the theme win conditions. These are expected to return faster
         if (game.Theme != null)
@@ -39,9 +39,9 @@ public class WinCondition
         return false;
     }
 
-    private static bool OnlyOneFaction(GameRoom game, [NotNullWhen(true)] out ReadOnlyMemory<Character>? winner)
+    private static bool OnlyOneFaction(GameRoom game, [NotNullWhen(true)] out ReadOnlyMemory<Player>? winner)
     {
-        static bool IsSameFaction(Character role1, Character role2)
+        static bool IsSameFaction(Player role1, Player role2)
         {
             var check = role1.IsSameFaction(role2);
             if (check == null)
@@ -49,7 +49,7 @@ public class WinCondition
             return check ?? false;
         }
 
-        Span<Character> player = game.EnabledCharacters.ToArray();
+        Span<Player> player = game.EnabledPlayers.ToArray();
         for (int i = 0; i < player.Length; ++i)
             for (int j = i + 1; j < player.Length; ++j)
                 if (!IsSameFaction(player[i], player[j]))
@@ -59,14 +59,14 @@ public class WinCondition
                 }
 
         // game is finished, now get all players that won
-        var list = new List<Character>(player.ToArray());
+        var list = new List<Player>(player.ToArray());
         if (list.Count == 0)
         {
             winner = list.ToArray();
             return true;
         }
-        foreach (var role in game.Users.Select(x => x.Value.Character))
-            if (role != null && !role.Enabled)
+        foreach (var role in game.AllPlayers)
+            if (!role.Enabled)
             {
                 // check if has same faction with all players
                 for (int i = 0; i < player.Length; ++i)

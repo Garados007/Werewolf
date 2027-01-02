@@ -73,7 +73,7 @@ public class DeferredKillTest
             var options = voting.Options
                 .Select(x => x.option)
                 .OfType<CharacterOption>()
-                .Select(x => x.Character)
+                .Select(x => x.Player.Character)
                 .ToList();
             CollectionAssert.AreEquivalent(new Character[] { vill2, vill3, wolf }, options);
             IsNull(voting.Vote(room, hunter, vill2));

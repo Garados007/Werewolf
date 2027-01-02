@@ -40,7 +40,7 @@ public static class Extensions
     {
         var voterId = game.TryGetId(voter);
         IsNotNull(voterId, $"Character {voter.Name} has no id");
-        var targetId = voting.Options.Where(x => x.option is CharacterOption opt && opt.Character == target)
+        var targetId = voting.Options.Where(x => x.option is CharacterOption opt && opt.Player == target)
             .Select(x => x.id)
             .ToArray();
         AreEqual(1, targetId.Length, $"Target {target.Name} is not part of the voting");
@@ -71,7 +71,7 @@ public static class Extensions
         var voterId = game.TryGetId(voter);
         if (voterId is null)
             return;
-        var targetId = voting.Options.Where(x => x.option is CharacterOption opt && opt.Character == target)
+        var targetId = voting.Options.Where(x => x.option is CharacterOption opt && opt.Player == target)
             .Select(x => x.id)
             .ToArray();
         if (targetId.Length != 1)

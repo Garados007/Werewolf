@@ -83,7 +83,7 @@ public class VotingEmptyTest
         var options = next.Options
             .Select(x => x.option)
             .OfType<CharacterOption>()
-            .Select(x => x.Character)
+            .Select(x => x.Player.Character)
             .ToList();
         CollectionAssert.AreEquivalent(new Character[] { vill1, vill2 }, options);
     }

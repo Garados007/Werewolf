@@ -261,7 +261,7 @@ public sealed class Scene_Choose : Scene
         return true;
     }
 
-    public override bool CanMessage(GameRoom game, Character character)
+    public override bool CanMessage(GameRoom game, Player character)
     {
         return true;
     }
@@ -271,16 +271,16 @@ public sealed class Scene_Choose : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        if ((game.EnabledCharacters
-            .Where(_x => _x is Character_Wolf)
+        if ((game.EnabledPlayers
+            .Where(_x => _x.Character is Character_Wolf)
             .Get(0L)
         ).TryPickT0(out var @wolf, out _))
         {
             // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Add(game, @wolf, new Label_Leader());
-            if ((game.EnabledCharacters
-                .Where(_x => _x is Character_Elder)
+            if ((game.EnabledPlayers
+                .Where(_x => _x.Character is Character_Elder)
                 .Get(0L)
             ).TryPickT0(out var @elder, out _))
             {
@@ -322,27 +322,27 @@ public sealed class Label_Leader : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Leader";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -350,12 +350,12 @@ public sealed class Label_Leader : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
 
 public sealed class Label_Pair : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
 {
-    public Werewolf.Theme.Character Member_partner { get; }
+    public Werewolf.Theme.Player Member_partner { get; }
     public long Member_rank { get; }
     public string Member_note { get; }
     public bool Member_open { get; }
 
-    public Label_Pair(Werewolf.Theme.Character partner, long rank, string note, bool open)
+    public Label_Pair(Werewolf.Theme.Player partner, long rank, string note, bool open)
     {
         Member_partner = partner;
         Member_rank = rank;
@@ -383,27 +383,27 @@ public sealed class Label_Pair : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.La
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Pair";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -423,27 +423,27 @@ public sealed class Label_Debug : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.L
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Debug";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -463,27 +463,27 @@ public sealed class Label_Crash : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.L
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Crash";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -497,7 +497,7 @@ public sealed class Character_Villager : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -528,7 +528,7 @@ public sealed class Character_Elder : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -559,13 +559,13 @@ public sealed class Character_Wolf : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
         return (new Func<System.Type>(() =>
         {
-            if (@viewer is Character_Wolf)
+            if ((@viewer).Character is Character_Wolf)
             {
                 // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
                 // post: Type { Flag = CharacterType, CollectionDepth = 0 }
@@ -607,7 +607,7 @@ public sealed class Character_Hidden : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -639,8 +639,8 @@ public sealed class Voting_Choose : Voting
     public Voting_Choose(
         GameRoom game,
         IEnumerable<VoteOption>? choices = null,
-        IEnumerable<Character>? eligable = null,
-        IEnumerable<Character>? viewer = null
+        IEnumerable<Player>? eligable = null,
+        IEnumerable<Player>? viewer = null
     ) : base(game)
     {
         choices ??= GetDefaultOptions(game);
@@ -676,34 +676,34 @@ public sealed class Voting_Choose : Voting
 
     public override string LanguageId => "Choose";
 
-    public static IEnumerable<Character> GetTargets(GameRoom game)
+    public static IEnumerable<Player> GetTargets(GameRoom game)
     {
-        return Enumerable.Empty<Character>();
+        return Enumerable.Empty<Player>();
     }
 
     private IEnumerable<VoteOption> GetDefaultOptions(GameRoom game)
     {
         // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
         // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
-        return game.EnabledCharacters
-            .Where(_x => _x is Character_Wolf)
+        return game.EnabledPlayers
+            .Where(_x => _x.Character is Character_Wolf)
             .Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x));
     }
 
-    public override bool CanView(GameRoom game, Character viewer)
+    public override bool CanView(GameRoom game, Player viewer)
     {
         if (this.viewer != null && game.TryGetId(viewer) is Werewolf.User.UserId _uid)
             return this.viewer.Contains(_uid);
         return true;
     }
 
-    protected override bool CanVoteBase(GameRoom game, Character voter)
+    protected override bool CanVoteBase(GameRoom game, Player voter)
     {
         if (this.eligable != null && game.TryGetId(voter) is Werewolf.User.UserId _uid)
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @voter is Character_Elder;
+        return (@voter).Character is Character_Elder;
     }
 
     private void Create(GameRoom game)
@@ -714,12 +714,12 @@ public sealed class Voting_Choose : Voting
     {
         var option = options[id];
         if (option is CharacterOption chOption)
-            ExecuteChoice(game, option, chOption.Character);
+            ExecuteChoice(game, option, chOption.Player);
         else
             ExecuteChoice(game, option, new OneOf.Types.None());
     }
 
-    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
+    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)
     {
         // pre:  Type { Flag = Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -741,7 +741,7 @@ public sealed class Voting_Choose : Voting
         var characters = options
             .Where(x => x is CharacterOption)
             .Cast<CharacterOption>()
-            .Select(x => x.Character)
+            .Select(x => x.Player)
             .ToList();
         ExecuteUnanimous(game, options, characters);
     }
@@ -752,18 +752,18 @@ public sealed class Voting_Choose : Voting
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
     }
 
-    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)
+    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Player> characters)
     {
         game.AddVoting(new Voting_Choose(
             game,
             choices: choices,
-            eligable: ToCharacters(game, eligable),
-            viewer: ToCharacters(game, viewer)
+            eligable: ToPlayers(game, eligable),
+            viewer: ToPlayers(game, viewer)
         ));
     }
 
-    private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
-        => ids?.Select(game.TryGetRole).OfType<Character>().ToList();
+    private static List<Player>? ToPlayers(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
+        => ids?.Select(game.TryGetPlayer).OfType<Player>().ToList();
 
 }
 
@@ -776,8 +776,8 @@ public sealed class Voting_Wait : Voting
     public Voting_Wait(
         GameRoom game,
         IEnumerable<VoteOption>? choices = null,
-        IEnumerable<Character>? eligable = null,
-        IEnumerable<Character>? viewer = null
+        IEnumerable<Player>? eligable = null,
+        IEnumerable<Player>? viewer = null
     ) : base(game)
     {
         choices ??= GetDefaultOptions(game);
@@ -813,9 +813,9 @@ public sealed class Voting_Wait : Voting
 
     public override string LanguageId => "Wait";
 
-    public static IEnumerable<Character> GetTargets(GameRoom game)
+    public static IEnumerable<Player> GetTargets(GameRoom game)
     {
-        return Enumerable.Empty<Character>();
+        return Enumerable.Empty<Player>();
     }
 
     private IEnumerable<VoteOption> GetDefaultOptions(GameRoom game)
@@ -828,20 +828,20 @@ public sealed class Voting_Wait : Voting
         };
     }
 
-    public override bool CanView(GameRoom game, Character viewer)
+    public override bool CanView(GameRoom game, Player viewer)
     {
         if (this.viewer != null && game.TryGetId(viewer) is Werewolf.User.UserId _uid)
             return this.viewer.Contains(_uid);
         return true;
     }
 
-    protected override bool CanVoteBase(GameRoom game, Character voter)
+    protected override bool CanVoteBase(GameRoom game, Player voter)
     {
         if (this.eligable != null && game.TryGetId(voter) is Werewolf.User.UserId _uid)
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @voter is Character_Villager;
+        return (@voter).Character is Character_Villager;
     }
 
     private void Create(GameRoom game)
@@ -852,12 +852,12 @@ public sealed class Voting_Wait : Voting
     {
         var option = options[id];
         if (option is CharacterOption chOption)
-            ExecuteChoice(game, option, chOption.Character);
+            ExecuteChoice(game, option, chOption.Player);
         else
             ExecuteChoice(game, option, new OneOf.Types.None());
     }
 
-    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
+    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)
     {
         // pre:  Type { Flag = Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -879,7 +879,7 @@ public sealed class Voting_Wait : Voting
         var characters = options
             .Where(x => x is CharacterOption)
             .Cast<CharacterOption>()
-            .Select(x => x.Character)
+            .Select(x => x.Player)
             .ToList();
         ExecuteUnanimous(game, options, characters);
     }
@@ -890,18 +890,18 @@ public sealed class Voting_Wait : Voting
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
     }
 
-    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)
+    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Player> characters)
     {
         game.AddVoting(new Voting_Wait(
             game,
             choices: choices,
-            eligable: ToCharacters(game, eligable),
-            viewer: ToCharacters(game, viewer)
+            eligable: ToPlayers(game, eligable),
+            viewer: ToPlayers(game, viewer)
         ));
     }
 
-    private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
-        => ids?.Select(game.TryGetRole).OfType<Character>().ToList();
+    private static List<Player>? ToPlayers(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
+        => ids?.Select(game.TryGetPlayer).OfType<Player>().ToList();
 
 }
 
@@ -914,7 +914,7 @@ public sealed class Option_Skip : VoteOption
 
 public static class Win_Never
 {
-    public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Character>? winner)
+    public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Player>? winner)
     {
         if (!CheckCondition(game))
         {
@@ -932,9 +932,9 @@ public static class Win_Never
         return false;
     }
 
-    private static IEnumerable<Character> GetWinner(GameRoom game)
+    private static IEnumerable<Player> GetWinner(GameRoom game)
     {
-        return Enumerable.Empty<Character>();
+        return Enumerable.Empty<Player>();
     }
 }
 
@@ -956,7 +956,7 @@ public static class Invariants
     {
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
-        var @leaders = (game.EnabledCharacters
+        var @leaders = (game.EnabledPlayers
             .Where(_x => _x.Labels.Contains<Label_Leader>())
         ).AsList();
         _report.Assert(game, ((@leaders).Count() <= 1L), "OneLeader", "invariants.w5logic:89", "at most one leader", () =>
@@ -969,16 +969,16 @@ public static class Invariants
     {
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
-        foreach (var @watcher in game.EnabledCharacters)
+        foreach (var @watcher in game.EnabledPlayers)
         {
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            foreach (var @other in game.AllCharacters)
+            foreach (var @other in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Void, CollectionDepth = 0 }
                 var @seen = (Werewolf.Theme.InvariantTools.SeenRole(game, @watcher, @other));
-                _report.Assert(game, ((@seen == (@other).GetType()) || (@seen == typeof(Character_Hidden))), "SeenRoles", "invariants.w5logic:97", "a seen role is hidden or the true role", () =>
+                _report.Assert(game, ((@seen == (@other).Character.GetType()) || (@seen == typeof(Character_Hidden))), "SeenRoles", "invariants.w5logic:97", "a seen role is hidden or the true role", () =>
                     [
                         new Werewolf.Theme.InvariantArgument("viewer", @watcher),
                         new Werewolf.Theme.InvariantArgument("target", @other),
@@ -1009,7 +1009,7 @@ public static class Invariants
                     ]);
             }
             ;
-            foreach (var @c in game.AllCharacters)
+            foreach (var @c in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Void, CollectionDepth = 0 }
@@ -1090,13 +1090,13 @@ public static class Invariants
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         var @shown = (0L);
-        foreach (var @c in game.AllCharacters
+        foreach (var @c in game.AllPlayers
             .Where(_x => _x.Labels.Contains<Label_Debug>())
         )
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            foreach (var @other in game.AllCharacters)
+            foreach (var @other in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -1107,7 +1107,7 @@ public static class Invariants
                     _report.Assert(game, false, "Show", "invariants.w5logic:135", "roles", () =>
                         [
                             new Werewolf.Theme.InvariantArgument("character", @c),
-                            new Werewolf.Theme.InvariantArgument("role", (@c).GetType()),
+                            new Werewolf.Theme.InvariantArgument("role", (@c).Character.GetType()),
                             new Werewolf.Theme.InvariantArgument("viewer", @other),
                             new Werewolf.Theme.InvariantArgument("seen", Werewolf.Theme.InvariantTools.SeenRole(game, @other, @c)),
                         ]);
@@ -1182,7 +1182,7 @@ public static class Invariants
     {
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
-        foreach (var @c in game.AllCharacters
+        foreach (var @c in game.AllPlayers
             .Where(_x => _x.Labels.Contains<Label_Debug>())
         )
         {
@@ -1201,7 +1201,7 @@ public static class Invariants
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         var @zero = (0L);
-        foreach (var @c in game.AllCharacters
+        foreach (var @c in game.AllPlayers
             .Where(_x => _x.Labels.Contains<Label_Crash>())
         )
         {
@@ -1228,7 +1228,7 @@ public static class Invariants
         {
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            foreach (var @c in game.AllCharacters)
+            foreach (var @c in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Void, CollectionDepth = 0 }
@@ -1319,7 +1319,7 @@ public sealed class Scene_Choose : Scene
         return true;
     }
 
-    public override bool CanMessage(GameRoom game, Character character)
+    public override bool CanMessage(GameRoom game, Player character)
     {
         return true;
     }
@@ -1329,16 +1329,16 @@ public sealed class Scene_Choose : Scene
         base.Init(game);
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-        if ((game.EnabledCharacters
-            .Where(_x => _x is Character_Wolf)
+        if ((game.EnabledPlayers
+            .Where(_x => _x.Character is Character_Wolf)
             .Get(0L)
         ).TryPickT0(out var @wolf, out _))
         {
             // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Add(game, @wolf, new Label_Leader());
-            if ((game.EnabledCharacters
-                .Where(_x => _x is Character_Elder)
+            if ((game.EnabledPlayers
+                .Where(_x => _x.Character is Character_Elder)
                 .Get(0L)
             ).TryPickT0(out var @elder, out _))
             {
@@ -1380,27 +1380,27 @@ public sealed class Label_Leader : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Leader";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1408,12 +1408,12 @@ public sealed class Label_Leader : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
 
 public sealed class Label_Pair : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.Labels.ICharacterLabel
 {
-    public Werewolf.Theme.Character Member_partner { get; }
+    public Werewolf.Theme.Player Member_partner { get; }
     public long Member_rank { get; }
     public string Member_note { get; }
     public bool Member_open { get; }
 
-    public Label_Pair(Werewolf.Theme.Character partner, long rank, string note, bool open)
+    public Label_Pair(Werewolf.Theme.Player partner, long rank, string note, bool open)
     {
         Member_partner = partner;
         Member_rank = rank;
@@ -1441,27 +1441,27 @@ public sealed class Label_Pair : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.La
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Pair";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1481,27 +1481,27 @@ public sealed class Label_Debug : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.L
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Debug";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1521,27 +1521,27 @@ public sealed class Label_Crash : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.L
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Crash";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1555,7 +1555,7 @@ public sealed class Character_Villager : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -1586,7 +1586,7 @@ public sealed class Character_Elder : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -1617,13 +1617,13 @@ public sealed class Character_Wolf : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
         // post: Type { Flag = CharacterType, CollectionDepth = 0 }
         return (new Func<System.Type>(() =>
         {
-            if (@viewer is Character_Wolf)
+            if ((@viewer).Character is Character_Wolf)
             {
                 // pre:  Type { Flag = CharacterType, CollectionDepth = 0 }
                 // post: Type { Flag = CharacterType, CollectionDepth = 0 }
@@ -1665,7 +1665,7 @@ public sealed class Character_Hidden : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -1697,8 +1697,8 @@ public sealed class Voting_Choose : Voting
     public Voting_Choose(
         GameRoom game,
         IEnumerable<VoteOption>? choices = null,
-        IEnumerable<Character>? eligable = null,
-        IEnumerable<Character>? viewer = null
+        IEnumerable<Player>? eligable = null,
+        IEnumerable<Player>? viewer = null
     ) : base(game)
     {
         choices ??= GetDefaultOptions(game);
@@ -1734,34 +1734,34 @@ public sealed class Voting_Choose : Voting
 
     public override string LanguageId => "Choose";
 
-    public static IEnumerable<Character> GetTargets(GameRoom game)
+    public static IEnumerable<Player> GetTargets(GameRoom game)
     {
-        return Enumerable.Empty<Character>();
+        return Enumerable.Empty<Player>();
     }
 
     private IEnumerable<VoteOption> GetDefaultOptions(GameRoom game)
     {
         // pre:  Type { Flag = Collection, Character, CollectionDepth = 1 }
         // post: Type { Flag = Collection, Character, OptionType, CollectionDepth = 1 }
-        return game.EnabledCharacters
-            .Where(_x => _x is Character_Wolf)
+        return game.EnabledPlayers
+            .Where(_x => _x.Character is Character_Wolf)
             .Select(_x => (Werewolf.Theme.VoteOption)new CharacterOption(game, _x));
     }
 
-    public override bool CanView(GameRoom game, Character viewer)
+    public override bool CanView(GameRoom game, Player viewer)
     {
         if (this.viewer != null && game.TryGetId(viewer) is Werewolf.User.UserId _uid)
             return this.viewer.Contains(_uid);
         return true;
     }
 
-    protected override bool CanVoteBase(GameRoom game, Character voter)
+    protected override bool CanVoteBase(GameRoom game, Player voter)
     {
         if (this.eligable != null && game.TryGetId(voter) is Werewolf.User.UserId _uid)
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @voter is Character_Elder;
+        return (@voter).Character is Character_Elder;
     }
 
     private void Create(GameRoom game)
@@ -1772,12 +1772,12 @@ public sealed class Voting_Choose : Voting
     {
         var option = options[id];
         if (option is CharacterOption chOption)
-            ExecuteChoice(game, option, chOption.Character);
+            ExecuteChoice(game, option, chOption.Player);
         else
             ExecuteChoice(game, option, new OneOf.Types.None());
     }
 
-    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
+    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)
     {
         // pre:  Type { Flag = Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -1799,7 +1799,7 @@ public sealed class Voting_Choose : Voting
         var characters = options
             .Where(x => x is CharacterOption)
             .Cast<CharacterOption>()
-            .Select(x => x.Character)
+            .Select(x => x.Player)
             .ToList();
         ExecuteUnanimous(game, options, characters);
     }
@@ -1810,18 +1810,18 @@ public sealed class Voting_Choose : Voting
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
     }
 
-    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)
+    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Player> characters)
     {
         game.AddVoting(new Voting_Choose(
             game,
             choices: choices,
-            eligable: ToCharacters(game, eligable),
-            viewer: ToCharacters(game, viewer)
+            eligable: ToPlayers(game, eligable),
+            viewer: ToPlayers(game, viewer)
         ));
     }
 
-    private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
-        => ids?.Select(game.TryGetRole).OfType<Character>().ToList();
+    private static List<Player>? ToPlayers(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
+        => ids?.Select(game.TryGetPlayer).OfType<Player>().ToList();
 
 }
 
@@ -1834,8 +1834,8 @@ public sealed class Voting_Wait : Voting
     public Voting_Wait(
         GameRoom game,
         IEnumerable<VoteOption>? choices = null,
-        IEnumerable<Character>? eligable = null,
-        IEnumerable<Character>? viewer = null
+        IEnumerable<Player>? eligable = null,
+        IEnumerable<Player>? viewer = null
     ) : base(game)
     {
         choices ??= GetDefaultOptions(game);
@@ -1871,9 +1871,9 @@ public sealed class Voting_Wait : Voting
 
     public override string LanguageId => "Wait";
 
-    public static IEnumerable<Character> GetTargets(GameRoom game)
+    public static IEnumerable<Player> GetTargets(GameRoom game)
     {
-        return Enumerable.Empty<Character>();
+        return Enumerable.Empty<Player>();
     }
 
     private IEnumerable<VoteOption> GetDefaultOptions(GameRoom game)
@@ -1886,20 +1886,20 @@ public sealed class Voting_Wait : Voting
         };
     }
 
-    public override bool CanView(GameRoom game, Character viewer)
+    public override bool CanView(GameRoom game, Player viewer)
     {
         if (this.viewer != null && game.TryGetId(viewer) is Werewolf.User.UserId _uid)
             return this.viewer.Contains(_uid);
         return true;
     }
 
-    protected override bool CanVoteBase(GameRoom game, Character voter)
+    protected override bool CanVoteBase(GameRoom game, Player voter)
     {
         if (this.eligable != null && game.TryGetId(voter) is Werewolf.User.UserId _uid)
             return this.eligable.Contains(_uid);
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
         // post: Type { Flag = Bool, CollectionDepth = 0 }
-        return @voter is Character_Villager;
+        return (@voter).Character is Character_Villager;
     }
 
     private void Create(GameRoom game)
@@ -1910,12 +1910,12 @@ public sealed class Voting_Wait : Voting
     {
         var option = options[id];
         if (option is CharacterOption chOption)
-            ExecuteChoice(game, option, chOption.Character);
+            ExecuteChoice(game, option, chOption.Player);
         else
             ExecuteChoice(game, option, new OneOf.Types.None());
     }
 
-    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
+    private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)
     {
         // pre:  Type { Flag = Void, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -1937,7 +1937,7 @@ public sealed class Voting_Wait : Voting
         var characters = options
             .Where(x => x is CharacterOption)
             .Cast<CharacterOption>()
-            .Select(x => x.Character)
+            .Select(x => x.Player)
             .ToList();
         ExecuteUnanimous(game, options, characters);
     }
@@ -1948,18 +1948,18 @@ public sealed class Voting_Wait : Voting
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
     }
 
-    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)
+    private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Player> characters)
     {
         game.AddVoting(new Voting_Wait(
             game,
             choices: choices,
-            eligable: ToCharacters(game, eligable),
-            viewer: ToCharacters(game, viewer)
+            eligable: ToPlayers(game, eligable),
+            viewer: ToPlayers(game, viewer)
         ));
     }
 
-    private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
-        => ids?.Select(game.TryGetRole).OfType<Character>().ToList();
+    private static List<Player>? ToPlayers(GameRoom game, HashSet<Werewolf.User.UserId>? ids)
+        => ids?.Select(game.TryGetPlayer).OfType<Player>().ToList();
 
 }
 
@@ -1972,7 +1972,7 @@ public sealed class Option_Skip : VoteOption
 
 public static class Win_Never
 {
-    public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Character>? winner)
+    public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Player>? winner)
     {
         if (!CheckCondition(game))
         {
@@ -1990,9 +1990,9 @@ public static class Win_Never
         return false;
     }
 
-    private static IEnumerable<Character> GetWinner(GameRoom game)
+    private static IEnumerable<Player> GetWinner(GameRoom game)
     {
-        return Enumerable.Empty<Character>();
+        return Enumerable.Empty<Player>();
     }
 }
 
@@ -2014,7 +2014,7 @@ public static class Invariants
     {
         // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
-        var @leaders = (game.EnabledCharacters
+        var @leaders = (game.EnabledPlayers
             .Where(_x => _x.Labels.Contains<Label_Leader>())
         ).AsList();
         _report.Assert(game, ((@leaders).Count() <= 1L), "OneLeader", "invariants.w5logic:89", "at most one leader", () =>
@@ -2027,16 +2027,16 @@ public static class Invariants
     {
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 2 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
-        foreach (var @watcher in game.EnabledCharacters)
+        foreach (var @watcher in game.EnabledPlayers)
         {
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            foreach (var @other in game.AllCharacters)
+            foreach (var @other in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Void, CollectionDepth = 0 }
                 var @seen = (Werewolf.Theme.InvariantTools.SeenRole(game, @watcher, @other));
-                _report.Assert(game, ((@seen == (@other).GetType()) || (@seen == typeof(Character_Hidden))), "SeenRoles", "invariants.w5logic:97", "a seen role is hidden or the true role", () =>
+                _report.Assert(game, ((@seen == (@other).Character.GetType()) || (@seen == typeof(Character_Hidden))), "SeenRoles", "invariants.w5logic:97", "a seen role is hidden or the true role", () =>
                     [
                         new Werewolf.Theme.InvariantArgument("viewer", @watcher),
                         new Werewolf.Theme.InvariantArgument("target", @other),
@@ -2067,7 +2067,7 @@ public static class Invariants
                     ]);
             }
             ;
-            foreach (var @c in game.AllCharacters)
+            foreach (var @c in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Void, CollectionDepth = 0 }
@@ -2148,13 +2148,13 @@ public static class Invariants
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         var @shown = (0L);
-        foreach (var @c in game.AllCharacters
+        foreach (var @c in game.AllPlayers
             .Where(_x => _x.Labels.Contains<Label_Debug>())
         )
         {
             // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            foreach (var @other in game.AllCharacters)
+            foreach (var @other in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -2165,7 +2165,7 @@ public static class Invariants
                     _report.Assert(game, false, "Show", "invariants.w5logic:135", "roles", () =>
                         [
                             new Werewolf.Theme.InvariantArgument("character", @c),
-                            new Werewolf.Theme.InvariantArgument("role", (@c).GetType()),
+                            new Werewolf.Theme.InvariantArgument("role", (@c).Character.GetType()),
                             new Werewolf.Theme.InvariantArgument("viewer", @other),
                             new Werewolf.Theme.InvariantArgument("seen", Werewolf.Theme.InvariantTools.SeenRole(game, @other, @c)),
                         ]);
@@ -2240,7 +2240,7 @@ public static class Invariants
     {
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
-        foreach (var @c in game.AllCharacters
+        foreach (var @c in game.AllPlayers
             .Where(_x => _x.Labels.Contains<Label_Debug>())
         )
         {
@@ -2259,7 +2259,7 @@ public static class Invariants
         // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
         // post: Type { Flag = Void, CollectionDepth = 0 }
         var @zero = (0L);
-        foreach (var @c in game.AllCharacters
+        foreach (var @c in game.AllPlayers
             .Where(_x => _x.Labels.Contains<Label_Crash>())
         )
         {
@@ -2286,7 +2286,7 @@ public static class Invariants
         {
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
             // post: Type { Flag = Void, CollectionDepth = 0 }
-            foreach (var @c in game.AllCharacters)
+            foreach (var @c in game.AllPlayers)
             {
                 // pre:  Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 // post: Type { Flag = Void, CollectionDepth = 0 }

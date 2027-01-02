@@ -456,7 +456,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
-        output.WriteLine("public override bool CanMessage(GameRoom game, Character character)");
+        output.WriteLine("public override bool CanMessage(GameRoom game, Player character)");
         output.WriteBlockBegin();
         func = scene.Get("can_message");
         if (func is not null)
@@ -559,20 +559,20 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
 
         if (label.Target.HasFlag(LabelTarget.Character))
         {
-            output.WriteLine("public List<Character> Visible { get; } = [];");
+            output.WriteLine("public List<Player> Visible { get; } = [];");
             output.WriteLine();
             output.WriteLine($"public string Name => \"{label.Name.Text}\";");
             output.WriteLine();
-            output.WriteLine("public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)");
+            output.WriteLine("public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)");
             output.Push();
             output.WriteLine($"=> viewer is null ?");
             output.Push();
             output.WriteLine($"CanLabelBeSeen(game, current, new OneOf.Types.None()) :");
-            output.WriteLine($"CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);");
+            output.WriteLine($"CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);");
             output.Pop();
             output.Pop();
             output.WriteLine();
-            output.WriteLine("private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)");
+            output.WriteLine("private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)");
             output.WriteBlockBegin();
             output.WriteLine("if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))");
             output.Push();
@@ -586,16 +586,16 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteLine();
         }
 
-        var groups = new List<(LabelTarget, string, string)>
+        var groups = new List<(LabelTarget, string, string, string)>
         {
-            (LabelTarget.Phase, "phase", "Phase"),
-            (LabelTarget.Scene, "scene", "Scene"),
-            (LabelTarget.Character, "character", "Character"),
-            (LabelTarget.Voting, "voting", "Voting"),
-            (LabelTarget.Mode, "mode", "GameRoom"),
+            (LabelTarget.Phase, "phase", "Phase", "Phase"),
+            (LabelTarget.Scene, "scene", "Scene", "Scene"),
+            (LabelTarget.Character, "character", "Character", "Player"),
+            (LabelTarget.Voting, "voting", "Voting", "Voting"),
+            (LabelTarget.Mode, "mode", "GameRoom", "GameRoom"),
         };
 
-        foreach (var (target, name, funcName) in groups)
+        foreach (var (target, name, funcName, typeName) in groups)
         {
             if (!label.Target.HasFlag(target))
                 continue;
@@ -603,7 +603,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             if (target == LabelTarget.Mode)
                 output.WriteLine($"public void OnAttach{funcName}(GameRoom game, Werewolf.Theme.Labels.I{funcName}Label label)");
             else
-                output.WriteLine($"public void OnAttach{funcName}(GameRoom game, Werewolf.Theme.Labels.I{funcName}Label label, {funcName} target)");
+                output.WriteLine($"public void OnAttach{funcName}(GameRoom game, Werewolf.Theme.Labels.I{funcName}Label label, {typeName} target)");
             output.WriteBlockBegin();
             var func = label.Get($"attach_{name}");
             if (func is not null)
@@ -614,7 +614,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             if (target == LabelTarget.Mode)
                 output.WriteLine($"public void OnDetach{funcName}(GameRoom game, Werewolf.Theme.Labels.I{funcName}Label label)");
             else
-                output.WriteLine($"public void OnDetach{funcName}(GameRoom game, Werewolf.Theme.Labels.I{funcName}Label label, {funcName} target)");
+                output.WriteLine($"public void OnDetach{funcName}(GameRoom game, Werewolf.Theme.Labels.I{funcName}Label label, {typeName} target)");
             output.WriteBlockBegin();
             func = label.Get($"detach_{name}");
             if (func is not null)
@@ -642,7 +642,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
-        output.WriteLine("public override Type ViewRole(GameRoom game, Character viewer)");
+        output.WriteLine("public override Type ViewRole(GameRoom game, Player viewer)");
         output.WriteBlockBegin();
         var func = character.Get("view");
         if (func is not null)
@@ -717,7 +717,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteLine("private readonly HashSet<Werewolf.User.UserId>? eligable;");
         output.WriteLine("private readonly HashSet<Werewolf.User.UserId>? viewer;");
         if (voting.Target is VotingTarget.Each or VotingTarget.MultiEach)
-            output.WriteLine("private readonly Character target;");
+            output.WriteLine("private readonly Player target;");
         if (voting.Target is VotingTarget.MultiEach)
             output.WriteLine("private int remainingOpt = 1;");
         output.WriteLine();
@@ -725,10 +725,10 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.Push();
         output.WriteLine($"GameRoom game,");
         if (voting.Target is VotingTarget.Each or VotingTarget.MultiEach)
-            output.WriteLine("Character target,");
+            output.WriteLine("Player target,");
         output.WriteLine($"IEnumerable<VoteOption>? choices = null,");
-        output.WriteLine($"IEnumerable<Character>? eligable = null,");
-        output.WriteLine($"IEnumerable<Character>? viewer = null");
+        output.WriteLine($"IEnumerable<Player>? eligable = null,");
+        output.WriteLine($"IEnumerable<Player>? viewer = null");
         output.Pop();
         output.WriteLine($") : base(game)");
         output.WriteBlockBegin();
@@ -781,7 +781,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteLine("if (id == -1)");
             output.WriteBlockBegin();
             output.WriteLine("var opts = options.Values.Where(x => WeightOf(game, x) > 0).ToList();");
-            output.WriteLine("var chars = opts.Where(x => x is CharacterOption).Cast<CharacterOption>().Select(x => x.Character).ToList();");
+            output.WriteLine("var chars = opts.Where(x => x is CharacterOption).Cast<CharacterOption>().Select(x => x.Player).ToList();");
             output.WriteLine("if (!CanFinish(game, opts, chars))");
             output.Push();
             output.WriteLine("return \"cannot stop voting right now\";");
@@ -827,12 +827,12 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteLine($"public override string LanguageId => \"{voting.Name.Text}\";");
         output.WriteLine();
 
-        output.WriteLine("public static IEnumerable<Character> GetTargets(GameRoom game)");
+        output.WriteLine("public static IEnumerable<Player> GetTargets(GameRoom game)");
         output.WriteBlockBegin();
         var func = voting.Get("targets");
         if (func is not null)
             output.EmitBody(func.Body);
-        else output.WriteLine("return Enumerable.Empty<Character>();");
+        else output.WriteLine("return Enumerable.Empty<Player>();");
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -845,7 +845,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
-        output.WriteLine("public override bool CanView(GameRoom game, Character viewer)");
+        output.WriteLine("public override bool CanView(GameRoom game, Player viewer)");
         output.WriteBlockBegin();
         if (voting.Target is VotingTarget.Each or VotingTarget.MultiEach)
         {
@@ -874,14 +874,14 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         func = voting.Get("weight");
         if (func is not null)
         {
-            output.WriteLine("protected override long Weight(GameRoom game, Character voter)");
+            output.WriteLine("protected override long Weight(GameRoom game, Player voter)");
             output.WriteBlockBegin();
             output.EmitBody(func.Body);
             output.WriteBlockEnd();
             output.WriteLine();
         }
 
-        output.WriteLine("protected override bool CanVoteBase(GameRoom game, Character voter)");
+        output.WriteLine("protected override bool CanVoteBase(GameRoom game, Player voter)");
         output.WriteBlockBegin();
         if (voting.Target is VotingTarget.Each or VotingTarget.MultiEach)
         {
@@ -911,7 +911,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
 
         if (voting.Target is VotingTarget.MultiEach)
         {
-            output.WriteLine("private bool CanFinish(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+            output.WriteLine("private bool CanFinish(GameRoom game, List<VoteOption> choices, List<Player> characters)");
             output.WriteBlockBegin();
             func = voting.Get("can_finish");
             if (func is not null)
@@ -926,7 +926,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteLine("var option = options[id];");
             output.WriteLine("if (option is CharacterOption chOption)");
             output.Push();
-            output.WriteLine("ExecuteChoice(game, [option], [chOption.Character]);");
+            output.WriteLine("ExecuteChoice(game, [option], [chOption.Player]);");
             output.Pop();
             output.WriteLine("else");
             output.Push();
@@ -934,7 +934,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.Pop();
             output.WriteBlockEnd();
             output.WriteLine();
-            output.WriteLine("private void ExecuteChoice(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+            output.WriteLine("private void ExecuteChoice(GameRoom game, List<VoteOption> choices, List<Player> characters)");
             output.WriteBlockBegin();
             func = voting.Get("choice");
             if (func is not null)
@@ -949,7 +949,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteLine("var option = options[id];");
             output.WriteLine("if (option is CharacterOption chOption)");
             output.Push();
-            output.WriteLine("ExecuteChoice(game, option, chOption.Character);");
+            output.WriteLine("ExecuteChoice(game, option, chOption.Player);");
             output.Pop();
             output.WriteLine("else");
             output.Push();
@@ -957,7 +957,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.Pop();
             output.WriteBlockEnd();
             output.WriteLine();
-            output.WriteLine("private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)");
+            output.WriteLine("private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)");
             output.WriteBlockBegin();
             func = voting.Get("choice");
             if (func is not null)
@@ -985,7 +985,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.Push();
         output.WriteLine(".Where(x => x is CharacterOption)");
         output.WriteLine(".Cast<CharacterOption>()");
-        output.WriteLine(".Select(x => x.Character)");
+        output.WriteLine(".Select(x => x.Player)");
         output.WriteLine(".ToList();");
         output.Pop();
         if (voting.Target is VotingTarget.MultiEach)
@@ -1004,7 +1004,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
 
         if (voting.Target is not VotingTarget.MultiEach)
         {
-            output.WriteLine("private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Character> characters)");
+            output.WriteLine("private void ExecuteUnanimous(GameRoom game, List<VoteOption> choices, List<Player> characters)");
             output.WriteBlockBegin();
             func = voting.Get("unanimous");
             if (func is not null)
@@ -1018,16 +1018,16 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
                 if (voting.Target is VotingTarget.Each)
                     output.WriteLine("this.target,");
                 output.WriteLine("choices: choices,");
-                output.WriteLine("eligable: ToCharacters(game, eligable),");
-                output.WriteLine("viewer: ToCharacters(game, viewer)");
+                output.WriteLine("eligable: ToPlayers(game, eligable),");
+                output.WriteLine("viewer: ToPlayers(game, viewer)");
                 output.Pop();
                 output.WriteLine("));");
             }
             output.WriteBlockEnd();
             output.WriteLine();
-            output.WriteLine("private static List<Character>? ToCharacters(GameRoom game, HashSet<Werewolf.User.UserId>? ids)");
+            output.WriteLine("private static List<Player>? ToPlayers(GameRoom game, HashSet<Werewolf.User.UserId>? ids)");
             output.Push();
-            output.WriteLine("=> ids?.Select(game.TryGetRole).OfType<Character>().ToList();");
+            output.WriteLine("=> ids?.Select(game.TryGetPlayer).OfType<Player>().ToList();");
             output.Pop();
             output.WriteLine();
         }
@@ -1070,7 +1070,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         var win = symbol.Resolved;
         output.WriteLine($"public static class Win_{win.Name.Text}");
         output.WriteBlockBegin();
-        output.WriteLine($"public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Character>? winner)");
+        output.WriteLine($"public static bool Check(GameRoom game, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out ReadOnlyMemory<Player>? winner)");
         output.WriteBlockBegin();
 
         var func = win.Get("has_one");
@@ -1080,7 +1080,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteBlockEnd();
             output.WriteLine();
 
-            output.WriteLine($"private static IEnumerable<Character> HasOne(GameRoom game)");
+            output.WriteLine($"private static IEnumerable<Player> HasOne(GameRoom game)");
             output.WriteBlockBegin();
             output.EmitBody(func.Body);
             output.WriteBlockEnd();
@@ -1106,7 +1106,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         if (win.Faction is { } faction)
         {
             // the shorthand: someone is alive, and everyone alive is in the faction
-            output.WriteLine("var alive = game.EnabledCharacters.ToList();");
+            output.WriteLine("var alive = game.EnabledPlayers.ToList();");
             output.WriteLine($"return alive.Count > 0 && alive.All(x => x.Faction == Faction_{faction.Text}.Instance);");
         }
         else if (func is not null)
@@ -1115,20 +1115,20 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
-        output.WriteLine($"private static IEnumerable<Character> GetWinner(GameRoom game)");
+        output.WriteLine($"private static IEnumerable<Player> GetWinner(GameRoom game)");
         output.WriteBlockBegin();
         func = win.Get("winner");
         if (win.Faction is { } members)
         {
             // every member of the faction wins, the dead ones too; `func winner` may change the list
-            output.WriteLine($"var @winner = game.AllCharacters.Where(x => x.Faction == Faction_{members.Text}.Instance).ToList();");
+            output.WriteLine($"var @winner = game.AllPlayers.Where(x => x.Faction == Faction_{members.Text}.Instance).ToList();");
             if (func is not null)
                 output.EmitBody(func.Body);
             else output.WriteLine("return @winner;");
         }
         else if (func is not null)
             output.EmitBody(func.Body);
-        else output.WriteLine("return Enumerable.Empty<Character>();");
+        else output.WriteLine("return Enumerable.Empty<Player>();");
         output.WriteBlockEnd();
 
         output.WriteBlockEnd();
@@ -1140,9 +1140,9 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         var sequence = symbol.Resolved;
         output.WriteLine($"public sealed class Sequence_{sequence.Name.Text} : Sequence");
         output.WriteBlockBegin();
-        output.WriteLine("private readonly Character target;");
+        output.WriteLine("private readonly Player target;");
         output.WriteLine();
-        output.WriteLine($"public Sequence_{sequence.Name.Text}(GameRoom game, Character target)");
+        output.WriteLine($"public Sequence_{sequence.Name.Text}(GameRoom game, Player target)");
         output.WriteBlockBegin();
         output.WriteLine("this.target = target;");
         output.WriteBlockEnd();

@@ -156,7 +156,7 @@ public sealed class Scene_Check : Scene
         return true;
     }
 
-    public override bool CanMessage(GameRoom game, Character character)
+    public override bool CanMessage(GameRoom game, Player character)
     {
         return true;
     }
@@ -412,14 +412,14 @@ public sealed class Scene_Check : Scene
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_x = ((new Func<long>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                         .Where(_x => !_x.Labels.Contains<Label_Marked>())
                     , 0L)).TryPickT0(out var @u, out _))
                     {
                         // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
                         Werewolf.Theme.Tools.Add(game, @u, new Label_Marked());
-                        return (game.EnabledCharacters
+                        return (game.EnabledPlayers
                             .Where(_x => _x.Labels.Contains<Label_Marked>())
                         ).Count();
                     }
@@ -449,7 +449,7 @@ public sealed class Scene_Check : Scene
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_n = ((new Func<long>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                         .Where(_x => !_x.Labels.Contains<Label_Looped>())
                     , 0L)).TryPickT0(out var @u, out _))
                     {
@@ -466,7 +466,7 @@ public sealed class Scene_Check : Scene
                     }
                 }
                 ))());
-                return ((game.EnabledCharacters)
+                return ((game.EnabledPlayers)
                     .Select(_ =>
                     {
                         // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
@@ -490,14 +490,14 @@ public sealed class Scene_Check : Scene
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_a = ((new Func<long>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                         .Where(_x => !_x.Labels.Contains<Label_Order>())
                     , 0L)).TryPickT0(out var @_t_u, out _))
                     {
                         // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
                         Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Order());
-                        return (game.EnabledCharacters
+                        return (game.EnabledPlayers
                             .Where(_x => _x.Labels.Contains<Label_Order>())
                         ).Count();
                     }
@@ -511,14 +511,14 @@ public sealed class Scene_Check : Scene
                 ))());
                 var @_t_b = ((new Func<long>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                         .Where(_x => !_x.Labels.Contains<Label_Order>())
                     , 0L)).TryPickT0(out var @_t_u, out _))
                     {
                         // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
                         Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Order());
-                        return (game.EnabledCharacters
+                        return (game.EnabledPlayers
                             .Where(_x => _x.Labels.Contains<Label_Order>())
                         ).Count();
                     }
@@ -548,14 +548,14 @@ public sealed class Scene_Check : Scene
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_b = ((new Func<long>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                         .Where(_x => !_x.Labels.Contains<Label_Named>())
                     , 0L)).TryPickT0(out var @_t_u, out _))
                     {
                         // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
                         Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Named());
-                        return (game.EnabledCharacters
+                        return (game.EnabledPlayers
                             .Where(_x => _x.Labels.Contains<Label_Named>())
                         ).Count();
                     }
@@ -569,14 +569,14 @@ public sealed class Scene_Check : Scene
                 ))());
                 var @_t_a = ((new Func<long>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                         .Where(_x => !_x.Labels.Contains<Label_Named>())
                     , 0L)).TryPickT0(out var @_t_u, out _))
                     {
                         // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
                         Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Named());
-                        return (game.EnabledCharacters
+                        return (game.EnabledPlayers
                             .Where(_x => _x.Labels.Contains<Label_Named>())
                         ).Count();
                     }
@@ -607,14 +607,14 @@ public sealed class Scene_Check : Scene
                 // post: Type { Flag = Int, CollectionDepth = 0 }
                 var @_t_x = ((new Func<long>(() =>
                 {
-                    if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                    if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                         .Where(_x => !_x.Labels.Contains<Label_Untaken>())
                     , 0L)).TryPickT0(out var @_t_u, out _))
                     {
                         // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                         // post: Type { Flag = Int, CollectionDepth = 0 }
                         Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Untaken());
-                        return (game.EnabledCharacters
+                        return (game.EnabledPlayers
                             .Where(_x => _x.Labels.Contains<Label_Untaken>())
                         ).Count();
                     }
@@ -653,7 +653,7 @@ public sealed class Scene_Check : Scene
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            var @_t_value = (((game.EnabledCharacters)
+            var @_t_value = (((game.EnabledPlayers)
                 .Select(@_t_item =>
                 {
                     // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -674,7 +674,7 @@ public sealed class Scene_Check : Scene
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            var @_t_value = ((game.EnabledCharacters
+            var @_t_value = ((game.EnabledPlayers
                 .Where(@c =>
                 {
                     return (@c).Labels.Contains<Label_Marked>();
@@ -705,14 +705,14 @@ public sealed class Scene_Check : Scene
                         // post: Type { Flag = Int, CollectionDepth = 0 }
                         var @_t_b = ((new Func<long>(() =>
                         {
-                            if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters
+                            if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers
                                 .Where(_x => !_x.Labels.Contains<Label_Each>())
                             , 0L)).TryPickT0(out var @_t_u, out _))
                             {
                                 // pre:  Type { Flag = Int, Mutable, CollectionDepth = 0 }
                                 // post: Type { Flag = Int, CollectionDepth = 0 }
                                 Werewolf.Theme.Tools.Add(game, @_t_u, new Label_Each());
-                                return (game.EnabledCharacters
+                                return (game.EnabledPlayers
                                     .Where(_x => _x.Labels.Contains<Label_Each>())
                                 ).Count();
                             }
@@ -734,7 +734,7 @@ public sealed class Scene_Check : Scene
             ));
         }
         ;
-        foreach (var @_t_item in game.EnabledCharacters)
+        foreach (var @_t_item in game.EnabledPlayers)
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -744,9 +744,9 @@ public sealed class Scene_Check : Scene
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
-            var @_t_value = (((game.EnabledCharacters
+            var @_t_value = (((game.EnabledPlayers
                 .Where(_x => _x.Labels.Contains<Label_Marked>())
-            ).Count() + (game.EnabledCharacters
+            ).Count() + (game.EnabledPlayers
                 .Where(_x => _x.Labels.Contains<Label_Marked>())
             ).Count()));
             Werewolf.Theme.Tools.Add(@game, new Label_Int(
@@ -772,7 +772,7 @@ public sealed class Scene_Check : Scene
             ));
         }
         ;
-        if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @u, out _))
+        if ((Werewolf.Theme.Tools.Get(game.EnabledPlayers, 0L)).TryPickT0(out var @u, out _))
         {
             // pre:  Type { Flag = Mutable, Label, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
@@ -856,27 +856,27 @@ public sealed class Label_Marked : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Marked";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -896,27 +896,27 @@ public sealed class Label_Looped : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Looped";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -936,27 +936,27 @@ public sealed class Label_Order : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.L
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Order";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -976,27 +976,27 @@ public sealed class Label_Named : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.L
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Named";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1016,27 +1016,27 @@ public sealed class Label_Untaken : Werewolf.Theme.Labels.ILabel, Werewolf.Theme
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Untaken";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1056,27 +1056,27 @@ public sealed class Label_Each : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.La
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Each";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1096,27 +1096,27 @@ public sealed class Label_Mapped : Werewolf.Theme.Labels.ILabel, Werewolf.Theme.
         return hash.ToHashCode();
     }
 
-    public List<Character> Visible { get; } = [];
+    public List<Player> Visible { get; } = [];
 
     public string Name => "Mapped";
 
-    public bool CanLabelBeSeen(GameRoom game, Character current, Character? viewer)
+    public bool CanLabelBeSeen(GameRoom game, Player current, Player? viewer)
         => viewer is null ?
             CanLabelBeSeen(game, current, new OneOf.Types.None()) :
-            CanLabelBeSeen(game, current, (OneOf.OneOf<Character, OneOf.Types.None>)viewer!);
+            CanLabelBeSeen(game, current, (OneOf.OneOf<Player, OneOf.Types.None>)viewer!);
 
-    private bool CanLabelBeSeen(GameRoom game, Character current, OneOf.OneOf<Character, OneOf.Types.None> viewer)
+    private bool CanLabelBeSeen(GameRoom game, Player current, OneOf.OneOf<Player, OneOf.Types.None> viewer)
     {
         if (@viewer.TryPickT0(out var @_character, out _) && this.Visible.Contains(@_character))
             return true;
         return false;
     }
 
-    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnAttachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
-    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Character target)
+    public void OnDetachCharacter(GameRoom game, Werewolf.Theme.Labels.ICharacterLabel label, Player target)
     {
     }
 
@@ -1130,7 +1130,7 @@ public sealed class Character_User : Character
     {
     }
 
-    public override Type ViewRole(GameRoom game, Character viewer)
+    public override Type ViewRole(GameRoom game, Player viewer)
     {
         return GetType();
     }
@@ -1155,9 +1155,9 @@ public sealed class Character_User : Character
 
 public sealed class Sequence_Spawned : Sequence
 {
-    private readonly Character target;
+    private readonly Player target;
 
-    public Sequence_Spawned(GameRoom game, Character target)
+    public Sequence_Spawned(GameRoom game, Player target)
     {
         this.target = target;
     }

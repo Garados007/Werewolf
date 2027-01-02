@@ -82,7 +82,7 @@ internal sealed class Role : InvariantFunction
     {
         output.Write("(");
         output.Emit(Args[0]);
-        output.Write(").GetType()");
+        output.Write(").Character.GetType()");
     }
 }
 

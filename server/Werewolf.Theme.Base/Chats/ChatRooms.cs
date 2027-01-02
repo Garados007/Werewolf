@@ -33,7 +33,7 @@ public sealed class ChatRooms(GameRoom game)
     /// <summary>
     /// Creates a new room with these members.
     /// </summary>
-    public ChatId Spawn(string name, IEnumerable<Character> members)
+    public ChatId Spawn(string name, IEnumerable<Player> members)
     {
         ChatId id;
         lock (writeLock)
@@ -55,7 +55,7 @@ public sealed class ChatRooms(GameRoom game)
     /// <summary>
     /// Adds these characters to the rooms. Characters who are already members stay members.
     /// </summary>
-    public void AddMembers(IEnumerable<ChatId> ids, IEnumerable<Character> members)
+    public void AddMembers(IEnumerable<ChatId> ids, IEnumerable<Player> members)
     {
         var list = members.ToArray();
         Update(ids, room => room with { Members = room.Members.ToImmutableHashSet().Union(list) });
@@ -64,7 +64,7 @@ public sealed class ChatRooms(GameRoom game)
     /// <summary>
     /// Removes these characters from the rooms. Characters who aren't members are ignored.
     /// </summary>
-    public void RemoveMembers(IEnumerable<ChatId> ids, IEnumerable<Character> members)
+    public void RemoveMembers(IEnumerable<ChatId> ids, IEnumerable<Player> members)
     {
         var list = members.ToArray();
         Update(ids, room => room with { Members = room.Members.ToImmutableHashSet().Except(list) });
@@ -73,11 +73,11 @@ public sealed class ChatRooms(GameRoom game)
     /// <summary>
     /// The members of these rooms (each character once).
     /// </summary>
-    public IReadOnlyList<Character> Members(IEnumerable<ChatId> ids)
+    public IReadOnlyList<Player> Members(IEnumerable<ChatId> ids)
     {
         var current = Volatile.Read(ref rooms);
-        var result = new List<Character>();
-        var seen = new HashSet<Character>();
+        var result = new List<Player>();
+        var seen = new HashSet<Player>();
         foreach (var id in ids)
             if (current.TryGetValue(id.Value, out var room))
                 foreach (var member in room.Members)

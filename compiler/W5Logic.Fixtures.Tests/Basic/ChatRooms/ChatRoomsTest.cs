@@ -22,10 +22,10 @@ public class ChatRoomsTest
         var rooms = game.ChatRooms.All.ToArray();
         AreEqual(2, rooms.Length);
         AreEqual("dead", rooms[0].Name);
-        CollectionAssert.AreEquivalent(new[] { char1, char2 }, rooms[0].Members.ToArray());
+        CollectionAssert.AreEquivalent(new[] { char1, char2 }, rooms[0].Members.Select(x => x.Character).ToArray());
         IsNull(rooms[0].PinnedTo);
         AreEqual("night", rooms[1].Name);
-        CollectionAssert.AreEquivalent(new[] { char1 }, rooms[1].Members.ToArray());
+        CollectionAssert.AreEquivalent(new[] { char1 }, rooms[1].Members.Select(x => x.Character).ToArray());
         AreSame(game.Phase?.CurrentScene, rooms[1].PinnedTo);
         char1.ExpectLabel<ICharacterLabel, Label_AddedByName>();
         char1.ExpectLabel<ICharacterLabel, Label_IdsCompare>();
@@ -37,6 +37,6 @@ public class ChatRoomsTest
         IsInstanceOfType<Scene_Scene2>(game.Phase?.CurrentScene);
         var other = game.ChatRooms.All.Single();
         AreEqual("other", other.Name);
-        CollectionAssert.AreEquivalent(new[] { char1, char2, char3 }, other.Members.ToArray());
+        CollectionAssert.AreEquivalent(new[] { char1, char2, char3 }, other.Members.Select(x => x.Character).ToArray());
     }
 }

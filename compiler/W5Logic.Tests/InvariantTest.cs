@@ -110,8 +110,8 @@ public class InvariantTest
             """));
         AreEqual("", Format(result));
         var code = result.Code.Single().Text;
-        StringAssert.Contains(code, "((@d).GetType()).IsInstanceOfType(@c)");
-        StringAssert.Contains(code, "!((@d).GetType()).IsInstanceOfType(@c)");
+        StringAssert.Contains(code, "((@d).Character.GetType()).IsInstanceOfType((@c).Character)");
+        StringAssert.Contains(code, "!((@d).Character.GetType()).IsInstanceOfType((@c).Character)");
         CSharpCheck.Compiles(code);
     }
 
@@ -196,7 +196,7 @@ public class InvariantTest
         var code = result.Code.Single().Text;
         CSharpCheck.Compiles(code);
         // both pipes are loops over the elements; the assert names the line in the template
-        StringAssert.Contains(code, "foreach (var @_t_item in game.AllCharacters)");
+        StringAssert.Contains(code, "foreach (var @_t_item in game.AllPlayers)");
         StringAssert.Contains(code, ".Select(@_t_item =>");
         StringAssert.Contains(code, "\"I\", \"a.w5logic:9\", \"enabled\"");
         StringAssert.Contains(code, "\"I\", \"a.w5logic:9\", \"in loop\"");

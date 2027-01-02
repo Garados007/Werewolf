@@ -1,13 +1,14 @@
 namespace Werewolf.Theme;
 
-public class CharacterOption(GameRoom game, Character character)
-    : VoteOption("character", ("name", GetName(game, character)))
+/// <summary>A vote option that names a player.</summary>
+public class CharacterOption(GameRoom game, Player player)
+    : VoteOption("character", ("name", GetName(game, player)))
 {
-    public Character Character { get; } = character;
+    public Player Player { get; } = player;
 
-    private static string GetName(GameRoom game, Character character)
+    private static string GetName(GameRoom game, Player player)
     {
-        var id = game.TryGetId(character);
+        var id = game.TryGetId(player);
         return id == null
             ? $"<@unknown>"
             : !game.Users.TryGetValue(id.Value, out var profile)
