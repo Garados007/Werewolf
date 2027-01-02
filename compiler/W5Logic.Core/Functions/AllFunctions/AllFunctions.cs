@@ -1656,3 +1656,103 @@ internal sealed class Cancel : ICallFunction, IEffectFunction
         );
     }
 }
+
+/// <summary><c>min(col)</c> and <c>max(col)</c>: the smallest or largest number of a collection.</summary>
+internal abstract class Extreme : ICallFunction, IPipedFunction
+{
+    public abstract string Name { get; }
+
+    /// <summary>The C# method of <c>Werewolf.Theme.Tools</c>.</summary>
+    protected abstract string Method { get; }
+
+    /// <summary>"smallest" or "largest".</summary>
+    protected abstract string Word { get; }
+
+    public IReadOnlyList<string> Parameters { get; } = [];
+
+    private static readonly Binding.Type Numbers = new(Binding.ValueType.Int | Binding.ValueType.Collection, 1);
+
+    public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
+    {
+        if (Args.Count != 1)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "One argument expected: a collection of numbers");
+            return Binding.ValueType.Void;
+        }
+        if (Args[0].Name is not null)
+            context.Diagnostics.Error(DiagnosticCodes.Call, Args[0].Name!, "Argument is not allowed to have a name");
+        return Binding.ValueType.Int | Binding.ValueType.Optional;
+    }
+
+    public Binding.Type GetPreType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args)
+    {
+        if (Args.Count != 0)
+        {
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, $"No argument expected: `| {Name}()`");
+            return Binding.ValueType.Void;
+        }
+        return Binding.ValueType.Int | Binding.ValueType.Optional;
+    }
+
+    public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
+        => Args.At(0)?.SetPostType(context, Numbers);
+
+    public Binding.Type SetPostType(Identifier name, Context context, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
+        => Numbers;
+
+    public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
+    {
+        output.Write($"Werewolf.Theme.Tools.{Method}(");
+        output.Emit(Args[0]);
+        output.Write(")");
+    }
+
+    public void Write(Output output, Binding.Type consumedType, List<IBoundExpression> Args, Binding.Type expected)
+        => output.Write($".{Method}()");
+
+    private string Doc =>
+        $$"""
+        Returns the {{Word}} number of `<col>`; empty if `<col>` is empty. Only numbers have an
+        order, so `<col>` is a collection of numbers. It can be piped: `<col> | {{Name}}()`.
+
+        ```
+        let $numbers = { 3, 1, 2 };
+        if let $n = $numbers | {{Name}}() { ... }
+        ```
+        """;
+
+    public void WriteCallDoc(Output output)
+        => Registry.WriteCallDoc(
+            output,
+            $"{Name}(<col>)",
+            [("<col>", Numbers)],
+            Binding.ValueType.Int | Binding.ValueType.Optional,
+            Doc);
+
+    public void WritePipedDoc(Output output)
+        => Registry.WritePipeDoc(
+            output,
+            $"{Name}()",
+            Numbers,
+            [],
+            Binding.ValueType.Int | Binding.ValueType.Optional,
+            Doc);
+}
+
+internal sealed class Min : Extreme
+{
+    public override string Name => "min";
+
+    protected override string Method => "MinOrNone";
+
+    protected override string Word => "smallest";
+}
+
+internal sealed class Max : Extreme
+{
+    public override string Name => "max";
+
+    protected override string Method => "MaxOrNone";
+
+    protected override string Word => "largest";
+}

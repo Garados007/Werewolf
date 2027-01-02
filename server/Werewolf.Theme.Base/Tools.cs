@@ -105,6 +105,26 @@ public static class Tools
         return [];
     }
 
+    /// <summary><c>min(col)</c>: the smallest number; none if the collection is empty.</summary>
+    public static OneOf<long, None> MinOrNone(this IEnumerable<long> col)
+    {
+        OneOf<long, None> result = new None();
+        foreach (var item in col)
+            if (!result.TryPickT0(out var current, out _) || item < current)
+                result = item;
+        return result;
+    }
+
+    /// <summary><c>max(col)</c>: the largest number; none if the collection is empty.</summary>
+    public static OneOf<long, None> MaxOrNone(this IEnumerable<long> col)
+    {
+        OneOf<long, None> result = new None();
+        foreach (var item in col)
+            if (!result.TryPickT0(out var current, out _) || item > current)
+                result = item;
+        return result;
+    }
+
     public static OneOf<T, None> Get<T>(this List<T> col, long index)
     {
         return index < 0 || index >= col.Count || index >= int.MaxValue ?

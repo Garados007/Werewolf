@@ -9,7 +9,8 @@ Each group tests a specific part of the `w5logic` language and the core systems.
   voting system setup.
 - `ChatRooms`: Checks the chat room functions: rooms by name, id and ids,
   members, pinned rooms that end with their scene, and `ChatId` comparisons.
-- `Expressions`: Checks the operators: precedence, grouping and their results
+- `Expressions`: Checks the operators: precedence, grouping and their results; an `if` and an
+  `if let` without `else` as optional values; `min` and `max`
 - `Factions`: Checks factions: the default faction of a character (own line or
   inherited from a base), undealt characters without one, comparisons, `in`,
   labels with a faction value, changing a faction in a game, and the win
@@ -72,6 +73,8 @@ The following language functions are tested in ...
 | `labels` | `LabelVisibility` |
 | `left_of` | `Seating` |
 | `length` | `Filter`, `RandomStuff` |
+| `max` | `Expressions` |
+| `min` | `Expressions` |
 | `neighbours` | `Seating` |
 | `options` (invariant only) | `Invariants` |
 | `pin_chat_to_current_scene` | `ChatRooms` |

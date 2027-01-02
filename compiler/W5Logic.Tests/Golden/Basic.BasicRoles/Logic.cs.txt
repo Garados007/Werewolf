@@ -373,7 +373,7 @@ public sealed class Voting_BasicVoting : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {

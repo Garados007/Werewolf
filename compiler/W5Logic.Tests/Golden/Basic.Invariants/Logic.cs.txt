@@ -276,7 +276,7 @@ public sealed class Scene_Choose : Scene
             .Get(0L)
         ).TryPickT0(out var @wolf, out _))
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Add(game, @wolf, new Label_Leader());
             if ((game.EnabledCharacters
@@ -1334,7 +1334,7 @@ public sealed class Scene_Choose : Scene
             .Get(0L)
         ).TryPickT0(out var @wolf, out _))
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             Werewolf.Theme.Tools.Add(game, @wolf, new Label_Leader());
             if ((game.EnabledCharacters

@@ -1,0 +1,14 @@
+optionals.w5logic(14,41): error W5L1201: An else branch is expected that returns a value: without `else` the value is optional
+optionals.w5logic(15,41): error W5L1201: An else branch is expected that returns a value: without `else` the value is optional
+optionals.w5logic(17,9): warning W5L1901: Variable $a is never used and this statement can be removed.
+optionals.w5logic(17,22): error W5L1201: type String, Collection was returned but Int, Collection was expected
+optionals.w5logic(17,24): error W5L1201: type String was returned but Int was expected
+optionals.w5logic(17,29): error W5L1201: type String was returned but Int was expected
+optionals.w5logic(18,9): warning W5L1901: Variable $b is never used and this statement can be removed.
+optionals.w5logic(18,18): error W5L1201: type Collection, Character was returned but Int, Collection was expected
+optionals.w5logic(19,9): warning W5L1901: Variable $c is never used and this statement can be removed.
+optionals.w5logic(20,9): warning W5L1901: Variable $d is never used and this statement can be removed.
+optionals.w5logic(20,18): error W5L1301: One argument expected: a collection of numbers
+optionals.w5logic(21,9): warning W5L1901: Variable $e is never used and this statement can be removed.
+optionals.w5logic(21,26): error W5L1301: No argument expected: `| max()`
+optionals.w5logic(23,41): error W5L1201: Using an optional at a place where no optional values are allowed. Try to use an if-let construct to extract the value. (returned: Type { Flag = Int, Optional, CollectionDepth = 0 }, expected: Type { Flag = Int, CollectionDepth = 0 })

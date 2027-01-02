@@ -3607,7 +3607,7 @@ public sealed class Voting_FlutistSelection : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
@@ -4310,7 +4310,7 @@ public sealed class Voting_HealerProtection : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
@@ -5378,7 +5378,7 @@ public sealed class Voting_DailyVoting : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         {
             // pre:  Type { Flag = Mutable, Collection, Void, CollectionDepth = 1 }
@@ -5395,17 +5395,17 @@ public sealed class Voting_DailyVoting : Voting
         ;
         if ((@character).TryPickT0(out var @char, out _))
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if ((@char is Character_Idiot && !(game.AllCharacters
                 .Where(_x => _x is Character_OldMan)
                 .Where(_x => _x.Labels.Contains<Label_Killed>())
             ).Any()))
             {
-                // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 {
-                    // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                    // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
                     if ((@char).Labels.Contains<Label_Major>())
@@ -5655,21 +5655,21 @@ public sealed class Voting_DailyVotingByMajor : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Void, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if ((@char is Character_Idiot && !(game.AllCharacters
                 .Where(_x => _x is Character_OldMan)
                 .Where(_x => _x.Labels.Contains<Label_Killed>())
             ).Any()))
             {
-                // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 {
-                    // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                    // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                     // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                     Werewolf.Theme.Tools.Add(game, @char, new Label_IdiotShowToVillage());
                     if ((@char).Labels.Contains<Label_Major>())
@@ -6675,7 +6675,7 @@ public sealed class Voting_Witch_HealPotion : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {
@@ -6846,7 +6846,7 @@ public sealed class Voting_Witch_DeathPotion : Voting
 
     private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Character, OneOf.Types.None> character)
     {
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((@character).TryPickT0(out var @char, out _))
         {

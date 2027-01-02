@@ -180,15 +180,15 @@ public sealed class Scene_Setup : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 0L)).TryPickT0(out var @first, out _))
         {
-            // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+            // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
             // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
             if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 1L)).TryPickT0(out var @second, out _))
             {
-                // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+                // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
                 // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
                 if ((Werewolf.Theme.Tools.Get(game.EnabledCharacters, 2L)).TryPickT0(out var @third, out _))
                 {
@@ -234,7 +234,7 @@ public sealed class Scene_Check : Scene
     public override void Init(GameRoom game)
     {
         base.Init(game);
-        // pre:  Type { Flag = Mutable, Void, Label, CollectionDepth = 0 }
+        // pre:  Type { Flag = Mutable, Label, Optional, CollectionDepth = 0 }
         // post: Type { Flag = Mutable, Void, CollectionDepth = 0 }
         if (((game.EnabledCharacters
             .Where(@x =>
