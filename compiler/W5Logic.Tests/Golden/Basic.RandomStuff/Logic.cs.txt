@@ -98,8 +98,7 @@ public sealed class Phase_Random : Phase
     public Phase_Random(GameRoom game)
     {
         this.game = game;
-        if (Scene_Random.Enabled(game))
-            EnabledScenes.Add(new Scene_Random());
+        Scenes.Add(new Scene_Random());
     }
 
     public override string LanguageId => "Random";
@@ -150,6 +149,8 @@ public sealed class Scene_Random : Scene
     {
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {

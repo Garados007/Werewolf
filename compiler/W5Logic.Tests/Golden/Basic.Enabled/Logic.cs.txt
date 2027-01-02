@@ -98,10 +98,8 @@ public sealed class Phase_Phase : Phase
     public Phase_Phase(GameRoom game)
     {
         this.game = game;
-        if (Scene_Scene1.Enabled(game))
-            EnabledScenes.Add(new Scene_Scene1());
-        if (Scene_Scene2.Enabled(game))
-            EnabledScenes.Add(new Scene_Scene2());
+        Scenes.Add(new Scene_Scene1());
+        Scenes.Add(new Scene_Scene2());
     }
 
     public override string LanguageId => "Phase";
@@ -153,6 +151,8 @@ public sealed class Scene_Scene1 : Scene
         return true;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         return true;
@@ -193,6 +193,8 @@ public sealed class Scene_Scene2 : Scene
     {
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {

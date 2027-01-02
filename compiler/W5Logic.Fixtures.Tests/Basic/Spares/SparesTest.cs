@@ -226,7 +226,8 @@ public class SparesTest
             expect:
               role: { thief: Wolf }
               faction: { thief: Wolves }
-              labels: { thief: [SawWolfCard, Took] }
+              # Hunt belongs to the game now: the wolf card came in this phase
+              labels: { thief: [Hunts, SawWolfCard, Took] }
               seen: { anna: { thief: Wolf }, ben: { thief: Wolf } }
               votings: { ThiefChoice: closed }
               scene: none

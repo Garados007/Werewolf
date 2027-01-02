@@ -419,12 +419,7 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteLine("this.game = game;");
         var scenes = program.Flow?.GetSceneOrder(phase.Name.Text) ?? [];
         foreach (var scene in scenes)
-        {
-            output.WriteLine($"if (Scene_{scene}.Enabled(game))");
-            output.Push();
-            output.WriteLine($"EnabledScenes.Add(new Scene_{scene}());");
-            output.Pop();
-        }
+            output.WriteLine($"Scenes.Add(new Scene_{scene}());");
         output.WriteBlockEnd();
         output.WriteLine();
 
@@ -483,6 +478,9 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.EmitBody(func.Body);
         else output.WriteLine("return true;");
         output.WriteBlockEnd();
+        output.WriteLine();
+
+        output.WriteLine("public override bool IsEnabled(GameRoom game) => Enabled(game);");
         output.WriteLine();
 
         output.WriteLine("public override bool CanExecute(GameRoom game)");

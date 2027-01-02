@@ -105,8 +105,7 @@ public sealed class Phase_BasicPhase : Phase
     public Phase_BasicPhase(GameRoom game)
     {
         this.game = game;
-        if (Scene_BasicScene.Enabled(game))
-            EnabledScenes.Add(new Scene_BasicScene());
+        Scenes.Add(new Scene_BasicScene());
     }
 
     public override string LanguageId => "BasicPhase";
@@ -157,6 +156,8 @@ public sealed class Scene_BasicScene : Scene
     {
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {

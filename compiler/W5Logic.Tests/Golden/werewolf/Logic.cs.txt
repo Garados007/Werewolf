@@ -267,22 +267,14 @@ public sealed class Phase_Night : Phase
     public Phase_Night(GameRoom game)
     {
         this.game = game;
-        if (Scene_Amor.Enabled(game))
-            EnabledScenes.Add(new Scene_Amor());
-        if (Scene_Healer.Enabled(game))
-            EnabledScenes.Add(new Scene_Healer());
-        if (Scene_OracleView.Enabled(game))
-            EnabledScenes.Add(new Scene_OracleView());
-        if (Scene_Werewolf.Enabled(game))
-            EnabledScenes.Add(new Scene_Werewolf());
-        if (Scene_Witch.Enabled(game))
-            EnabledScenes.Add(new Scene_Witch());
-        if (Scene_Flutist.Enabled(game))
-            EnabledScenes.Add(new Scene_Flutist());
-        if (Scene_TwoSisters.Enabled(game))
-            EnabledScenes.Add(new Scene_TwoSisters());
-        if (Scene_ThreeBrothers.Enabled(game))
-            EnabledScenes.Add(new Scene_ThreeBrothers());
+        Scenes.Add(new Scene_Amor());
+        Scenes.Add(new Scene_Healer());
+        Scenes.Add(new Scene_OracleView());
+        Scenes.Add(new Scene_Werewolf());
+        Scenes.Add(new Scene_Witch());
+        Scenes.Add(new Scene_Flutist());
+        Scenes.Add(new Scene_TwoSisters());
+        Scenes.Add(new Scene_ThreeBrothers());
     }
 
     public override string LanguageId => "Night";
@@ -336,10 +328,8 @@ public sealed class Phase_Morning : Phase
     public Phase_Morning(GameRoom game)
     {
         this.game = game;
-        if (Scene_NightKills.Enabled(game))
-            EnabledScenes.Add(new Scene_NightKills());
-        if (Scene_AngelReset.Enabled(game))
-            EnabledScenes.Add(new Scene_AngelReset());
+        Scenes.Add(new Scene_NightKills());
+        Scenes.Add(new Scene_AngelReset());
     }
 
     public override string LanguageId => "Morning";
@@ -389,10 +379,8 @@ public sealed class Phase_Day : Phase
     public Phase_Day(GameRoom game)
     {
         this.game = game;
-        if (Scene_Major.Enabled(game))
-            EnabledScenes.Add(new Scene_Major());
-        if (Scene_DailyVote.Enabled(game))
-            EnabledScenes.Add(new Scene_DailyVote());
+        Scenes.Add(new Scene_Major());
+        Scenes.Add(new Scene_DailyVote());
     }
 
     public override string LanguageId => "Day";
@@ -447,8 +435,7 @@ public sealed class Phase_Afternoon : Phase
     public Phase_Afternoon(GameRoom game)
     {
         this.game = game;
-        if (Scene_DayKills.Enabled(game))
-            EnabledScenes.Add(new Scene_DayKills());
+        Scenes.Add(new Scene_DayKills());
     }
 
     public override string LanguageId => "Afternoon";
@@ -503,6 +490,8 @@ public sealed class Scene_AngelReset : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -553,6 +542,8 @@ public sealed class Scene_Flutist : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -625,6 +616,8 @@ public sealed class Scene_Healer : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -700,6 +693,8 @@ public sealed class Scene_OracleView : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -774,6 +769,8 @@ public sealed class Scene_ThreeBrothers : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -822,6 +819,8 @@ public sealed class Scene_TwoSisters : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -866,6 +865,8 @@ public sealed class Scene_DayKills : Scene
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -939,6 +940,8 @@ public sealed class Scene_DailyVote : Scene
         return true;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -1007,6 +1010,8 @@ public sealed class Scene_Major : Scene
         return true;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -1047,6 +1052,8 @@ public sealed class Scene_NightKills : Scene
         // post: Type { Flag = Bool, CollectionDepth = 0 }
         return true;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -1222,6 +1229,8 @@ public sealed class Scene_Amor : Scene
         ;
     }
 
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
+
     public override bool CanExecute(GameRoom game)
     {
         // pre:  Type { Flag = Bool, CollectionDepth = 0 }
@@ -1298,6 +1307,8 @@ public sealed class Scene_Werewolf : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {
@@ -1384,6 +1395,8 @@ public sealed class Scene_Witch : Scene
             .Any()
         ;
     }
+
+    public override bool IsEnabled(GameRoom game) => Enabled(game);
 
     public override bool CanExecute(GameRoom game)
     {

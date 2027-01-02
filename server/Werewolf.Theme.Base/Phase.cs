@@ -4,11 +4,15 @@ namespace Werewolf.Theme;
 
 public abstract class Phase : ILabelHost<IPhaseLabel>
 {
-    public List<Scene> EnabledScenes { get; } = [];
+    /// <summary>
+    /// The scenes of the phase in their order. A scene runs when the phase reaches it, it belongs to
+    /// the game (<see cref="Scene.IsEnabled"/>) and it can run now (<see cref="Scene.CanExecute"/>).
+    /// </summary>
+    public List<Scene> Scenes { get; } = [];
 
     public int SceneIndex { get; private set; } = -1;
 
-    public Scene? CurrentScene => SceneIndex < 0 || SceneIndex >= EnabledScenes.Count ? null : EnabledScenes[SceneIndex];
+    public Scene? CurrentScene => SceneIndex < 0 || SceneIndex >= Scenes.Count ? null : Scenes[SceneIndex];
 
     /// <summary>
     /// Navigates to the next available scene. Returns false if no scene is available for the
@@ -21,14 +25,14 @@ public abstract class Phase : ILabelHost<IPhaseLabel>
         // check if already in a scene
         if (SceneIndex >= 0)
         {
-            EnabledScenes[SceneIndex].Exit(game);
+            Scenes[SceneIndex].Exit(game);
         }
-        for (SceneIndex++; SceneIndex < EnabledScenes.Count; SceneIndex++)
+        for (SceneIndex++; SceneIndex < Scenes.Count; SceneIndex++)
         {
-            Serilog.Log.Verbose("Core: Check scene {name}", EnabledScenes[SceneIndex].LanguageId);
-            if (EnabledScenes[SceneIndex].CanExecute(game))
+            Serilog.Log.Verbose("Core: Check scene {name}", Scenes[SceneIndex].LanguageId);
+            if (Scenes[SceneIndex].IsEnabled(game) && Scenes[SceneIndex].CanExecute(game))
             {
-                EnabledScenes[SceneIndex].Init(game);
+                Scenes[SceneIndex].Init(game);
                 return true;
             }
         }

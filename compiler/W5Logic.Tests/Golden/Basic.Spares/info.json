@@ -5,6 +5,9 @@
   "PlayerNotification": [],
   "Chats": [],
   "Labels": {
+    "Hunts": {
+      "Target": "Character"
+    },
     "SawWolfCard": {
       "Target": "Character"
     },
@@ -13,6 +16,7 @@
     }
   },
   "Scenes": [
+    "Hunt",
     "Steal"
   ],
   "Phases": [
@@ -55,6 +59,9 @@
       "PlayerNotification": [],
       "Chats": [],
       "Labels": {
+        "Hunts": {
+          "Target": "Character"
+        },
         "SawWolfCard": {
           "Target": "Character"
         },
@@ -63,6 +70,7 @@
         }
       },
       "Scenes": [
+        "Hunt",
         "Steal"
       ],
       "Phases": [
