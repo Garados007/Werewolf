@@ -17,7 +17,9 @@ character Idiot {
 /// Marks an [character Idiot] whom the village voted out and spared: everybody sees their role.
 ///
 /// The revealed Idiot can't vote in the [voting DailyVoting] or for the major, and can't become or
-/// inherit the [label Major].
+/// inherit the [label Major]. It belongs to the role: a player who is no longer the Idiot is no
+/// longer revealed and gets the vote back.
 label IdiotShowToVillage {
     target { character }
+    role_bound;
 }
