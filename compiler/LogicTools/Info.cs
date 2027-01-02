@@ -38,6 +38,9 @@ public sealed class Info
     /// </summary>
     public Dictionary<string, FactionInfo> Factions { get; set; } = [];
 
+    /// <summary>The number of spare cards of each character with <c>spare N;</c> (the others aren't in it).</summary>
+    public Dictionary<string, int> Spares { get; set; } = [];
+
     /// <summary>
     /// The elements each real mode uses, by the name of the mode: what its game can reach from
     /// the mode (its characters and wins, the phases with their scenes, the events, the
@@ -67,6 +70,7 @@ public sealed class Info
             Events = Events,
             Wins = Wins,
             Factions = Factions,
+            Spares = Spares,
         };
 }
 
@@ -102,6 +106,9 @@ public sealed class ModeInfo
     /// characters of the mode whose default faction it is.
     /// </summary>
     public Dictionary<string, FactionInfo> Factions { get; set; } = [];
+
+    /// <summary>The number of spare cards of each character of the mode with <c>spare N;</c>; the role editor counts them.</summary>
+    public Dictionary<string, int> Spares { get; set; } = [];
 
     /// <summary>The settings of the mode (with those of its bases) in the order of the w5logic.</summary>
     public List<SettingInfo> Settings { get; set; } = [];

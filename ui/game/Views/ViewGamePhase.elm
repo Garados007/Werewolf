@@ -9,6 +9,7 @@ import Language exposing (Language)
 import Maybe.Extra
 import Network exposing (Request(..), SocketRequest(..))
 import Time exposing (Posix)
+import Url
 
 
 type Msg
@@ -142,20 +143,40 @@ view lang now game phase isLeader myId =
                                         |> HA.style "width"
                                     ]
                                     []
-                                , Language.getTextFormat lang
-                                    [ "theme", "voting", voting.langId, "options", option.langId ]
-                                    option.vars
-                                    |> Maybe.Extra.orElseLazy
-                                        (\() ->
-                                            Language.getTextFormatOrPath lang
-                                                [ "theme", "voting", "default", "options", option.langId ]
-                                                option.vars
-                                                |> Just
-                                        )
-                                    |> Maybe.withDefault option.langId
-                                    |> text
-                                    |> List.singleton
-                                    |> Html.span []
+                                , case Data.optionRole option of
+                                    -- a role choice shows the card: image and name of the role
+                                    Just role ->
+                                        Html.span [ class "voting-option-role" ]
+                                            [ -- the object shows its content when the role has no image
+                                              Html.node "object"
+                                                [ "/content/img/roles/"
+                                                    ++ Url.percentEncode (Tuple.first game.theme)
+                                                    ++ "/"
+                                                    ++ Url.percentEncode role
+                                                    ++ ".png"
+                                                    |> HA.attribute "data"
+                                                , HA.type_ "image/png"
+                                                ]
+                                                [ Html.img [ HA.src "/content/img/assasin.svg", HA.alt "" ] [] ]
+                                            , Language.getTextOrPath lang [ "theme", "character", role, "name" ]
+                                                |> text
+                                            ]
+
+                                    Nothing ->
+                                        Language.getTextFormat lang
+                                            [ "theme", "voting", voting.langId, "options", option.langId ]
+                                            option.vars
+                                            |> Maybe.Extra.orElseLazy
+                                                (\() ->
+                                                    Language.getTextFormatOrPath lang
+                                                        [ "theme", "voting", "default", "options", option.langId ]
+                                                        option.vars
+                                                        |> Just
+                                                )
+                                            |> Maybe.withDefault option.langId
+                                            |> text
+                                            |> List.singleton
+                                            |> Html.span []
                                 ]
                         )
                     |> div [ class "voting-options" ]

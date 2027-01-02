@@ -119,10 +119,13 @@ modals:
       room: Spielraum
     title: Einstellungen
   winner:
+    spares: "Reservekarten von {name}: {roles}"
     title: Sieger
+    unused: "Nicht verteilt: {roles}"
 settings:
   bar:
     stats: "Rollen: {roles}/{player}"
+    stats-spares: "Karten: {roles}/{cards} ({player} Spieler, {spares} Reserve)"
   game-room:
     all-can-see-role-of-dead: Alle können die Rolle der Toten sehen
     auto-finish-rounds: Runden automatisch beenden wenn kein Voting mehr existiert

@@ -24,7 +24,11 @@ public class GameEnd : GameEvent
     /// (<see cref="GameRoom.FinalFactions"/>); empty without a result and in a mode without
     /// factions;</item>
     /// <item><c>role-paths</c>: user id → the roles of a player who changed their role, in their
-    /// order (<see cref="GameRoom.FinalRolePaths"/>); empty without a result.</item>
+    /// order (<see cref="GameRoom.FinalRolePaths"/>); empty without a result;</item>
+    /// <item><c>spares</c>: user id → the spare cards a player was dealt (<see
+    /// cref="GameRoom.FinalSpares"/>); empty without a result;</item>
+    /// <item><c>unused</c>: the cards nobody got (<see cref="GameRoom.FinalUnused"/>); empty
+    /// without a result.</item>
     /// </list>
     /// </summary>
     public static void WriteResult(Utf8JsonWriter writer, GameRoom game,
@@ -38,6 +42,10 @@ public class GameEnd : GameEvent
             writer.WriteEndObject();
             writer.WriteStartObject("role-paths");
             writer.WriteEndObject();
+            writer.WriteStartObject("spares");
+            writer.WriteEndObject();
+            writer.WriteStartArray("unused");
+            writer.WriteEndArray();
             return;
         }
         writer.WriteStartArray("winner");
@@ -58,5 +66,18 @@ public class GameEnd : GameEvent
             writer.WriteEndArray();
         }
         writer.WriteEndObject();
+        writer.WriteStartObject("spares");
+        foreach (var (id, cards) in game.FinalSpares)
+        {
+            writer.WriteStartArray(id);
+            foreach (var card in cards)
+                writer.WriteStringValue(card);
+            writer.WriteEndArray();
+        }
+        writer.WriteEndObject();
+        writer.WriteStartArray("unused");
+        foreach (var card in game.FinalUnused)
+            writer.WriteStringValue(card);
+        writer.WriteEndArray();
     }
 }

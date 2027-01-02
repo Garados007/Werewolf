@@ -34,6 +34,7 @@ module Data exposing
     , decodeRoleTemplates
     , decodeSequenceInfo
     , decodeTextVariable
+    , optionRole
     , optionWeight
     , readableChats
     , selectChatTarget
@@ -92,6 +93,10 @@ type alias Game =
 
     -- the roles of the players who changed their role in the last game (user id -> role names)
     , rolePaths : Dict String (List String)
+
+    -- the spare cards of the last game (user id -> role names) and the cards nobody got
+    , spares : Dict String (List String)
+    , unused : List String
     , config : Dict String Int
     , leaderIsPlayer : Bool
     , deadCanSeeAllRoles : Bool
@@ -112,14 +117,17 @@ type alias Game =
 
 {-| The result of a game: the winners (`Nothing` without a result), the name of the win that
 ended the game, the faction of each player at the end (user id -> faction; empty in a mode
-without factions) and the roles of each player who changed their role, in their order (user id
--> role names).
+without factions), the roles of each player who changed their role, in their order (user id
+-> role names), the spare cards of each player who was dealt some (user id -> role names) and the
+cards nobody got.
 -}
 type alias GameResult =
     { winner : Maybe (List String)
     , win : Maybe String
     , factions : Dict String String
     , rolePaths : Dict String (List String)
+    , spares : Dict String (List String)
+    , unused : List String
     }
 
 
@@ -129,15 +137,17 @@ decodeGameResult =
         |> withGameResult
 
 
-{-| The fields of the result of the last game (`winner`, `win`, `factions`, `role-paths`), as
-the game end and the game data send them.
+{-| The fields of the result of the last game (`winner`, `win`, `factions`, `role-paths`,
+`spares`, `unused`), as the game end and the game data send them.
 -}
-withGameResult : Decoder (Maybe (List String) -> Maybe String -> Dict String String -> Dict String (List String) -> a) -> Decoder a
+withGameResult : Decoder (Maybe (List String) -> Maybe String -> Dict String String -> Dict String (List String) -> Dict String (List String) -> List String -> a) -> Decoder a
 withGameResult =
     required "winner" (JD.nullable <| JD.list JD.string)
         >> optional "win" (JD.nullable JD.string) Nothing
         >> optional "factions" (JD.dict JD.string) Dict.empty
         >> optional "role-paths" (JD.dict (JD.list JD.string)) Dict.empty
+        >> optional "spares" (JD.dict (JD.list JD.string)) Dict.empty
+        >> optional "unused" (JD.list JD.string) []
 
 
 type alias GameUserEntry =
@@ -194,6 +204,18 @@ type alias GameVotingOption =
 voteWeight : GameVotingOption -> String -> Int
 voteWeight option voter =
     Dict.get voter option.weights |> Maybe.withDefault 1
+
+
+{-| The role of a role choice (a spare card, say): the server sends it as the option `#role`
+(no option of the logic has this id) with the role name in the variable `role`.
+-}
+optionRole : GameVotingOption -> Maybe String
+optionRole option =
+    if option.langId == "#role" then
+        Dict.get "role" option.vars
+
+    else
+        Nothing
 
 
 {-| The sum of the weights of the votes for an option.

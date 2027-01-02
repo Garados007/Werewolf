@@ -123,6 +123,43 @@ public sealed class Mode_BasicWerewolf : GameMode
         return null;
     }
 
+    public override Werewolf.Theme.Faction? GetDefaultFaction(Type role)
+    {
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Villager))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Werewolf))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Wolves.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Amor))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Angel))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Girl))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Healer))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Hunter))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Idiot))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_OldMan))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Oracle))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_PureSoul))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_ScapeGoat))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_ThreeBrothers))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_TwoSisters))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Witch))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Village.Instance;
+        if (role == typeof(global::Theme.werewolf.BasicWerewolf.Character_Flutist))
+            return global::Theme.werewolf.BasicWerewolf.Faction_Flutist.Instance;
+        return null;
+    }
+
     public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()
     {
         yield return ("Empty", global::Theme.werewolf.BasicWerewolf.Win_Empty.Check);

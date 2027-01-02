@@ -284,12 +284,14 @@ suite =
                             , win = Just "OnlyVillager"
                             , factions = Dict.fromList [ ( "a", "Village" ), ( "b", "Village" ), ( "c", "Wolves" ) ]
                             , rolePaths = Dict.singleton "c" [ "Thief", "Werewolf" ]
+                            , spares = Dict.singleton "c" [ "Villager", "Villager" ]
+                            , unused = [ "Werewolf" ]
                             }
                         )
                         Fixtures.gameEndWithFactions
             , test "GameEnd without winner" <|
                 \() ->
-                    expectEvent (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty })
+                    expectEvent (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty, spares = Dict.empty, unused = [] })
                         """{"$type":"GameEnd","winner":null,"win":null,"factions":{}}"""
             , test "SendStats" <|
                 \() ->

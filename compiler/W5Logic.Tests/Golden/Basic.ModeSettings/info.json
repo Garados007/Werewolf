@@ -42,6 +42,7 @@
   "Events": [],
   "Wins": [],
   "Factions": {},
+  "Spares": {},
   "RealModes": {
     "Changed": {
       "PlayerNotification": [],
@@ -80,6 +81,7 @@
       "Events": [],
       "Wins": [],
       "Factions": {},
+      "Spares": {},
       "Settings": [
         {
           "Name": "greet",
@@ -183,6 +185,7 @@
       "Events": [],
       "Wins": [],
       "Factions": {},
+      "Spares": {},
       "Settings": [
         {
           "Name": "greet",

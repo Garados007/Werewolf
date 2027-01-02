@@ -32,12 +32,14 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         ["@choices"] = "choices",
         ["@chosen_character"] = "character",
         ["@chosen_characters"] = "characters",
+        ["@chosen_role"] = "role",
         ["@members"] = "winner",
         ["@phase"] = "phase",
         ["@scene"] = "scene",
         ["@game_running"] = "game_running",
         ["@game_over"] = "game_over",
         ["@win"] = "win",
+        ["@pool"] = "pool",
     };
 
     /// <summary>
@@ -53,10 +55,11 @@ internal sealed class Validator(BoundProgram data, Output? docs)
 
     /// <summary>
     /// The funcs that the invariants run through their built-ins (<c>seen_role</c>,
-    /// <c>voters</c>, the debug form of a voting) and the weight of a vote, which is computed
-    /// whenever a voting is counted or sent: like an invariant they only read the game.
+    /// <c>voters</c>, the debug form of a voting), the weight of a vote, which is computed
+    /// whenever a voting is counted or sent, and the choice of the spare cards at the deal: like an
+    /// invariant they only read the game.
     /// </summary>
-    private static readonly HashSet<string> ReadOnlyFuncs = ["view", "can_vote", "can_view", "weight"];
+    private static readonly HashSet<string> ReadOnlyFuncs = ["view", "can_vote", "can_view", "weight", "select_spares"];
 
     /// <summary>
     /// The funcs that can't change a role (<c>change_role</c>): the checks the engine asks while
@@ -307,6 +310,25 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                     """)
                 .Add("@game", Binding.ValueType.Mode)
                 .Add("@this", Binding.ValueType.Character),
+            new Method(this, "select_spares", Binding.ValueType.CharacterType | Binding.ValueType.Collection)
+                .Doc(
+                    """
+                    Chooses the spare cards of a role with `spare N;` at the deal. `@pool` has the
+                    cards nobody has, shuffled; the deal takes the first N roles of the result that
+                    are in `@pool`. Fewer than N: the game doesn't start and names the role. Without
+                    this func the deal takes N random cards. It may only read the game (no random
+                    numbers either: `@pool` is already shuffled); the players have no roles yet.
+                    Without `spare N;` the func never runs.
+
+                    ```
+                    character Thief {
+                        spare 2;
+                        func select_spares { @pool | filter($r, has_not_faction($r, faction Wolves)) }
+                    }
+                    ```
+                    """)
+                .Add("@game", Binding.ValueType.Mode)
+                .Add("@pool", Binding.ValueType.CharacterType | Binding.ValueType.Collection),
             new Method(this, "view", Binding.ValueType.CharacterType)
                 .Doc(
                     """
@@ -424,7 +446,8 @@ internal sealed class Validator(BoundProgram data, Output? docs)
 
                     Without a target or with `target each`: executed if a single option got the
                     most votes. `@choice` contains the selected option, `@chosen_character` the selected
-                    character if the option is one. If several options have the most votes,
+                    character if the option is one, `@chosen_role` the selected role if the option is a
+                    role (`with choices(spares(...))`). If several options have the most votes,
                     `func unanimous` is executed instead.
 
                     With `target multi_each`: executed with all options the voter selected.
@@ -444,6 +467,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 .Add<VotingSymbol>("@target", Binding.ValueType.Character, x => x.Target is VotingTarget.Each or VotingTarget.MultiEach)
                 .Add<VotingSymbol>("@chosen_character", Binding.ValueType.Character | Binding.ValueType.Optional, x => x.Target is not VotingTarget.MultiEach)
                 .Add<VotingSymbol>("@choice", Binding.ValueType.Option | Binding.ValueType.Character, x => x.Target is not VotingTarget.MultiEach)
+                .Add<VotingSymbol>("@chosen_role", Binding.ValueType.CharacterType | Binding.ValueType.Optional, x => x.Target is not VotingTarget.MultiEach)
                 .Add<VotingSymbol>("@chosen_characters", Binding.ValueType.Character | Binding.ValueType.Collection, x => x.Target is VotingTarget.MultiEach)
                 .Add<VotingSymbol>("@choices", Binding.ValueType.Option | Binding.ValueType.Collection, x => x.Target is VotingTarget.MultiEach),
             new Method(this, "unanimous", Binding.ValueType.Void | Binding.ValueType.Mutable)
@@ -544,6 +568,7 @@ internal sealed class Validator(BoundProgram data, Output? docs)
         HandleModes(data.Modes);
         CheckFactions();
         CheckRoleBound();
+        CheckSelectSpares();
         CheckSteps(data.Sequences);
         CheckSteps(data.Events);
         CheckInvariants();
@@ -997,6 +1022,22 @@ internal sealed class Validator(BoundProgram data, Output? docs)
                 continue;
             data.Diagnostics.Error(DiagnosticCodes.InvalidForm, label.Name,
                 "`role_bound` is only for a label on characters (`target { character }`).");
+        }
+    }
+
+    /// <summary>
+    /// <c>func select_spares</c> only runs for a role with spare cards: without a <c>spare N;</c>
+    /// (its own or one of a base) it is dead code.
+    /// </summary>
+    private void CheckSelectSpares()
+    {
+        foreach (var character in data.Characters.Values)
+        {
+            if (character.IsAbstract || character.Merged() is not Binding.CharacterSymbol merged
+                || merged.Spare is not null || merged.Get("select_spares") is not { } func)
+                continue;
+            data.Diagnostics.Warning(DiagnosticCodes.Unused, func.Name,
+                $"`select_spares` of {character.Name.Text} never runs: the character has no `spare N;`.");
         }
     }
 

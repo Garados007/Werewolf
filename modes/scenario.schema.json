@@ -61,7 +61,7 @@
                         },
                         "target": {
                             "$ref": "#/definitions/name",
-                            "description": "A player or the name of a vote option"
+                            "description": "A player, a role choice as role:<Name>, or the name of a vote option"
                         },
                         "error": {
                             "type": "string",
@@ -311,6 +311,13 @@
                             },
                             "role": {
                                 "$ref": "#/definitions/name"
+                            },
+                            "spares": {
+                                "description": "The N spare cards of a role with `spare N;` (roles). The runner deals no cards: without this the player has none.",
+                                "oneOf": [
+                                    { "$ref": "#/definitions/name" },
+                                    { "type": "array", "items": { "$ref": "#/definitions/name" } }
+                                ]
                             }
                         },
                         "required": [
@@ -319,6 +326,13 @@
                         ],
                         "additionalProperties": false
                     }
+                },
+                "unused": {
+                    "description": "The cards nobody got at the deal (roles), shown on the end screen.",
+                    "oneOf": [
+                        { "$ref": "#/definitions/name" },
+                        { "type": "array", "items": { "$ref": "#/definitions/name" } }
+                    ]
                 }
             },
             "required": [

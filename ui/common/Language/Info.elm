@@ -1,4 +1,4 @@
-module Language.Info exposing (LangModeInfo, LangThemeInfo, LanguageInfo, ThemeKey, ThemeRawKey, decodeLangThemeInfo, decodeLanguageInfo, defaultFaction, factionColors, firstTheme, getThemeName, toThemeKey, toThemeRawKey)
+module Language.Info exposing (LangModeInfo, LangThemeInfo, LanguageInfo, ThemeKey, ThemeRawKey, decodeLangThemeInfo, decodeLanguageInfo, defaultFaction, factionColors, firstTheme, getThemeName, spareCards, toThemeKey, toThemeRawKey)
 
 import Dict exposing (Dict)
 import Json.Decode as JD exposing (Decoder)
@@ -88,6 +88,9 @@ type alias LangModeInfo =
 
     -- the settings the lobby chooses, in their order
     , settings : List SettingInfo
+
+    -- role -> the number of its spare cards (only roles with spare cards)
+    , spares : Dict String Int
     }
 
 
@@ -98,6 +101,7 @@ decodeLangModeInfo =
         |> required "themes" (JD.dict decodeLangThemeInfo)
         |> optional "factions" (JD.dict (JD.list JD.string)) Dict.empty
         |> optional "settings" (JD.list ModeSetting.decodeSettingInfo) []
+        |> optional "spares" (JD.dict JD.int) Dict.empty
 
 
 type alias LangThemeInfo =
@@ -172,3 +176,23 @@ defaultFaction info impl character =
         |> Dict.filter (\_ characters -> List.member character characters)
         |> Dict.keys
         |> List.head
+
+
+{-| The number of spare cards the role configuration `config` (role -> count) of the mode `impl`
+needs: the deal needs one card per player plus these.
+-}
+spareCards : LanguageInfo -> String -> Dict String Int -> Int
+spareCards info impl config =
+    let
+        spares : Dict String Int
+        spares =
+            Dict.get impl info.modes
+                |> Maybe.map .spares
+                |> Maybe.withDefault Dict.empty
+    in
+    config
+        |> Dict.foldl
+            (\role count sum ->
+                sum + count * (Dict.get role spares |> Maybe.withDefault 0)
+            )
+            0

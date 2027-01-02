@@ -70,7 +70,7 @@ running =
 -}
 gameEnd : Maybe (List String) -> EventData
 gameEnd winner =
-    GameEnd { winner = winner, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty }
+    GameEnd { winner = winner, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty, spares = Dict.empty, unused = [] }
 
 
 game : Model -> Maybe Data.Game
@@ -170,7 +170,7 @@ gameDataTests =
         , test "GameEnd stores the result, ends the phase and shows the winners" <|
             \() ->
                 running
-                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves", rolePaths = Dict.empty })
+                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves", rolePaths = Dict.empty, spares = Dict.empty, unused = [] })
                     |> Expect.all
                         [ game
                             >> Maybe.map (\g -> ( g.winner, g.win, g.phase ))
@@ -188,15 +188,22 @@ gameDataTests =
         , test "GameStart clears the result of the last game" <|
             \() ->
                 running
-                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves", rolePaths = Dict.singleton alice [ "Thief", "Werewolf" ] })
+                    |> apply (GameEnd { winner = Just [ alice ], win = Just "OnlyWolves", factions = Dict.singleton alice "Wolves", rolePaths = Dict.singleton alice [ "Thief", "Werewolf" ], spares = Dict.singleton alice [ "Villager" ], unused = [ "Seer" ] })
                     |> apply (GameStart Dict.empty)
                     |> game
-                    |> Maybe.map (\g -> ( ( g.winner, g.win ), ( g.factions, g.rolePaths ) ))
-                    |> Expect.equal (Just ( ( Nothing, Nothing ), ( Dict.empty, Dict.empty ) ))
+                    |> Maybe.map (\g -> ( ( g.winner, g.win ), ( g.factions, g.rolePaths ), ( g.spares, g.unused ) ))
+                    |> Expect.equal (Just ( ( Nothing, Nothing ), ( Dict.empty, Dict.empty ), ( Dict.empty, [] ) ))
+        , test "GameEnd keeps the spare and unused cards" <|
+            \() ->
+                running
+                    |> apply (GameEnd { winner = Just [ alice ], win = Nothing, factions = Dict.empty, rolePaths = Dict.empty, spares = Dict.singleton alice [ "Villager", "Werewolf" ], unused = [ "Seer" ] })
+                    |> game
+                    |> Maybe.map (\g -> ( g.spares, g.unused ))
+                    |> Expect.equal (Just ( Dict.singleton alice [ "Villager", "Werewolf" ], [ "Seer" ] ))
         , test "GameEnd without winners keeps the modal" <|
             \() ->
                 running
-                    |> apply (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty })
+                    |> apply (GameEnd { winner = Nothing, win = Nothing, factions = Dict.empty, rolePaths = Dict.empty, spares = Dict.empty, unused = [] })
                     |> .modal
                     |> Expect.equal Model.NoModal
         , test "NextPhase renames the phase and keeps the votings" <|

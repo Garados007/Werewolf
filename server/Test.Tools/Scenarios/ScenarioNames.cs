@@ -45,15 +45,28 @@ public static class ScenarioNames
                 problems.Add($"line {line}: unknown {what} '{name}'; known: {string.Join(", ", known.Order(StringComparer.Ordinal))}");
         }
 
+        // a role choice (a spare card) is named role:<Name>
+        bool IsRoleChoice(int line, string name)
+        {
+            if (!name.StartsWith("role:", StringComparison.Ordinal))
+                return false;
+            Check(line, "role", name["role:".Length..], characters);
+            return true;
+        }
+
         foreach (var mode in scenario.Modes)
             Check(scenario.ModesLine, "mode", mode, modes);
         foreach (var player in scenario.Setup.Players)
         {
             Check(player.Line, "role", player.Role, characters);
+            foreach (var spare in player.Spares)
+                Check(player.Line, "role", spare, characters);
             // a vote target is a player or an option
             if (options.Contains(player.Name))
                 problems.Add($"line {player.Line}: the player name {player.Name} is also the name of a vote option");
         }
+        foreach (var role in scenario.Setup.Unused)
+            Check(scenario.Setup.UnusedLine, "role", role, characters);
         foreach (var step in scenario.Steps)
         {
             switch (step.Action)
@@ -62,7 +75,7 @@ public static class ScenarioNames
                     Check(step.Line, "voting", vote.Voting, votings);
                     foreach (var voter in vote.By)
                         Check(step.Line, "player", voter, players);
-                    if (!players.Contains(vote.Target))
+                    if (!players.Contains(vote.Target) && !IsRoleChoice(step.Line, vote.Target))
                         Check(step.Line, "player or option", vote.Target, options);
                     break;
                 case FinishAction finish:
@@ -97,7 +110,7 @@ public static class ScenarioNames
                         if (parts.Length == 3 && expect.Value is not null)
                             foreach (var name in expect.Value.Split(", "))
                             {
-                                if (parts[2] == "voters" || !options.Contains(name))
+                                if (parts[2] == "voters" || !(options.Contains(name) || IsRoleChoice(expect.Line, name)))
                                     Check(expect.Line, "player", name, players);
                             }
                         break;

@@ -65,6 +65,12 @@ public class LangMode
     public Dictionary<string, List<string>> Factions { get; set; } = [];
 
     /// <summary>
+    /// The number of spare cards of each role with <c>spare N;</c> (the role editor counts the
+    /// cards). Taken from the info JSON of the logic.
+    /// </summary>
+    public Dictionary<string, int> Spares { get; set; } = [];
+
+    /// <summary>
     /// The settings of the mode in their order, as the lobby shows them (name, type, default,
     /// restriction). Taken from the info JSON of the logic, not from <c>mode.yml</c>.
     /// </summary>

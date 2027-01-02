@@ -1,0 +1,66 @@
+faction Village;
+faction Wolves;
+
+mode Mode {
+    character { Villager, Wolf, Thief }
+    win { Empty }
+}
+win Empty {
+    func check { empty(@character) }
+}
+phase Night {
+    func start { true }
+    func next { phase Night }
+    func background { "test-bg" }
+    func theme { "test-theme" }
+}
+
+/// Every thief chooses one of their spare cards.
+scene Steal {
+    phase Night;
+    func start {
+        for let $t = @character | has_character(character Thief) {
+            if !empty(spares($t)) {
+                spawn voting ThiefChoice with targets({$t}) with choices(spares($t));
+            }
+            // the spare cards by their default faction
+            if any(spares($t) | has_faction(faction Wolves)) {
+                add($t, label SawWolfCard);
+            }
+        }
+    }
+}
+
+character Villager { faction Village; }
+character Wolf { faction Wolves; }
+/// Gets two spare cards at the deal, never a wolf.
+character Thief {
+    faction Village;
+    spare 2;
+    func select_spares {
+        @pool | filter($r, has_not_faction($r, faction Wolves))
+    }
+}
+
+/// A thief whose spare cards include a wolf (never: the filter keeps them out).
+label SawWolfCard { target { character } }
+/// The role a thief chose.
+label Took {
+    target { character }
+    with int count;
+}
+
+/// The thief takes a spare card.
+voting ThiefChoice {
+    target each;
+    func voting_option { {} }
+    func can_vote { @voter == @target }
+    func can_view { @viewer == @target }
+    func choice {
+        if let $role = @chosen_role {
+            change_role(@target, $role);
+            add(@target, label Took, count = length(spares(@target)));
+        }
+    }
+    func empty { }
+}

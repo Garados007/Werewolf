@@ -212,3 +212,50 @@ internal sealed class ChangeRole : ICallFunction, IEffectFunction
         );
     }
 }
+
+internal sealed class Spares : ICallFunction
+{
+    public string Name => "spares";
+
+    public Binding.Type GetPreType(Identifier name, Context context, List<BoundArgument> Args)
+    {
+        foreach (var arg in Args)
+            if (arg.Name is not null)
+                context.Diagnostics.Error(DiagnosticCodes.Call, arg.Name, $"Argument is not allowed to have a name");
+        if (Args.Count != 1)
+            context.Diagnostics.Error(DiagnosticCodes.Call, name, "Expected one argument: the character");
+        return Binding.ValueType.CharacterType | Binding.ValueType.Collection;
+    }
+
+    public void SetPostType(Identifier name, Context context, List<BoundArgument> Args, Binding.Type expected)
+    {
+        if (Args.Count == 1)
+            Args[0].SetPostType(context, Binding.ValueType.Character);
+    }
+
+    public void Write(Output output, List<BoundArgument> Args, Binding.Type expected)
+    {
+        output.Write("Werewolf.Theme.Tools.Spares(");
+        output.Emit(Args[0]);
+        output.Write(")");
+    }
+
+    public void WriteCallDoc(Output output)
+    {
+        Registry.WriteCallDoc(
+            output,
+            $"{Name}(<character>)",
+            [("<character>", Binding.ValueType.Character)],
+            Binding.ValueType.CharacterType | Binding.ValueType.Collection,
+            """
+            The spare cards of the player of `<character>` (role values), chosen at the deal for a
+            role with `spare N;`. They belong to the role the player was dealt: after a
+            `change_role` the player has none. A voting offers them with `with choices(...)`.
+
+            ```
+            spawn voting ThiefChoice with targets({@this}) with choices(spares(@this));
+            ```
+            """
+        );
+    }
+}

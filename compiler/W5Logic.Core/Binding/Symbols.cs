@@ -254,6 +254,12 @@ internal sealed class CharacterSymbol(Identifier name, bool isAbstract, Location
     /// </summary>
     public Identifier? Faction { get; set; }
 
+    /// <summary>
+    /// The number of spare cards of the role (<c>spare N;</c>); a character without one takes the
+    /// one of its first base that has one.
+    /// </summary>
+    public int? Spare { get; set; }
+
     public new CharacterSymbol Resolved => (CharacterSymbol)base.Resolved;
 
     internal override Symbol Merge(IReadOnlyList<Symbol> bases, DiagnosticBag diagnostics)
@@ -261,6 +267,7 @@ internal sealed class CharacterSymbol(Identifier name, bool isAbstract, Location
         var result = new CharacterSymbol(Name, IsAbstract, Location!, Declaration)
         {
             Faction = Faction ?? bases.Cast<CharacterSymbol>().Select(x => x.Faction).FirstOrDefault(x => x is not null),
+            Spare = Spare ?? bases.Cast<CharacterSymbol>().Select(x => x.Spare).FirstOrDefault(x => x is not null),
         };
         MergeFuncs(result, bases);
         return result;

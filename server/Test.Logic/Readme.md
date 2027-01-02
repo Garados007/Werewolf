@@ -53,11 +53,16 @@ steps:
 id, or for a character setting a player name or `none`. The runner checks names and values as the
 lobby does; a wrong one fails the setup.
 
+**Cards:** the runner deals no cards, every player gets the role of `setup.players`. A role with
+`spare N;` gets its spare cards from `spares: [Villager, Werewolf]` at the player (none without
+it, else exactly N); `setup.unused: [Werewolf]` sets the cards nobody got, for the end screen.
+Two equal spare cards are two equal options: `role:Villager` votes for the first one.
+
 **Actions:** `start`; `continue` (every open voting ends as if its timeout ran out, with the
 votes it has, which continues the game; without open votings the game just continues); `skip`
 (the open votings are dropped without a result, like a forced continue of the leader);
-`{ vote: <voting>, by: <player or list>, target: <player or option> }` (the same checks as the
-server; with `error: <message>` the vote must be rejected); `{ finish: <voting> }`;
+`{ vote: <voting>, by: <player or list>, target: <player or option> }` (a role choice is
+`role:<Role>`; the same checks as the server; with `error: <message>` the vote must be rejected); `{ finish: <voting> }`;
 `{ continue-until: { phase | scene | voting: <name> } }` or `{ continue-until: game-end }`
 (repeats `continue` at least once and at most 100 times; it fails if the target already holds,
 or if the game ends first).

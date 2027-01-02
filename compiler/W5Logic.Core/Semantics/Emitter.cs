@@ -251,6 +251,44 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
+        var spares = mode.Characters
+            .Select(x => (Name: x.Text, Spare: program.Characters.TryGetValue(x.Text, out var c) ? c.Merged().Spare : null))
+            .Where(x => x.Spare is > 0)
+            .ToList();
+        if (spares.Count > 0)
+        {
+            output.WriteLine("public override int GetSpareCount(string character)");
+            output.Push();
+            output.WriteLine("=> character switch");
+            output.WriteBlockBegin();
+            foreach (var (name, spare) in spares)
+                output.WriteLine($"\"{name}\" => {spare},");
+            output.WriteLine("_ => 0,");
+            output.Pop();
+            output.WriteLine("};");
+            output.Pop();
+            output.WriteLine();
+        }
+
+        if (program.Factions.Count > 0)
+        {
+            output.WriteLine("public override Werewolf.Theme.Faction? GetDefaultFaction(Type role)");
+            output.WriteBlockBegin();
+            foreach (var name in mode.Characters.Select(x => x.Text))
+            {
+                if (!program.Characters.TryGetValue(name, out var character)
+                    || character.Merged().Faction is not { } faction)
+                    continue;
+                output.WriteLine($"if (role == typeof({qualifier}Character_{name}))");
+                output.Push();
+                output.WriteLine($"return {qualifier}Faction_{faction.Text}.Instance;");
+                output.Pop();
+            }
+            output.WriteLine("return null;");
+            output.WriteBlockEnd();
+            output.WriteLine();
+        }
+
         output.WriteLine("public override IEnumerable<(string Id, WinConditionCheck Check)> GetWinConditions()");
         output.WriteBlockBegin();
         if (mode.Wins.Count == 0)
@@ -704,6 +742,16 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
         output.WriteBlockEnd();
         output.WriteLine();
 
+        func = character.Get("select_spares");
+        if (func is not null)
+        {
+            output.WriteLine("public override IEnumerable<Type>? SelectSpares(GameRoom game, IReadOnlyList<Type> pool)");
+            output.WriteBlockBegin();
+            output.EmitBody(func.Body);
+            output.WriteBlockEnd();
+            output.WriteLine();
+        }
+
         output.WriteBlockEnd();
         output.WriteLine();
     }
@@ -960,6 +1008,9 @@ internal sealed class Emitter(BoundProgram program, ModeUsage? usage = null)
             output.WriteLine("private void ExecuteChoice(GameRoom game, VoteOption choice, OneOf.OneOf<Player, OneOf.Types.None> character)");
             output.WriteBlockBegin();
             func = voting.Get("choice");
+            // `@chosen_role`: the role of a role option (a spare card)
+            if (func is not null && func.Body.GetAll(x => x is BoundVariable { Name.Text: "@chosen_role" }).Any())
+                output.WriteLine("var role = choice is Werewolf.Theme.RoleOption _roleOption ? (OneOf.OneOf<Type, OneOf.Types.None>)_roleOption.Role : new OneOf.Types.None();");
             if (func is not null)
                 output.EmitBody(func.Body);
             output.WriteBlockEnd();

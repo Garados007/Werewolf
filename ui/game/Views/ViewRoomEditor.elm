@@ -255,12 +255,23 @@ view lang langConfig roles theme game editable page missingImg settingDrafts =
         maxRoles =
             List.sum <| Dict.values game.config
 
+        -- the spare cards of the configured roles: the deal needs a card per player plus these
+        spares : Int
+        spares =
+            theme
+                |> Maybe.map (\( impl, _ ) -> LanguageInfo.spareCards config.info impl game.config)
+                |> Maybe.withDefault 0
+
+        maxCards : Int
+        maxCards =
+            maxPlayer + spares
+
         viewRoleBar : Html msg
         viewRoleBar =
             div
                 [ HA.classList
                     [ ( "editor-bar-box", True )
-                    , ( "overflow", maxRoles > maxPlayer )
+                    , ( "overflow", maxRoles > maxCards )
                     ]
                 ]
                 [ div
@@ -268,11 +279,11 @@ view lang langConfig roles theme game editable page missingImg settingDrafts =
                     , (String.fromFloat <|
                         (*) 100 <|
                             clamp 0 1 <|
-                                if maxPlayer == 0 then
+                                if maxCards == 0 then
                                     0
 
                                 else
-                                    toFloat maxRoles / toFloat maxPlayer
+                                    toFloat maxRoles / toFloat maxCards
                       )
                         ++ "%"
                         |> HA.style "width"
@@ -283,9 +294,18 @@ view lang langConfig roles theme game editable page missingImg settingDrafts =
                 , Dict.fromList
                     [ ( "roles", String.fromInt maxRoles )
                     , ( "player", String.fromInt maxPlayer )
+                    , ( "cards", String.fromInt maxCards )
+                    , ( "spares", String.fromInt spares )
                     ]
                     |> Language.getTextFormatOrPath lang
-                        [ "settings", "bar", "stats" ]
+                        [ "settings"
+                        , "bar"
+                        , if spares > 0 then
+                            "stats-spares"
+
+                          else
+                            "stats"
+                        ]
                     |> text
                     |> List.singleton
                     |> div [ class "editor-bar-desc" ]
@@ -428,11 +448,11 @@ view lang langConfig roles theme game editable page missingImg settingDrafts =
                 [ HA.classList
                     [ ( "start-button", True )
                     , maxRoles
-                        /= maxPlayer
+                        /= maxCards
                         |> Tuple.pair "disabled"
                     ]
                 , HE.onClick <|
-                    if maxRoles /= maxPlayer then
+                    if maxRoles /= maxCards then
                         Noop
 
                     else

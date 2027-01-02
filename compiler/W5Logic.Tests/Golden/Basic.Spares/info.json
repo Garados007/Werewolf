@@ -1,0 +1,106 @@
+{
+  "Modes": [
+    "Mode"
+  ],
+  "PlayerNotification": [],
+  "Chats": [],
+  "Labels": {
+    "SawWolfCard": {
+      "Target": "Character"
+    },
+    "Took": {
+      "Target": "Character"
+    }
+  },
+  "Scenes": [
+    "Steal"
+  ],
+  "Phases": [
+    "Night"
+  ],
+  "Characters": [
+    "Thief",
+    "Villager",
+    "Wolf"
+  ],
+  "Sequences": {},
+  "Votings": {
+    "ThiefChoice": {
+      "UsedOptions": []
+    }
+  },
+  "Options": [],
+  "Events": [],
+  "Wins": [
+    "Empty"
+  ],
+  "Factions": {
+    "Village": {
+      "Characters": [
+        "Thief",
+        "Villager"
+      ]
+    },
+    "Wolves": {
+      "Characters": [
+        "Wolf"
+      ]
+    }
+  },
+  "Spares": {
+    "Thief": 2
+  },
+  "RealModes": {
+    "Mode": {
+      "PlayerNotification": [],
+      "Chats": [],
+      "Labels": {
+        "SawWolfCard": {
+          "Target": "Character"
+        },
+        "Took": {
+          "Target": "Character"
+        }
+      },
+      "Scenes": [
+        "Steal"
+      ],
+      "Phases": [
+        "Night"
+      ],
+      "Characters": [
+        "Thief",
+        "Villager",
+        "Wolf"
+      ],
+      "Sequences": {},
+      "Votings": {
+        "ThiefChoice": {
+          "UsedOptions": []
+        }
+      },
+      "Options": [],
+      "Events": [],
+      "Wins": [
+        "Empty"
+      ],
+      "Factions": {
+        "Village": {
+          "Characters": [
+            "Thief",
+            "Villager"
+          ]
+        },
+        "Wolves": {
+          "Characters": [
+            "Wolf"
+          ]
+        }
+      },
+      "Spares": {
+        "Thief": 2
+      },
+      "Settings": []
+    }
+  }
+}

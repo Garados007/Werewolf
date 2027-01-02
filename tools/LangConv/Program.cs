@@ -178,6 +178,7 @@ public static class Program
                 ? info.ForMode(source.Mode).Factions.ToDictionary(x => x.Key, x => x.Value.Characters)
                 : [];
             mode.Settings = info?.ForMode(source.Mode).Settings ?? [];
+            mode.Spares = info?.ForMode(source.Mode).Spares ?? [];
             if (!LangIndex!.Modes.TryAdd(source.Id, mode))
                 throw new AbortException(AbortCode.CannotParseData, $"Mode {source.Id} is defined twice ({file.FullName})");
         }

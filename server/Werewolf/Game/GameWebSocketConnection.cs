@@ -506,21 +506,8 @@ public class GameWebSocketConnection : EventConnection
         if (Program.MaintenanceMode)
             return "Server is in maintenance mode. You cannot create a new game. Try to create a new lobby.";
 
-        var random = new Random();
-        var roles = Game.RoleConfiguration
-            .SelectMany(x => Enumerable.Repeat(x.Key, x.Value))
-            .Select(x => Game.Theme!.CreateCharacter(x))
-            .ToList();
-        var players = Game.Users.Values
-            .Where(x => Game.LeaderIsPlayer || x.User.Id != UserEntry.User.Id)
-            .ToArray();
-
-        foreach (var player in players)
-        {
-            var index = random.Next(roles.Count);
-            player.Character = roles[index];
-            roles.RemoveAt(index);
-        }
+        if (Game.DealRoles() is string dealError)
+            return dealError;
 
         if (!Game.Theme!.IsEnabled())
             return "Cannot create game as some preconditions are not fullfilled";

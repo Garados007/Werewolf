@@ -12,7 +12,21 @@ import Time
 suite : Test
 suite =
     describe "Data"
-        [ describe "decodeGameGlobalState"
+        [ describe "optionRole"
+            [ test "a role choice names its role" <|
+                \() ->
+                    Data.optionRole { langId = "#role", vars = Dict.singleton "role" "Werewolf", user = [], weights = Dict.empty }
+                        |> Expect.equal (Just "Werewolf")
+            , test "an option of the logic named role has no role" <|
+                \() ->
+                    Data.optionRole { langId = "role", vars = Dict.singleton "role" "Werewolf", user = [], weights = Dict.empty }
+                        |> Expect.equal Nothing
+            , test "another option has no role" <|
+                \() ->
+                    Data.optionRole { langId = "character", vars = Dict.singleton "role" "Werewolf", user = [], weights = Dict.empty }
+                        |> Expect.equal Nothing
+            ]
+        , describe "decodeGameGlobalState"
             [ test "game data without a result (also from an older server without win and factions)" <|
                 \() ->
                     JD.decodeString Data.decodeGameGlobalState Fixtures.sendGameDataLobby
@@ -30,6 +44,20 @@ suite =
                                 ( Just [ "6b11f72dba3ba947edfb2271" ]
                                 , Just "OnlyWolves"
                                 , [ ( "6b11f72dba3ba947edfb2271", "Wolves" ), ( "6b11f72dba3ba947edfb2272", "Village" ) ]
+                                )
+                            )
+            , test "game data after the end carries the role paths, spare and unused cards" <|
+                \() ->
+                    Fixtures.sendGameDataLobby
+                        |> String.replace "\"winner\": null,"
+                            "\"winner\": [ \"a\" ], \"role-paths\": { \"a\": [ \"Thief\", \"Werewolf\" ] }, \"spares\": { \"a\": [ \"Villager\", \"Werewolf\" ] }, \"unused\": [ \"Seer\" ],"
+                        |> JD.decodeString Data.decodeGameGlobalState
+                        |> Result.map (\s -> ( s.game.rolePaths, s.game.spares, s.game.unused ))
+                        |> Expect.equal
+                            (Ok
+                                ( Dict.singleton "a" [ "Thief", "Werewolf" ]
+                                , Dict.singleton "a" [ "Villager", "Werewolf" ]
+                                , [ "Seer" ]
                                 )
                             )
             , test "user, user config and online state of the lobby fixture" <|

@@ -45,6 +45,7 @@ info =
                         ]
                 , factions = Dict.empty
                 , settings = []
+                , spares = Dict.empty
                 }
               )
             , ( "ModeB"
@@ -52,6 +53,7 @@ info =
                 , themes = Dict.singleton "default" { title = Dict.singleton "en" "Default", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }
                 , factions = Dict.empty
                 , settings = []
+                , spares = Dict.empty
                 }
               )
             ]
@@ -167,8 +169,8 @@ infoTests =
                     { info
                         | modes =
                             Dict.fromList
-                                [ ( "A", { title = Dict.empty, themes = Dict.singleton "t" { title = Dict.empty, default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty, settings = [] } )
-                                , ( "B", { title = Dict.empty, themes = Dict.singleton "u" { title = Dict.singleton "en" "U", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty, settings = [] } )
+                                [ ( "A", { title = Dict.empty, themes = Dict.singleton "t" { title = Dict.empty, default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty, settings = [], spares = Dict.empty } )
+                                , ( "B", { title = Dict.empty, themes = Dict.singleton "u" { title = Dict.singleton "en" "U", default = Nothing, enabled = True, ignoreCharacter = [], factionColors = [] }, factions = Dict.empty, settings = [], spares = Dict.empty } )
                                 ]
                     }
                     |> Expect.equal (Just ( "B", "u", "en" ))
@@ -219,12 +221,22 @@ infoTests =
                 JD.decodeString Info.decodeLanguageInfo factionInfo
                     |> Result.map (\x -> ( Info.defaultFaction x "M" "Werewolf", Info.defaultFaction x "M" "Unknown" ))
                     |> Expect.equal (Ok ( Just "Wolves", Nothing ))
+        , test "spareCards counts the spare cards of each configured role" <|
+            \() ->
+                JD.decodeString Info.decodeLanguageInfo factionInfo
+                    |> Result.map
+                        (\x ->
+                            ( Info.spareCards x "M" (Dict.fromList [ ( "Thief", 2 ), ( "Villager", 5 ), ( "Werewolf", 1 ) ])
+                            , Info.spareCards x "Other" (Dict.singleton "Thief" 1)
+                            )
+                        )
+                    |> Expect.equal (Ok ( 4, 0 ))
         ]
 
 
 factionInfo : String
 factionInfo =
-    """{"languages":{},"icons":{},"modes":{"M":{"title":{},"factions":{"Village":["Villager","Hunter"],"Wolves":["Werewolf"]},"themes":{
+    """{"languages":{},"icons":{},"modes":{"M":{"title":{},"factions":{"Village":["Villager","Hunter"],"Wolves":["Werewolf"]},"spares":{"Thief":2},"themes":{
         "default":{"title":{},"faction_colors":{"Village":"#00ff00","Wolves":"#ff0000","Flutist":"#0000ff"}},
         "dark":{"title":{},"default":"default","faction_colors":{"Wolves":"#000000"}},
         "loop":{"title":{},"default":"loop","faction_colors":{"Village":"#111111"}}}}}}"""

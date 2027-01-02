@@ -38,6 +38,9 @@ Each group tests a specific part of the `w5logic` language and the core systems.
 - `RealModes`: Two real modes in one group: a class set per mode with only the
   classes the mode uses, and `#if` on the facts of a mode (its base, characters
   and flags), resolved at compile time.
+- `Spares`: Checks spare cards: `spare N;`, the deal in the engine with
+  `select_spares`, `spares($c)`, `has_faction` on role values, role values as
+  voting choices (`@chosen_role`) and the spare and unused cards of a scenario.
 - `SimpleGeneration`: Check if code generation works at all and we get usuable
   output.
 - `Templates`: Checks template functions: inlined calls in expressions, pipes
@@ -52,13 +55,13 @@ The following language functions are tested in ...
 | `... \| get` | `LabelVisibility` |
 | `... \| has` | `Filter` |
 | `... \| has_character` | `Filter` |
-| `... \| has_faction` | `Factions` |
+| `... \| has_faction` | `Factions`, `Spares` |
 | `... \| has_not` | `Filter` |
 | `... \| has_not_character` | `Filter` |
-| `... \| has_not_faction` | `Factions` |
+| `... \| has_not_faction` | `Factions`, `Spares` |
 | `add` | `BasicRoles`, `Filter`, `LabelVisibility`, `RandomStuff` |
 | `add_to_chat` | `ChatRooms` |
-| `change_role` | `RoleChange` |
+| `change_role` | `RoleChange`, `Spares` |
 | `assert` (invariant only) | `Invariants` |
 | `choice` (invariant only) | `Invariants` |
 | `empty` | `Filter` |
@@ -93,6 +96,7 @@ The following language functions are tested in ...
 | `set_invisible` | `LabelVisibility` |
 | `set_visible` | `LabelVisibility` |
 | `shuffle` | `RandomStuff` |
+| `spares` | `Spares` |
 | `spawn_chat` | `ChatRooms` |
 | `split` | `RandomStuff` |
 | `voters` (invariant only) | `Invariants` |
@@ -104,4 +108,4 @@ The following language statements are tested in ...
 | `for let ...` | `RandomStuff` |
 | `if let ...` | `BasicRoles`, `LabelVisibility`, `RandomStuff` |
 | `spawn voting ...` | `BasicRoles` |
-| `spawn voting ... with choices` | `BasicRoles` |
+| `spawn voting ... with choices` | `BasicRoles`, `Spares` (role values) |

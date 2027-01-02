@@ -27,18 +27,24 @@ public sealed record Scenario(
 /// <c>leader-plays</c> is off (then the leader is an extra user who doesn't play)</param>
 /// <param name="Settings">the mode settings by name; the runner reads each value with the type of
 /// its declaration</param>
+/// <param name="Unused">the cards nobody got at the deal (roles), for the end screen</param>
+/// <param name="UnusedLine">1-based line of <c>unused</c>, or the line of <c>setup</c></param>
 public sealed record ScenarioSetup(
     IReadOnlyDictionary<string, bool> Config,
     int Seed,
     IReadOnlyList<ScenarioPlayer> Players,
-    IReadOnlyDictionary<string, ScenarioSetting> Settings
+    IReadOnlyDictionary<string, ScenarioSetting> Settings,
+    IReadOnlyList<string> Unused,
+    int UnusedLine
 );
 
 /// <param name="Value">the value as written: true/false, a number, a text or option id, a player
 /// name or <c>none</c> for a character setting</param>
 public sealed record ScenarioSetting(string Value, int Line);
 
-public sealed record ScenarioPlayer(string Name, string Role, int Line);
+/// <param name="Spares">the spare cards of a role with <c>spare N;</c> (roles); the runner deals
+/// no cards</param>
+public sealed record ScenarioPlayer(string Name, string Role, IReadOnlyList<string> Spares, int Line);
 
 /// <param name="Number">1-based number of the step in the file</param>
 /// <param name="Line">1-based line of the step in the file</param>
